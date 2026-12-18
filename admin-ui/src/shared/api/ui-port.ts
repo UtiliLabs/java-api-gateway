@@ -33,24 +33,31 @@ export interface UiPort {
   readDashboardTrend?(window:WindowMinutes,ids:readonly string[]):Promise<DashboardTrend>;
   readDashboardStatus?():Promise<DashboardStatus>;
   readProtection?():Promise<ProtectionSnapshot>;
-  /** Atomic read projection: storedAt is persisted log insertion time, not occurred/received/response time. */
+  /** 원자적 읽기 projection. storedAt은 로그의 DB 삽입 시각이며 발생·수신·응답 시각과 다르다. */
   listWithAudit?(screen:string):Promise<readonly {readonly row:Row;readonly audit?:RecordAuditMetadata}[]>;
   readDeploymentEvidence?():Promise<{environment:string;records:readonly DeploymentEvidence[]}>;
   list(screen:string):Promise<readonly Row[]>;
   saveDraft(screen:string,previousId:string|null,values:Row):Promise<void>;
 }
+/** 포트 미연결·서비스 사용 불가. 인증 자격 실패나 업무 거부와 구별하여 사용한다. */
+export class PortUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PortUnavailableError';
+  }
+}
 /** 실제 연결 전 기본 거부. 승인된 API/DTO가 준비되면 이 조립 경계를 교체한다. */
 export const unconnectedPort:UiPort={
   review:false,catalog:unavailableCatalog,menus:unavailableMenu,dbLog:unavailableDbLog,dbException:unavailableDbException,
-  async signIn(){throw new Error('실제 관리자 인증 API가 아직 연결되지 않았습니다.');},
+  async signIn(){throw new PortUnavailableError('실제 관리자 인증 API가 아직 연결되지 않았습니다.');},
   async signOut(){},
   async getProfile(){throw new AccountError('UNAVAILABLE');},
   async updateProfile(){throw new AccountError('UNAVAILABLE');},
   async changePassword(){throw new AccountError('UNAVAILABLE');},
   async listSessions(){throw new AccountError('UNAVAILABLE');},
   async revokeSession(){throw new AccountError('UNAVAILABLE');},
-  async listApiReferences(){throw new Error('API 참조 조회 미연결');},
-  async historyContext(){throw new Error('기간 조회 API 미연결');},
-  async list(){throw new Error('조회 API 미연결');},
-  async saveDraft(){throw new Error('저장 API 미연결');}
+  async listApiReferences(){throw new PortUnavailableError('API 참조 조회 미연결');},
+  async historyContext(){throw new PortUnavailableError('기간 조회 API 미연결');},
+  async list(){throw new PortUnavailableError('조회 API 미연결');},
+  async saveDraft(){throw new PortUnavailableError('저장 API 미연결');}
 };

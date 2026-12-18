@@ -1793,3 +1793,28 @@ input[aria-invalid=true] {
 .record-actions{flex-wrap:wrap;gap:8px}
 .record-page button:focus-visible,.record-page input:focus-visible,.record-page select:focus-visible{outline:2px solid #3867af;outline-offset:2px}
 @media(max-width:760px){.record-page .form-grid,.record-page .details{grid-template-columns:minmax(0,1fr)}.record-head,.record-body,.record-footer{padding:14px}.record-footer .grow{display:none}}
+
+/* ── 드롭다운 및 검토 대역 공통 (r153) ── */
+/* 계정·컬럼 설정 메뉴를 외부 클릭으로 닫을 때 사용하는 투명 클릭 가림층. 상단바(z-index 5)보다 낮아 메뉴 조작은 유지된다. */
+.dropdown-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: transparent;
+}
+/* 검토 대역 안내 띠는 흐름에서 35px를 차지하므로 셸 높이를 보정한다. */
+.review-page .shell {
+  min-height: calc(100vh - 35px);
+}
+.review-page .sidebar {
+  height: calc(100vh - 35px);
+}
+.review-strip {
+  height: 35px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

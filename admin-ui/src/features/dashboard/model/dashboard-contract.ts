@@ -1,4 +1,4 @@
-/** MON/A.01: existing observation engine, never a transaction-log aggregate. Null = not observed. */
+/** MON/A.01: 기존 관측 엔진을 재사용하며 거래 로그 집계로 대체하지 않는다. null은 미관측을 의미한다. */
 export type WindowMinutes=1|3|5;
 export interface Series {id:string;name:string;values:readonly (number|null)[]}
 export interface DashboardTrend {environment:string;observedAt:string;snapshotId:string;expectedNodes:number;observedNodes:number;window:WindowMinutes;points:readonly string[];targets:readonly {id:string;name:string;tps:readonly (number|null)[];completed:readonly (number|null)[]}[];nodes:readonly {id:string;name:string;cpu:readonly (number|null)[];memory:readonly (number|null)[];heap:readonly (number|null)[];disk:readonly (number|null)[]}[]}

@@ -1,5 +1,5 @@
 export interface TablePreference {hidden:readonly string[];size:number}
-/** Only presentation preferences, not queries, data, credentials, or permission decisions. */
+/** 표시 설정 전용. 조회·데이터·자격 증명·권한 결정값은 저장하지 않는다. */
 export interface TablePreferencePort {read(key:string):TablePreference|undefined;write(key:string,value:TablePreference):void}
 export interface TablePreferenceContextValue {port:TablePreferencePort;account:string;environment:string;role:string;screen:string}
 export const preferenceSizes=[10,20,30,50,100];

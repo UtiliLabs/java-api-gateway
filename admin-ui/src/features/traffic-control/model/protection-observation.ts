@@ -1,4 +1,4 @@
-/** Read projection only. Neither UI nor read API owns the runtime control state. */
+/** 읽기 전용 projection. 실행 중 통제 상태의 소유권은 UI도 읽기 API도 갖지 않는다. */
 export type ProtectionState='NORMAL'|'WARN'|'LIMIT'|'OPEN'|'RECOVERING'|'UNKNOWN';
 export type ProtectionScope='CLIENT'|'SRC'|'API'|'ENDPOINT'|'TGT'|'GROUP'|'CONSUMER'|'AUX'|'NODE';
 export interface ProtectionObservation {
@@ -10,13 +10,13 @@ export interface ProtectionObservation {
 }
 export interface ProtectionSnapshot {readonly environment:string;readonly observedAt:string;readonly records:readonly ProtectionObservation[];readonly partial:boolean;}
 export const protectionLabels:Record<ProtectionScope,string>={CLIENT:'Client',SRC:'SRC Adapter',API:'API',ENDPOINT:'TGT Endpoint',TGT:'TGT Adapter',GROUP:'공유 용량 그룹',CONSUMER:'메시징 소비 경로',AUX:'관리·보조 작업',NODE:'JAG 노드'};
-/** Untrusted read projection: reject ambiguous identity, invalid enum, cross-environment and malformed values.
- * Freshness is an as-of server observation, not a browser assertion of current runtime authority. */
+/** 신뢰하지 않는 읽기 projection: 모호한 식별자, 잘못된 열거값, 환경 불일치, malformed 값을 거절한다.
+ * fresh 여부는 서버 관측 시점의 값이며 브라우저가 현재 실행 권위를 주장하는 것이 아니다. */
 export function validProtectionSnapshot(value:unknown,environment:string):value is ProtectionSnapshot {
  const isRecord=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x);
  const time=(x:unknown):x is string=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(x)&&Number.isFinite(Date.parse(x));
  const nullableTime=(x:unknown)=>x===null||time(x);
- // UI response guard only. Server must enforce bounded page/bytes before serialization.
+ // UI 응답 방어 전용. 직렬화 이전의 페이지/바이트 상한은 서버가 강제해야 한다.
  const str=(x:unknown):x is string=>typeof x==='string'&&x.length<=2048;
  if(!isRecord(value)||value.environment!==environment||!time(value.observedAt)||typeof value.partial!=='boolean'||!Array.isArray(value.records)||value.records.length>200)return false;
  const at=Date.parse(value.observedAt),ids=new Set<string>();

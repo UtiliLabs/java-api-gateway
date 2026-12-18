@@ -10,7 +10,7 @@ export function formatTimestamp(value:string|null|undefined,precision:'seconds'|
 }
 export function displayTimestamp(value:string,field:string):string {if(/^(등록일시|수정일시)$/.test(field))return auditTimestamp(value);if(/^(거래일자|소요시간)$/.test(field))return value;if(/^(거래일시|요청시간|응답시간|송신시간|수신시간)$/.test(field))return formatTimestamp(value,'milliseconds');if(/일시$|^발생시간$|^적용시간$|^(?:발급|만료)시간$/.test(field))return formatTimestamp(value);return value;}
 
-/** Display precision does not change ordering of underlying timestamps. Unknown last in both directions. */
+/** 표시 정밀도는 원천 타임스탬프의 정렬을 바꾸지 않는다. 미확인 값은 오름/내림차 모두 뒤로 정렬된다. */
 export function compareDisplayValues(a:string,b:string,field:string,asc:boolean):number {
  const missing=(v:string)=>!v||/^(?:—|-|미확인|상태 미확인)$/.test(v);if(missing(a)||missing(b))return Number(missing(a))-Number(missing(b));
  let n:number|undefined;
@@ -21,5 +21,5 @@ export function compareDisplayValues(a:string,b:string,field:string,asc:boolean)
  return (n??a.localeCompare(b,'ko',{numeric:true}))*(asc?1:-1);
 }
 
-/** Audit dates require full date and seconds; never invent missing precision. */
+/** 감사 타임스탬프는 전체 날짜와 초가 확인할 때만 표시한다. 누락된 정밀도를 절대 지어내지 않는다. */
 export function auditTimestamp(value:string|null|undefined):string {const v=formatTimestamp(value);return /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(v)||v==='—'?v:'미확인';}
