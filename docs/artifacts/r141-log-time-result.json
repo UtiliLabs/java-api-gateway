@@ -1,0 +1,144 @@
+{
+  "scope": "4 log lists and detail; source timestamp absent, no actual DB insert; offline model",
+  "passed": 34,
+  "total": 34,
+  "checks": [
+    {
+      "name": "거래 로그 조회 route",
+      "pass": true
+    },
+    {
+      "name": "거래 로그 조회 final registration column",
+      "pass": true
+    },
+    {
+      "name": "거래 로그 조회 nonempty list",
+      "pass": true
+    },
+    {
+      "name": "거래 로그 조회 source not invented",
+      "pass": true
+    },
+    {
+      "name": "approved 11 fields plus storage",
+      "pass": true
+    },
+    {
+      "name": "transaction milliseconds",
+      "pass": true
+    },
+    {
+      "name": "numeric elapsed ordering",
+      "pass": true
+    },
+    {
+      "name": "거래 로그 조회 detail stored time",
+      "pass": true
+    },
+    {
+      "name": "거래 로그 조회 detail missing value",
+      "pass": true
+    },
+    {
+      "name": "거래 로그 조회 return list",
+      "pass": true
+    },
+    {
+      "name": "인증 이력 route",
+      "pass": true
+    },
+    {
+      "name": "인증 이력 final registration column",
+      "pass": true
+    },
+    {
+      "name": "인증 이력 nonempty list",
+      "pass": true
+    },
+    {
+      "name": "인증 이력 source not invented",
+      "pass": true
+    },
+    {
+      "name": "auth event full date seconds",
+      "pass": true
+    },
+    {
+      "name": "인증 이력 detail stored time",
+      "pass": true
+    },
+    {
+      "name": "인증 이력 detail missing value",
+      "pass": true
+    },
+    {
+      "name": "인증 이력 return list",
+      "pass": true
+    },
+    {
+      "name": "관리자 작업 이력 route",
+      "pass": true
+    },
+    {
+      "name": "관리자 작업 이력 final registration column",
+      "pass": true
+    },
+    {
+      "name": "관리자 작업 이력 nonempty list",
+      "pass": true
+    },
+    {
+      "name": "관리자 작업 이력 source not invented",
+      "pass": true
+    },
+    {
+      "name": "minute source not fabricated",
+      "pass": true
+    },
+    {
+      "name": "관리자 작업 이력 detail stored time",
+      "pass": true
+    },
+    {
+      "name": "관리자 작업 이력 detail missing value",
+      "pass": true
+    },
+    {
+      "name": "관리자 작업 이력 return list",
+      "pass": true
+    },
+    {
+      "name": "설정 적용 이력 route",
+      "pass": true
+    },
+    {
+      "name": "설정 적용 이력 final registration column",
+      "pass": true
+    },
+    {
+      "name": "설정 적용 이력 nonempty list",
+      "pass": true
+    },
+    {
+      "name": "설정 적용 이력 source not invented",
+      "pass": true
+    },
+    {
+      "name": "설정 적용 이력 detail stored time",
+      "pass": true
+    },
+    {
+      "name": "설정 적용 이력 detail missing value",
+      "pass": true
+    },
+    {
+      "name": "설정 적용 이력 return list",
+      "pass": true
+    },
+    {
+      "name": "no JavaScript errors",
+      "pass": true
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,165 @@
+{
+  "scope": "설계 산술·연결 검사, 실제 경합/성능/제품/검토 UI 조작 시험 아님",
+  "status": "PASS",
+  "checks": [
+    {
+      "id": "HA-N1",
+      "result": "PASS",
+      "condition": "군 상한은 노드 수 증가로 배수 증가하지 않음"
+    },
+    {
+      "id": "HA-N2",
+      "result": "PASS",
+      "condition": "군 상한은 노드 수 증가로 배수 증가하지 않음"
+    },
+    {
+      "id": "HA-N3",
+      "result": "PASS",
+      "condition": "군 상한은 노드 수 증가로 배수 증가하지 않음"
+    },
+    {
+      "id": "HA-N8",
+      "result": "PASS",
+      "condition": "군 상한은 노드 수 증가로 배수 증가하지 않음"
+    },
+    {
+      "id": "H05",
+      "result": "PASS",
+      "condition": "local/군/UNKNOWN/ready/authority 교집합 검산"
+    },
+    {
+      "id": "H06",
+      "result": "PASS",
+      "condition": "local/군/UNKNOWN/ready/authority 교집합 검산"
+    },
+    {
+      "id": "H07",
+      "result": "PASS",
+      "condition": "local/군/UNKNOWN/ready/authority 교집합 검산"
+    },
+    {
+      "id": "H08",
+      "result": "PASS",
+      "condition": "local/군/UNKNOWN/ready/authority 교집합 검산"
+    },
+    {
+      "id": "H09",
+      "result": "PASS",
+      "condition": "local/군/UNKNOWN/ready/authority 교집합 검산"
+    },
+    {
+      "id": "H10",
+      "result": "PASS",
+      "condition": "local/군/UNKNOWN/ready/authority 교집합 검산"
+    },
+    {
+      "id": "H11",
+      "result": "PASS",
+      "condition": "local/군/UNKNOWN/ready/authority 교집합 검산"
+    },
+    {
+      "id": "H12",
+      "result": "PASS",
+      "condition": "local/군/UNKNOWN/ready/authority 교집합 검산"
+    },
+    {
+      "id": "H13",
+      "result": "PASS",
+      "condition": "local/군/UNKNOWN/ready/authority 교집합 검산"
+    },
+    {
+      "id": "H14",
+      "result": "PASS",
+      "condition": "소규모 상태 공간의 순차 허가 및 초과 점유 보존 검산"
+    },
+    {
+      "id": "M01",
+      "result": "PASS",
+      "condition": "3대 중 2대 fresh, 관측 40은 군 권위 95가 아님"
+    },
+    {
+      "id": "M02",
+      "result": "PASS",
+      "condition": "UNKNOWN 점유는 군 잔여에 포함"
+    },
+    {
+      "id": "M03",
+      "result": "PASS",
+      "condition": "원시 ring 메모리 예시 계산"
+    },
+    {
+      "id": "TRACE-CAP-",
+      "result": "PASS",
+      "condition": "CAP- 세부 계약 ID 순서 및 누락·중복 검사"
+    },
+    {
+      "id": "TRACE-F",
+      "result": "PASS",
+      "condition": "F 세부 계약 ID 순서 및 누락·중복 검사"
+    },
+    {
+      "id": "TRACE-MF-",
+      "result": "PASS",
+      "condition": "MF- 세부 계약 ID 순서 및 누락·중복 검사"
+    },
+    {
+      "id": "TRACE-HA-C",
+      "result": "PASS",
+      "condition": "HA-C 세부 계약 ID 순서 및 누락·중복 검사"
+    },
+    {
+      "id": "LINK-REQUIREMENTS.md",
+      "result": "PASS",
+      "condition": "상세 원천 연결"
+    },
+    {
+      "id": "LINK-docs/reference/core-engine-design.md",
+      "result": "PASS",
+      "condition": "상세 원천 연결"
+    },
+    {
+      "id": "LINK-docs/reference/development-standards.md",
+      "result": "PASS",
+      "condition": "상세 원천 연결"
+    },
+    {
+      "id": "LINK-docs/reference/db-ui-mapping.md",
+      "result": "PASS",
+      "condition": "상세 원천 연결"
+    },
+    {
+      "id": "LINK-docs/reference/admin-ui-architecture.md",
+      "result": "PASS",
+      "condition": "상세 원천 연결"
+    },
+    {
+      "id": "LINK-docs/reference/operational-ui-contract.md",
+      "result": "PASS",
+      "condition": "상세 원천 연결"
+    },
+    {
+      "id": "LINK-docs/reference/ui-coverage.md",
+      "result": "PASS",
+      "condition": "상세 원천 연결"
+    },
+    {
+      "id": "LINK-docs/guide/02-admin-ui.md",
+      "result": "PASS",
+      "condition": "상세 원천 연결"
+    },
+    {
+      "id": "LINK-docs/guide/03-operations.md",
+      "result": "PASS",
+      "condition": "상세 원천 연결"
+    },
+    {
+      "id": "LINK-docs/config/configuration.md",
+      "result": "PASS",
+      "condition": "상세 원천 연결"
+    }
+  ],
+  "passed": 31,
+  "sequential_model_cases": 17280,
+  "product_execution": "NOT_RUN",
+  "contract_sha256": "aa7bbf79810188c2b9795b501965634fed2a8983e4774a28655ea0924f6ee2e9"
+}

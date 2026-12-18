@@ -1,0 +1,47 @@
+{
+  "baseline": "JAG-v7.2-r139-VSCode-ROOT.zip",
+  "baseline_sha256": "1a390a38c170f78f3f70ad6411c0a05ca2fc0da38f96c2fe8348fcacae0f62d9",
+  "scope": "changes before self-referential package delta manifest",
+  "unchanged": 936,
+  "added": [
+    "JAG-Phase1-04-User-Requirements-and-Decisions-v7.2-r140-WORKING.md",
+    "docs/artifacts/prior-evidence/r139/core-engine-design.md.snapshot",
+    "docs/artifacts/prior-evidence/r139/db-ui-mapping.md.snapshot",
+    "docs/artifacts/prior-evidence/r139/operational-ui-contract.md.snapshot",
+    "docs/artifacts/r140-design-contract-result.json",
+    "docs/artifacts/r140-messaging-completion-result.json",
+    "docs/artifacts/r140-messaging-operations-result.json",
+    "docs/artifacts/r140-messaging-route-result.json",
+    "docs/artifacts/r140-qa-closure-result.json",
+    "docs/artifacts/ui-review/screenshots/impact-api-confirm-r140.png",
+    "docs/artifacts/ui-review/screenshots/messaging-api-route-r140.png",
+    "docs/artifacts/ui-review/screenshots/messaging-kafka-src-r140.png",
+    "docs/artifacts/ui-review/screenshots/messaging-mobile-r140.png",
+    "docs/artifacts/ui-review/screenshots/messaging-operations-product-1280-r140.png",
+    "docs/artifacts/ui-review/screenshots/messaging-operations-product-390-r140.png",
+    "docs/artifacts/ui-review/screenshots/messaging-rabbit-tgt-r140.png",
+    "docs/tools/verify-messaging-completion-r140.py",
+    "docs/tools/verify-messaging-operations-r140.py",
+    "docs/tools/verify-messaging-route-r140.py"
+  ],
+  "removed": [
+    "JAG-Phase1-04-User-Requirements-and-Decisions-v7.2-r139-WORKING.md"
+  ],
+  "changed": [
+    ".jag-local/admin-ui-review/app.js",
+    "AGENTS.md",
+    "README.md",
+    "REQUIREMENTS.md",
+    "admin-ui/preview.html",
+    "admin-ui/review/DesignWorkspace.tsx",
+    "admin-ui/review/MessagingOperations.tsx",
+    "docs/artifacts/qa-closure.json",
+    "docs/artifacts/qa-feature-conditions.json",
+    "docs/artifacts/qa-status.md",
+    "docs/artifacts/ui-sync-baseline.json",
+    "docs/reference/core-engine-design.md",
+    "docs/reference/db-ui-mapping.md",
+    "docs/reference/operational-ui-contract.md",
+    "docs/tools/verify-qa-closure.py"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "baseline": "r130",
+  "target": "r131",
+  "unchanged_count": 694,
+  "modified": [
+    ".jag-local/admin-ui-review/app.js",
+    "AGENTS.md",
+    "README.md",
+    "REQUIREMENTS.md",
+    "admin-ui/preview.html",
+    "admin-ui/review/DesignWorkspace.tsx",
+    "admin-ui/review/design-model.ts",
+    "docs/artifacts/qa-closure.json",
+    "docs/artifacts/qa-status.md",
+    "docs/artifacts/ui-sync-baseline.json",
+    "docs/config/configuration.md",
+    "docs/guide/03-operations.md",
+    "docs/reference/core-engine-design.md",
+    "docs/reference/development-standards.md"
+  ],
+  "added": [
+    "JAG-Phase1-04-User-Requirements-and-Decisions-v7.2-r131-WORKING.md",
+    "docs/artifacts/r131-design-contract-result.json",
+    "docs/artifacts/r131-generation-result.json",
+    "docs/artifacts/r131-ha-recovery-result.json",
+    "docs/artifacts/r131-lifecycle-browser-result.json",
+    "docs/artifacts/r131-lifecycle-model-result.json",
+    "docs/artifacts/r131-memory-first-result.json",
+    "docs/artifacts/r131-messaging-route-result.json",
+    "docs/artifacts/ui-review/screenshots/impact-api-confirm-r131.png",
+    "docs/artifacts/ui-review/screenshots/messaging-api-route-r131.png",
+    "docs/artifacts/ui-review/screenshots/messaging-kafka-src-r131.png",
+    "docs/artifacts/ui-review/screenshots/messaging-mobile-r131.png",
+    "docs/artifacts/ui-review/screenshots/messaging-rabbit-tgt-r131.png",
+    "docs/artifacts/ui-review/screenshots/sync-confirm-r131.png",
+    "docs/tools/verify-generation-r131.cjs",
+    "docs/tools/verify-ha-recovery-r131.py",
+    "docs/tools/verify-lifecycle-r131.cjs",
+    "docs/tools/verify-lifecycle-r131.py",
+    "docs/tools/verify-messaging-route-r131.py"
+  ],
+  "removed": [
+    "JAG-Phase1-04-User-Requirements-and-Decisions-v7.2-r130-WORKING.md"
+  ],
+  "java_and_word_unchanged": true,
+  "protected_count": 4,
+  "file_count_including_this_report": 728,
+  "directory_count": 316,
+  "note": "delta report excludes itself; 04 current revision renamed; previous evidence retained"
+}

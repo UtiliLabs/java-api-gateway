@@ -1,0 +1,334 @@
+{
+  "source": "02 r92 원본 I086/I089/I095/I104/I110/I162 직접 전사, 운영 실제값 아님",
+  "screens": {
+    "instances": {
+      "scene": "I086",
+      "sha256": "d4faf6cd68cd65ef674f51137523e506fc6aad02ad1949a6313183e26522a1f8",
+      "columns": [
+        "인스턴스 ID",
+        "서버 주소",
+        "운영 상태",
+        "설정 세대",
+        "동기화",
+        "실효 레벨"
+      ],
+      "rows": [
+        [
+          "JAG-01",
+          "10.10.10.11",
+          "정상",
+          "25",
+          "적용 완료",
+          "INFO"
+        ],
+        [
+          "JAG-02",
+          "10.10.10.12",
+          "주의",
+          "25",
+          "적용 완료",
+          "INFO"
+        ]
+      ],
+      "filters": [
+        {
+          "column": 0,
+          "label": "인스턴스 ID",
+          "kind": "select",
+          "options": [
+            "JAG-01",
+            "JAG-02"
+          ]
+        },
+        {
+          "column": 1,
+          "label": "서버 주소",
+          "kind": "text",
+          "match": "exact"
+        },
+        {
+          "column": 2,
+          "label": "운영 상태",
+          "kind": "select",
+          "options": [
+            "정상",
+            "주의",
+            "장애"
+          ]
+        },
+        {
+          "column": 4,
+          "label": "동기화",
+          "kind": "select",
+          "options": [
+            "적용 완료"
+          ]
+        }
+      ]
+    },
+    "service-controls": {
+      "scene": "I089",
+      "sha256": "5e876e029aa2f1adc418c60a97721c2e83a278654ae5cc609e91eaa5b036bf46",
+      "columns": [
+        "통제 ID",
+        "대상",
+        "유형",
+        "시작일시",
+        "종료일시",
+        "상태"
+      ],
+      "rows": [
+        [
+          "CTL-001",
+          "PAY-001 · 결제 시스템",
+          "일시 제한",
+          "12-13 00:15",
+          "12-13 00:20",
+          "종료"
+        ],
+        [
+          "CTL-002",
+          "API-ORD-0002 · 주문 조회",
+          "점검 제한",
+          "12-13 01:00",
+          "12-13 01:10",
+          "예약"
+        ]
+      ],
+      "filters": [
+        {
+          "column": 1,
+          "label": "대상 ID",
+          "kind": "text",
+          "match": "exact",
+          "projection": "idPrefix"
+        },
+        {
+          "column": 2,
+          "label": "통제 유형",
+          "kind": "select",
+          "options": [
+            "일시 제한",
+            "점검 제한"
+          ]
+        },
+        {
+          "column": 5,
+          "label": "통제 상태",
+          "kind": "select",
+          "options": [
+            "종료",
+            "예약"
+          ]
+        }
+      ]
+    },
+    "log-settings": {
+      "scene": "I095",
+      "sha256": "928560a61a10a1d924c23d8a0feae0b40cd8c10947987c08e72787644718b792",
+      "columns": [
+        "정책 ID",
+        "범위",
+        "저장 방식",
+        "보존",
+        "정리 시간",
+        "적용 상태"
+      ],
+      "rows": [
+        [
+          "LOG-DEFAULT",
+          "환경 공통",
+          "평문",
+          "30일",
+          "03:00",
+          "적용 완료"
+        ]
+      ],
+      "filters": [
+        {
+          "column": 1,
+          "label": "대상",
+          "kind": "select",
+          "options": [
+            "환경 공통"
+          ]
+        }
+      ]
+    },
+    "notifications": {
+      "scene": "I110",
+      "sha256": "3a61d97c3952ca25bd6706a959720439a44a3122ad533743bc7cb3fa3f64a297",
+      "columns": [
+        "규칙 ID",
+        "규칙 이름",
+        "이벤트",
+        "수신 그룹",
+        "사용",
+        "적용 상태"
+      ],
+      "rows": [
+        [
+          "ALT-01",
+          "대상 연결 장애",
+          "Health 연속 실패",
+          "운영팀",
+          "사용",
+          "적용 완료"
+        ],
+        [
+          "ALT-02",
+          "인증 실패 경보",
+          "인증 실패 임계치",
+          "보안팀",
+          "사용",
+          "적용 완료"
+        ],
+        [
+          "ALT-03",
+          "로그 적체 경보",
+          "Spool 상한 주의",
+          "운영팀",
+          "사용",
+          "적용 완료"
+        ]
+      ],
+      "filters": [
+        {
+          "column": 0,
+          "label": "규칙 ID",
+          "kind": "text",
+          "match": "exact"
+        },
+        {
+          "column": 1,
+          "label": "규칙 이름",
+          "kind": "text"
+        },
+        {
+          "column": 4,
+          "label": "사용 여부",
+          "kind": "select",
+          "options": [
+            "사용",
+            "미사용"
+          ]
+        }
+      ]
+    },
+    "role-groups": {
+      "scene": "I162",
+      "sha256": "c721f2a90dd88de7f6f793618c812f10a39f40d64fed576b4b4ec6b59eee08f2",
+      "columns": [
+        "그룹 ID",
+        "그룹 이름",
+        "계정 수",
+        "사용 여부",
+        "적용 상태"
+      ],
+      "rows": [
+        [
+          "OPS",
+          "운영자",
+          "8",
+          "사용",
+          "완료"
+        ],
+        [
+          "DEV",
+          "API 개발자",
+          "18",
+          "사용",
+          "완료"
+        ],
+        [
+          "APPROVER",
+          "승인 담당자",
+          "1",
+          "사용",
+          "완료"
+        ],
+        [
+          "AUDIT",
+          "감사 담당자",
+          "3",
+          "사용",
+          "완료"
+        ]
+      ],
+      "filters": [
+        {
+          "column": 0,
+          "label": "그룹 ID",
+          "kind": "text",
+          "match": "exact"
+        },
+        {
+          "column": 1,
+          "label": "그룹 이름",
+          "kind": "text"
+        },
+        {
+          "column": 3,
+          "label": "사용 여부",
+          "kind": "select",
+          "options": [
+            "사용",
+            "미사용"
+          ]
+        }
+      ]
+    },
+    "notification-recipients": {
+      "scene": "I104",
+      "sha256": "7bd52310564e32f17ef657e24da8af58048252a21a4ab51f6a85d1844a23a844",
+      "columns": [
+        "그룹 ID",
+        "그룹 이름",
+        "담당자/팀",
+        "전달 채널",
+        "사용",
+        "적용 상태"
+      ],
+      "rows": [
+        [
+          "NTF-OPS",
+          "운영팀",
+          "운영 담당",
+          "Slack · 1개",
+          "사용",
+          "적용 완료"
+        ],
+        [
+          "NTF-SEC",
+          "보안팀",
+          "보안 담당",
+          "Mattermost · 1개",
+          "사용",
+          "적용 완료"
+        ]
+      ],
+      "filters": [
+        {
+          "column": 0,
+          "label": "그룹 ID",
+          "kind": "text",
+          "match": "exact"
+        },
+        {
+          "column": 1,
+          "label": "그룹 이름",
+          "kind": "text"
+        },
+        {
+          "column": 4,
+          "label": "사용 여부",
+          "kind": "select",
+          "options": [
+            "사용",
+            "미사용"
+          ]
+        }
+      ]
+    }
+  }
+}

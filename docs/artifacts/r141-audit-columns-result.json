@@ -1,0 +1,622 @@
+{
+  "scope": "관리 목록의 실제 감사 열 배치; 서버 권위 값의 전체 조회 검수 아님",
+  "passed": 34,
+  "total": 34,
+  "checks": [
+    {
+      "screen": "Adapter 목록",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "선택",
+          "SRC ID",
+          "Adapter 이름",
+          "Bind",
+          "노드",
+          "프로토콜",
+          "사용 상태",
+          "변경 후보",
+          "노드 적용",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "TGT Adapter",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "선택",
+          "TGT ID",
+          "Adapter 이름",
+          "등록 서버 1",
+          "등록 서버 2",
+          "타임아웃",
+          "프로토콜",
+          "사용 상태",
+          "변경 후보",
+          "노드 적용",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "API 목록",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "선택",
+          "API ID",
+          "이름",
+          "Method / 수신 URI",
+          "TGT / 송신 URI",
+          "SRC",
+          "실효 제한",
+          "프로토콜",
+          "사용 상태",
+          "변경 후보",
+          "노드 적용",
+          "가상 응답",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "인증 정책 관리",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "정책 ID",
+          "정책 이름",
+          "유형",
+          "주요 설정",
+          "사용",
+          "적용",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "키·인증서 관리",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "키 ID",
+          "인증서 이름",
+          "용도",
+          "알고리즘",
+          "만료일",
+          "상태",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "Client 관리",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "Client ID",
+          "이름",
+          "시스템",
+          "채널",
+          "IP",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "Scope 관리",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "Scope ID",
+          "Scope 이름",
+          "인증 서버",
+          "사용 API 수",
+          "사용",
+          "적용",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "인스턴스 관리",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "인스턴스 ID",
+          "서버 주소",
+          "운영 상태",
+          "설정 버전",
+          "동기화",
+          "실효 레벨",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "서비스 통제 관리",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "통제 ID",
+          "대상",
+          "유형",
+          "시작일시",
+          "종료일시",
+          "상태",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "로그 설정",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "정책 ID",
+          "범위",
+          "저장 방식",
+          "보존",
+          "정리 시간",
+          "적용 상태",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "파일 로그",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "대상 ID",
+          "대상 구분",
+          "설정 레벨",
+          "실효 레벨",
+          "출처",
+          "적용 상태",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "알림 설정 관리",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "그룹 ID",
+          "그룹 이름",
+          "담당자/팀",
+          "전달 채널",
+          "사용",
+          "적용 상태",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "알림 발송 규칙",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "규칙 ID",
+          "규칙 이름",
+          "이벤트",
+          "수신 그룹",
+          "사용",
+          "적용 상태",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "요청·응답 값 추출",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "항목 ID",
+          "항목 이름",
+          "방향",
+          "추출 위치 수",
+          "사용 여부",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "요청·응답 값 검증",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "규칙 ID",
+          "규칙 이름",
+          "방향",
+          "검증 상태",
+          "사용 여부",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "요청·응답 값 설정",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "정책 ID",
+          "정책 이름",
+          "방향",
+          "대상 위치",
+          "규칙 수",
+          "사용",
+          "적용 상태",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "응답 코드·메시지",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "정책 ID",
+          "정책 이름",
+          "원본 코드",
+          "최종 코드",
+          "메시지",
+          "사용",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "호출량·부하 제어",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "정책 ID",
+          "정책 이름",
+          "적용 범위",
+          "TPS 한도",
+          "초과 처리",
+          "사용",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "통신·비동기 정책",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "정책 ID",
+          "정책 이름",
+          "유형",
+          "주요 설정",
+          "사용",
+          "적용",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "관리자 계정 관리",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "로그인 ID",
+          "직원명(가상 표본)",
+          "권한 그룹",
+          "계정 상태",
+          "최근 로그인(KST)",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "권한 그룹 관리",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "그룹 ID",
+          "그룹 이름",
+          "계정 수",
+          "사용 여부",
+          "적용 상태",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "메뉴 관리",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "메뉴 ID",
+          "메뉴 이름",
+          "유형",
+          "상위 그룹",
+          "순서",
+          "표시 여부",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "메뉴 관리 기존 등록정보",
+      "values": [
+        "—",
+        "—",
+        "SYSTEM",
+        "2026-12-01 09:00:00"
+      ],
+      "pass": true
+    },
+    {
+      "screen": "공통 코드 관리",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "식별 코드",
+          "그룹",
+          "이름",
+          "표시 내용",
+          "사용 여부",
+          "적용 상태",
+          "참조 수",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "공통 메시지 관리",
+      "expectedAudit": true,
+      "columns": [
+        [
+          "식별 코드",
+          "그룹",
+          "이름",
+          "표시 내용",
+          "사용 여부",
+          "적용 상태",
+          "참조 수",
+          "수정자",
+          "수정일시",
+          "등록자",
+          "등록일시"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "대시보드",
+      "expectedAudit": false,
+      "columns": [],
+      "pass": true
+    },
+    {
+      "screen": "API 신청 내역",
+      "expectedAudit": false,
+      "columns": [
+        [
+          "신청 ID",
+          "API ID",
+          "API 이름",
+          "유형",
+          "신청자",
+          "신청일시",
+          "승인 상태"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "토큰 관리",
+      "expectedAudit": false,
+      "columns": [
+        [
+          "토큰 ID",
+          "Client ID",
+          "유형",
+          "발급시간",
+          "만료시간",
+          "상태"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "인증 이력",
+      "expectedAudit": false,
+      "columns": [
+        [
+          "이력 ID",
+          "발생시간",
+          "Client ID",
+          "행위",
+          "호출 IP",
+          "결과"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "거래 로그 조회",
+      "expectedAudit": false,
+      "columns": [
+        [
+          "거래일자",
+          "요청시간",
+          "응답시간",
+          "소요시간",
+          "거래 ID",
+          "인스턴스 ID",
+          "API 이름",
+          "최종 응답 코드",
+          "상태 코드",
+          "SRC Adapter",
+          "TGT Adapter"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "관리자 작업 이력",
+      "expectedAudit": false,
+      "columns": [
+        [
+          "감사 ID",
+          "발생일시",
+          "행위자",
+          "행위",
+          "대상 ID",
+          "결과"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "승인 관리",
+      "expectedAudit": false,
+      "columns": [
+        [
+          "신청 ID",
+          "API ID",
+          "API 이름",
+          "유형",
+          "신청자",
+          "신청일시",
+          "승인 상태"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "설정 적용 이력",
+      "expectedAudit": false,
+      "columns": [
+        [
+          "적용 ID",
+          "변경 대상 및 주요 내용",
+          "설정 버전",
+          "적용 요청자",
+          "요청일시",
+          "전체 대상",
+          "적용 완료",
+          "실패",
+          "대기",
+          "미확인",
+          "현재 적용 상태"
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "screen": "설정 이관",
+      "expectedAudit": false,
+      "columns": [
+        [
+          "패키지 ID",
+          "원본 환경",
+          "대상 환경",
+          "생성일시",
+          "검증 상태"
+        ]
+      ],
+      "pass": true
+    }
+  ],
+  "errors": []
+}

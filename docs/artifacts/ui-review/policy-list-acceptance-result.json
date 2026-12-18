@@ -1,0 +1,1091 @@
+{
+  "scope": "원본 시안 전사 8개 화면 조회/기본 검색/상세/복귀/가로 경계; 저장·엑셀·권한·추가 검색 사전 및 실 BE 제외",
+  "passed": 271,
+  "checks": [
+    {
+      "screen": "value-extraction",
+      "condition": "시안 원본 첫 페이지 전체 셀"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "표본 건수"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "기본 검색 3개"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "필드 검색 CHANNEL_CODE"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "필드 검색 SYSTEM_CODE"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "필드 검색 TRANSACTION_ID"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "필드 검색 GLOBAL_ID"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "필드 검색 RESULT_CODE"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "필드 검색 ORDER_ID"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "ID 접두어 불일치"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "0건 검색 항목 ID"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "필드 검색 채널코드"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "필드 검색 시스템코드"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "필드 검색 트랜잭션 ID"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "필드 검색 글로벌 ID"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "필드 검색 업무 응답 코드"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "필드 검색 주문 ID"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "0건 검색 항목 이름"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "선택값 전체"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "선택 검색 요청"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "선택 검색 응답"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "3조건 결합"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "상세값"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "조건·결과·포커스 복귀"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "초기화 전체 표본 복원"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "value-extraction",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "시안 원본 첫 페이지 전체 셀"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "표본 건수"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "기본 검색 3개"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 VAL-ORD"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 VAL-ERP"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 VAL-PAY"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 VAL-INV"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 VAL-CRM"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 VAL-SHP"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 VAL-PRD"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 VAL-BIL"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 VAL-NTF"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 VAL-DOC"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "ID 접두어 불일치"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "0건 검색 규칙 ID"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 주문 시스템 필수값 검증"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 전사 자원관리 필수값 검증"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 결제 시스템 필수값 검증"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 재고 시스템 필수값 검증"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 고객관리 필수값 검증"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 배송 시스템 필수값 검증"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 상품 시스템 필수값 검증"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 정산 시스템 필수값 검증"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 알림 시스템 필수값 검증"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "필드 검색 문서 시스템 필수값 검증"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "0건 검색 규칙 이름"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "선택값 전체"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "선택 검색 요청"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "선택 검색 응답"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "3조건 결합"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "상세값"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "조건·결과·포커스 복귀"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "초기화 전체 표본 복원"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "value-validation",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "시안 원본 첫 페이지 전체 셀"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "표본 건수"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "기본 검색 3개"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 FWD-TRACE"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 FWD-ORD"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 FWD-ERP"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 FWD-PAY"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 FWD-INV"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 FWD-CRM"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 FWD-SHP"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 FWD-PRD"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 FWD-BIL"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 FWD-NTF"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "ID 접두어 불일치"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "0건 검색 정책 ID"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 추적 ID 전달"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 주문 시스템 업무 필드"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 전사 자원관리 업무 필드"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 결제 시스템 업무 필드"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 재고 시스템 업무 필드"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 고객관리 업무 필드"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 배송 시스템 업무 필드"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 상품 시스템 업무 필드"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 정산 시스템 업무 필드"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "필드 검색 알림 시스템 업무 필드"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "0건 검색 정책 이름"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "선택값 전체"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "선택 검색 요청"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "선택 검색 응답"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "3조건 결합"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "상세값"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "조건·결과·포커스 복귀"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "초기화 전체 표본 복원"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "value-assignment",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "시안 원본 첫 페이지 전체 셀"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "표본 건수"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "기본 검색 3개"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "필드 검색 RESP-ORD"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "필드 검색 RESP-TIMEOUT"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "필드 검색 RESP-DENY"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "ID 접두어 불일치"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "0건 검색 정책 ID"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "필드 검색 주문 응답"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "필드 검색 대상 시간 초과"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "필드 검색 인가 거부"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "0건 검색 정책 이름"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "선택값 전체"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "선택 검색 200"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "선택 검색 504"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "선택 검색 403"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "3조건 결합"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "상세값"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "조건·결과·포커스 복귀"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "초기화 전체 표본 복원"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "response-mapping",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "시안 원본 첫 페이지 전체 셀"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "표본 건수"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "기본 검색 3개"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 RATE-DEFAULT"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 RATE-ORD"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 RATE-ERP"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 RATE-PAY"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 RATE-INV"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 RATE-CRM"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 RATE-SHP"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 RATE-PRD"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 RATE-BIL"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 RATE-NTF"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 RATE-DOC"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "ID 접두어 불일치"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "0건 검색 정책 ID"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 공통 호출 한도"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 주문 시스템 호출 한도"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 전사 자원관리 호출 한도"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 결제 시스템 호출 한도"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 재고 시스템 호출 한도"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 고객관리 호출 한도"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 배송 시스템 호출 한도"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 상품 시스템 호출 한도"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 정산 시스템 호출 한도"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 알림 시스템 호출 한도"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "필드 검색 문서 시스템 호출 한도"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "0건 검색 정책 이름"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "선택값 전체"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "선택 검색 시스템"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "선택 검색 ORD-001"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "선택 검색 ERP-001"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "선택 검색 PAY-001"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "선택 검색 INV-001"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "선택 검색 CRM-001"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "선택 검색 SHP-001"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "선택 검색 PRD-001"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "선택 검색 BIL-001"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "선택 검색 NTF-001"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "선택 검색 DOC-001"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "3조건 결합"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "상세값"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "조건·결과·포커스 복귀"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "초기화 전체 표본 복원"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "traffic-control",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "시안 원본 첫 페이지 전체 셀"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "표본 건수"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "기본 검색 3개"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "필드 검색 PROC-DEFAULT"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "필드 검색 HEALTH-DEFAULT"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "필드 검색 ASYNC-DEFAULT"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "ID 접두어 불일치"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "0건 검색 정책 ID"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "필드 검색 공통 기본 처리"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "필드 검색 연결 상태 검사"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "필드 검색 비동기 처리"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "0건 검색 정책 이름"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "선택값 전체"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "선택 검색 타임아웃"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "선택 검색 Health"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "선택 검색 비동기"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "3조건 결합"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "상세값"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "조건·결과·포커스 복귀"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "초기화 전체 표본 복원"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "communication-policies",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "approvals",
+      "condition": "시안 원본 첫 페이지 전체 셀"
+    },
+    {
+      "screen": "approvals",
+      "condition": "시안 원본 다음 페이지 전체 셀"
+    },
+    {
+      "screen": "approvals",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "approvals",
+      "condition": "표본 건수"
+    },
+    {
+      "screen": "approvals",
+      "condition": "기본 검색 3개"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-ORD-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-ORD-0002"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-ORD-0003"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-ERP-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-ERP-0002"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-ERP-0003"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-PAY-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-PAY-0002"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-PAY-0003"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-INV-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-INV-0002"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-CRM-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-CRM-0002"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-SHP-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-SHP-0002"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-PRD-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-PRD-0002"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-BIL-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-BIL-0002"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-NTF-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-NTF-0002"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-DOC-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-DOC-0002"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-DOC-0003"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-WMS-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-SUP-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-ACC-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-MKT-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-PTS-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "필드 검색 API-CPN-0001"
+    },
+    {
+      "screen": "approvals",
+      "condition": "0건 검색 API ID"
+    },
+    {
+      "screen": "approvals",
+      "condition": "선택값 전체"
+    },
+    {
+      "screen": "approvals",
+      "condition": "선택 검색 dev01"
+    },
+    {
+      "screen": "approvals",
+      "condition": "선택 검색 dev02"
+    },
+    {
+      "screen": "approvals",
+      "condition": "선택 검색 dev03"
+    },
+    {
+      "screen": "approvals",
+      "condition": "선택값 전체"
+    },
+    {
+      "screen": "approvals",
+      "condition": "선택 검색 승인 완료"
+    },
+    {
+      "screen": "approvals",
+      "condition": "선택 검색 승인 대기"
+    },
+    {
+      "screen": "approvals",
+      "condition": "선택 검색 반려"
+    },
+    {
+      "screen": "approvals",
+      "condition": "3조건 결합"
+    },
+    {
+      "screen": "approvals",
+      "condition": "상세값"
+    },
+    {
+      "screen": "approvals",
+      "condition": "조건·결과·포커스 복귀"
+    },
+    {
+      "screen": "approvals",
+      "condition": "초기화 전체 표본 복원"
+    },
+    {
+      "screen": "approvals",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "approvals",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "approvals",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "시안 원본 첫 페이지 전체 셀"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "표본 건수"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "기본 검색 3개"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "필드 검색 PKG-001"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "필드 검색 PKG-002"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "ID 접두어 불일치"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "0건 검색 패키지 ID"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "선택값 전체"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "선택 검색 PROD"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "선택 검색 TEST"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "선택값 전체"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "선택 검색 검증 실패"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "선택 검색 검증 대기"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "3조건 결합"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "상세값"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "조건·결과·포커스 복귀"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "초기화 전체 표본 복원"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "config-transfer",
+      "condition": "가로 경계 390"
+    }
+  ],
+  "errors": []
+}

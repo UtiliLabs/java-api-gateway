@@ -1,0 +1,39 @@
+{
+  "baseline": "r127",
+  "phase": "A",
+  "scope": "승인 범위 정적 계약의 교차 의미 검토만; 다른 SCP 및 G04/G11 전체 미종결",
+  "passed": [
+    "SCP-002",
+    "SCP-003",
+    "SCP-004",
+    "SCP-007"
+  ],
+  "review": {
+    "SCP-002": {
+      "source": "01 SCP-002; REQUIREMENTS D01/P01 및 D12; configuration.md 설치 전제/QS-32/메시징 선택 기동; project-structure.md 단일 WAR/운영 scan; core-engine-design.md bootstrap",
+      "finding": "Java 25/외부 Tomcat 11/PostgreSQL 17, WAR 제공/포함 경계, 개발용 Node/npm/Gradle 미설치, 관리·업무·OAuth 경계 및 외부 브로커 선택성의 현행 계약 일치. 실제 설치 조건은 P01/D01/D12에 명시.",
+      "execution": "P01/D01/D12 오프라인 설치·로그인·API 호출 NOT_RUN"
+    },
+    "SCP-003": {
+      "source": "01 SCP-003; README 기술·라이선스; REQUIREMENTS D01/D12; configuration.md P01/D01 지원 후보 및 SBOM",
+      "finding": "Apache-2.0/독립 Repository·버전·배포, Java 25/Tomcat 11/Servlet 6.1 지원선 및 다른 WAS 미지원, 버전·SBOM/NOTICE·재현 빌드 증거 의무 일치.",
+      "execution": "P01/D01/D12 실제 지원 조합·SBOM·라이선스·재현 빌드 NOT_RUN"
+    },
+    "SCP-004": {
+      "source": "01 SCP-004; 03 표45 SCP-004; REQUIREMENTS D01 후속 필수 시험 D03/D04/D06; README 문자셋; core-engine-design.md transport 원본 바이트",
+      "finding": "관리 UTF-8/업무 원본 바이트·Content-Type charset 불변, MS949·압축·multipart 해시 시험, 명시 삽입/오류 교체 분리 및 DB 추적 책임 일치.",
+      "execution": "D03/D04/D06/D12 실제 원본/최종 해시 NOT_RUN"
+    },
+    "SCP-007": {
+      "source": "01 SCP-007; 02 표239/301; 03 표45 SCP-007; db-ui-mapping.md OP01~16; REQUIREMENTS D10/D12",
+      "finding": "과거 통계·주기 집계·별도 물리 통계 테이블/메뉴 제외, 실시간 bounded telemetry 및 원천 사건 보존, 반복 원본 집계 SQL 금지. 48개 원천 및 현행 업무 메뉴에 별도 통계 모듈 없음.",
+      "execution": "D10/D12 WAR·DDL·UI·SQL 실행 확인 NOT_RUN"
+    }
+  },
+  "open": [
+    "SCP-001",
+    "SCP-005",
+    "SCP-006"
+  ],
+  "product_execution": "NOT_RUN"
+}

@@ -1,0 +1,31 @@
+{
+  "scope": "Stage A browser: catalog single entry and API/Excel mode form; actual DB/stream/log/authority NOT_RUN",
+  "passed": 24,
+  "checks": [
+    "공통 코드 관리 단일 진입",
+    "공통 코드 관리 기존 등록 유지",
+    "공통 코드 관리 Excel 전용 조작",
+    "공통 코드 관리 검증 무저장",
+    "공통 코드 관리 기존 목록 복귀",
+    "공통 메시지 관리 단일 진입",
+    "공통 메시지 관리 기존 등록 유지",
+    "공통 메시지 관리 Excel 전용 조작",
+    "공통 메시지 관리 검증 무저장",
+    "공통 메시지 관리 기존 목록 복귀",
+    "SRC 원본 ID 10건",
+    "TGT 원본 ID 30건",
+    "API 원본 ID 30건",
+    "신규 기본 SYNC",
+    "신규 기본 GENERAL",
+    "UPLOAD ASYNC 저장 확인 차단",
+    "DOWNLOAD ASYNC 저장 확인 차단",
+    "SYNC 복귀 시 비동기 참조 제거",
+    "비동기 정책 누락 차단",
+    "일반 ASYNC 후보 저장",
+    "파일 본문 미저장 안내",
+    "동기 파일 후보 저장",
+    "Excel 두 행 실제 오류 건수·위치",
+    "JS 오류 없음"
+  ],
+  "errors": []
+}

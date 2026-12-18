@@ -1,0 +1,24 @@
+{
+  "scope": "오프라인 SRC 및 API 후보 조작; 실제 TLS 자산/권한/노드 및 전체 업무 미검수",
+  "passed": 12,
+  "checks": [
+    "기존 정책 기본 유지",
+    "수신 서버 인증서 미입력 차단",
+    "신뢰 CA 미입력 차단",
+    "공용 리스너 선택",
+    "새 수신 Adapter 적용",
+    "인증서 요청 미확인 API 차단 안내",
+    "저장 차단",
+    "mTLS OAuth 조합",
+    "수정 보안 정책 보존",
+    "송신 인증서 미입력 차단",
+    "송신 mTLS 후보 상세",
+    "JS 오류 없음"
+  ],
+  "errors": [],
+  "captures": [
+    "docs/artifacts/ui-review/screenshots/tls-source-optional-r137.png",
+    "docs/artifacts/ui-review/screenshots/tls-api-combined-r137.png",
+    "docs/artifacts/ui-review/screenshots/tls-target-mtls-r137.png"
+  ]
+}

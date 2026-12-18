@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "scope": "설계 산술/정적 링크, 실제 서버·DB·권한·UI 조작 아님",
+  "contracts": 17,
+  "model_cases": 23400,
+  "headroom_cases": 5,
+  "sections": 6,
+  "navigation_links": 17,
+  "document_connections": 11,
+  "product_execution": "NOT_RUN"
+}

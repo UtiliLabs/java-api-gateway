@@ -1,0 +1,38 @@
+{
+  "scope": "01 direct contract corrections only",
+  "changes": [
+    {
+      "paragraph": 32,
+      "before": "15개 업무 영역과",
+      "after": "16개 원본 양식(15개 업무 영역) 및 승인된 공통 코드·메시지 2종과"
+    },
+    {
+      "paragraph": 32,
+      "before": "META의 NEW/EDIT만 다르다.",
+      "after": "META의 NEW/EDIT만 다르다. 파일 내 모드는 혼합하지 않는다."
+    },
+    {
+      "paragraph": 171,
+      "before": "승인 전 digest·작성자 분리·권한·검증 근거 재확인",
+      "after": "승인 전 digest·작성자 분리(승인 권한 관리자 자체 승인 예외)·권한·검증 근거 재확인"
+    },
+    {
+      "paragraph": 253,
+      "before": "자체 Client Credentials 독립 실행, 업무 IdP 로그인·동의·거부·코드 교환·issuer/nonce/state/redirect/PKCE 검증, IdP 장애·세션 분리·권한 회수·노드 전환 시험.",
+      "after": "1차: 자체 CC 독립 실행·미승인 Grant/IdP 선택 및 호출 거절·권한 회수·노드 전환. 후속 승인 시에만 IdP 로그인·동의·거부·코드 교환·issuer/nonce/state/redirect/PKCE·IdP 장애·세션 분리 시험."
+    },
+    {
+      "paragraph": 283,
+      "before": "작성-승인 분리,",
+      "after": "작성-승인 분리(승인 권한 관리자 자체 승인 예외),"
+    },
+    {
+      "paragraph": 336,
+      "before": "관련 설정 목록/상세는 선택 객체(복수 선택 가능)를 대상 모든 노드에 적용; 인스턴스 관리에서는 전체/설정 영역별 적용 및 선택 노드의 현재 적용 설정 재적재를 수행한다.",
+      "after": "관련 설정 목록/상세에서 단건·복수 선택·메뉴 전체를 대상 모든 노드에 적용; 인스턴스 관리에서 시스템 전체/설정 영역별 적용과 선택 노드의 현재 활성 설정 재적재를 구분한다."
+    }
+  ],
+  "new_sha256": "89abf11d05203d8a0bdb9c8d3c2312e83991fb0bf947aa73174288b99493cc6d",
+  "old_name": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r117-WORKING.docx",
+  "new_name": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r122-WORKING.docx"
+}

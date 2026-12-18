@@ -1,0 +1,35 @@
+{
+  "scope": "오프라인 React 서버군 및 API 가상 응답 조작. 실제 권위, 전체 Client/이관/로그/운영 UI 및 backend 미검증",
+  "passed": 20,
+  "checks": [
+    "개발 모드와 기본 OFF",
+    "운영 모드 직접 입력 없음",
+    "후보 저장은 실효 OFF",
+    "승인 후에도 실효 OFF",
+    "서버군 DEV 허용 적용",
+    "PROD 강제 OFF 및 허용 비활성",
+    "환경별 허용 상태 격리",
+    "API 기본 미사용",
+    "허용 Client 선택 제공",
+    "Client 미선택 저장 차단",
+    "예약 Header 저장 거절",
+    "동적 응답 미리보기",
+    "조건 우선 선택",
+    "지연 상한 저장 차단",
+    "후보 확인창 Client 및 환경",
+    "후보 상세 실제 TGT 및 가상 분리",
+    "가상 응답 목록 검색",
+    "복사 시 가상 응답 OFF",
+    "운영 API 사용 조작 비활성",
+    "JavaScript 오류 없음"
+  ],
+  "errors": [],
+  "captures": [
+    "docs/artifacts/ui-review/screenshots/vr-server-dev-r137.png",
+    "docs/artifacts/ui-review/screenshots/vr-server-dev-on-r137.png",
+    "docs/artifacts/ui-review/screenshots/vr-server-prod-r137.png",
+    "docs/artifacts/ui-review/screenshots/vr-api-editor-r137.png",
+    "docs/artifacts/ui-review/screenshots/vr-api-list-r137.png",
+    "docs/artifacts/ui-review/screenshots/vr-api-prod-r137.png"
+  ]
+}

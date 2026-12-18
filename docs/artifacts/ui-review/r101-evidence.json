@@ -1,0 +1,163 @@
+{
+  "revision": "r101",
+  "executionMode": "Chromium memory render of final self-contained preview; direct Node contract tests; no production stack or BE",
+  "previewSha256": "7265cb4cf0e81a6e669629a79a6eac51ac87c51028c240026257e81850fd6702",
+  "sourceBaselineSha256": "2f6bb1c2c57a9ac1a76b40017b295ca73a0636adee8a7b8693339c771862bc02",
+  "boundaryScriptSha256": "87a2273d376618e9db36c0bd9d6afbbf98d1d8ea6ebf4636272c2b197f0415cd",
+  "boundaryResultSha256": "c58b3ad10d786e246a9a33b73c71d620536b80365c54e564eff1a373fed8d560",
+  "tests": [
+    {
+      "stage": "final",
+      "script": "account-acceptance.py",
+      "scriptSha256": "91e50859bfa77e2301d7993c5079142b69cb7e835ef476a02c5d9b88299259c1",
+      "result": "account-acceptance-result.json",
+      "resultSha256": "8d639ada8a940e0774c4efa4c0a259a798d3a8125ecc8b957c3bf9ca2379256b",
+      "passed": 33,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "account-port-test.cjs",
+      "scriptSha256": "1f7e42109bb0c3ccb3b9639dc972c0cc92f6d6da00b498920140d24938dc70cf",
+      "result": "account-port-result.json",
+      "resultSha256": "dbe7e7ff417d7ad2579223713232300e644e6e3d14785b192fa9a4edb47015af",
+      "passed": 57,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "api-reference-acceptance.py",
+      "scriptSha256": "dfb585f8645b6fdfa0b98c3e5afe12fb49d5c97a5a9e2324d7892d825fa80502",
+      "result": "api-reference-acceptance-result.json",
+      "resultSha256": "8f14e7e4af9d56f9155f448a45724fdc1f399862ea0d267b45a4e31b36e33bc7",
+      "passed": 132,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "browser-smoke.py",
+      "scriptSha256": "36a47d0084883aa294e9daa11f5694704c2ab884d7ab1cf326f503bb4fddf4fe",
+      "result": "browser-smoke-result.json",
+      "resultSha256": "d6b06e3fa01908dbcf9474b875eb26f46bc20d2a6bd8dfd540e0aa7bda4cc577",
+      "passed": 147,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "catalog-regression.py",
+      "scriptSha256": "751687a67284d88400df5063a5d30ea03594cb2fe776edb1bc71f90ed80f453a",
+      "result": "catalog-regression-result.json",
+      "resultSha256": "671e571af0778f043a9dcfca704560a399f9ece040ac1aab2cb052e9457cf5b2",
+      "passed": 180,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "db-exception-acceptance.py",
+      "scriptSha256": "5e8e37bffc055caa3f794c08e0e7ec5664d1288dd21c847a0d700b7ae6d9a206",
+      "result": "db-exception-acceptance-result.json",
+      "resultSha256": "588b6552ae388e33e3e4e2c22ef34b2b4fdacd6a444619b202fe93965557df85",
+      "passed": 19,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "db-exception-port-test.cjs",
+      "scriptSha256": "82579526603a93c1b05366e8e3c0ff0d77dad59766f7d898cbac83adfaecdadb",
+      "result": "db-exception-port-result.json",
+      "resultSha256": "c729f2a89fd5b789b34dc7a2fb240e3449dcee8f757047aac2c7124e0ab8d941",
+      "passed": 78,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "db-log-acceptance.py",
+      "scriptSha256": "b81742e6aced041811d85fa541493f010576326083f13fbf894295d09636083b",
+      "result": "db-log-acceptance-result.json",
+      "resultSha256": "fba8483f8b40c817382ad29ee812be0a6a4b9633ca5769446f6dfde0581d0f01",
+      "passed": 21,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "db-log-failure-acceptance.py",
+      "scriptSha256": "527c41e26929b2257536b14c3e088466912b9da19a136f1ca2c55b6f8e797cc8",
+      "result": "db-log-failure-result.json",
+      "resultSha256": "872c54c9c300fd7e9f39df02b643a3b6f7b99ceedbbeba31cddd276d12325fcf",
+      "passed": 7,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "db-log-port-test.cjs",
+      "scriptSha256": "24566f059925adb67eb7b8c296381587846eb1e8f096b9383bb59991d3150ff9",
+      "result": "db-log-port-result.json",
+      "resultSha256": "22a17accda03219dd4659b034553c9d5c8ae25345a8d12979506c29127bf5b09",
+      "passed": 52,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "file-log-acceptance.py",
+      "scriptSha256": "6c96d70fee2dbc6308669005c474e6461812a6c6a618bc7470cf77d88d7de614",
+      "result": "file-log-acceptance-result.json",
+      "resultSha256": "5577c4a100844bc34d8cdfb60c38fb19efec6a0bfa7538b3779f5dd297b883f9",
+      "passed": 12,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "full-list-simulation.py",
+      "scriptSha256": "3584c98a98ea9ecd5e5b5a85986de20f6dcef9bb7c4ee79a4df72e2e6dd8eb50",
+      "result": "full-list-simulation-result.json",
+      "resultSha256": "6a1a566a86104a81cf8c1e7a6c2017cabaa7dedf3521383a3cf77f95dd139a29",
+      "passed": 1163,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "history-acceptance.py",
+      "scriptSha256": "366583028b10c1b4cda3071b260329bd6f3b053cef5350a0c2b14024de4878d9",
+      "result": "history-acceptance-result.json",
+      "resultSha256": "0d201c2f847fe2ac7248c14cbfbe5b300a7454c5c02e0d2b533bbaa16c54241d",
+      "passed": 33,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "menu-acceptance.py",
+      "scriptSha256": "83c9aef4a3956e4eff9ec0a923c4ae99a17777edbd00f0212f6df751433245ff",
+      "result": "menu-acceptance-result.json",
+      "resultSha256": "d3ffdc5baad61d7e0fa1f04c5a918f1d66386b7803d34cbea765b01452847056",
+      "passed": 43,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "menu-port-test.cjs",
+      "scriptSha256": "2e8a7f1ff14b636c5163f2c00dda78687ef09e18e9bba8aabb935d26ca3a1c62",
+      "result": "menu-port-result.json",
+      "resultSha256": "22e2b9368750874bc26a7a99eac80f8d223ff7a4f85d2476966a23bc4ab49a98",
+      "passed": 44,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "operations-list-acceptance.py",
+      "scriptSha256": "c37d32d4cd3c2be2da1c47014db4deda3f5a7df45964b3cbea0317696eb22ac7",
+      "result": "operations-list-acceptance-result.json",
+      "resultSha256": "211501871cb5cd8e5a4b1ed66c86bbebeef5cca115c745333519b1494c2c1c73",
+      "passed": 146,
+      "errors": 0
+    },
+    {
+      "stage": "final",
+      "script": "policy-list-acceptance.py",
+      "scriptSha256": "62b658132a645773c556b06445edc1aa262312e3c065e06a1b52dc7f47c8d049",
+      "result": "policy-list-acceptance-result.json",
+      "resultSha256": "c0395d9f8c09d494042654591d62d47191d691d5d1570f4fd2d3f5b7b424eea7",
+      "passed": 271,
+      "errors": 0
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "source": "r134 ZIP 직접 바이트 대조",
+  "scope": "기존 PASS 범위만 유지; 신규 VR 조건 합격 아님",
+  "records": [
+    {
+      "gate": "R123",
+      "id": "R123-02",
+      "path": "docs/reference/development-standards.md",
+      "old_sha256": "a33b570723b14902417d02756ccee333a0f4abe5739176e727d89312bd10c175",
+      "current_sha256": "55f756d8cfef5f7b79ed1da2ec94a038e586efe919c7668b96e3e90d6a01b574",
+      "impact_assessment": "기존 파일 원문 byte 동일, C259 링크 단순 후행 추가",
+      "previous_basis_preserved": true
+    },
+    {
+      "gate": "R123",
+      "id": "R123-02",
+      "path": "REQUIREMENTS.md",
+      "old_sha256": "710597b1b89af3d7f28301c4fb3b95aff2d5847fc963db7236a67b5a6f1099a5",
+      "current_sha256": "41aff895b689738fa2742545d9dc9a922e6439a53f1232b4237dd25e62cae855",
+      "impact_assessment": "개정 참조·C259 신규 계약만 변경; 기존 실행·수용 계약 역정규화 전체 동일",
+      "previous_basis_preserved": true
+    },
+    {
+      "gate": "R123",
+      "id": "R123-13",
+      "path": "docs/reference/db-ui-mapping.md",
+      "old_sha256": "3866beabd4fb80d73577e78e48e61c2ab47edc8d46ccd59f0d8ba86536415121",
+      "current_sha256": "513a86ede5aa1ba210a48092fac0771d2b362ad580a9fbeafbb2784ea24fe038",
+      "impact_assessment": "기존 파일 원문 byte 동일, C259 링크 단순 후행 추가",
+      "previous_basis_preserved": true
+    },
+    {
+      "gate": "R123",
+      "id": "R123-24",
+      "path": "docs/config/configuration.md",
+      "old_sha256": "469f781520340e8ccd48361d9839fc3aa9a57e94b9243dd4afd5f104eecba244",
+      "current_sha256": "26f8e60e5c17f8e2f8971947217219fc3f604e7fa12944d780f8de7ef37a32aa",
+      "impact_assessment": "기존 파일 원문 byte 동일, C259 링크 단순 후행 추가",
+      "previous_basis_preserved": true
+    },
+    {
+      "gate": "G07",
+      "id": "MSG-11",
+      "path": "docs/config/configuration.md",
+      "old_sha256": "469f781520340e8ccd48361d9839fc3aa9a57e94b9243dd4afd5f104eecba244",
+      "current_sha256": "26f8e60e5c17f8e2f8971947217219fc3f604e7fa12944d780f8de7ef37a32aa",
+      "impact_assessment": "기존 파일 원문 byte 동일, C259 링크 단순 후행 추가",
+      "previous_basis_preserved": true
+    }
+  ]
+}

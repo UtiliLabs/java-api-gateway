@@ -1,0 +1,477 @@
+{
+  "scope": "actual review browser; no server preference/authority; no full workflow PASS",
+  "passed": 117,
+  "total": 117,
+  "checks": [
+    {
+      "name": "TGT exact three",
+      "pass": true
+    },
+    {
+      "name": "combined exact SRC multi-ref",
+      "pass": true
+    },
+    {
+      "name": "no partial reference match",
+      "pass": true
+    },
+    {
+      "name": "integrated API return focus",
+      "pass": true
+    },
+    {
+      "name": "deployment columns",
+      "pass": true
+    },
+    {
+      "name": "sample full counts",
+      "pass": true
+    },
+    {
+      "name": "two nodes displayed",
+      "pass": true
+    },
+    {
+      "name": "example label",
+      "pass": true
+    },
+    {
+      "name": "version and time displayed",
+      "pass": true
+    },
+    {
+      "name": "partial failure reason",
+      "pass": true
+    },
+    {
+      "name": "no unsafe reapply",
+      "pass": true
+    },
+    {
+      "name": "legacy evidence not fabricated",
+      "pass": true
+    },
+    {
+      "name": "공통 코드 관리 modal",
+      "pass": true
+    },
+    {
+      "name": "공통 코드 관리 parent inert",
+      "pass": true
+    },
+    {
+      "name": "공통 코드 관리 safe focus",
+      "pass": true
+    },
+    {
+      "name": "공통 코드 관리 ESC retains draft",
+      "pass": true
+    },
+    {
+      "name": "공통 메시지 관리 modal",
+      "pass": true
+    },
+    {
+      "name": "공통 메시지 관리 parent inert",
+      "pass": true
+    },
+    {
+      "name": "공통 메시지 관리 safe focus",
+      "pass": true
+    },
+    {
+      "name": "공통 메시지 관리 ESC retains draft",
+      "pass": true
+    },
+    {
+      "name": "Adapter 목록 hidden",
+      "pass": true
+    },
+    {
+      "name": "Adapter 목록 persisted",
+      "pass": true
+    },
+    {
+      "name": "Adapter 목록 restore",
+      "pass": true
+    },
+    {
+      "name": "API 목록 hidden",
+      "pass": true
+    },
+    {
+      "name": "API 목록 persisted",
+      "pass": true
+    },
+    {
+      "name": "API 목록 restore",
+      "pass": true
+    },
+    {
+      "name": "API 신청 내역 hidden",
+      "pass": true
+    },
+    {
+      "name": "API 신청 내역 persisted",
+      "pass": true
+    },
+    {
+      "name": "API 신청 내역 restore",
+      "pass": true
+    },
+    {
+      "name": "인증 정책 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "인증 정책 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "인증 정책 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "키·인증서 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "키·인증서 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "키·인증서 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "Client 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "Client 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "Client 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "Scope 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "Scope 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "Scope 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "토큰 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "토큰 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "토큰 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "인증 이력 hidden",
+      "pass": true
+    },
+    {
+      "name": "인증 이력 persisted",
+      "pass": true
+    },
+    {
+      "name": "인증 이력 restore",
+      "pass": true
+    },
+    {
+      "name": "거래 로그 조회 hidden",
+      "pass": true
+    },
+    {
+      "name": "거래 로그 조회 persisted",
+      "pass": true
+    },
+    {
+      "name": "거래 로그 조회 restore",
+      "pass": true
+    },
+    {
+      "name": "인스턴스 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "인스턴스 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "인스턴스 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "서비스 통제 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "서비스 통제 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "서비스 통제 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "로그 설정 hidden",
+      "pass": true
+    },
+    {
+      "name": "로그 설정 persisted",
+      "pass": true
+    },
+    {
+      "name": "로그 설정 restore",
+      "pass": true
+    },
+    {
+      "name": "알림 설정 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "알림 설정 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "알림 설정 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "요청·응답 값 추출 hidden",
+      "pass": true
+    },
+    {
+      "name": "요청·응답 값 추출 persisted",
+      "pass": true
+    },
+    {
+      "name": "요청·응답 값 추출 restore",
+      "pass": true
+    },
+    {
+      "name": "요청·응답 값 검증 hidden",
+      "pass": true
+    },
+    {
+      "name": "요청·응답 값 검증 persisted",
+      "pass": true
+    },
+    {
+      "name": "요청·응답 값 검증 restore",
+      "pass": true
+    },
+    {
+      "name": "요청·응답 값 설정 hidden",
+      "pass": true
+    },
+    {
+      "name": "요청·응답 값 설정 persisted",
+      "pass": true
+    },
+    {
+      "name": "요청·응답 값 설정 restore",
+      "pass": true
+    },
+    {
+      "name": "응답 코드·메시지 hidden",
+      "pass": true
+    },
+    {
+      "name": "응답 코드·메시지 persisted",
+      "pass": true
+    },
+    {
+      "name": "응답 코드·메시지 restore",
+      "pass": true
+    },
+    {
+      "name": "호출량·부하 제어 hidden",
+      "pass": true
+    },
+    {
+      "name": "호출량·부하 제어 persisted",
+      "pass": true
+    },
+    {
+      "name": "호출량·부하 제어 restore",
+      "pass": true
+    },
+    {
+      "name": "통신·비동기 정책 hidden",
+      "pass": true
+    },
+    {
+      "name": "통신·비동기 정책 persisted",
+      "pass": true
+    },
+    {
+      "name": "통신·비동기 정책 restore",
+      "pass": true
+    },
+    {
+      "name": "관리자 계정 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "관리자 계정 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "관리자 계정 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "권한 그룹 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "권한 그룹 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "권한 그룹 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "메뉴 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "메뉴 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "메뉴 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "관리자 작업 이력 hidden",
+      "pass": true
+    },
+    {
+      "name": "관리자 작업 이력 persisted",
+      "pass": true
+    },
+    {
+      "name": "관리자 작업 이력 restore",
+      "pass": true
+    },
+    {
+      "name": "승인 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "승인 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "승인 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "설정 적용 이력 hidden",
+      "pass": true
+    },
+    {
+      "name": "설정 적용 이력 persisted",
+      "pass": true
+    },
+    {
+      "name": "설정 적용 이력 restore",
+      "pass": true
+    },
+    {
+      "name": "설정 이관 hidden",
+      "pass": true
+    },
+    {
+      "name": "설정 이관 persisted",
+      "pass": true
+    },
+    {
+      "name": "설정 이관 restore",
+      "pass": true
+    },
+    {
+      "name": "공통 코드 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "공통 코드 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "공통 코드 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "공통 메시지 관리 hidden",
+      "pass": true
+    },
+    {
+      "name": "공통 메시지 관리 persisted",
+      "pass": true
+    },
+    {
+      "name": "공통 메시지 관리 restore",
+      "pass": true
+    },
+    {
+      "name": "Adapter 목록 / TGT Adapter hidden",
+      "pass": true
+    },
+    {
+      "name": "Adapter 목록 / TGT Adapter persisted",
+      "pass": true
+    },
+    {
+      "name": "Adapter 목록 / TGT Adapter restore",
+      "pass": true
+    },
+    {
+      "name": "로그 설정 / 파일 로그 hidden",
+      "pass": true
+    },
+    {
+      "name": "로그 설정 / 파일 로그 persisted",
+      "pass": true
+    },
+    {
+      "name": "로그 설정 / 파일 로그 restore",
+      "pass": true
+    },
+    {
+      "name": "알림 설정 관리 / 발송 규칙 hidden",
+      "pass": true
+    },
+    {
+      "name": "알림 설정 관리 / 발송 규칙 persisted",
+      "pass": true
+    },
+    {
+      "name": "알림 설정 관리 / 발송 규칙 restore",
+      "pass": true
+    },
+    {
+      "name": "JS errors",
+      "pass": true
+    }
+  ],
+  "failures": [],
+  "errors": []
+}

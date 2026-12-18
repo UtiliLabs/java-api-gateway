@@ -1,0 +1,38 @@
+{
+  "baseline": "r129",
+  "phase": "A",
+  "passed": [
+    "HTTP-004"
+  ],
+  "scope": "A 정적 설계·검토용 후보 입력/Excel 차단 및 개발 인수 경계. 실제 제품 동기 파일 전송·비동기 영속화·파일 본문 로그 미저장은 D06/D08/D09/D12 별도 NOT_RUN. API-002/005·MSG-05/06 전체 계약 미종결.",
+  "source": {
+    "01": {
+      "file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "paragraph": 215,
+      "contract": "동기 파일 중계가 1차 기본. 비동기 일반 API는 복구용 제한 크기의 원본 Body를 변경 없이 영속화한다. 대용량 파일의 비동기 저장·재처리는 1차 보류, 파일 본문 로그 미저장.",
+      "acceptance": "수용 기준  파일+비동기 등록 시 명확한 오류를 표시하고 동기 전송은 정상이다."
+    },
+    "02": {
+      "file": "JAG-Phase1-02-Admin-UI-Design-v7.2-r123-WORKING.docx",
+      "paragraphs": [
+        334,
+        1461
+      ]
+    },
+    "03": {
+      "file": "JAG-Phase1-03-Database-Design-v7.2-r128-WORKING.docx",
+      "tables": [
+        11,
+        44
+      ]
+    },
+    "development": "REQUIREMENTS D06/D08/D09/D12"
+  },
+  "evidence": [
+    "r129-generation-result.json",
+    "r129-ui-integration-result.json",
+    "r129-messaging-excel-result.json",
+    "r129-messaging-route-result.json"
+  ],
+  "product_execution": "NOT_RUN"
+}

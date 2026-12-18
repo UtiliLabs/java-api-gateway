@@ -1,0 +1,3939 @@
+{
+  "baseline": "r144",
+  "source": "prior-evidence/r139/independent-original-recheck.md.snapshot",
+  "source_sha256": "d02634db17f5f18336e5eed7a682954a34bdabc51831eb806c9f3f43c2a4b585",
+  "review_items": [
+    {
+      "id": "R139-01",
+      "source_line": 225,
+      "state": "PARTIAL",
+      "remaining_or_partial": "6차트 실제 복원 및 45조건 검수; 실제 관측 API/세부 드릴다운 잔여"
+    },
+    {
+      "id": "R139-02",
+      "source_line": 226,
+      "state": "PARTIAL",
+      "remaining_or_partial": "1280/1440/1920/2560 높이 확인; 전체 확대 및 시각 상태 잔여"
+    },
+    {
+      "id": "R139-03",
+      "source_line": 227,
+      "state": "PARTIAL",
+      "remaining_or_partial": "공통 제목·밀도 일부 정정; 전체 화면 육안 잔여"
+    },
+    {
+      "id": "R139-04",
+      "source_line": 228,
+      "state": "PARTIAL",
+      "remaining_or_partial": "0/3/30 및 6범례, 기간 1/3/5 브라우저; 전체 노드 그룹·실제 관측 잔여"
+    },
+    {
+      "id": "R139-05",
+      "source_line": 229,
+      "state": "PARTIAL",
+      "remaining_or_partial": "팝업/상태 표 복원; 실제 거래 ID/기간/권한 드릴다운 잔여"
+    },
+    {
+      "id": "R139-06",
+      "source_line": 230,
+      "state": "PARTIAL",
+      "remaining_or_partial": "최초 접힘 브라우저; 직접 경로/권한/저장 전체 잔여"
+    },
+    {
+      "id": "R139-07",
+      "source_line": 231,
+      "state": "PARTIAL",
+      "remaining_or_partial": "공통 pager 배치 개선; 모든 해상도/경계 잔여"
+    },
+    {
+      "id": "R139-08",
+      "source_line": 232,
+      "state": "PARTIAL",
+      "remaining_or_partial": "통제 요약 팝업; 주요 패널 조작 통일 잔여"
+    },
+    {
+      "id": "R139-09",
+      "source_line": 233,
+      "state": "PARTIAL",
+      "remaining_or_partial": "W03 단일화 유지; 다른 정책 메뉴 이중화 잔여"
+    },
+    {
+      "id": "R139-10",
+      "source_line": 234,
+      "state": "PARTIAL",
+      "remaining_or_partial": "기존 상세 원천 부족 차단 유지, 완전 typed 데이터 잔여"
+    },
+    {
+      "id": "R139-11",
+      "source_line": 235,
+      "state": "PARTIAL",
+      "remaining_or_partial": "기존 SRC/TGT 상세 원천 부족 차단 유지"
+    },
+    {
+      "id": "R139-12",
+      "source_line": 236,
+      "state": "PARTIAL",
+      "remaining_or_partial": "기존 값 검증 원천 미완성"
+    },
+    {
+      "id": "R139-13",
+      "source_line": 237,
+      "state": "PARTIAL",
+      "remaining_or_partial": "보호 Header/검증 모델 보강, 업무 구성 UI 전수 잔여"
+    },
+    {
+      "id": "R139-14",
+      "source_line": 238,
+      "state": "PARTIAL",
+      "remaining_or_partial": "기존 9조합 80조건 확인, 전체 API 필드/권한/Excel 잔여"
+    },
+    {
+      "id": "R139-15",
+      "source_line": 239,
+      "state": "PARTIAL",
+      "remaining_or_partial": "노드별 증거 모델 및 예시/실제 구분; 전체 실제 권위 미연결"
+    },
+    {
+      "id": "R139-16",
+      "source_line": 240,
+      "state": "PARTIAL",
+      "remaining_or_partial": "탭/제목/검색 공통 개선, 전수 시각·업무 잔여"
+    },
+    {
+      "id": "R139-17",
+      "source_line": 241,
+      "state": "PARTIAL",
+      "remaining_or_partial": "자동 통제 선택 정책 UI, 미승인 활성 차단; 기본·override·복구 승인 및 전체 적용 잔여"
+    },
+    {
+      "id": "R139-18",
+      "source_line": 242,
+      "state": "PARTIAL",
+      "remaining_or_partial": "연속 안정·단발 저압 반례 127조건 모델; 전체 권위/교차 계약 잔여"
+    },
+    {
+      "id": "R139-19",
+      "source_line": 243,
+      "state": "PARTIAL",
+      "remaining_or_partial": "이전 probe epoch 차단, 독립 hard cap 유지; 실제 권위·source/boot 경계 잔여"
+    },
+    {
+      "id": "R139-20",
+      "source_line": 244,
+      "state": "PARTIAL",
+      "remaining_or_partial": "r138 예약 모델 유지; 전체 정확 자원 권위 경로 잔여"
+    },
+    {
+      "id": "R139-21",
+      "source_line": 245,
+      "state": "PARTIAL",
+      "remaining_or_partial": "대시보드 상세 자동 통제 표를 팝업으로 분리, 관련 ID 연결 잔여"
+    },
+    {
+      "id": "R139-22",
+      "source_line": 246,
+      "state": "PARTIAL",
+      "remaining_or_partial": "TLS/가상 응답/메시징/자동 통제 현재 브라우저 영향 시험 통과, 전체 권위와 UI 잔여"
+    },
+    {
+      "id": "R139-23",
+      "source_line": 247,
+      "state": "PARTIAL",
+      "remaining_or_partial": "공통 감사/시간/일부 표적 검수, 32업무 전체 잔여"
+    },
+    {
+      "id": "R139-24",
+      "source_line": 248,
+      "state": "PARTIAL",
+      "remaining_or_partial": "기대 route/팝업 점검 일부, 전체 dirty/키보드 잔여"
+    },
+    {
+      "id": "R139-25",
+      "source_line": 249,
+      "state": "PARTIAL",
+      "remaining_or_partial": "현행 r142 원장 및 버전 정합, 신규 PASS 없음"
+    },
+    {
+      "id": "R139-26",
+      "source_line": 250,
+      "state": "PARTIAL",
+      "remaining_or_partial": "02·03 직접 보완, 01 및 전체 Word 확대/일치 잔여"
+    },
+    {
+      "id": "R139-27",
+      "source_line": 251,
+      "state": "PARTIAL",
+      "remaining_or_partial": "7개 화면 크기 대시보드와 일부 목록 검수; 전체 확대/폼/팝업 잔여"
+    },
+    {
+      "id": "R139-28",
+      "source_line": 252,
+      "state": "PARTIAL",
+      "remaining_or_partial": "실제 6차트/레이아웃 검증 추가; 전체 시각 회귀 잔여"
+    },
+    {
+      "id": "R139-29",
+      "source_line": 253,
+      "state": "PARTIAL",
+      "remaining_or_partial": "4개 단축 조회 팝업·복귀·포커스 45조건에 포함, 전체 업무 연결 잔여"
+    },
+    {
+      "id": "R139-30",
+      "source_line": 254,
+      "state": "PARTIAL",
+      "remaining_or_partial": "팝업 닫기 선택 상태 유지 검증; 메뉴 간 재진입 전체 잔여"
+    },
+    {
+      "id": "R139-31",
+      "source_line": 255,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 조건 전수 확인 및 실제 업무 연결 미종결"
+    },
+    {
+      "id": "R139-32",
+      "source_line": 256,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 조건 전수 확인 및 실제 업무 연결 미종결"
+    },
+    {
+      "id": "R139-33",
+      "source_line": 257,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 조건 전수 확인 및 실제 업무 연결 미종결"
+    },
+    {
+      "id": "R139-34",
+      "source_line": 258,
+      "state": "PARTIAL",
+      "remaining_or_partial": "행 클릭시 원래 ID 초점 보존; 전권한 및 셀별 회귀 잔여"
+    },
+    {
+      "id": "R139-35",
+      "source_line": 259,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 조건 전수 확인 및 실제 업무 연결 미종결"
+    },
+    {
+      "id": "R139-36",
+      "source_line": 260,
+      "state": "PARTIAL",
+      "remaining_or_partial": "전역 배너 제거, 관련 이력 단일 레코드 조회 권위 잔여"
+    },
+    {
+      "id": "R139-37",
+      "source_line": 261,
+      "state": "PARTIAL",
+      "remaining_or_partial": "32개 화면 페이지 크기 보존; 전체 해상도 가시성 잔여"
+    },
+    {
+      "id": "R139-38",
+      "source_line": 262,
+      "state": "PARTIAL",
+      "remaining_or_partial": "공통 검색 밀도 정정, 업무별 조건 전체 잔여"
+    },
+    {
+      "id": "R139-39",
+      "source_line": 263,
+      "state": "PARTIAL",
+      "remaining_or_partial": "공통 표 밀도/시간 폭 조정, 전체 화면 적합성 잔여"
+    },
+    {
+      "id": "R139-40",
+      "source_line": 264,
+      "state": "PARTIAL",
+      "remaining_or_partial": "설정 적용 상세 및 인스턴스별 결과 제공; 나머지 업무 상세 미종결"
+    },
+    {
+      "id": "R139-41",
+      "source_line": 265,
+      "state": "PARTIAL",
+      "remaining_or_partial": "API 상세 복귀 초점 확인; 전체 화면 및 키보드 잔여"
+    },
+    {
+      "id": "R139-42",
+      "source_line": 266,
+      "state": "PARTIAL",
+      "remaining_or_partial": "32개 목록 컬럼·페이지 크기, 정확 SRC/TGT 검색; 모든 조합·정렬 잔여"
+    },
+    {
+      "id": "R139-43",
+      "source_line": 267,
+      "state": "PARTIAL",
+      "remaining_or_partial": "부분 실제 UI 조작 및 추가 기능 회귀; 전 행위 437+ 미종결"
+    },
+    {
+      "id": "R139-44",
+      "source_line": 268,
+      "state": "PARTIAL",
+      "remaining_or_partial": "기존 3차트 결과 현행 증거에서 제외, 실제 화면 재검수; 전체 육안·업무 잔여"
+    },
+    {
+      "id": "R139-45",
+      "source_line": 269,
+      "state": "PARTIAL",
+      "remaining_or_partial": "11열 + 등록일시, Word 20개 원본 메타 전사, 나머지 원천·선택 열·정렬 전체 잔여"
+    },
+    {
+      "id": "R139-46",
+      "source_line": 270,
+      "state": "PARTIAL",
+      "remaining_or_partial": "최근 1시간 초·밀리초 보존 및 timezone 명시; 추가 검색 및 다운로드 잔여"
+    },
+    {
+      "id": "R139-47",
+      "source_line": 271,
+      "state": "PARTIAL",
+      "remaining_or_partial": "거래 요약과 저장일시 분리, 전문 및 관련 API/권한 상세 원천·조작 미완성"
+    },
+    {
+      "id": "R139-48",
+      "source_line": 409,
+      "state": "PARTIAL",
+      "remaining_or_partial": "인스턴스별 대상·실제 버전·시간·사유 및 확인 불가 표시; 재적용·복구 권위 미연결"
+    },
+    {
+      "id": "R139-49",
+      "source_line": 415,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-50",
+      "source_line": 421,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-51",
+      "source_line": 434,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-52",
+      "source_line": 438,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-53",
+      "source_line": 442,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-54",
+      "source_line": 446,
+      "state": "PARTIAL",
+      "remaining_or_partial": "후보의 ID·유형·boolean·정책 재검증; 실제 권한·승인 결박 잔여"
+    },
+    {
+      "id": "R139-55",
+      "source_line": 450,
+      "state": "PARTIAL",
+      "remaining_or_partial": "만료 WAIT owner의 종료 증거를 받아 bounded expire()에서 정확히 한 번 반환; 실제 정리 스케줄러·close 권위/최대 지연 및 경합 설계 잔여."
+    },
+    {
+      "id": "R139-56",
+      "source_line": 454,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-57",
+      "source_line": 458,
+      "state": "PARTIAL",
+      "remaining_or_partial": "205 body 금지 및 유한 숫자만 허용; XML 및 전체 참조 검증 잔여"
+    },
+    {
+      "id": "R139-58",
+      "source_line": 462,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-59",
+      "source_line": 466,
+      "state": "PARTIAL",
+      "remaining_or_partial": "경로 fragment·잘못된 escape·backslash 차단; 실제 HTTP 해석·라우팅 계약 잔여"
+    },
+    {
+      "id": "R139-60",
+      "source_line": 470,
+      "state": "PARTIAL",
+      "remaining_or_partial": "RabbitMQ 라우팅·exchange 제한; 실제 broker 시험 별도"
+    },
+    {
+      "id": "R139-61",
+      "source_line": 474,
+      "state": "PARTIAL",
+      "remaining_or_partial": "출처 enum·필드 타입·정규식 구문 검증; 실제 CEL/Java 정규식 실행 별도"
+    },
+    {
+      "id": "R139-62",
+      "source_line": 478,
+      "state": "PARTIAL",
+      "remaining_or_partial": "후보 타입 및 활성 데이터의 일치 확인 보강; 전체 권위 검수 잔여"
+    },
+    {
+      "id": "R139-63",
+      "source_line": 482,
+      "state": "PARTIAL",
+      "remaining_or_partial": "후보 원자 적용 경계 보강; 전체 유형·권한·경합 잔여"
+    },
+    {
+      "id": "R139-64",
+      "source_line": 486,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-65",
+      "source_line": 490,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-66",
+      "source_line": 519,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-67",
+      "source_line": 525,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-68",
+      "source_line": 531,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-69",
+      "source_line": 537,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-70",
+      "source_line": 543,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-71",
+      "source_line": 549,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-72",
+      "source_line": 555,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-73",
+      "source_line": 561,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-74",
+      "source_line": 567,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-75",
+      "source_line": 573,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-76",
+      "source_line": 579,
+      "state": "PARTIAL",
+      "remaining_or_partial": "미등록 환경과 중복 노드 차단; 세션·환경 전체 권위 미통합"
+    },
+    {
+      "id": "R139-77",
+      "source_line": 585,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-78",
+      "source_line": 591,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-79",
+      "source_line": 597,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-80",
+      "source_line": 603,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-81",
+      "source_line": 609,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-82",
+      "source_line": 615,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-83",
+      "source_line": 621,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-84",
+      "source_line": 627,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-85",
+      "source_line": 633,
+      "state": "OPEN",
+      "remaining_or_partial": "원문 수용 조건 전체 검수 및 수정 미종결"
+    },
+    {
+      "id": "R139-86",
+      "source_line": 179,
+      "state": "PARTIAL",
+      "remaining_or_partial": "32개 목록 동일 세션 환경·계정·역할·화면별 표시/건수 보존; 새로고침·재로그인·너비·고정·권위 저장 잔여"
+    },
+    {
+      "id": "R139-87",
+      "source_line": 184,
+      "state": "PARTIAL",
+      "remaining_or_partial": "알 수 없는 메뉴 명령/잘못된 필드 타입 거절; 전체 권한·실제 API 검수 잔여"
+    },
+    {
+      "id": "R139-88",
+      "source_line": 188,
+      "state": "PARTIAL",
+      "remaining_or_partial": "잘못된 boolean 및 retire 후보 거절, 다건 활성 불변; 실제 API 검수 잔여"
+    },
+    {
+      "id": "R139-89",
+      "source_line": 192,
+      "state": "PARTIAL",
+      "remaining_or_partial": "미확인 환경·승인 모드 거절; 실제 환경 권위 검수 잔여"
+    },
+    {
+      "id": "R139-90",
+      "source_line": 196,
+      "state": "PARTIAL",
+      "remaining_or_partial": "중복·잘못된 인스턴스 차단; 노드별 증거 판정; 실제 서버 적용/재기동 검수 잔여"
+    },
+    {
+      "id": "R139-91",
+      "source_line": 200,
+      "state": "PARTIAL",
+      "remaining_or_partial": "공통 코드·메시지 저장/적용 공통 모달; ESC·초점·부모 inert 확인; 전체 사용처와 상태 변경 잔여"
+    },
+    {
+      "id": "R139-92",
+      "source_line": 205,
+      "state": "PARTIAL",
+      "remaining_or_partial": "SRC 다중 참조·TGT 정확 ID 전용 필터; 전체 typed 분기·이름·권한 범위 잔여"
+    },
+    {
+      "id": "R139-93",
+      "source_line": 130,
+      "state": "PARTIAL",
+      "remaining_or_partial": "미등록 보호 상태와 잘못된 constraint 타입의 예산·RUN/WAIT 거절 모델 수정 및 시험. 실제 관측 수집·UI·권위 연결 잔여."
+    },
+    {
+      "id": "R139-94",
+      "source_line": 135,
+      "state": "PARTIAL",
+      "remaining_or_partial": "critical/owned/probeSuccess 정확 boolean 검증; 잘못된 표본 상태 불변, 실제 hard cap 유지. 전체 관측 신뢰도/수집 경계 잔여."
+    },
+    {
+      "id": "R139-95",
+      "source_line": 140,
+      "state": "PARTIAL",
+      "remaining_or_partial": "OBJECT/DOMAIN/ALL 및 선택 배열 명시 검증; UI 안전 거절. 실제 환경·권한·digest/경합 전수 잔여."
+    },
+    {
+      "id": "R139-96",
+      "source_line": 145,
+      "state": "PARTIAL",
+      "remaining_or_partial": "승인된 신규 정책/Adapter/API·추출/검증의 projected graph 원자 합성, 역순/누락/미승인/방향 오류 시험 통과. UI 신규 미활성 참조 선택 및 전체 권위 계약 잔여."
+    },
+    {
+      "id": "R139-97",
+      "source_line": 150,
+      "state": "OPEN",
+      "remaining_or_partial": "DB 예외 논리 제거 후보 및 승인·동기화 경로 미구현. 현재 후보 저장만 제공; 물리 로그 삭제 금지."
+    },
+    {
+      "id": "R139-98",
+      "source_line": 155,
+      "state": "PARTIAL",
+      "remaining_or_partial": "알 수 없는 노드/boot 거절 및 UI 전체 대상 목록 검증. 실제 환경·권한·권위/재시작·유실 전체 잔여."
+    }
+  ],
+  "action_baseline_counts": {
+    "미충족": 220,
+    "부분": 189,
+    "조건 미종결": 52,
+    "추적 전용": 8,
+    "미실행": 6
+  },
+  "actions": {
+    "MON-01": {
+      "source_line": 1379,
+      "r139_state": "미충족",
+      "area": "U01",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MON-02": {
+      "source_line": 1381,
+      "r139_state": "미충족",
+      "area": "U01",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MON-03": {
+      "source_line": 1383,
+      "r139_state": "미충족",
+      "area": "U01",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-01": {
+      "source_line": 1390,
+      "r139_state": "부분",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-02": {
+      "source_line": 1392,
+      "r139_state": "부분",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-04": {
+      "source_line": 1394,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-18": {
+      "source_line": 1396,
+      "r139_state": "부분",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-03": {
+      "source_line": 1398,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-XLSX": {
+      "source_line": 1400,
+      "r139_state": "부분",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-05": {
+      "source_line": 1402,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-06": {
+      "source_line": 1404,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-07": {
+      "source_line": 1406,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-08": {
+      "source_line": 1408,
+      "r139_state": "부분",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-09": {
+      "source_line": 1410,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-10": {
+      "source_line": 1412,
+      "r139_state": "조건 미종결",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-11": {
+      "source_line": 1414,
+      "r139_state": "부분",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-12": {
+      "source_line": 1416,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-13": {
+      "source_line": 1418,
+      "r139_state": "추적 전용",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-14": {
+      "source_line": 1420,
+      "r139_state": "부분",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-15": {
+      "source_line": 1422,
+      "r139_state": "미실행",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-16": {
+      "source_line": 1424,
+      "r139_state": "부분",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-17": {
+      "source_line": 1426,
+      "r139_state": "부분",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-COPY": {
+      "source_line": 1428,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADP-ENABLE": {
+      "source_line": 1430,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-01": {
+      "source_line": 1432,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-02": {
+      "source_line": 1434,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-04": {
+      "source_line": 1436,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-13": {
+      "source_line": 1438,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-03": {
+      "source_line": 1440,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-05": {
+      "source_line": 1442,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-06": {
+      "source_line": 1444,
+      "r139_state": "조건 미종결",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-07": {
+      "source_line": 1446,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-08": {
+      "source_line": 1448,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-09": {
+      "source_line": 1450,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-10": {
+      "source_line": 1452,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-11": {
+      "source_line": 1454,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "END-12": {
+      "source_line": 1456,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-01": {
+      "source_line": 1458,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-02": {
+      "source_line": 1460,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-04": {
+      "source_line": 1462,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-15": {
+      "source_line": 1464,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-03": {
+      "source_line": 1466,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-05": {
+      "source_line": 1468,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-06": {
+      "source_line": 1470,
+      "r139_state": "조건 미종결",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-07": {
+      "source_line": 1472,
+      "r139_state": "조건 미종결",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-08": {
+      "source_line": 1474,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-09": {
+      "source_line": 1476,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-10": {
+      "source_line": 1478,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-11": {
+      "source_line": 1480,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-12": {
+      "source_line": 1482,
+      "r139_state": "조건 미종결",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-13": {
+      "source_line": 1484,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUTH-14": {
+      "source_line": 1486,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SVC-01": {
+      "source_line": 1488,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SVC-02": {
+      "source_line": 1490,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SVC-04": {
+      "source_line": 1492,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SVC-03": {
+      "source_line": 1494,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SVC-06": {
+      "source_line": 1496,
+      "r139_state": "조건 미종결",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SVC-07": {
+      "source_line": 1498,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SVC-08": {
+      "source_line": 1500,
+      "r139_state": "미충족",
+      "area": "U02",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-01": {
+      "source_line": 1507,
+      "r139_state": "부분",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-02": {
+      "source_line": 1509,
+      "r139_state": "부분",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-04": {
+      "source_line": 1511,
+      "r139_state": "미충족",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-19": {
+      "source_line": 1513,
+      "r139_state": "부분",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-03": {
+      "source_line": 1515,
+      "r139_state": "미충족",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-XLSX": {
+      "source_line": 1517,
+      "r139_state": "부분",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-05": {
+      "source_line": 1519,
+      "r139_state": "미충족",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-06": {
+      "source_line": 1521,
+      "r139_state": "미충족",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-07": {
+      "source_line": 1523,
+      "r139_state": "미충족",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-08": {
+      "source_line": 1525,
+      "r139_state": "조건 미종결",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-09": {
+      "source_line": 1527,
+      "r139_state": "조건 미종결",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-10": {
+      "source_line": 1529,
+      "r139_state": "미충족",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-11": {
+      "source_line": 1531,
+      "r139_state": "미충족",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-12": {
+      "source_line": 1533,
+      "r139_state": "부분",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-13": {
+      "source_line": 1535,
+      "r139_state": "미충족",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-14": {
+      "source_line": 1537,
+      "r139_state": "추적 전용",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-15": {
+      "source_line": 1539,
+      "r139_state": "부분",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-16": {
+      "source_line": 1541,
+      "r139_state": "조건 미종결",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-17": {
+      "source_line": 1543,
+      "r139_state": "부분",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-18": {
+      "source_line": 1545,
+      "r139_state": "부분",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-20": {
+      "source_line": 1547,
+      "r139_state": "미충족",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-21": {
+      "source_line": 1549,
+      "r139_state": "부분",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-22": {
+      "source_line": 1551,
+      "r139_state": "미충족",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-COPY": {
+      "source_line": 1553,
+      "r139_state": "미충족",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "API-ENABLE": {
+      "source_line": 1555,
+      "r139_state": "미충족",
+      "area": "U03",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-01": {
+      "source_line": 1562,
+      "r139_state": "부분",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-02": {
+      "source_line": 1564,
+      "r139_state": "미충족",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-04": {
+      "source_line": 1566,
+      "r139_state": "부분",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-12": {
+      "source_line": 1568,
+      "r139_state": "부분",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-03": {
+      "source_line": 1570,
+      "r139_state": "미충족",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-05": {
+      "source_line": 1572,
+      "r139_state": "미충족",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-06": {
+      "source_line": 1574,
+      "r139_state": "조건 미종결",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-07": {
+      "source_line": 1576,
+      "r139_state": "조건 미종결",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-08": {
+      "source_line": 1578,
+      "r139_state": "조건 미종결",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-09": {
+      "source_line": 1580,
+      "r139_state": "미충족",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-10": {
+      "source_line": 1582,
+      "r139_state": "미충족",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-11": {
+      "source_line": 1584,
+      "r139_state": "미충족",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "REQ-DELETE": {
+      "source_line": 1586,
+      "r139_state": "조건 미종결",
+      "area": "U04",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-01": {
+      "source_line": 1593,
+      "r139_state": "부분",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-02": {
+      "source_line": 1595,
+      "r139_state": "미충족",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-04": {
+      "source_line": 1597,
+      "r139_state": "부분",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-14": {
+      "source_line": 1599,
+      "r139_state": "부분",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-03": {
+      "source_line": 1601,
+      "r139_state": "미충족",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-XLSX": {
+      "source_line": 1603,
+      "r139_state": "부분",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-05": {
+      "source_line": 1605,
+      "r139_state": "미충족",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-06": {
+      "source_line": 1607,
+      "r139_state": "미충족",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-07": {
+      "source_line": 1609,
+      "r139_state": "미충족",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-08": {
+      "source_line": 1611,
+      "r139_state": "미충족",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-09": {
+      "source_line": 1613,
+      "r139_state": "미충족",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-10": {
+      "source_line": 1615,
+      "r139_state": "부분",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-11": {
+      "source_line": 1617,
+      "r139_state": "조건 미종결",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-12": {
+      "source_line": 1619,
+      "r139_state": "미충족",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-13": {
+      "source_line": 1621,
+      "r139_state": "미충족",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-COPY": {
+      "source_line": 1623,
+      "r139_state": "미충족",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "OAP-ENABLE": {
+      "source_line": 1625,
+      "r139_state": "부분",
+      "area": "U05",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-01": {
+      "source_line": 1632,
+      "r139_state": "부분",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-02": {
+      "source_line": 1634,
+      "r139_state": "미충족",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-04": {
+      "source_line": 1636,
+      "r139_state": "부분",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-13": {
+      "source_line": 1638,
+      "r139_state": "부분",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-03": {
+      "source_line": 1640,
+      "r139_state": "미충족",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-05": {
+      "source_line": 1642,
+      "r139_state": "미충족",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-06": {
+      "source_line": 1644,
+      "r139_state": "미충족",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-07": {
+      "source_line": 1646,
+      "r139_state": "미충족",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-08": {
+      "source_line": 1648,
+      "r139_state": "미충족",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-09": {
+      "source_line": 1650,
+      "r139_state": "미충족",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-10": {
+      "source_line": 1652,
+      "r139_state": "조건 미종결",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-11": {
+      "source_line": 1654,
+      "r139_state": "미충족",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-12": {
+      "source_line": 1656,
+      "r139_state": "미충족",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-EDIT": {
+      "source_line": 1658,
+      "r139_state": "미충족",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "KEY-COPY": {
+      "source_line": 1660,
+      "r139_state": "미충족",
+      "area": "U06",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-01": {
+      "source_line": 1667,
+      "r139_state": "부분",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-02": {
+      "source_line": 1669,
+      "r139_state": "미충족",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-04": {
+      "source_line": 1671,
+      "r139_state": "부분",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-14": {
+      "source_line": 1673,
+      "r139_state": "부분",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-03": {
+      "source_line": 1675,
+      "r139_state": "미충족",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-XLSX": {
+      "source_line": 1677,
+      "r139_state": "부분",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-05": {
+      "source_line": 1679,
+      "r139_state": "조건 미종결",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-06": {
+      "source_line": 1681,
+      "r139_state": "미충족",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-07": {
+      "source_line": 1683,
+      "r139_state": "미충족",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-08": {
+      "source_line": 1685,
+      "r139_state": "미충족",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-09": {
+      "source_line": 1687,
+      "r139_state": "미충족",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-10": {
+      "source_line": 1689,
+      "r139_state": "미충족",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-11": {
+      "source_line": 1691,
+      "r139_state": "조건 미종결",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-12": {
+      "source_line": 1693,
+      "r139_state": "미충족",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-13": {
+      "source_line": 1695,
+      "r139_state": "미충족",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-15": {
+      "source_line": 1697,
+      "r139_state": "조건 미종결",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-COPY": {
+      "source_line": 1699,
+      "r139_state": "미충족",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CLI-ENABLE": {
+      "source_line": 1701,
+      "r139_state": "미충족",
+      "area": "U07",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-01": {
+      "source_line": 1708,
+      "r139_state": "부분",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-02": {
+      "source_line": 1710,
+      "r139_state": "미충족",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-04": {
+      "source_line": 1712,
+      "r139_state": "부분",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-12": {
+      "source_line": 1714,
+      "r139_state": "부분",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-03": {
+      "source_line": 1716,
+      "r139_state": "미충족",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-XLSX": {
+      "source_line": 1718,
+      "r139_state": "부분",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-05": {
+      "source_line": 1720,
+      "r139_state": "미충족",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-06": {
+      "source_line": 1722,
+      "r139_state": "미충족",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-07": {
+      "source_line": 1724,
+      "r139_state": "미충족",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-08": {
+      "source_line": 1726,
+      "r139_state": "부분",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-09": {
+      "source_line": 1728,
+      "r139_state": "조건 미종결",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-10": {
+      "source_line": 1730,
+      "r139_state": "미충족",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-11": {
+      "source_line": 1732,
+      "r139_state": "미충족",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-COPY": {
+      "source_line": 1734,
+      "r139_state": "미충족",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "SCP-ENABLE": {
+      "source_line": 1736,
+      "r139_state": "미충족",
+      "area": "U08",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "TOK-01": {
+      "source_line": 1743,
+      "r139_state": "부분",
+      "area": "U09",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "TOK-02": {
+      "source_line": 1745,
+      "r139_state": "미충족",
+      "area": "U09",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "TOK-04": {
+      "source_line": 1747,
+      "r139_state": "부분",
+      "area": "U09",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "TOK-03": {
+      "source_line": 1749,
+      "r139_state": "미충족",
+      "area": "U09",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "TOK-05": {
+      "source_line": 1751,
+      "r139_state": "조건 미종결",
+      "area": "U09",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "TOK-06": {
+      "source_line": 1753,
+      "r139_state": "미충족",
+      "area": "U09",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "TOK-07": {
+      "source_line": 1755,
+      "r139_state": "미충족",
+      "area": "U09",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "TOK-08": {
+      "source_line": 1757,
+      "r139_state": "조건 미종결",
+      "area": "U09",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "TOK-09": {
+      "source_line": 1759,
+      "r139_state": "조건 미종결",
+      "area": "U09",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AHI-01": {
+      "source_line": 1766,
+      "r139_state": "부분",
+      "area": "U10",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AHI-02": {
+      "source_line": 1768,
+      "r139_state": "미충족",
+      "area": "U10",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AHI-04": {
+      "source_line": 1770,
+      "r139_state": "부분",
+      "area": "U10",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AHI-03": {
+      "source_line": 1772,
+      "r139_state": "미충족",
+      "area": "U10",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AHI-05": {
+      "source_line": 1774,
+      "r139_state": "조건 미종결",
+      "area": "U10",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AHI-06": {
+      "source_line": 1776,
+      "r139_state": "조건 미종결",
+      "area": "U10",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AHI-07": {
+      "source_line": 1778,
+      "r139_state": "조건 미종결",
+      "area": "U10",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LOG-01": {
+      "source_line": 1785,
+      "r139_state": "부분",
+      "area": "U11",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LOG-02": {
+      "source_line": 1787,
+      "r139_state": "미충족",
+      "area": "U11",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LOG-04": {
+      "source_line": 1789,
+      "r139_state": "부분",
+      "area": "U11",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LOG-03": {
+      "source_line": 1791,
+      "r139_state": "미충족",
+      "area": "U11",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LOG-05": {
+      "source_line": 1793,
+      "r139_state": "조건 미종결",
+      "area": "U11",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LOG-06": {
+      "source_line": 1795,
+      "r139_state": "조건 미종결",
+      "area": "U11",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LOG-07": {
+      "source_line": 1797,
+      "r139_state": "미충족",
+      "area": "U11",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LOG-08": {
+      "source_line": 1799,
+      "r139_state": "조건 미종결",
+      "area": "U11",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LOG-09": {
+      "source_line": 1801,
+      "r139_state": "조건 미종결",
+      "area": "U11",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LOG-10": {
+      "source_line": 1803,
+      "r139_state": "조건 미종결",
+      "area": "U11",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LOG-11": {
+      "source_line": 1805,
+      "r139_state": "조건 미종결",
+      "area": "U11",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "INS-01": {
+      "source_line": 1812,
+      "r139_state": "부분",
+      "area": "U12",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "INS-02": {
+      "source_line": 1814,
+      "r139_state": "미충족",
+      "area": "U12",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "INS-04": {
+      "source_line": 1816,
+      "r139_state": "부분",
+      "area": "U12",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "INS-03": {
+      "source_line": 1818,
+      "r139_state": "미충족",
+      "area": "U12",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "INS-05": {
+      "source_line": 1820,
+      "r139_state": "미충족",
+      "area": "U12",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "INS-06": {
+      "source_line": 1822,
+      "r139_state": "미충족",
+      "area": "U12",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "INS-07": {
+      "source_line": 1824,
+      "r139_state": "조건 미종결",
+      "area": "U12",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "INS-08": {
+      "source_line": 1826,
+      "r139_state": "조건 미종결",
+      "area": "U12",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "INS-09": {
+      "source_line": 1828,
+      "r139_state": "미충족",
+      "area": "U12",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "INS-10": {
+      "source_line": 1830,
+      "r139_state": "미충족",
+      "area": "U12",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "INS-11": {
+      "source_line": 1832,
+      "r139_state": "미충족",
+      "area": "U12",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "INS-12": {
+      "source_line": 1834,
+      "r139_state": "미충족",
+      "area": "U12",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-01": {
+      "source_line": 1841,
+      "r139_state": "부분",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-02": {
+      "source_line": 1843,
+      "r139_state": "미충족",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-04": {
+      "source_line": 1845,
+      "r139_state": "부분",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-12": {
+      "source_line": 1847,
+      "r139_state": "부분",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-03": {
+      "source_line": 1849,
+      "r139_state": "미충족",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-XLSX": {
+      "source_line": 1851,
+      "r139_state": "부분",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-05": {
+      "source_line": 1853,
+      "r139_state": "미충족",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-06": {
+      "source_line": 1855,
+      "r139_state": "미충족",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-07": {
+      "source_line": 1857,
+      "r139_state": "조건 미종결",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-08": {
+      "source_line": 1859,
+      "r139_state": "조건 미종결",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-09": {
+      "source_line": 1861,
+      "r139_state": "조건 미종결",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-10": {
+      "source_line": 1863,
+      "r139_state": "미충족",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-11": {
+      "source_line": 1865,
+      "r139_state": "미충족",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-SUBMIT": {
+      "source_line": 1867,
+      "r139_state": "미충족",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-13": {
+      "source_line": 1869,
+      "r139_state": "미충족",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-COPY": {
+      "source_line": 1871,
+      "r139_state": "미충족",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "CTRL-DELETE": {
+      "source_line": 1873,
+      "r139_state": "조건 미종결",
+      "area": "U13",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-01": {
+      "source_line": 1880,
+      "r139_state": "부분",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-02": {
+      "source_line": 1882,
+      "r139_state": "미충족",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-04": {
+      "source_line": 1884,
+      "r139_state": "부분",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-12": {
+      "source_line": 1886,
+      "r139_state": "부분",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-03": {
+      "source_line": 1888,
+      "r139_state": "미충족",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-XLSX": {
+      "source_line": 1890,
+      "r139_state": "부분",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-05": {
+      "source_line": 1892,
+      "r139_state": "미충족",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-06": {
+      "source_line": 1894,
+      "r139_state": "부분",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-07": {
+      "source_line": 1896,
+      "r139_state": "부분",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-08": {
+      "source_line": 1898,
+      "r139_state": "부분",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-09": {
+      "source_line": 1900,
+      "r139_state": "미충족",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-10": {
+      "source_line": 1902,
+      "r139_state": "부분",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-11": {
+      "source_line": 1904,
+      "r139_state": "부분",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "LGC-COPY": {
+      "source_line": 1906,
+      "r139_state": "부분",
+      "area": "U14",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-01": {
+      "source_line": 1913,
+      "r139_state": "부분",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-02": {
+      "source_line": 1915,
+      "r139_state": "미충족",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-04": {
+      "source_line": 1917,
+      "r139_state": "부분",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-12": {
+      "source_line": 1919,
+      "r139_state": "부분",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-03": {
+      "source_line": 1921,
+      "r139_state": "미충족",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-XLSX": {
+      "source_line": 1923,
+      "r139_state": "부분",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-05": {
+      "source_line": 1925,
+      "r139_state": "부분",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-06": {
+      "source_line": 1927,
+      "r139_state": "미충족",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-07": {
+      "source_line": 1929,
+      "r139_state": "부분",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-08": {
+      "source_line": 1931,
+      "r139_state": "미충족",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-09": {
+      "source_line": 1933,
+      "r139_state": "부분",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-10": {
+      "source_line": 1935,
+      "r139_state": "미충족",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-11": {
+      "source_line": 1937,
+      "r139_state": "미충족",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-COPY": {
+      "source_line": 1939,
+      "r139_state": "미충족",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "FLC-DELETE": {
+      "source_line": 1941,
+      "r139_state": "조건 미종결",
+      "area": "U15",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-01": {
+      "source_line": 1948,
+      "r139_state": "부분",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-02": {
+      "source_line": 1950,
+      "r139_state": "미충족",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-04": {
+      "source_line": 1952,
+      "r139_state": "부분",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-13": {
+      "source_line": 1954,
+      "r139_state": "부분",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-03": {
+      "source_line": 1956,
+      "r139_state": "미충족",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-XLSX": {
+      "source_line": 1958,
+      "r139_state": "조건 미종결",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-05": {
+      "source_line": 1960,
+      "r139_state": "미충족",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-06": {
+      "source_line": 1962,
+      "r139_state": "미충족",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-07": {
+      "source_line": 1964,
+      "r139_state": "미충족",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-08": {
+      "source_line": 1966,
+      "r139_state": "미충족",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-09": {
+      "source_line": 1968,
+      "r139_state": "부분",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-10": {
+      "source_line": 1970,
+      "r139_state": "조건 미종결",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-11": {
+      "source_line": 1972,
+      "r139_state": "미충족",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-12": {
+      "source_line": 1974,
+      "r139_state": "미충족",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-14": {
+      "source_line": 1976,
+      "r139_state": "조건 미종결",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-COPY": {
+      "source_line": 1978,
+      "r139_state": "미충족",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ALT-ENABLE": {
+      "source_line": 1980,
+      "r139_state": "부분",
+      "area": "U16",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-01": {
+      "source_line": 1987,
+      "r139_state": "부분",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-02": {
+      "source_line": 1989,
+      "r139_state": "미충족",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-04": {
+      "source_line": 1991,
+      "r139_state": "부분",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-13": {
+      "source_line": 1993,
+      "r139_state": "부분",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-03": {
+      "source_line": 1995,
+      "r139_state": "미충족",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-UPLOAD": {
+      "source_line": 1997,
+      "r139_state": "부분",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-05": {
+      "source_line": 1999,
+      "r139_state": "미충족",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-06": {
+      "source_line": 2001,
+      "r139_state": "부분",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-07": {
+      "source_line": 2003,
+      "r139_state": "부분",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-08": {
+      "source_line": 2005,
+      "r139_state": "추적 전용",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-09": {
+      "source_line": 2007,
+      "r139_state": "부분",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-10": {
+      "source_line": 2009,
+      "r139_state": "미실행",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-11": {
+      "source_line": 2011,
+      "r139_state": "부분",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-12": {
+      "source_line": 2013,
+      "r139_state": "부분",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-14": {
+      "source_line": 2015,
+      "r139_state": "부분",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-15": {
+      "source_line": 2017,
+      "r139_state": "미충족",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-COPY": {
+      "source_line": 2019,
+      "r139_state": "부분",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDR-ENABLE": {
+      "source_line": 2021,
+      "r139_state": "미충족",
+      "area": "U17",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-01": {
+      "source_line": 2028,
+      "r139_state": "부분",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-02": {
+      "source_line": 2030,
+      "r139_state": "미충족",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-04": {
+      "source_line": 2032,
+      "r139_state": "부분",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-15": {
+      "source_line": 2034,
+      "r139_state": "부분",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-03": {
+      "source_line": 2036,
+      "r139_state": "미충족",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-UPLOAD": {
+      "source_line": 2038,
+      "r139_state": "부분",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-05": {
+      "source_line": 2040,
+      "r139_state": "부분",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-06": {
+      "source_line": 2042,
+      "r139_state": "미충족",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-07": {
+      "source_line": 2044,
+      "r139_state": "미충족",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-08": {
+      "source_line": 2046,
+      "r139_state": "부분",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-09": {
+      "source_line": 2048,
+      "r139_state": "부분",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-10": {
+      "source_line": 2050,
+      "r139_state": "추적 전용",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-11": {
+      "source_line": 2052,
+      "r139_state": "부분",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-12": {
+      "source_line": 2054,
+      "r139_state": "미실행",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-13": {
+      "source_line": 2056,
+      "r139_state": "부분",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-14": {
+      "source_line": 2058,
+      "r139_state": "부분",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-16": {
+      "source_line": 2060,
+      "r139_state": "부분",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-COPY": {
+      "source_line": 2062,
+      "r139_state": "부분",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "VAL-ENABLE": {
+      "source_line": 2064,
+      "r139_state": "미충족",
+      "area": "U18",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-01": {
+      "source_line": 2071,
+      "r139_state": "부분",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-02": {
+      "source_line": 2073,
+      "r139_state": "미충족",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-04": {
+      "source_line": 2075,
+      "r139_state": "부분",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-13": {
+      "source_line": 2077,
+      "r139_state": "부분",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-03": {
+      "source_line": 2079,
+      "r139_state": "미충족",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-UPLOAD": {
+      "source_line": 2081,
+      "r139_state": "부분",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-05": {
+      "source_line": 2083,
+      "r139_state": "미충족",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-06": {
+      "source_line": 2085,
+      "r139_state": "부분",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-07": {
+      "source_line": 2087,
+      "r139_state": "부분",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-08": {
+      "source_line": 2089,
+      "r139_state": "추적 전용",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-09": {
+      "source_line": 2091,
+      "r139_state": "부분",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-10": {
+      "source_line": 2093,
+      "r139_state": "미실행",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-11": {
+      "source_line": 2095,
+      "r139_state": "부분",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-12": {
+      "source_line": 2097,
+      "r139_state": "부분",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-14": {
+      "source_line": 2099,
+      "r139_state": "부분",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-COPY": {
+      "source_line": 2101,
+      "r139_state": "부분",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "HDP-ENABLE": {
+      "source_line": 2103,
+      "r139_state": "미충족",
+      "area": "U19",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-01": {
+      "source_line": 2110,
+      "r139_state": "부분",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-02": {
+      "source_line": 2112,
+      "r139_state": "미충족",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-04": {
+      "source_line": 2114,
+      "r139_state": "부분",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-14": {
+      "source_line": 2116,
+      "r139_state": "부분",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-03": {
+      "source_line": 2118,
+      "r139_state": "미충족",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-UPLOAD": {
+      "source_line": 2120,
+      "r139_state": "부분",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-05": {
+      "source_line": 2122,
+      "r139_state": "미충족",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-06": {
+      "source_line": 2124,
+      "r139_state": "조건 미종결",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-07": {
+      "source_line": 2126,
+      "r139_state": "부분",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-08": {
+      "source_line": 2128,
+      "r139_state": "부분",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-09": {
+      "source_line": 2130,
+      "r139_state": "추적 전용",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-10": {
+      "source_line": 2132,
+      "r139_state": "부분",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-11": {
+      "source_line": 2134,
+      "r139_state": "미실행",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-12": {
+      "source_line": 2136,
+      "r139_state": "부분",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-13": {
+      "source_line": 2138,
+      "r139_state": "부분",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-15": {
+      "source_line": 2140,
+      "r139_state": "부분",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-16": {
+      "source_line": 2142,
+      "r139_state": "부분",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-COPY": {
+      "source_line": 2144,
+      "r139_state": "부분",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ERR-ENABLE": {
+      "source_line": 2146,
+      "r139_state": "미충족",
+      "area": "U20",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-01": {
+      "source_line": 2153,
+      "r139_state": "부분",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-02": {
+      "source_line": 2155,
+      "r139_state": "미충족",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-04": {
+      "source_line": 2157,
+      "r139_state": "부분",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-13": {
+      "source_line": 2159,
+      "r139_state": "부분",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-03": {
+      "source_line": 2161,
+      "r139_state": "미충족",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-UPLOAD": {
+      "source_line": 2163,
+      "r139_state": "부분",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-05": {
+      "source_line": 2165,
+      "r139_state": "미충족",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-06": {
+      "source_line": 2167,
+      "r139_state": "부분",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-07": {
+      "source_line": 2169,
+      "r139_state": "부분",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-08": {
+      "source_line": 2171,
+      "r139_state": "추적 전용",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-09": {
+      "source_line": 2173,
+      "r139_state": "부분",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-10": {
+      "source_line": 2175,
+      "r139_state": "미실행",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-11": {
+      "source_line": 2177,
+      "r139_state": "부분",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-12": {
+      "source_line": 2179,
+      "r139_state": "부분",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-COPY": {
+      "source_line": 2181,
+      "r139_state": "부분",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MTR-ENABLE": {
+      "source_line": 2183,
+      "r139_state": "미충족",
+      "area": "U21",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-01": {
+      "source_line": 2190,
+      "r139_state": "부분",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-02": {
+      "source_line": 2192,
+      "r139_state": "미충족",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-04": {
+      "source_line": 2194,
+      "r139_state": "부분",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-14": {
+      "source_line": 2196,
+      "r139_state": "부분",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-03": {
+      "source_line": 2198,
+      "r139_state": "미충족",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-UPLOAD": {
+      "source_line": 2200,
+      "r139_state": "부분",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-05": {
+      "source_line": 2202,
+      "r139_state": "미충족",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-06": {
+      "source_line": 2204,
+      "r139_state": "미충족",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-07": {
+      "source_line": 2206,
+      "r139_state": "미충족",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-08": {
+      "source_line": 2208,
+      "r139_state": "미충족",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-09": {
+      "source_line": 2210,
+      "r139_state": "추적 전용",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-10": {
+      "source_line": 2212,
+      "r139_state": "부분",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-11": {
+      "source_line": 2214,
+      "r139_state": "미충족",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-12": {
+      "source_line": 2216,
+      "r139_state": "미충족",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-13": {
+      "source_line": 2218,
+      "r139_state": "미충족",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-15": {
+      "source_line": 2220,
+      "r139_state": "미충족",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-COPY": {
+      "source_line": 2222,
+      "r139_state": "미충족",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "PRC-ENABLE": {
+      "source_line": 2224,
+      "r139_state": "부분",
+      "area": "U22",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-01": {
+      "source_line": 2231,
+      "r139_state": "부분",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-02": {
+      "source_line": 2233,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-04": {
+      "source_line": 2235,
+      "r139_state": "부분",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-15": {
+      "source_line": 2237,
+      "r139_state": "부분",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-03": {
+      "source_line": 2239,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-05": {
+      "source_line": 2241,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-06": {
+      "source_line": 2243,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-07": {
+      "source_line": 2245,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-08": {
+      "source_line": 2247,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-09": {
+      "source_line": 2249,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-10": {
+      "source_line": 2251,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-11": {
+      "source_line": 2253,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-12": {
+      "source_line": 2255,
+      "r139_state": "조건 미종결",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-13": {
+      "source_line": 2257,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-14": {
+      "source_line": 2259,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-16": {
+      "source_line": 2261,
+      "r139_state": "조건 미종결",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-COPY": {
+      "source_line": 2263,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "ADM-ENABLE": {
+      "source_line": 2265,
+      "r139_state": "미충족",
+      "area": "U23",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-01": {
+      "source_line": 2272,
+      "r139_state": "부분",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-02": {
+      "source_line": 2274,
+      "r139_state": "미충족",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-04": {
+      "source_line": 2276,
+      "r139_state": "부분",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-12": {
+      "source_line": 2278,
+      "r139_state": "부분",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-03": {
+      "source_line": 2280,
+      "r139_state": "미충족",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-05": {
+      "source_line": 2282,
+      "r139_state": "부분",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-06": {
+      "source_line": 2284,
+      "r139_state": "부분",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-07": {
+      "source_line": 2286,
+      "r139_state": "부분",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-08": {
+      "source_line": 2288,
+      "r139_state": "미충족",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-09": {
+      "source_line": 2290,
+      "r139_state": "조건 미종결",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-10": {
+      "source_line": 2292,
+      "r139_state": "부분",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-11": {
+      "source_line": 2294,
+      "r139_state": "미충족",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-COPY": {
+      "source_line": 2296,
+      "r139_state": "부분",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "RBAC-ENABLE": {
+      "source_line": 2298,
+      "r139_state": "미충족",
+      "area": "U24",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUD-01": {
+      "source_line": 2305,
+      "r139_state": "부분",
+      "area": "U25",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUD-02": {
+      "source_line": 2307,
+      "r139_state": "미충족",
+      "area": "U25",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUD-04": {
+      "source_line": 2309,
+      "r139_state": "부분",
+      "area": "U25",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUD-03": {
+      "source_line": 2311,
+      "r139_state": "미충족",
+      "area": "U25",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "AUD-05": {
+      "source_line": 2313,
+      "r139_state": "조건 미종결",
+      "area": "U25",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "APR-01": {
+      "source_line": 2320,
+      "r139_state": "부분",
+      "area": "U26",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "APR-02": {
+      "source_line": 2322,
+      "r139_state": "미충족",
+      "area": "U26",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "APR-03": {
+      "source_line": 2324,
+      "r139_state": "미충족",
+      "area": "U26",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "APR-04": {
+      "source_line": 2326,
+      "r139_state": "미충족",
+      "area": "U26",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "APR-05": {
+      "source_line": 2328,
+      "r139_state": "조건 미종결",
+      "area": "U26",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "APR-06": {
+      "source_line": 2330,
+      "r139_state": "미충족",
+      "area": "U26",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "APR-07": {
+      "source_line": 2332,
+      "r139_state": "조건 미종결",
+      "area": "U26",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "APR-08": {
+      "source_line": 2334,
+      "r139_state": "조건 미종결",
+      "area": "U26",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "APR-09": {
+      "source_line": 2336,
+      "r139_state": "미충족",
+      "area": "U26",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "APR-10": {
+      "source_line": 2338,
+      "r139_state": "미충족",
+      "area": "U26",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "DEP-01": {
+      "source_line": 2345,
+      "r139_state": "부분",
+      "area": "U27",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "DEP-02": {
+      "source_line": 2347,
+      "r139_state": "미충족",
+      "area": "U27",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "DEP-04": {
+      "source_line": 2349,
+      "r139_state": "부분",
+      "area": "U27",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "DEP-03": {
+      "source_line": 2351,
+      "r139_state": "미충족",
+      "area": "U27",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "DEP-05": {
+      "source_line": 2353,
+      "r139_state": "조건 미종결",
+      "area": "U27",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "DEP-06": {
+      "source_line": 2355,
+      "r139_state": "미충족",
+      "area": "U27",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "DEP-07": {
+      "source_line": 2357,
+      "r139_state": "조건 미종결",
+      "area": "U27",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "IMP-01": {
+      "source_line": 2364,
+      "r139_state": "부분",
+      "area": "U28",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "IMP-02": {
+      "source_line": 2366,
+      "r139_state": "미충족",
+      "area": "U28",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "IMP-04": {
+      "source_line": 2368,
+      "r139_state": "부분",
+      "area": "U28",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "IMP-11": {
+      "source_line": 2370,
+      "r139_state": "부분",
+      "area": "U28",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "IMP-03": {
+      "source_line": 2372,
+      "r139_state": "미충족",
+      "area": "U28",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "IMP-05": {
+      "source_line": 2374,
+      "r139_state": "미충족",
+      "area": "U28",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "IMP-06": {
+      "source_line": 2376,
+      "r139_state": "미충족",
+      "area": "U28",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "IMP-07": {
+      "source_line": 2378,
+      "r139_state": "미충족",
+      "area": "U28",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "IMP-08": {
+      "source_line": 2380,
+      "r139_state": "미충족",
+      "area": "U28",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "IMP-09": {
+      "source_line": 2382,
+      "r139_state": "미충족",
+      "area": "U28",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "IMP-10": {
+      "source_line": 2384,
+      "r139_state": "미충족",
+      "area": "U28",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "IMP-12": {
+      "source_line": 2386,
+      "r139_state": "조건 미종결",
+      "area": "U28",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MENU-01": {
+      "source_line": 2393,
+      "r139_state": "부분",
+      "area": "U29",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MENU-02": {
+      "source_line": 2395,
+      "r139_state": "부분",
+      "area": "U29",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MENU-03": {
+      "source_line": 2397,
+      "r139_state": "부분",
+      "area": "U29",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MENU-04": {
+      "source_line": 2399,
+      "r139_state": "부분",
+      "area": "U29",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MENU-05": {
+      "source_line": 2401,
+      "r139_state": "부분",
+      "area": "U29",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MENU-06": {
+      "source_line": 2403,
+      "r139_state": "부분",
+      "area": "U29",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "MENU-COPY": {
+      "source_line": 2405,
+      "r139_state": "부분",
+      "area": "U29",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-T177-R2": {
+      "source_line": 2412,
+      "r139_state": "부분",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-T183-R2": {
+      "source_line": 2414,
+      "r139_state": "부분",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-T183-R3": {
+      "source_line": 2416,
+      "r139_state": "부분",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-T183-R4": {
+      "source_line": 2418,
+      "r139_state": "미충족",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-T183-R5": {
+      "source_line": 2420,
+      "r139_state": "부분",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-T183-R6": {
+      "source_line": 2422,
+      "r139_state": "부분",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-P385": {
+      "source_line": 2424,
+      "r139_state": "부분",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-P386": {
+      "source_line": 2426,
+      "r139_state": "부분",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-P389": {
+      "source_line": 2428,
+      "r139_state": "미충족",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-P393": {
+      "source_line": 2430,
+      "r139_state": "부분",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-P396": {
+      "source_line": 2432,
+      "r139_state": "부분",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-P398": {
+      "source_line": 2434,
+      "r139_state": "미충족",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-P400": {
+      "source_line": 2436,
+      "r139_state": "부분",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-SHELL-P401": {
+      "source_line": 2438,
+      "r139_state": "부분",
+      "area": "U30",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U31-T1-R3": {
+      "source_line": 2445,
+      "r139_state": "부분",
+      "area": "U31",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U31-T1-R4": {
+      "source_line": 2447,
+      "r139_state": "부분",
+      "area": "U31",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U31-T1-R5": {
+      "source_line": 2449,
+      "r139_state": "부분",
+      "area": "U31",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U31-T1-R6": {
+      "source_line": 2451,
+      "r139_state": "부분",
+      "area": "U31",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U31-T1-R7": {
+      "source_line": 2453,
+      "r139_state": "부분",
+      "area": "U31",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U31-P9": {
+      "source_line": 2455,
+      "r139_state": "부분",
+      "area": "U31",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U31-P17": {
+      "source_line": 2457,
+      "r139_state": "부분",
+      "area": "U31",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U31-P25": {
+      "source_line": 2459,
+      "r139_state": "부분",
+      "area": "U31",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U32-T1-R3": {
+      "source_line": 2466,
+      "r139_state": "부분",
+      "area": "U32",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U32-T1-R4": {
+      "source_line": 2468,
+      "r139_state": "부분",
+      "area": "U32",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U32-T1-R5": {
+      "source_line": 2470,
+      "r139_state": "부분",
+      "area": "U32",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U32-T1-R6": {
+      "source_line": 2472,
+      "r139_state": "부분",
+      "area": "U32",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U32-T1-R7": {
+      "source_line": 2474,
+      "r139_state": "부분",
+      "area": "U32",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U32-P13": {
+      "source_line": 2476,
+      "r139_state": "부분",
+      "area": "U32",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U32-P17": {
+      "source_line": 2478,
+      "r139_state": "부분",
+      "area": "U32",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U32-P21": {
+      "source_line": 2480,
+      "r139_state": "부분",
+      "area": "U32",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    },
+    "QA-U32-P25": {
+      "source_line": 2482,
+      "r139_state": "부분",
+      "area": "U32",
+      "r142_full_acceptance": "UNVERIFIED",
+      "r144_full_acceptance": "UNVERIFIED"
+    }
+  },
+  "scope": "98개 최신 통합 요청과 475개 원장 ID 직접 대조. r139 원본 판정은 역사적 기준이며 r144 전수 실행 판정 아님. 신규 완전 PASS 없음.",
+  "evidence": [
+    "r142-integrity-result.json",
+    "r142-ui-integrity-result.json",
+    "r142-generation-result.json",
+    "r142-lifecycle-model-result.json",
+    "r144-boundary-result.json",
+    "r144-w03-unified-result.json"
+  ],
+  "final_css_recheck": "상세 여백 CSS 조정 이전 브라우저 117조건 통과. 이후 재실행 시간 제한으로 중단, 최종 전체 회귀 미종결."
+}

@@ -1,0 +1,40 @@
+{
+  "revision": "r106",
+  "role": "02 기존 본문에 연계되는 추가 시각 원천; 상세 행위 권위는 development-standards.md §2.1.1",
+  "document": "catalog-ui-design-r106.docx",
+  "document_sha256": "94e8a8d5eb031c2cc5914b64ee2fd2aad05d96138d70bcb990fc48346e178210",
+  "base_preview_sha256": "a0746c6a2053331200f0cdfa88246a418c04e1ba430ea4a5a44f0424362f45d5",
+  "scenes": [
+    {
+      "id": "CAT-01",
+      "file": "common-codes-r105.png",
+      "sha256": "4786ca3bb58dfe82f9af7fc3f0d1c40a06635e818042e6eb163183610bf7ae3b"
+    },
+    {
+      "id": "CAT-02",
+      "file": "common-messages-r105.png",
+      "sha256": "6d4548276e491c3ab5656530c2068af676a8d10dbe458c48de25bf1a6a53bbb5"
+    },
+    {
+      "id": "CAT-03",
+      "file": "catalog-comparison-r105.png",
+      "sha256": "f5b8afc2cbd9d7de590038d9b743ccd11288dcd60b687be44fa9ba4b7c3998dd"
+    },
+    {
+      "id": "CAT-04",
+      "file": "message-editor-r105.png",
+      "sha256": "5017fde56f305dfbcfd8010bd03070342433f2cdd570a81d4f33a60f8edcf739"
+    },
+    {
+      "id": "CAT-05",
+      "file": "catalog-restore-r105.png",
+      "sha256": "a56dff8a7f18e47317de8f40bc7b50245a4cacc20257c7016b4566840e95a980"
+    }
+  ],
+  "verified": {
+    "embedded_images": 5,
+    "layout_pages_reviewed": 6,
+    "base_source_files_equal": 59,
+    "scope": "화면 색인과 배치만, 업무 전체 아님"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "module_blueprints": 19,
+  "development_stages": 12,
+  "module_stage_references": 62,
+  "module_ids": {
+    "bootstrap": "A01",
+    "shared": "A02",
+    "configuration": "A03",
+    "admin": "A04",
+    "adapter": "A05",
+    "gateway": "A06",
+    "apicatalog": "A07",
+    "approval": "A08",
+    "transfer": "A09",
+    "oauth": "A10",
+    "keymaterial": "A11",
+    "policy": "A12",
+    "traffic": "A13",
+    "asyncjob": "A14",
+    "transaction": "A15",
+    "logconfig": "A16",
+    "audit": "A17",
+    "operations": "A18",
+    "notification": "A19"
+  },
+  "scope": "추천 설계의 모듈/개발 단계/참조/구획 구조 검사. 성능 및 제품 구현 미검증.",
+  "status": "PASS",
+  "negative_checks": [
+    "모듈 ID 중복",
+    "소유권 오기",
+    "필수 구획 누락",
+    "D 참조 누락",
+    "UI 추천 누락"
+  ]
+}

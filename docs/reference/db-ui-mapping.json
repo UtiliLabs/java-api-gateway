@@ -1,0 +1,342 @@
+{
+  "source": "03 §6.3 physical tables",
+  "scope": "design mapping only",
+  "tables": [
+    {
+      "table": "admin_user",
+      "owner": "admin",
+      "ui": "관리자 계정 / 내 계정",
+      "operation": "관리 명령",
+      "consistency": "보안 epoch"
+    },
+    {
+      "table": "admin_ui_preference",
+      "owner": "admin",
+      "ui": "목록 컬럼·개인 설정",
+      "operation": "본인 범위 변경",
+      "consistency": "사용자별 캐시 폐기"
+    },
+    {
+      "table": "admin_role",
+      "owner": "admin",
+      "ui": "권한 그룹",
+      "operation": "관리 명령",
+      "consistency": "보안 epoch"
+    },
+    {
+      "table": "admin_role_permission",
+      "owner": "admin",
+      "ui": "권한 그룹 상세",
+      "operation": "인가된 권한 변경",
+      "consistency": "보안 epoch"
+    },
+    {
+      "table": "admin_user_role",
+      "owner": "admin",
+      "ui": "관리자 계정 / 권한 그룹",
+      "operation": "인가된 배정·회수",
+      "consistency": "보안 epoch"
+    },
+    {
+      "table": "admin_session",
+      "owner": "admin",
+      "ui": "내 계정 / 관리자 계정 세션",
+      "operation": "보호 조회·종료",
+      "consistency": "세션 fence"
+    },
+    {
+      "table": "config_object",
+      "owner": "configuration",
+      "ui": "Adapter·API·정책·공통 코드/메시지",
+      "operation": "후보 등록/참조",
+      "consistency": "release"
+    },
+    {
+      "table": "config_version",
+      "owner": "configuration",
+      "ui": "각 설정 상세 / 변경 이력",
+      "operation": "새 revision 후보",
+      "consistency": "release"
+    },
+    {
+      "table": "api_access_grant",
+      "owner": "apicatalog",
+      "ui": "API 사용 권한 / 신청 승인",
+      "operation": "승인된 부여·회수",
+      "consistency": "권위 grant/fence"
+    },
+    {
+      "table": "approval_request",
+      "owner": "approval",
+      "ui": "API 신청 내역 / 승인 관리",
+      "operation": "승인·반려·취소 명령",
+      "consistency": "권위 상태"
+    },
+    {
+      "table": "audit_event",
+      "owner": "audit",
+      "ui": "관리자 작업 이력",
+      "operation": "보호 조회",
+      "consistency": "이력 불변"
+    },
+    {
+      "table": "release_snapshot",
+      "owner": "configuration",
+      "ui": "설정 적용 이력",
+      "operation": "불변 manifest 조회",
+      "consistency": "release"
+    },
+    {
+      "table": "config_reference",
+      "owner": "configuration",
+      "ui": "설정 상세의 참조 관계",
+      "operation": "후보 참조 검증",
+      "consistency": "release"
+    },
+    {
+      "table": "active_release",
+      "owner": "configuration",
+      "ui": "설정 적용 이력 / 인스턴스",
+      "operation": "전용 활성화 명령",
+      "consistency": "release"
+    },
+    {
+      "table": "operation_job",
+      "owner": "operations",
+      "ui": "설정 적용 이력 / 이관 / 업무별 시험",
+      "operation": "유형별 명령·결과 조회",
+      "consistency": "권위 job/fence"
+    },
+    {
+      "table": "operational_override",
+      "owner": "operations",
+      "ui": "서비스 통제",
+      "operation": "통제·예약·취소",
+      "consistency": "통제 epoch/fence"
+    },
+    {
+      "table": "endpoint_health",
+      "owner": "operations",
+      "ui": "Adapter 운영 상태 / 인스턴스",
+      "operation": "관측 조회·승인된 재검사",
+      "consistency": "관측 TTL"
+    },
+    {
+      "table": "operational_event",
+      "owner": "operations",
+      "ui": "운영 상태 / 알림 이력",
+      "operation": "안전 조회",
+      "consistency": "관측/이력"
+    },
+    {
+      "table": "rate_counter",
+      "owner": "traffic",
+      "ui": "호출량·부하 제어 / 운영 상태",
+      "operation": "집계 조회",
+      "consistency": "권위 counter"
+    },
+    {
+      "table": "concurrency_lease",
+      "owner": "traffic",
+      "ui": "호출량·부하 제어 / 운영 상태",
+      "operation": "점유·진단 조회",
+      "consistency": "권위 lease/fence"
+    },
+    {
+      "table": "oauth_client",
+      "owner": "oauth",
+      "ui": "Client 관리",
+      "operation": "인가된 등록·변경·회수",
+      "consistency": "보안 epoch/release"
+    },
+    {
+      "table": "oauth_client_secret",
+      "owner": "oauth",
+      "ui": "Client 관리 상세",
+      "operation": "일회 발급·교체·폐기",
+      "consistency": "보안 epoch"
+    },
+    {
+      "table": "oauth_consent",
+      "owner": "oauth",
+      "ui": "후속 자체 OAuth 전용; 현재 조작 없음",
+      "operation": "1차 생성·변경·회수 금지",
+      "consistency": "후속 권위 인증 상태"
+    },
+    {
+      "table": "oauth_authorization_code",
+      "owner": "oauth",
+      "ui": "후속 자체 OAuth 전용; 현재 조작 없음",
+      "operation": "1차 발급·소비·조회 조작 금지",
+      "consistency": "후속 권위 일회 소비"
+    },
+    {
+      "table": "oauth_token_family",
+      "owner": "oauth",
+      "ui": "후속 자체 Refresh 전용; 현재 조작 없음",
+      "operation": "1차 생성·폐기 조작 금지",
+      "consistency": "후속 보안 epoch"
+    },
+    {
+      "table": "oauth_token",
+      "owner": "oauth",
+      "ui": "토큰 관리",
+      "operation": "보호 조회·폐기",
+      "consistency": "권위 폐기 상태"
+    },
+    {
+      "table": "oauth_external_cache",
+      "owner": "oauth",
+      "ui": "Adapter 인증 상태 / 인증 이력",
+      "operation": "안전 메타·허용된 갱신",
+      "consistency": "TTL/credential version"
+    },
+    {
+      "table": "crypto_key_ref",
+      "owner": "keymaterial",
+      "ui": "키·인증서 관리",
+      "operation": "보호 등록·교체·폐기",
+      "consistency": "release/보안 epoch"
+    },
+    {
+      "table": "certificate_profile",
+      "owner": "keymaterial",
+      "ui": "키·인증서 / Adapter 참조",
+      "operation": "허용된 참조 설정",
+      "consistency": "release"
+    },
+    {
+      "table": "transaction_trace",
+      "owner": "transaction",
+      "ui": "거래 로그",
+      "operation": "권한 내 조회",
+      "consistency": "필수 기록 권위"
+    },
+    {
+      "table": "transaction_step",
+      "owner": "transaction",
+      "ui": "거래 상세 처리 단계",
+      "operation": "권한 내 조회",
+      "consistency": "이력 불변"
+    },
+    {
+      "table": "transaction_attempt",
+      "owner": "transaction",
+      "ui": "거래 상세 송신 시도",
+      "operation": "권한 내 조회",
+      "consistency": "이력 불변"
+    },
+    {
+      "table": "async_job",
+      "owner": "asyncjob",
+      "ui": "거래 상세 / 비동기 전달",
+      "operation": "허용된 취소·재전송",
+      "consistency": "권위 job/fence"
+    },
+    {
+      "table": "async_payload",
+      "owner": "asyncjob",
+      "ui": "거래 상세 보호 데이터",
+      "operation": "제한 보호 조회",
+      "consistency": "내구성 원천"
+    },
+    {
+      "table": "idempotency_record",
+      "owner": "asyncjob",
+      "ui": "거래 상세 / 작업 결과",
+      "operation": "안전 결과 조회",
+      "consistency": "권위 멱등"
+    },
+    {
+      "table": "reprocess_request",
+      "owner": "transaction",
+      "ui": "거래 상세 재처리",
+      "operation": "인가된 별도 요청",
+      "consistency": "권위 상태"
+    },
+    {
+      "table": "transaction_payload_log",
+      "owner": "transaction",
+      "ui": "거래 로그 상세",
+      "operation": "기록 모드별 보호 조회",
+      "consistency": "이력 불변"
+    },
+    {
+      "table": "runtime_log_event",
+      "owner": "logconfig",
+      "ui": "로그 설정 / 운영 진단",
+      "operation": "제한 조회·보존 명령",
+      "consistency": "이력 불변"
+    },
+    {
+      "table": "retention_hold",
+      "owner": "logconfig",
+      "ui": "로그 보존 및 정리",
+      "operation": "인가된 보존 예외",
+      "consistency": "권위 보존 상태"
+    },
+    {
+      "table": "node_instance",
+      "owner": "operations",
+      "ui": "인스턴스 관리",
+      "operation": "상태 조회·허용 조작",
+      "consistency": "boot/fence"
+    },
+    {
+      "table": "node_deployment_status",
+      "owner": "configuration",
+      "ui": "설정 적용 이력 / 인스턴스",
+      "operation": "노드별 ACK 조회",
+      "consistency": "권위 ACK"
+    },
+    {
+      "table": "flyway_schema_history",
+      "owner": "bootstrap",
+      "ui": "설치 상태 / 시스템 진단",
+      "operation": "읽기 전용; CLI migration",
+      "consistency": "migration 권위"
+    },
+    {
+      "table": "system_setting",
+      "owner": "configuration",
+      "ui": "환경 공통 설정 / 설치 상태",
+      "operation": "형식화된 설정 명령; bootstrap 비밀 제외",
+      "consistency": "유형별 release/권위"
+    },
+    {
+      "table": "operation_artifact_chunk",
+      "owner": "operations",
+      "ui": "설정 이관 / 시험 상세",
+      "operation": "권한 내 완성 산출물",
+      "consistency": "권위 manifest"
+    },
+    {
+      "table": "admin_menu",
+      "owner": "admin",
+      "ui": "메뉴 관리",
+      "operation": "표시·배치 변경",
+      "consistency": "관리자 탐색 캐시"
+    },
+    {
+      "table": "admin_menu_action",
+      "owner": "admin",
+      "ui": "메뉴 / 권한 그룹 상세",
+      "operation": "읽기 전용; 제품 migration",
+      "consistency": "불변 행위 계약"
+    },
+    {
+      "table": "config_change",
+      "owner": "configuration",
+      "ui": "설정 적용 이력",
+      "operation": "증분 manifest 조회",
+      "consistency": "release"
+    },
+    {
+      "table": "node_cache_state",
+      "owner": "configuration",
+      "ui": "인스턴스 / 설정 적용 이력",
+      "operation": "영역별 세대·digest·상태 조회",
+      "consistency": "권위 ACK"
+    }
+  ]
+}

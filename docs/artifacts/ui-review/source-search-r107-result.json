@@ -1,0 +1,1687 @@
+{
+  "scope": "7개 업무의 기본 검색·확인 가능한 원본 행·표시값 상세 복귀; 전체 조작/실제 권한/DB 아님",
+  "preview_sha256": "2129e9ce311bbafb444d4212d6065f8c5d70479b7a5641c66b3a8259c4807689",
+  "screens": 7,
+  "rows": 168,
+  "passed": 419,
+  "total": 419,
+  "errors": [],
+  "checks": [
+    {
+      "case": "auth-policies-source-rows",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-columns",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-default-page",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-first-page",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-filter-정책 ID",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-filter-정책 이름",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-filter-정책 유형",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-AUTH-LOCAL-detail",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-AUTH-LOCAL-return",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-TOKEN-DEFAULT-detail",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-TOKEN-DEFAULT-return",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-filter-result-정책 ID",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-filter-result-정책 이름",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-filter-result-정책 유형",
+      "pass": true
+    },
+    {
+      "case": "auth-policies-empty",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-source-rows",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-columns",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-default-page",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-first-page",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-filter-적용 ID",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-filter-요청자",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-filter-적용 상태",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-025-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-025-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-024-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-024-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-023-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-023-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-022-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-022-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-021-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-021-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-020-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-020-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-019-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-019-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-018-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-018-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-017-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-017-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-016-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-016-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-015-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-015-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-014-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-014-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-013-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-013-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-012-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-012-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-011-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-011-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-010-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-010-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-009-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-009-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-008-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-008-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-007-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-007-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-006-detail",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-DEP-006-return",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-filter-result-적용 ID",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-filter-result-요청자",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-filter-result-적용 상태",
+      "pass": true
+    },
+    {
+      "case": "deployment-history-empty",
+      "pass": true
+    },
+    {
+      "case": "api-requests-source-rows",
+      "pass": true
+    },
+    {
+      "case": "api-requests-columns",
+      "pass": true
+    },
+    {
+      "case": "api-requests-default-page",
+      "pass": true
+    },
+    {
+      "case": "api-requests-first-page",
+      "pass": true
+    },
+    {
+      "case": "api-requests-filter-API ID",
+      "pass": true
+    },
+    {
+      "case": "api-requests-filter-API 이름",
+      "pass": true
+    },
+    {
+      "case": "api-requests-filter-승인 상태",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-001-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-001-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-002-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-002-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-003-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-003-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-004-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-004-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-005-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-005-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-006-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-006-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-007-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-007-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-008-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-008-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-009-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-009-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-010-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-010-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-011-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-011-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-012-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-012-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-013-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-013-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-014-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-014-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-015-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-015-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-016-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-016-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-017-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-017-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-018-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-018-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-019-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-019-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-020-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-020-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-021-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-021-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-022-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-022-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-023-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-023-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-024-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-024-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-025-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-025-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-026-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-026-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-027-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-027-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-028-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-028-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-029-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-029-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-030-detail",
+      "pass": true
+    },
+    {
+      "case": "api-requests-REQ-030-return",
+      "pass": true
+    },
+    {
+      "case": "api-requests-filter-result-API ID",
+      "pass": true
+    },
+    {
+      "case": "api-requests-filter-result-API 이름",
+      "pass": true
+    },
+    {
+      "case": "api-requests-filter-result-승인 상태",
+      "pass": true
+    },
+    {
+      "case": "api-requests-empty",
+      "pass": true
+    },
+    {
+      "case": "api-requests-second-page",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-source-rows",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-columns",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-default-page",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-first-page",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-filter-키 ID",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-filter-이름",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-filter-유효 상태",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-KEY-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-KEY-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-02-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-02-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-03-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-03-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-04-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-04-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-05-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-05-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-06-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-06-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-07-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-07-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-08-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-08-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-09-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-09-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-10-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SRC-10-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-ORD-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-ORD-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-ERP-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-ERP-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-PAY-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-PAY-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-INV-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-INV-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-CRM-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-CRM-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SHP-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SHP-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-PRD-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-PRD-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-BIL-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-BIL-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-NTF-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-NTF-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-DOC-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-DOC-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-WMS-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-WMS-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SUP-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-SUP-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-ACC-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-ACC-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-MKT-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-MKT-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-PTS-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-PTS-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-CPN-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-CPN-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-RET-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-RET-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-RFD-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-RFD-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-STL-01-detail",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-CERT-STL-01-return",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-filter-result-키 ID",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-filter-result-이름",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-filter-result-유효 상태",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-empty",
+      "pass": true
+    },
+    {
+      "case": "keys-certificates-second-page",
+      "pass": true
+    },
+    {
+      "case": "scopes-source-rows",
+      "pass": true
+    },
+    {
+      "case": "scopes-columns",
+      "pass": true
+    },
+    {
+      "case": "scopes-default-page",
+      "pass": true
+    },
+    {
+      "case": "scopes-first-page",
+      "pass": true
+    },
+    {
+      "case": "scopes-filter-Scope ID",
+      "pass": true
+    },
+    {
+      "case": "scopes-filter-Scope 이름",
+      "pass": true
+    },
+    {
+      "case": "scopes-filter-사용 여부",
+      "pass": true
+    },
+    {
+      "case": "scopes-ord.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-ord.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-ord.write-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-ord.write-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-erp.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-erp.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-erp.write-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-erp.write-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-pay.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-pay.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-pay.write-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-pay.write-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-inv.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-inv.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-inv.write-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-inv.write-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-crm.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-crm.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-crm.write-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-crm.write-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-shp.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-shp.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-shp.write-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-shp.write-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-prd.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-prd.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-prd.write-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-prd.write-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-bil.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-bil.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-bil.write-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-bil.write-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-ntf.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-ntf.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-ntf.write-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-ntf.write-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-doc.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-doc.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-doc.write-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-doc.write-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-wms.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-wms.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-sup.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-sup.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-acc.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-acc.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-mkt.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-mkt.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-pts.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-pts.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-cpn.read-detail",
+      "pass": true
+    },
+    {
+      "case": "scopes-cpn.read-return",
+      "pass": true
+    },
+    {
+      "case": "scopes-filter-result-Scope ID",
+      "pass": true
+    },
+    {
+      "case": "scopes-filter-result-Scope 이름",
+      "pass": true
+    },
+    {
+      "case": "scopes-filter-result-사용 여부",
+      "pass": true
+    },
+    {
+      "case": "scopes-empty",
+      "pass": true
+    },
+    {
+      "case": "scopes-second-page",
+      "pass": true
+    },
+    {
+      "case": "tokens-source-rows",
+      "pass": true
+    },
+    {
+      "case": "tokens-columns",
+      "pass": true
+    },
+    {
+      "case": "tokens-default-page",
+      "pass": true
+    },
+    {
+      "case": "tokens-first-page",
+      "pass": true
+    },
+    {
+      "case": "tokens-filter-Client ID",
+      "pass": true
+    },
+    {
+      "case": "tokens-filter-토큰 ID",
+      "pass": true
+    },
+    {
+      "case": "tokens-filter-토큰 상태",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-001-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-001-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-002-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-002-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-003-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-003-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-004-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-004-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-005-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-005-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-006-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-006-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-007-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-007-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-008-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-008-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-009-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-009-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-010-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-010-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-011-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-011-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-012-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-012-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-013-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-013-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-014-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-014-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-015-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-015-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-016-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-016-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-017-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-017-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-018-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-018-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-019-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-019-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-020-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-020-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-021-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-021-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-022-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-022-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-023-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-023-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-024-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-024-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-025-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-025-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-026-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-026-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-027-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-027-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-028-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-028-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-029-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-029-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-030-detail",
+      "pass": true
+    },
+    {
+      "case": "tokens-TOK-030-return",
+      "pass": true
+    },
+    {
+      "case": "tokens-filter-result-Client ID",
+      "pass": true
+    },
+    {
+      "case": "tokens-filter-result-토큰 ID",
+      "pass": true
+    },
+    {
+      "case": "tokens-filter-result-토큰 상태",
+      "pass": true
+    },
+    {
+      "case": "tokens-empty",
+      "pass": true
+    },
+    {
+      "case": "tokens-second-page",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-source-rows",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-columns",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-default-page",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-first-page",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-filter-로그인 ID",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-filter-사용자명",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-filter-계정 상태",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops01-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops01-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops02-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops02-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops03-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops03-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops04-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops04-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev01-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev01-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev02-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev02-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev03-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev03-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev04-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev04-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops05-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops05-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-audit01-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-audit01-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev05-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev05-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev06-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev06-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev07-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev07-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev08-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev08-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev09-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev09-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev10-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev10-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev11-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev11-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev12-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev12-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev13-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev13-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev14-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev14-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev15-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev15-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev16-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev16-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev17-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev17-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev18-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-dev18-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops06-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops06-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops07-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops07-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops08-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops08-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops09-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-ops09-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-audit02-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-audit02-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-audit03-detail",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-audit03-return",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-filter-result-로그인 ID",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-filter-result-사용자명",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-filter-result-계정 상태",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-empty",
+      "pass": true
+    },
+    {
+      "case": "admin-accounts-second-page",
+      "pass": true
+    },
+    {
+      "case": "no-page-errors",
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "scope": "원장/원천/증거 구조; 의미/시각/실물 합격 아님",
+  "units": 377,
+  "passed": 12,
+  "remaining": 365,
+  "base_units": 369,
+  "approved_extension_units": 8,
+  "g07": {
+    "total": 115,
+    "passed": 11,
+    "remaining": 104
+  },
+  "review_passed": 4,
+  "legacy_actions": 437,
+  "extra_qa": 38,
+  "workstreams": 9,
+  "feature_paragraphs": 220,
+  "negative_checks": [
+    "summary manipulation",
+    "unsupported PASS",
+    "duplicate unit",
+    "duplicate action",
+    "missing evidence",
+    "altered evidence hash",
+    "unavailable source presented as pass",
+    "missing condition",
+    "unrecorded remaining",
+    "bad acceptance link",
+    "workstream false PASS",
+    "workstream duplicate",
+    "extension duplicate",
+    "extension unsupported PASS",
+    "extension missing remaining",
+    "extension summary manipulation",
+    "extension source tampered"
+  ]
+}

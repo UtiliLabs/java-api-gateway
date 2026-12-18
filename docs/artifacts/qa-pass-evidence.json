@@ -1,0 +1,192 @@
+{
+  "source_baseline": "r132",
+  "records": [
+    {
+      "gate": "G07",
+      "id": "SCP-001",
+      "evidence_file": "docs/artifacts/r128-scope-review-result.json",
+      "sha256": "7102aa4e955181cd6f64374edc482c7528db63a5fd9dc2157d26b792794b9359",
+      "basis": "docs/artifacts/r128-scope-review-result.json / 01 SCP-001/006; 03 표45 SCP-001 및 표12/24/32; core-engine-design.md §2.2.1 및 extraction/validation/assignment/response; README 핵심 가치; REQUIREMENTS D03/D04/D06/D12",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "G07",
+      "id": "SCP-002",
+      "evidence_file": "docs/artifacts/r127-scope-review-result.json",
+      "sha256": "ba4b3a900b7becf438796ccf10467c30fb8f86dd7d89aa8f8ec1cc55584a780f",
+      "basis": "docs/artifacts/r127-scope-review-result.json / 01 SCP-002; REQUIREMENTS D01/P01 및 D12; configuration.md 설치 전제/QS-32/메시징 선택 기동; project-structure.md 단일 WAR/운영 scan; core-engine-design.md bootstrap",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "G07",
+      "id": "SCP-003",
+      "evidence_file": "docs/artifacts/r127-scope-review-result.json",
+      "sha256": "ba4b3a900b7becf438796ccf10467c30fb8f86dd7d89aa8f8ec1cc55584a780f",
+      "basis": "docs/artifacts/r127-scope-review-result.json / 01 SCP-003; README 기술·라이선스; REQUIREMENTS D01/D12; configuration.md P01/D01 지원 후보 및 SBOM",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "G07",
+      "id": "SCP-004",
+      "evidence_file": "docs/artifacts/r127-scope-review-result.json",
+      "sha256": "ba4b3a900b7becf438796ccf10467c30fb8f86dd7d89aa8f8ec1cc55584a780f",
+      "basis": "docs/artifacts/r127-scope-review-result.json / 01 SCP-004; 03 표45 SCP-004; REQUIREMENTS D01 후속 필수 시험 D03/D04/D06; README 문자셋; core-engine-design.md transport 원본 바이트",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "G07",
+      "id": "SCP-005",
+      "evidence_file": "docs/artifacts/r128-scope-review-result.json",
+      "sha256": "7102aa4e955181cd6f64374edc482c7528db63a5fd9dc2157d26b792794b9359",
+      "basis": "docs/artifacts/r128-scope-review-result.json / 01 SCP-005; 03 표45 SCP-005 정정; README 개발 환경과 범위; REQUIREMENTS D01 후속 시험 및 D03/D04/D06; core-engine-design.md 제한 extractor/validator/assignment",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "G07",
+      "id": "HTTP-004",
+      "evidence_file": "docs/artifacts/r129-transfer-contract-result.json",
+      "sha256": "7e0b9897ef00f5f0ed0e454bb0f15d2602cd55375ea1aae4b7ace72f4e40549a",
+      "basis": "r129-transfer-contract-result.json; 01 HTTP-004, 02 §4.05/4.25, 03 api_definition 및 HTTP-004 추적행, D06/D08/D09/D12; 정적 조합/React/Excel 입력 증거",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "G07",
+      "id": "HA-004",
+      "evidence_file": "docs/artifacts/r131-ha-recovery-result.json",
+      "sha256": "c745e8b5cc23d7a78aa62a055f8af7e7e4c4a3c388d4e06214da008d1505ab0e",
+      "basis": "docs/artifacts/r131-ha-recovery-result.json / 01 HA-004; 02 §관리 변경/INS-06/07; 03 표45 및 물리 원천; 통합 표준 §3.3.3, D02",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "G07",
+      "id": "ARC-001",
+      "evidence_file": "docs/artifacts/r130-architecture-contract-result.json",
+      "sha256": "dda54cde181654ba17387237224073d3e24420f8b86041bb4b76aa7ef6f0bfd2",
+      "basis": "docs/artifacts/r130-architecture-contract-result.json / 01 ARC-001/002; 02 공통 동기화/인스턴스; 03 active_release/config_change/node_cache_state/node_deployment_status; 통합 표준 §3 및 D02/D10/D11/D12; 모델·브라우저 표적 검수",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "G07",
+      "id": "ARC-002",
+      "evidence_file": "docs/artifacts/r130-architecture-contract-result.json",
+      "sha256": "dda54cde181654ba17387237224073d3e24420f8b86041bb4b76aa7ef6f0bfd2",
+      "basis": "docs/artifacts/r130-architecture-contract-result.json / 01 ARC-001/002; 02 공통 동기화/인스턴스; 03 active_release/config_change/node_cache_state/node_deployment_status; 통합 표준 §3 및 D02/D10/D11/D12; 모델·브라우저 표적 검수",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "G07",
+      "id": "SCP-007",
+      "evidence_file": "docs/artifacts/r127-scope-review-result.json",
+      "sha256": "ba4b3a900b7becf438796ccf10467c30fb8f86dd7d89aa8f8ec1cc55584a780f",
+      "basis": "docs/artifacts/r127-scope-review-result.json / 01 SCP-007; 02 표239/301; 03 표45 SCP-007; db-ui-mapping.md OP01~16; REQUIREMENTS D10/D12",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "G07",
+      "id": "MSG-11",
+      "evidence_file": "docs/artifacts/prior-evidence/r135/docs__config__configuration.md.txt",
+      "sha256": "26f8e60e5c17f8e2f8971947217219fc3f604e7fa12944d780f8de7ef37a32aa",
+      "basis": "01 SCP-006 MSG-11 / docs/config/configuration.md 메시징 공식 클라이언트·선택적 기동·배포 호환 인수 / REQUIREMENTS P01/P02/P11 / 운영 가이드 (기존 r135 원문 해시 보존; C260 신규 계약 합격 아님)",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133",
+      "previous_sha256": "469f781520340e8ccd48361d9839fc3aa9a57e94b9243dd4afd5f104eecba244",
+      "impact_review": "docs/artifacts/r135-preserved-pass-impact.json",
+      "original_evidence_file": "docs/config/configuration.md"
+    },
+    {
+      "gate": "G11",
+      "id": "flyway_schema_history",
+      "evidence_file": "docs/artifacts/r132-db-cross-review.json",
+      "sha256": "de0f3350fe9269916d02114da34d6ee54338aab4fea33b7f3bcc8a204b2aa523",
+      "basis": "r132-db-cross-review.json#flyway_schema_history",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "R123",
+      "id": "R123-02",
+      "files": [
+        {
+          "path": "docs/artifacts/prior-evidence/r135/docs__reference__development-standards.md.txt",
+          "sha256": "55f756d8cfef5f7b79ed1da2ec94a038e586efe919c7668b96e3e90d6a01b574",
+          "previous_sha256": "a33b570723b14902417d02756ccee333a0f4abe5739176e727d89312bd10c175",
+          "impact_review": "docs/artifacts/r135-preserved-pass-impact.json",
+          "original_path": "docs/reference/development-standards.md"
+        },
+        {
+          "path": "docs/artifacts/prior-evidence/r135/REQUIREMENTS.md.txt",
+          "sha256": "41aff895b689738fa2742545d9dc9a922e6439a53f1232b4237dd25e62cae855",
+          "prior_sha256": "14031dbb2e3a3cacebf9e826f1fb51ec15aff5dea627b30c5046c6ce08080ae4",
+          "impact": "r132 대비 P05 명시 행 동일, 현행 A 작업 규율 및 04 링크만 변경; 기존 근거 보존",
+          "previous_sha256": "710597b1b89af3d7f28301c4fb3b95aff2d5847fc963db7236a67b5a6f1099a5",
+          "impact_review": "docs/artifacts/r135-preserved-pass-impact.json",
+          "original_path": "REQUIREMENTS.md"
+        }
+      ],
+      "basis": "통합 표준 §3.3.3/§3.3.5 + REQUIREMENTS P05; 실제 P05/P09/P11/D12 별도 (r135 원문 해시 보존; C260 신규 계약의 의미 합격 아님) (r135 원문 해시 보존; C260 신규 계약의 의미 합격 아님)",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "R123",
+      "id": "R123-13",
+      "files": [
+        {
+          "path": "docs/artifacts/prior-evidence/r135/docs__reference__db-ui-mapping.md.txt",
+          "sha256": "513a86ede5aa1ba210a48092fac0771d2b362ad580a9fbeafbb2784ea24fe038",
+          "previous_sha256": "3866beabd4fb80d73577e78e48e61c2ab47edc8d46ccd59f0d8ba86536415121",
+          "impact_review": "docs/artifacts/r135-preserved-pass-impact.json",
+          "original_path": "docs/reference/db-ui-mapping.md"
+        },
+        {
+          "path": "docs/artifacts/r125-messaging-route-result.json",
+          "sha256": "4b97a17acff29781d6f7fed9917df20a6fda5cd2e3fe228a817cd7d6e5dbd089"
+        }
+      ],
+      "basis": "M01 정적 규칙·UI 공통 validator·9부정 입력/포커스 및 확인창 차단; 실제 서버 구현은 D02/D03 (r135 원문 해시 보존; C260 신규 계약의 의미 합격 아님)",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "R123",
+      "id": "R123-20",
+      "files": [
+        {
+          "path": "docs/artifacts/r136-capacity-contract-baseline.txt",
+          "sha256": "65751bbeb7ee4a5b0a78d87d9be3306ac2a4e9b25a78d3de23bafb71cefb0e58"
+        }
+      ],
+      "basis": "A 설계: adapter-capacity-contract OP02/03/09의 축별 예약 산식·7개 작업별 자원 상한/취소/포화·disk full/권위 보호와 P05/P09/P11/D12 실제 인수 연결. 실제 수치·실행은 별도.",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "R123",
+      "id": "R123-24",
+      "files": [
+        {
+          "path": "docs/artifacts/prior-evidence/r135/docs__config__configuration.md.txt",
+          "sha256": "26f8e60e5c17f8e2f8971947217219fc3f604e7fa12944d780f8de7ef37a32aa",
+          "previous_sha256": "469f781520340e8ccd48361d9839fc3aa9a57e94b9243dd4afd5f104eecba244",
+          "impact_review": "docs/artifacts/r135-preserved-pass-impact.json",
+          "original_path": "docs/config/configuration.md"
+        }
+      ],
+      "basis": "A 설계: configuration.md MSG-11/P01/P02/P11 공식 client, exact lock/라이선스·무 broker/미사용 자원 0·9조합·classloader·WAR/schema 교차 호환 및 롤백, REQUIREMENTS/운영 가이드 연결. 실물은 P 단계. (r135 원문 해시 보존; C260 신규 계약의 의미 합격 아님)",
+      "scope": "prior PASS retained; not rerun or independently upgraded r133"
+    },
+    {
+      "gate": "G07",
+      "id": "SCP-006",
+      "evidence_kind": "current",
+      "evidence_file": "docs/artifacts/r139-protocol-scope-result.json",
+      "sha256": "5ede32339fc381ce3545061a37f2d0b0c1f5d3aeed8f8e7a25cf2684578c5619",
+      "basis": "01 정확 문단·03 추적표·공통 실행기/M01/M02/설치 계약 및 조합/경계 UI·모델 증거",
+      "scope": "A 범위 계약만 종결; 실제 연계·권위·성능 및 MSG-02~10 전체 종결 아님"
+    },
+    {
+      "gate": "G07",
+      "id": "MSG-01",
+      "evidence_kind": "current",
+      "evidence_file": "docs/artifacts/r139-protocol-scope-result.json",
+      "sha256": "5ede32339fc381ce3545061a37f2d0b0c1f5d3aeed8f8e7a25cf2684578c5619",
+      "basis": "01 정확 문단·03 추적표·공통 실행기/M01/M02/설치 계약 및 조합/경계 UI·모델 증거",
+      "scope": "A 범위 계약만 종결; 실제 연계·권위·성능 및 MSG-02~10 전체 종결 아님"
+    }
+  ]
+}

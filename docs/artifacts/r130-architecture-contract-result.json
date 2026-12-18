@@ -1,0 +1,107 @@
+{
+  "baseline": "r130",
+  "phase": "A",
+  "passed": [
+    "ARC-001",
+    "ARC-002"
+  ],
+  "scope": "A 정적 설계 계약 종결. 원문과 캐시/동기화 책임·권위·실패·제품 시험 계약 교차 대조 및 관련 시안 표적 시험. 실제 JDBC/분산 CAS/NOTIFY/권위/성능 및 전체 업무 UI는 미검증.",
+  "source": {
+    "01": {
+      "file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "paragraphs": {
+        "339": "검증 저장 또는 API 신청 승인 후 [동기화]를 별도로 실행한다. 관련 설정 목록/상세에서 단건·복수 선택·메뉴 전체를 대상 모든 노드에 적용; 인스턴스 관리에서 시스템 전체/설정 영역별 적용과 선택 노드의 현재 활성 설정 재적재를 구분한다. 활성 manifest에 선택한 적용 자격 충족 후보와 필수 의존성만 합성하고, 미선택 미승인·미검증 후보는 배제한다. 영향 미리보기와 권한·revision/digest·generation CAS·prepare→activate→ACK는 공통. 의존 후보가 추가 필요하면 사전 표시·확인, 무권한·충돌 시 적용 중지. 기존 노드 ACK/안전 fence 유지. 적용 대기/적용 중/적용 완료/일부 적용/실패·미확인을 구분하며 실패 노드만 재적재한다.",
+        "453": "JAG-ARC-001  Memory-First",
+        "454": "Adapter/API/OAuth/정책/권한/작업 시간표는 immutable snapshot 메모리 실행. 거래별 설정 DB 조회 금지. DB는 영속화 및 필수 원자 공유 상태.",
+        "455": "수용 기준  SQL tracing에서 설정 lookup 0, 기동/배포/복구만 허용. 부하·DB 장애·heap 상한 검증.",
+        "456": "JAG-ARC-002  전체 설정 동기화와 증분 적재",
+        "457": "동기화: 앞서 정의한 선택·영역·전체 동기화 및 노드 재적재 공통 계약을 동일 적용한다.",
+        "458": "수용 기준  3대 이상에서 부분 변경, 의존 변경, 중복/유실/역순, 실패/미확인, 권한·활성 버전 보호.",
+        "729": "PostgreSQL commit manifest + LISTEN/NOTIFY 신호 + reconcile. NOTIFY 자체 성공은 배포 성공이 아님. 독립 ACK와 안전 fence. strict 전역 rolling/일월 quota/permit은 DB row lock/CAS; 로컬 token bucket/Resilience4j는 대체 불가. 예약 예산은 별도 승인 전 비활성.",
+        "773": "Memory-First는 설정 조회 SQL 0의 계약이지 모든 업무 SQL 0이 아니다. strict 한도·권한 fence·필수 trace가 성능 병목일 경우 P05/P10에서 최적화 후 재검증한다. 안전한 전역 예산 예약 방식은 기존 승인 조건을 유지하며 별도 승인 없이 활성화하지 않는다."
+      }
+    },
+    "02": {
+      "file": "JAG-Phase1-02-Admin-UI-Design-v7.2-r123-WORKING.docx",
+      "paragraphs": {
+        "46": "현행 메뉴별 승인 정책에 따른 결정과 검증을 마친 revision만 적용 후보. API 임시저장과 승인 대기·반려는 제외. 승인 생략은 시스템 결정 기록. 상세 단건, 목록 선택·메뉴 전체·시스템 전체 동기화, 인스턴스 재적재는 별도, 결과는 설정 적용 이력. 실효 중지·최신 대상 ACK 및 참조/진행/보호 해소 전 삭제 불가. 이동 시 ID·환경·revision 전달, 복귀 시 원래 조건·페이지 복원.",
+        "47": "검증 저장 및 현행 승인 정책의 수동/시스템 결정 후 [동기화]를 별도로 실행한다. 설정 상세 단건, 목록 선택·메뉴 전체·시스템 전체를 모든 대상 노드에 적용; 인스턴스의 선택 노드 재적재는 현재 활성본만 적용한다. 0대는 적용 확인 대기이며 최신 대상 ACK 누락 시 완료 아님. 활성 manifest에 선택한 적용 자격 충족 후보와 필수 의존성만 합성하고, 미선택 미승인·미검증 후보는 배제한다. 영향 미리보기와 권한·revision/digest·generation CAS·prepare→activate→ACK는 공통. 의존 후보가 추가 필요하면 사전 표시·확인, 무권한·충돌 시 적용 중지. 기존 노드 ACK/안전 fence 유지. 사용 중지 적용 후 신규 거래 차단, 진행 거래는 기존 세대에서 안전 종료. 등록 객체 폐기는 최신 노드 ACK 및 참조·진행·보호 해소 후만 허용한다. 적용 대기/적용 중/적용 완료/일부 적용/실패·미확인을 구분하며 실패 노드만 재적재한다.",
+        "1095": "전체 동기화는 환경의 최신 적용 자격 충족 전체 manifest 적용을 요청한다. 승인 요청 단건 선택 또는 미검증 관리자 초안 및 미승인 API 신청 포함 금지. 준비 시 고정한 세대·digest가 바뀌면 준비를 무효화하고 다시 확인한다. 기존 세대 재적재와 새 세대 활성화의 권한을 구분한다(INS-05). 개별 재동기화는 선택한 미반영·실패·미확인 노드에 현재 활성 설정만 재적재하며, 해당 노드의 실제 generation·digest ACK 확인 전 전체 배포 결과를 변경하지 않는다. I088에서는 준비 실패한 배포 DEP-026의 현재/목표 세대, 단계, 실제 ACK 및 안전 오류를 표시한다. [적용 이력 상세]는 deploy.read 및 대상 권한이 있는 경우에만 해당 배포 ID로 이동하며 [현재 설정 재적재]는 현재 활성 설정 불일치/실패/미확인 노드에만 INS-06 조건으로 제공한다. GEN-026 준비 실패만으로 GEN-025 정상 노드에 재적재를 강제하지 않는다."
+      }
+    },
+    "03": {
+      "file": "JAG-Phase1-03-Database-Design-v7.2-r128-WORKING.docx",
+      "tables_zero_based": {
+        "3:4": [
+          "release_snapshot",
+          "snapshot_id UUID PK · environment VARCHAR · snapshot_no BIGINT\nmanifest_hash BYTEA · state VARCHAR · created_at TIMESTAMPTZ\nUQ(environment,snapshot_no) /\n\n제약·보호: 적용 자격을 충족한 불변 구성 집합"
+        ],
+        "3:6": [
+          "active_release",
+          "environment VARCHAR PK  ·  snapshot_id UUID FK  ·  generation BIGINT  ·  updated_at TIMESTAMPTZ / 제약·보호: 원자적 포인터 갱신; 노드 readiness 기준"
+        ],
+        "7:5": [
+          "node_deployment_status",
+          "job_id UUID FK, node_id UUID FK, boot_id UUID, domain_code VARCHAR, attempt_no INT, target_generation BIGINT, target_digest BYTEA, applied_generation BIGINT nullable, applied_digest BYTEA nullable, status VARCHAR, requested_at/started_at/acked_at TIMESTAMPTZ, reason_code VARCHAR, safe_error TEXT; PK(job_id,node_id,domain_code,attempt_no); 실제 ACK 및 최신 상태 검증."
+        ],
+        "8:4": [
+          "config_change",
+          "논리 역할  증분 적재 manifest\nenvironment VARCHAR, generation BIGINT, object_id UUID FK, old_version_id/new_version_id nullable FK, domain_code VARCHAR, operation_code UPSERT/RETIRE, digest BYTEA, created_at TIMESTAMPTZ; PK(environment,generation,object_id); release FK·tombstone·의존 closure."
+        ],
+        "8:5": [
+          "node_cache_state",
+          "논리 역할  영역별 실제 캐시 상태\nnode_id UUID FK, boot_id UUID, domain_code VARCHAR, desired_generation BIGINT, applied_generation BIGINT, applied_digest BYTEA, last_attempt_at/last_success_at TIMESTAMPTZ, status_code VARCHAR, last_job_id UUID FK, reason_code VARCHAR; PK(node_id,domain_code); boot/generation CAS, 최신 ACK만 갱신."
+        ],
+        "44:92": [
+          "ARC-001",
+          "2.1~2.4 / ADP,API,CTRL,AUTH / T18,T20,T22",
+          "active_release, config_version, config_change; RuntimeSnapshot",
+          "설정 SQL 0, 불변 캐시, queue/pool/heap 상한 및 장애"
+        ],
+        "44:93": [
+          "ARC-002",
+          "3.2 / 설정 전 화면,NODE / T18,T19",
+          "config_change,node_cache_state,node_deployment_status",
+          "SYNC-Q07, 실제 ACK, 실패 알림, 의존 closure, fence"
+        ]
+      }
+    }
+  },
+  "word_sha256": {
+    "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx": "903048a909a63f3109f7dc089397e7d715b3a9890206c3b66308bc6ac803e231",
+    "JAG-Phase1-02-Admin-UI-Design-v7.2-r123-WORKING.docx": "93a879c9e915903e68fa37860d5f67f779ec70b9d273d900b025fa99eea33e65",
+    "JAG-Phase1-03-Database-Design-v7.2-r128-WORKING.docx": "516e703fb12d6beba8ea0e445815bbe603533d86e02fe2499fe70b140c4ae97a"
+  },
+  "semantic_review": [
+    {
+      "id": "ARC-001",
+      "conditions": [
+        "불변 환경 root·실행 시작 handle 고정 및 회수",
+        "Q0 설정 조회/파싱/컴파일 0; Q1~Q5 권위/기록/관리 구분",
+        "19개 모듈 소유권·보조 캐시 신뢰 키와 TTL/weight/single-flight",
+        "active/candidate/retired+loader/pool/heap 예산·권위 장애 fail closed"
+      ],
+      "owners": "통합 표준 §3/§3.2/§3.3, 실행기 §2.3, 03 표44 행92, D02/P03/P05/P11/D12 S01~S11"
+    },
+    {
+      "id": "ARC-002",
+      "conditions": [
+        "선택/메뉴/전체 및 현 활성 재적재 분리, 적격 후보와 제외 표시",
+        "참조 closure·승인·revision/digest·generation CAS·준비 실패 기존 root 유지",
+        "NOTIFY 신호 후 영속 manifest reconcile, 중복/유실/역순/재접속, 신규 boot/fence",
+        "ACK job/node/boot/domain/generation/digest, 부분/실패/미확인, rollback 새 세대"
+      ],
+      "owners": "통합 표준 §3.1/§3.1.1/§3.2, 실행기 설정 수명주기, 03 5개 권위 원천, D02/D10/D11/D12 P03/P05/P11 S06~S12"
+    }
+  ],
+  "evidence": [
+    "r130-memory-first-result.json",
+    "r130-lifecycle-model-result.json",
+    "r130-lifecycle-browser-result.json",
+    "r130-generation-result.json",
+    "r130-messaging-route-result.json",
+    "r130-linkage-result.json"
+  ],
+  "remaining": "G04/G08/G09/G11/G12 전체 업무·권한·exact schema 및 제품 인수 별도. 시안에서 서버 digest/CAS/실제 ACK를 구현하지 않음.",
+  "product_execution": "NOT_RUN"
+}

@@ -1,0 +1,16 @@
+{
+  "scope": "mock storage model only",
+  "passed": 10,
+  "checks": [
+    "round trip",
+    "account isolation",
+    "invalid null",
+    "invalid {}",
+    "invalid {\"hidden\":[1],\"size\":20}",
+    "invalid {\"hidden\":[],\"size\":0}",
+    "invalid {\"hidden\":[],\"size\":\"20\"}",
+    "prototype key",
+    "malformed JSON",
+    "storage unavailable"
+  ]
+}

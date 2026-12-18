@@ -1,0 +1,591 @@
+{
+  "scope": "원본 6개 목록의 표출, 기본 검색, 상세/복귀, 탭별 독립 상태; 변경·내려받기·실제 운영 제외",
+  "passed": 146,
+  "checks": [
+    {
+      "screen": "instances",
+      "condition": "시안 원본 전체 셀"
+    },
+    {
+      "screen": "instances",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "instances",
+      "condition": "정확한 표본 건수"
+    },
+    {
+      "screen": "instances",
+      "condition": "필수 기본 검색"
+    },
+    {
+      "screen": "instances",
+      "condition": "선택값 전체 인스턴스 ID"
+    },
+    {
+      "screen": "instances",
+      "condition": "선택 검색 인스턴스 ID JAG-01"
+    },
+    {
+      "screen": "instances",
+      "condition": "선택 검색 인스턴스 ID JAG-02"
+    },
+    {
+      "screen": "instances",
+      "condition": "필드 검색 10.10.10.11"
+    },
+    {
+      "screen": "instances",
+      "condition": "필드 검색 10.10.10.12"
+    },
+    {
+      "screen": "instances",
+      "condition": "접두어 불일치"
+    },
+    {
+      "screen": "instances",
+      "condition": "0건 서버 주소"
+    },
+    {
+      "screen": "instances",
+      "condition": "선택값 전체 운영 상태"
+    },
+    {
+      "screen": "instances",
+      "condition": "선택 검색 운영 상태 정상"
+    },
+    {
+      "screen": "instances",
+      "condition": "선택 검색 운영 상태 주의"
+    },
+    {
+      "screen": "instances",
+      "condition": "선택 검색 운영 상태 장애"
+    },
+    {
+      "screen": "instances",
+      "condition": "선택값 전체 동기화"
+    },
+    {
+      "screen": "instances",
+      "condition": "선택 검색 동기화 적용 완료"
+    },
+    {
+      "screen": "instances",
+      "condition": "상세 JAG-01"
+    },
+    {
+      "screen": "instances",
+      "condition": "복귀 JAG-01"
+    },
+    {
+      "screen": "instances",
+      "condition": "상세 JAG-02"
+    },
+    {
+      "screen": "instances",
+      "condition": "복귀 JAG-02"
+    },
+    {
+      "screen": "instances",
+      "condition": "모든 조건 결합"
+    },
+    {
+      "screen": "instances",
+      "condition": "전체 복구"
+    },
+    {
+      "screen": "instances",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "instances",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "instances",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "시안 원본 전체 셀"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "정확한 표본 건수"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "필수 기본 검색"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "필드 검색 PAY-001"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "필드 검색 API-ORD-0002"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "접두어 불일치"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "0건 대상 ID"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "선택값 전체 통제 유형"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "선택 검색 통제 유형 일시 제한"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "선택 검색 통제 유형 점검 제한"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "선택값 전체 통제 상태"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "선택 검색 통제 상태 종료"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "선택 검색 통제 상태 예약"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "상세 CTL-001"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "복귀 CTL-001"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "상세 CTL-002"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "복귀 CTL-002"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "모든 조건 결합"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "전체 복구"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "service-controls",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "시안 원본 전체 셀"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "정확한 표본 건수"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "필수 기본 검색"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "선택값 전체 대상"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "선택 검색 대상 환경 공통"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "상세 LOG-DEFAULT"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "복귀 LOG-DEFAULT"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "모든 조건 결합"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "전체 복구"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "log-settings",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "notifications",
+      "condition": "시안 원본 전체 셀"
+    },
+    {
+      "screen": "notifications",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "notifications",
+      "condition": "정확한 표본 건수"
+    },
+    {
+      "screen": "notifications",
+      "condition": "필수 기본 검색"
+    },
+    {
+      "screen": "notifications",
+      "condition": "필드 검색 ALT-01"
+    },
+    {
+      "screen": "notifications",
+      "condition": "필드 검색 ALT-02"
+    },
+    {
+      "screen": "notifications",
+      "condition": "필드 검색 ALT-03"
+    },
+    {
+      "screen": "notifications",
+      "condition": "접두어 불일치"
+    },
+    {
+      "screen": "notifications",
+      "condition": "0건 규칙 ID"
+    },
+    {
+      "screen": "notifications",
+      "condition": "필드 검색 대상 연결 장애"
+    },
+    {
+      "screen": "notifications",
+      "condition": "필드 검색 인증 실패 경보"
+    },
+    {
+      "screen": "notifications",
+      "condition": "필드 검색 로그 적체 경보"
+    },
+    {
+      "screen": "notifications",
+      "condition": "0건 규칙 이름"
+    },
+    {
+      "screen": "notifications",
+      "condition": "선택값 전체 사용 여부"
+    },
+    {
+      "screen": "notifications",
+      "condition": "선택 검색 사용 여부 사용"
+    },
+    {
+      "screen": "notifications",
+      "condition": "선택 검색 사용 여부 미사용"
+    },
+    {
+      "screen": "notifications",
+      "condition": "상세 ALT-01"
+    },
+    {
+      "screen": "notifications",
+      "condition": "복귀 ALT-01"
+    },
+    {
+      "screen": "notifications",
+      "condition": "상세 ALT-02"
+    },
+    {
+      "screen": "notifications",
+      "condition": "복귀 ALT-02"
+    },
+    {
+      "screen": "notifications",
+      "condition": "상세 ALT-03"
+    },
+    {
+      "screen": "notifications",
+      "condition": "복귀 ALT-03"
+    },
+    {
+      "screen": "notifications",
+      "condition": "모든 조건 결합"
+    },
+    {
+      "screen": "notifications",
+      "condition": "전체 복구"
+    },
+    {
+      "screen": "notifications",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "notifications",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "notifications",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "시안 원본 전체 셀"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "정확한 표본 건수"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "필수 기본 검색"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "필드 검색 OPS"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "필드 검색 DEV"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "필드 검색 APPROVER"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "필드 검색 AUDIT"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "접두어 불일치"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "0건 그룹 ID"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "필드 검색 운영자"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "필드 검색 API 개발자"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "필드 검색 승인 담당자"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "필드 검색 감사 담당자"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "0건 그룹 이름"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "선택값 전체 사용 여부"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "선택 검색 사용 여부 사용"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "선택 검색 사용 여부 미사용"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "상세 OPS"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "복귀 OPS"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "상세 DEV"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "복귀 DEV"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "상세 APPROVER"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "복귀 APPROVER"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "상세 AUDIT"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "복귀 AUDIT"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "모든 조건 결합"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "전체 복구"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "role-groups",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "시안 원본 전체 셀"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "기본 열"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "정확한 표본 건수"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "필수 기본 검색"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "필드 검색 NTF-OPS"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "필드 검색 NTF-SEC"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "접두어 불일치"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "0건 그룹 ID"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "필드 검색 운영팀"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "필드 검색 보안팀"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "0건 그룹 이름"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "선택값 전체 사용 여부"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "선택 검색 사용 여부 사용"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "선택 검색 사용 여부 미사용"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "상세 NTF-OPS"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "복귀 NTF-OPS"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "상세 NTF-SEC"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "복귀 NTF-SEC"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "모든 조건 결합"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "전체 복구"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "가로 경계 1440"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "가로 경계 1024"
+    },
+    {
+      "screen": "notification-recipients",
+      "condition": "가로 경계 390"
+    },
+    {
+      "screen": "tabs",
+      "condition": "규칙의 필터 독립"
+    },
+    {
+      "screen": "tabs",
+      "condition": "수신 대상 검색/크기/정렬/숨긴 열 복원"
+    },
+    {
+      "screen": "tabs",
+      "condition": "규칙 검색/크기 복원"
+    }
+  ],
+  "errors": []
+}

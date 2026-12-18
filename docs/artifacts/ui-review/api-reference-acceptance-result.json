@@ -1,0 +1,535 @@
+{
+  "scope": "30개 API 읽기 관계·검색·목록 복귀; 운영 인가 및 API 전체 편집 제외",
+  "passed": 132,
+  "results": [
+    {
+      "name": "30개 API 관계 키 및 원천 목록 일치",
+      "ok": true
+    },
+    {
+      "name": "기본 조회 20건",
+      "ok": true
+    },
+    {
+      "name": "API-ORD-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-ORD-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ORD-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ORD-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-ORD-0002 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-ORD-0002 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ORD-0002 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ORD-0002 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-ORD-0003 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-ORD-0003 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ORD-0003 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ORD-0003 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-ERP-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-ERP-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ERP-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ERP-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-ERP-0002 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-ERP-0002 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ERP-0002 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ERP-0002 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-ERP-0003 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-ERP-0003 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ERP-0003 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ERP-0003 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-PAY-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-PAY-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-PAY-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-PAY-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-PAY-0002 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-PAY-0002 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-PAY-0002 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-PAY-0002 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-PAY-0003 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-PAY-0003 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-PAY-0003 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-PAY-0003 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-INV-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-INV-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-INV-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-INV-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-INV-0002 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-INV-0002 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-INV-0002 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-INV-0002 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-CRM-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-CRM-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-CRM-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-CRM-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-CRM-0002 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-CRM-0002 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-CRM-0002 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-CRM-0002 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-SHP-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-SHP-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-SHP-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-SHP-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-SHP-0002 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-SHP-0002 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-SHP-0002 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-SHP-0002 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-PRD-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-PRD-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-PRD-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-PRD-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-PRD-0002 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-PRD-0002 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-PRD-0002 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-PRD-0002 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-BIL-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-BIL-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-BIL-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-BIL-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-BIL-0002 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-BIL-0002 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-BIL-0002 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-BIL-0002 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-NTF-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-NTF-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-NTF-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-NTF-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-NTF-0002 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-NTF-0002 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-NTF-0002 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-NTF-0002 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-DOC-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-DOC-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-DOC-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-DOC-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-DOC-0002 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-DOC-0002 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-DOC-0002 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-DOC-0002 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-DOC-0003 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-DOC-0003 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-DOC-0003 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-DOC-0003 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-WMS-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-WMS-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-WMS-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-WMS-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-SUP-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-SUP-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-SUP-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-SUP-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-ACC-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-ACC-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ACC-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-ACC-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-MKT-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-MKT-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-MKT-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-MKT-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-PTS-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-PTS-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-PTS-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-PTS-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "API-CPN-0001 단일 조회",
+      "ok": true
+    },
+    {
+      "name": "API-CPN-0001 상세 6개 값",
+      "ok": true
+    },
+    {
+      "name": "API-CPN-0001 참조 5개 값",
+      "ok": true
+    },
+    {
+      "name": "API-CPN-0001 목록·검색·포커스 복귀",
+      "ok": true
+    },
+    {
+      "name": "참조 통합 검색 ord.write",
+      "ok": true
+    },
+    {
+      "name": "참조 통합 검색 ERP-ORDER-CLIENT",
+      "ok": true
+    },
+    {
+      "name": "참조 통합 검색 TRANSACTION_ID",
+      "ok": true
+    },
+    {
+      "name": "참조 통합 검색 RESP-ORD",
+      "ok": true
+    },
+    {
+      "name": "참조 통합 검색 NONE / JSON",
+      "ok": true
+    },
+    {
+      "name": "참조 통합 검색 NOT_FOUND_999",
+      "ok": true
+    },
+    {
+      "name": "참조·필드 AND",
+      "ok": true
+    },
+    {
+      "name": "이름 추가 AND 불일치",
+      "ok": true
+    },
+    {
+      "name": "복사등록 관계 자동 복제 금지",
+      "ok": true
+    },
+    {
+      "name": "최종 가로 경계",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

@@ -1,0 +1,246 @@
+{
+  "scope": "approved 02 six charts, sample display, layout, selection, basic popup return; actual monitoring/role/data drilldown and all visual states remain incomplete",
+  "passed": 45,
+  "total": 45,
+  "checks": [
+    {
+      "name": "initial groups closed",
+      "pass": true
+    },
+    {
+      "name": "approved six chart names",
+      "pass": true
+    },
+    {
+      "name": "offline sample marked",
+      "pass": true
+    },
+    {
+      "name": "independent refresh default OFF",
+      "pass": true
+    },
+    {
+      "name": "status max 20 and failure first",
+      "pass": true
+    },
+    {
+      "name": "1280 no horizontal document overflow",
+      "pass": true
+    },
+    {
+      "name": "1280 six charts present",
+      "pass": true
+    },
+    {
+      "name": "1280 no page vertical overflow and all primary controls visible",
+      "pass": true
+    },
+    {
+      "name": "1440 no horizontal document overflow",
+      "pass": true
+    },
+    {
+      "name": "1440 six charts present",
+      "pass": true
+    },
+    {
+      "name": "1440 no page vertical overflow and all primary controls visible",
+      "pass": true
+    },
+    {
+      "name": "1920 no horizontal document overflow",
+      "pass": true
+    },
+    {
+      "name": "1920 six charts present",
+      "pass": true
+    },
+    {
+      "name": "1920 no page vertical overflow and all primary controls visible",
+      "pass": true
+    },
+    {
+      "name": "2560 no horizontal document overflow",
+      "pass": true
+    },
+    {
+      "name": "2560 six charts present",
+      "pass": true
+    },
+    {
+      "name": "2560 no page vertical overflow and all primary controls visible",
+      "pass": true
+    },
+    {
+      "name": "1024 no horizontal document overflow",
+      "pass": true
+    },
+    {
+      "name": "1024 six charts present",
+      "pass": true
+    },
+    {
+      "name": "768 no horizontal document overflow",
+      "pass": true
+    },
+    {
+      "name": "768 six charts present",
+      "pass": true
+    },
+    {
+      "name": "390 no horizontal document overflow",
+      "pass": true
+    },
+    {
+      "name": "390 six charts present",
+      "pass": true
+    },
+    {
+      "name": "cancel preserves 3",
+      "pass": true
+    },
+    {
+      "name": "zero selection displays empty state",
+      "pass": true
+    },
+    {
+      "name": "30 targets, groups of 6",
+      "pass": true
+    },
+    {
+      "name": "six legend entries per chart",
+      "pass": true
+    },
+    {
+      "name": "both charts share group",
+      "pass": true
+    },
+    {
+      "name": "selected three source series restored",
+      "pass": true
+    },
+    {
+      "name": "period 1",
+      "pass": true
+    },
+    {
+      "name": "period 3",
+      "pass": true
+    },
+    {
+      "name": "period 5",
+      "pass": true
+    },
+    {
+      "name": "Adapter 목록 popup preserves dashboard",
+      "pass": true
+    },
+    {
+      "name": "Adapter 목록 focus return",
+      "pass": true
+    },
+    {
+      "name": "Adapter 목록 selection preserved",
+      "pass": true
+    },
+    {
+      "name": "거래 로그 popup preserves dashboard",
+      "pass": true
+    },
+    {
+      "name": "거래 로그 focus return",
+      "pass": true
+    },
+    {
+      "name": "거래 로그 selection preserved",
+      "pass": true
+    },
+    {
+      "name": "인스턴스 popup preserves dashboard",
+      "pass": true
+    },
+    {
+      "name": "인스턴스 focus return",
+      "pass": true
+    },
+    {
+      "name": "인스턴스 selection preserved",
+      "pass": true
+    },
+    {
+      "name": "자동 통제 현황 popup preserves dashboard",
+      "pass": true
+    },
+    {
+      "name": "자동 통제 현황 focus return",
+      "pass": true
+    },
+    {
+      "name": "자동 통제 현황 selection preserved",
+      "pass": true
+    },
+    {
+      "name": "JS errors absent",
+      "pass": true
+    }
+  ],
+  "measurements": [
+    {
+      "width": 1280,
+      "height": 720,
+      "scrollWidth": 1280,
+      "scrollHeight": 720,
+      "charts": 6,
+      "controlsBottom": 652
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "scrollWidth": 1440,
+      "scrollHeight": 900,
+      "charts": 6,
+      "controlsBottom": 839
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "scrollWidth": 1920,
+      "scrollHeight": 1080,
+      "charts": 6,
+      "controlsBottom": 994
+    },
+    {
+      "width": 2560,
+      "height": 1440,
+      "scrollWidth": 2560,
+      "scrollHeight": 1440,
+      "charts": 6,
+      "controlsBottom": 1026
+    },
+    {
+      "width": 1024,
+      "height": 768,
+      "scrollWidth": 1024,
+      "scrollHeight": 1097,
+      "charts": 6,
+      "controlsBottom": 1052
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "scrollWidth": 768,
+      "scrollHeight": 1156,
+      "charts": 6,
+      "controlsBottom": 1111
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "scrollWidth": 390,
+      "scrollHeight": 1389,
+      "charts": 6,
+      "controlsBottom": 1342
+    }
+  ],
+  "errors": []
+}

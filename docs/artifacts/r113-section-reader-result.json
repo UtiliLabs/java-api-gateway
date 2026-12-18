@@ -1,0 +1,52 @@
+{
+  "01": {
+    "paragraphs": 811,
+    "tables": 43,
+    "physical_cells": 807,
+    "rows": 323,
+    "merge_markers": 0,
+    "images": 3,
+    "headings": 218
+  },
+  "02": {
+    "paragraphs": 2001,
+    "tables": 430,
+    "physical_cells": 9325,
+    "rows": 2690,
+    "merge_markers": 17,
+    "images": 303,
+    "headings": 641
+  },
+  "03": {
+    "paragraphs": 86,
+    "tables": 50,
+    "physical_cells": 1320,
+    "rows": 498,
+    "merge_markers": 0,
+    "images": 0,
+    "headings": 46
+  },
+  "catalog": {
+    "paragraphs": 25,
+    "tables": 1,
+    "physical_cells": 21,
+    "rows": 7,
+    "merge_markers": 0,
+    "images": 5,
+    "headings": 6
+  },
+  "selection_checks": {
+    "functional_ids": 96,
+    "ui_sections_4": 33,
+    "appendix_A": 31,
+    "appendix_B4": 30,
+    "appendix_B7_to_B18": 12,
+    "ui_tables": 430,
+    "ui_scenes": 303
+  },
+  "ui_text_scope_utf8_bytes": {
+    "all": 933676,
+    "example_adapter_4_02_A02_B4_02_B9": 50887
+  },
+  "scope": "원문 선택 조회 및 텍스트/물리 셀·그림 관계의 보존 검사. 설계 전체 의미/시각 및 제품 시험 아님."
+}

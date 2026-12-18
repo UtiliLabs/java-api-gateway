@@ -1,0 +1,42 @@
+{
+  "baseline": "r143",
+  "revision": "r144",
+  "unchanged": 1119,
+  "changed": [
+    ".jag-local/admin-ui-review/app.js",
+    "AGENTS.md",
+    "README.md",
+    "REQUIREMENTS.md",
+    "admin-ui/preview.html",
+    "admin-ui/review/DesignWorkspace.tsx",
+    "admin-ui/review/design-model.ts",
+    "admin-ui/review/protection-model.ts",
+    "admin-ui/review/reservation-model.ts",
+    "docs/artifacts/qa-closure.json",
+    "docs/artifacts/qa-status.md",
+    "docs/artifacts/ui-sync-baseline.json",
+    "docs/tools/verify-memory-first-design.py"
+  ],
+  "added": [
+    "JAG-Phase1-04-User-Requirements-and-Decisions-v7.2-r144-WORKING.md",
+    "docs/artifacts/prior-evidence/r139/independent-original-recheck.md.snapshot",
+    "docs/artifacts/r144-boundary-result.json",
+    "docs/artifacts/r144-design-contract-result.json",
+    "docs/artifacts/r144-independent-review.json",
+    "docs/artifacts/r144-w03-unified-result.json",
+    "docs/artifacts/ui-review/screenshots/w03-api-candidate-r144.png",
+    "docs/artifacts/ui-review/screenshots/w03-api-detail-1280-r144.png",
+    "docs/artifacts/ui-review/screenshots/w03-api-list-1280-after-r144.png",
+    "docs/artifacts/ui-review/screenshots/w03-api-list-1280-r144.png",
+    "docs/artifacts/ui-review/screenshots/w03-api-list-1920-after-r144.png",
+    "docs/artifacts/ui-review/screenshots/w03-api-list-2560-after-r144.png",
+    "docs/artifacts/ui-review/screenshots/w03-api-list-390-after-r144.png",
+    "docs/artifacts/ui-review/screenshots/w03-excel-unconnected-r144.png",
+    "docs/tools/verify-boundaries-r144.cjs",
+    "docs/tools/verify-w03-unified-r144.py"
+  ],
+  "removed": [
+    "JAG-Phase1-04-User-Requirements-and-Decisions-v7.2-r143-WORKING.md"
+  ],
+  "scope": "No Java/BE/Git change; no new approved scope; 98/475 source trace only, no full PASS promotion."
+}

@@ -1,0 +1,25 @@
+{
+  "scope": "원장/원천/증거 구조; 의미/시각/실물 합격 아님",
+  "units": 369,
+  "passed": 12,
+  "remaining": 357,
+  "review_passed": 4,
+  "legacy_actions": 437,
+  "extra_qa": 38,
+  "workstreams": 9,
+  "feature_paragraphs": 220,
+  "negative_checks": [
+    "summary manipulation",
+    "unsupported PASS",
+    "duplicate unit",
+    "duplicate action",
+    "missing evidence",
+    "altered evidence hash",
+    "unavailable source presented as pass",
+    "missing condition",
+    "unrecorded remaining",
+    "bad acceptance link",
+    "workstream false PASS",
+    "workstream duplicate"
+  ]
+}

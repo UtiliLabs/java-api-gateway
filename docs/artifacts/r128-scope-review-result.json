@@ -1,0 +1,26 @@
+{
+  "baseline": "r128",
+  "phase": "A",
+  "scope": "SCP-001/005 정적 제품 역할·제외 경계만; 제품 개발/실행 및 상세 기능별 검수는 별도",
+  "passed": [
+    "SCP-001",
+    "SCP-005"
+  ],
+  "review": {
+    "SCP-001": {
+      "source": "01 SCP-001/006; 03 표45 SCP-001 및 표12/24/32; core-engine-design.md §2.2.1 및 extraction/validation/assignment/response; README 핵심 가치; REQUIREMENTS D03/D04/D06/D12",
+      "finding": "9개 연계 조합, 공통 엔진 및 인증·인가/라우팅/추적/운영, 원본 byte 유지·읽기 전용 제한 추출·명시 삽입/오류 교체의 역할 및 후속 시험 연결을 대조. API 정의의 HTTP 전용 전제를 직접 정정. 범용 변환 없음. 실제 기능별 종결과 별개.",
+      "execution": "D03/D04/D06/D12 NOT_RUN"
+    },
+    "SCP-005": {
+      "source": "01 SCP-005; 03 표45 SCP-005 정정; README 개발 환경과 범위; REQUIREMENTS D01 후속 시험 및 D03/D04/D06; core-engine-design.md 제한 extractor/validator/assignment",
+      "finding": "범용 XML/Body 변환, 메시지 정의 저장소, 도메인 자체 검증, EAI, 업무 파일 저장관리, FTP/SFTP, 독립 Swagger 포털 제외를 README·DB QA·개발 시험에 명시적으로 연결. 승인 제한 추출·검증·삽입·오류 교체 및 TCP Health 유지.",
+      "execution": "D03/D04/D06/D12 NOT_RUN"
+    }
+  },
+  "open": [
+    "SCP-006",
+    "MSG-01~10 상세 설계 단위"
+  ],
+  "product_execution": "NOT_RUN"
+}

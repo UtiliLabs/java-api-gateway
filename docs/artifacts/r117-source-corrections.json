@@ -1,0 +1,247 @@
+{
+  "scope": "직접 본문 정정·정확 원문 연결 검사; 전체 의미/시각 합격 아님",
+  "correction_occurrences": 36,
+  "distinct_replacements": 30,
+  "checks": [
+    {
+      "doc": "01",
+      "old": "{gateway,admin,security}-yyyy-MM-dd.log, logs/{nodeCode}/adapters/{adapterCode}/yyyy-MM-dd.log",
+      "new": "{gateway,admin,security}_yyyyMMdd.log, logs/{nodeCode}/adapters/{adapterCode}/{adapterCode}_yyyyMMdd.log",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "자기 승인 및 미승인 실행 금지",
+      "new": "승인 권한 관리자만 자체 승인 허용, 미승인 실행 금지(AP01)",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "공통 참조 변경으로 승인된 API의 보안·라우팅·업무 실행 의미가 달라지면",
+      "new": "공통 참조 변경으로 승인된 API에 영향이 있으면",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "보안·라우팅·업무 실행 의미가 바뀌거나 영향 판정이 불명확하면",
+      "new": "영향 API가 존재하거나 영향 판정이 불명확하면",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "공동 작성자 범위 및 운영 예외의 추가 허용은 T05 결정 전 금지한다. 작성·실제 변경·제출·결정의 감사 주체를 보존하며 본인 변경 또는 제출에 대한 자기 승인을 금지한다. 승인 범위의 추가 예외는 별도 결정 전 허용하지 않는다.",
+      "new": "작성·수정·제출·결정 주체를 감사한다. 승인 권한 관리자는 자체 승인 가능, 그 외 참여자는 금지. 모든 API 설정 변경은 재승인하며 메뉴별 필수/생략(시스템 승인)은 AP01을 적용한다. 추가 예외는 승인 전 금지한다.",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "승인 경쟁 CAS, 자기 승인 거절,",
+      "new": "승인 경쟁 CAS, 승인 권한 관리자 자체 승인/그 외 거절,",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "일반 관리자 설정은 검증 저장 후 동기화;",
+      "new": "일반 관리자 설정은 메뉴별 승인 정책(AP01)에 따라 검증·승인 후 동기화;",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "일반 관리자 설정(API 제외)은 검증 저장 후 동기화.",
+      "new": "일반 관리자 설정도 메뉴별 승인 정책(AP01)에 따라 검증·승인 후 동기화.",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "→ 별도 승인(APPROVED) 또는 반려(REJECTED) → 동기화.",
+      "new": "→ 메뉴 정책별 수동/시스템 승인(APPROVED) 또는 반려(REJECTED) → 동기화.",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "→ 별도 승인자 승인(APPROVED) 또는 반려(REJECTED) → 동기화",
+      "new": "→ 메뉴 정책별 수동/시스템 승인(APPROVED) 또는 반려(REJECTED) → 동기화",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "T06 승인 후보인 비개인 내부 로그인 ID에 한해서 정규화 평문 유일성 및 정확/부분 검색(승인 전 구현 금지)",
+      "new": "T06 확정 비개인 영문·숫자 계정 ID에 한해서 정규화 평문 유일성 및 정확/부분 검색",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "기존 T06 승인 후보의 정규화/고유성/수정 제한",
+      "new": "T06 확정 비개인 영문·숫자 ID의 정규화/고유성/수정 제한",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "T06 검색 방식·정규화 확정 전 후보 옵션 활성화 금지.",
+      "new": "정확한 정규화와 이관은 P10 계약을 적용한다.",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "권장 설계는 기존 API 상세의 비동기 운영 영역(새 메뉴 없음):",
+      "new": "확정 진입은 거래 로그의 제한 운영 상태 탭(기존 API 상세에서 인가된 이동, 새 메뉴 없음):",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "사용자 승인이 필요한 것은 실제 진입 위치 및 접근권한 정책뿐이며 승인 전 해당 경로 활성화 금지. 기존 API 상세 내 제한 조회는 승인 후보로 유지한다.",
+      "new": "진입 위치·별도 인가 정책은 T01 확정. 정확 전용 권한은 P10에서 고정하며 미부여 시 차단한다.",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "OFF 진입 권한은 승인 전 미부여한다",
+      "new": "OFF 진입 권한은 정확 권한 고정 전 미부여한다",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "rolling 1초 dispatch 허가 상한(별도 설정 시 rolling 60초)을 기본 제안으로 구분한다",
+      "new": "rolling 1초 dispatch 허가 상한(별도 설정 시 rolling 60초)을 실제 송신 시도별로 적용한다(C246 확정)",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "발송·보호: 상태 전이 시 별도 제한 큐에 전달한다.",
+      "new": "발송·보호: 최초 장애 즉시, 중복 억제, 지속 반복 기본 OFF(주기 선택), 복구 ON. 상태 전이 시 별도 제한 큐에 전달한다.",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "계획 점검은 임시저장(미신청) → 점검 신청(OPERATION 승인 요청) → 별도 승인 → 예약 실행이며 미승인 후보는 실행 금지.",
+      "new": "계획 점검은 임시저장 → 메뉴 정책별 OPERATION 수동/시스템 승인 → 예약 실행이며 미승인 후보는 실행 금지.",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "자기 승인, 역할 변경 즉시 반영 시험",
+      "new": "관리자 자체 승인 허용/그 외 거절, 역할 변경 즉시 반영 시험",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "자기 승인 금지",
+      "new": "승인 권한 관리자만 자체 승인 허용(AP01)",
+      "replacements": 4,
+      "new_present": true
+    },
+    {
+      "doc": "01",
+      "old": "OAU-002 승인 전 자체 OAuth의 현재",
+      "new": "1차 자체 OAuth의 현재",
+      "replacements": 2,
+      "new_present": true
+    },
+    {
+      "doc": "03",
+      "old": "환경 공통 거래 ID 순서는 기존 system_setting의 버전형 설정 원천에서",
+      "new": "환경 공통 거래 ID 순서는 기존 config_object/config_version 불변 환경 설정 revision에서",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "03",
+      "old": "영향 판정 불명확 또는 의미 변경의 미승인 closure는 활성화 금지.",
+      "new": "영향 API 전부의 미승인 closure 또는 영향 판정 불명확 시 활성화 금지.",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "03",
+      "old": "기존 T06 승인 후보의 정규화/고유성/수정 제한",
+      "new": "T06 확정 비개인 영문·숫자 ID의 정규화/고유성/수정 제한",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "03",
+      "old": "T06 승인 후보이며, 확정 전 개인정보 로그인 ID 평문 저장·검색 금지",
+      "new": "T06 확정이며, 개인정보 로그인 ID 평문 저장·검색 금지",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "03",
+      "old": "로그인 ID 정규화 UQ의 평문 코드 설계는 T06 승인 후보. 승인 전 개인정보 로그인 ID 평문 저장/검색 금지.",
+      "new": "로그인 ID 정규화 UQ는 T06 확정. 개인정보 로그인 ID 평문 저장/검색 금지.",
+      "replacements": 1,
+      "new_present": true
+    },
+    {
+      "doc": "03",
+      "old": "자기 승인 금지",
+      "new": "승인 권한 관리자만 자체 승인 허용(AP01)",
+      "replacements": 2,
+      "new_present": true
+    },
+    {
+      "doc": "03",
+      "old": "OAU-002 승인 전 자체 OAuth의 현재",
+      "new": "1차 자체 OAuth의 현재",
+      "replacements": 2,
+      "new_present": true
+    },
+    {
+      "doc": "03",
+      "old": "T06 승인 후보",
+      "new": "T06 확정 정책",
+      "replacements": 1,
+      "new_present": true
+    }
+  ],
+  "action_ids_checked": [
+    "ADM-12",
+    "ADP-15",
+    "ALT-10",
+    "API-16",
+    "CLI-11",
+    "CTRL-09",
+    "CTRL-DELETE",
+    "ERR-11",
+    "FLC-DELETE",
+    "HDP-10",
+    "HDR-10",
+    "KEY-10",
+    "LGC-09",
+    "MENU-01",
+    "MENU-02",
+    "MENU-03",
+    "MENU-04",
+    "MENU-05",
+    "MENU-06",
+    "MTR-10",
+    "OAP-11",
+    "PRC-11",
+    "RBAC-09",
+    "REQ-08",
+    "REQ-DELETE",
+    "SCP-09",
+    "VAL-12"
+  ],
+  "unknown_menu_action_rejected": true
+}

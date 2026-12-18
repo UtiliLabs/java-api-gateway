@@ -1,0 +1,126 @@
+{
+  "changes": [
+    {
+      "table_1_based": 6,
+      "row_1_based": 2,
+      "name": "oauth_consent",
+      "added": "OAU-002: 1차 자체 OAuth에서는 후속 범위 전용이다. 신규 행 생성·변경·발급·활성화 및 운영 UI 조작 금지. 조건부 설계 보존은 1차 기능 허용이 아니다. 외부 TGT 인증 캐시와 분리한다.",
+      "before_sha256": "deab69420826809c598da26adb246db0a0f0c8e009d7ba66566f358ef9854a63"
+    },
+    {
+      "table_1_based": 6,
+      "row_1_based": 3,
+      "name": "oauth_authorization_code",
+      "added": "OAU-002: 1차 자체 OAuth에서는 후속 범위 전용이다. 신규 행 생성·변경·발급·활성화 및 운영 UI 조작 금지. 조건부 설계 보존은 1차 기능 허용이 아니다. 외부 TGT 인증 캐시와 분리한다.",
+      "before_sha256": "7197585da0fdfff246cbba04c0c50f657bc57f12f3ee8becbe35322c1e3c88ff"
+    },
+    {
+      "table_1_based": 6,
+      "row_1_based": 4,
+      "name": "oauth_token_family",
+      "added": "OAU-002: 1차 자체 OAuth에서는 후속 범위 전용이다. 신규 행 생성·변경·발급·활성화 및 운영 UI 조작 금지. 조건부 설계 보존은 1차 기능 허용이 아니다. 외부 TGT 인증 캐시와 분리한다.",
+      "before_sha256": "03f8035a1b9e00181dde17333660cdb5af253ded44413825fa20c07b1b5974ec"
+    },
+    {
+      "table_1_based": 17,
+      "row_1_based": 5,
+      "name": "oauth_consent → oauth_consent",
+      "added": "OAU-002: 1차 자체 OAuth에서는 후속 범위 전용이다. 신규 행 생성·변경·발급·활성화 및 운영 UI 조작 금지. 조건부 설계 보존은 1차 기능 허용이 아니다. 외부 TGT 인증 캐시와 분리한다.",
+      "before_sha256": "cc0a0b9bc2ba6183932bfb4d53f45710f2394d2225aeba40d937e4f3b7af89b5"
+    },
+    {
+      "table_1_based": 17,
+      "row_1_based": 6,
+      "name": "oauth_authorization_code → oauth_authorization_code",
+      "added": "OAU-002: 1차 자체 OAuth에서는 후속 범위 전용이다. 신규 행 생성·변경·발급·활성화 및 운영 UI 조작 금지. 조건부 설계 보존은 1차 기능 허용이 아니다. 외부 TGT 인증 캐시와 분리한다.",
+      "before_sha256": "ee8e4ca35bf63ac9d9ea05ddb61b6512680d62344a2f7b07a14a365be62d34e4"
+    },
+    {
+      "table_1_based": 17,
+      "row_1_based": 7,
+      "name": "oauth_token_family → oauth_token_family",
+      "added": "OAU-002: 1차 자체 OAuth에서는 후속 범위 전용이다. 신규 행 생성·변경·발급·활성화 및 운영 UI 조작 금지. 조건부 설계 보존은 1차 기능 허용이 아니다. 외부 TGT 인증 캐시와 분리한다.",
+      "before_sha256": "3556a6ecc20a7793d829babfffc76b6b56f616ec1350bfd793f6dc1c50f9574f"
+    },
+    {
+      "table_1_based": 18,
+      "row_1_based": 2,
+      "name": "oauth_token → oauth_token",
+      "added": "OAU-002: 1차 자체 발급은 Confidential Client Credentials의 Access Token만 허용한다. family_id 및 predecessor_id는 NULL, Refresh 발급·갱신·패밀리 조작은 금지한다. 외부 TGT 갱신은 별도 외부 인증 계약이다.",
+      "before_sha256": "3d465e3dead560493205192be6a7ca84cc73b984758205fc89e94c61dd312cd8"
+    },
+    {
+      "table_1_based": 14,
+      "row_1_based": 7,
+      "name": "endpoint_health → endpoint_health",
+      "added": "MSG-09/10: 6.3 endpoint_health의 노드/boot/generation/TTL 및 broker 관측 계약을 적용한다. 연결 시험 결과는 운영 관측을 덮어쓰지 않는다. 실시간 lag/depth/confirm은 bounded memory projection이며 해당 없음과 미관측을 구분한다.",
+      "before_sha256": "542f9fbedde886d7658c24dc35f4f13057a6404f2968876ad92ec2a240bf0d05"
+    },
+    {
+      "table_1_based": 15,
+      "row_1_based": 2,
+      "name": "endpoint_health_event → operational_event",
+      "added": "6.3 operational_event의 Health 유형 매핑이다. status_code는 HTTP 검사에만 해당하며 TCP·broker 상태를 HTTP 코드로 합성하지 않는다. 노드/boot/revision의 관측 유효성과 안전 메타 계약을 적용한다.",
+      "before_sha256": "81ae2aba5645b61be45edfa2a6a4d74c9c13712c9fea7c05923a0b007803fd25"
+    },
+    {
+      "table_1_based": 19,
+      "row_1_based": 2,
+      "name": "transaction_step → transaction_step",
+      "added": "6.3 transaction_step과 동일: 필수 송신 의도·원천 완료·복구의 권위는 trace/attempt에 있으며 선택 단계 기록의 OFF/유실로 권위 상태를 추정하지 않는다.",
+      "before_sha256": "03e156a5d6946d68a5677a1327ec6bd94be661ee5d0517b97c2148378474dbda"
+    },
+    {
+      "table_1_based": 19,
+      "row_1_based": 3,
+      "name": "transaction_attempt → transaction_attempt",
+      "added": "MSG-04/06: 6.3 transaction_attempt의 필수 송신 의도/확정/UNKNOWN 및 해당 broker 확인 증거·epoch를 적용한다. HTTP status는 해당 leg에서만 유효하며 비HTTP leg에서는 NULL. 선택 진단 OFF와 권위 기록은 분리한다.",
+      "before_sha256": "3cfaeddd353f37c2f47384fbb3f58963a0dd7dc45bc832fcffca13ec44309727"
+    },
+    {
+      "table_1_based": 19,
+      "row_1_based": 5,
+      "name": "async_job → async_job",
+      "added": "MSG-07: 6.3 async_job 및 M05~M07의 실패 복구·격리용 조건부 kind 계약을 적용한다. 기존 BUSINESS/CALLBACK/NOTIFY의 분리와 dedupe 유지; 정상 메시지의 일률적인 DB 큐 복제 금지. 정확 kind/DDL은 P10 인수 대상이다.",
+      "before_sha256": "4cac66be7a94174b15e97d3c6631f3fb92e084310bc08698dd75736f29b37fb0"
+    },
+    {
+      "table_1_based": 19,
+      "row_1_based": 6,
+      "name": "async_payload → async_payload",
+      "added": "MSG-07: 6.3 async_payload의 실패 복구 필수 payload/metadata는 기존 권위에서 암호화 보호하고 독립 상한·보존·인가 적용. 로그 OFF에도 필요한 내구 데이터는 유지하되 평문 fallback 금지.",
+      "before_sha256": "2c4c2062a4c81688271746e4da9962c0c42a802f7be54ff9d789e46fd1bd7649"
+    },
+    {
+      "table_1_based": 19,
+      "row_1_based": 7,
+      "name": "idempotency_record → idempotency_record",
+      "added": "MSG-07: 6.3 idempotency_record의 MESSAGE_SOURCE namespace 및 안정 원천 identity/digest 계약을 적용한다. CLIENT/GROUP의 origin_client_id 필수 제약 유지. Kafka offset 또는 Rabbit delivery tag 단독으로 전역 멱등 키를 만들지 않는다.",
+      "before_sha256": "c91c730fb8e55af357789dfc95b743bdd8f2663a081c857ad05ca379e223ad32"
+    },
+    {
+      "table_1_based": 20,
+      "row_1_based": 3,
+      "name": "reprocess_request → reprocess_request",
+      "added": "MSG-07/M09: 6.3 reprocess_request의 broker 실패·DLQ/DLT·UNKNOWN 증거와 승인, 원본 메시지/UID·새 거래 lineage 및 재실행 선점 계약을 적용한다. 결과 확인과 재송신은 별도이며 UNKNOWN 자동 재송신 금지.",
+      "before_sha256": "6c2c22c352235e84b7b9b80f2bd0a5655ec77cc570242a7c5960b6bfb96bb218"
+    },
+    {
+      "table_1_based": 21,
+      "row_1_based": 4,
+      "name": "node_instance → node_instance",
+      "added": "6.3 node_instance의 recovery_epoch/boot_id/generation 및 기존 HA-004 복구 계약을 적용한다. 복원 전 epoch 또는 과거 boot의 ACK/관측으로 Ready 판정 금지.",
+      "before_sha256": "58eeb91d597673b954ca4e3a31674f304ce116bc09717284f78788c4904aba19"
+    },
+    {
+      "table_1_based": 22,
+      "row_1_based": 2,
+      "name": "notification_event → operational_event",
+      "added": "6.3 operational_event의 알림 유형에 한정한다. 인증 이력은 개별 사건 ID별 불변 기록이며 알림 incident dedupe/occurrence_count 집계와 합치지 않는다.",
+      "before_sha256": "630a79e5ed219da2172e12197d40b76e90f1d829e9059b6a55b886cf4c73a8ea"
+    }
+  ],
+  "source": "JAG-Phase1-03-Database-Design-v7.2-r132-WORKING.docx",
+  "sha256": "3448de041809e5d1ea08a91b7a34dbfec40edc3901f6deaeb343ed404cd90da0",
+  "scope": "설계 정본의 직접 정정; 실제 DDL/제품 시험 없음"
+}

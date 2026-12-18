@@ -1,0 +1,27 @@
+[
+  {
+    "test": "정상 기준선",
+    "result": "PASS",
+    "observed": "{\"routeCount\": 30, \"sourceTableRoutes\": 12, \"sourceTableCount\": 14, \"sourceRows\": 396, \"fixtureRows\": 472, \"galleryScenes\": 303, \"actionCount\": 437}\nPASS: 정본-표본-시안-소스 재생성-HTML/CSP 구조 대조. 의미/운영 인수는 별도."
+  },
+  {
+    "test": "원천표 불일치 거절",
+    "result": "PASS",
+    "observed": "FAIL: adapters: 정본 표본 불일치"
+  },
+  {
+    "test": "HTML 단독 변경 거절",
+    "result": "PASS",
+    "observed": "FAIL: react.js: HTML 내장 소스 불일치"
+  },
+  {
+    "test": "React 소스 단독 변경 거절",
+    "result": "PASS",
+    "observed": "FAIL: app.js: React 원천 재생성 결과 불일치"
+  },
+  {
+    "test": "복구 후 기준선",
+    "result": "PASS",
+    "observed": "{\"routeCount\": 30, \"sourceTableRoutes\": 12, \"sourceTableCount\": 14, \"sourceRows\": 396, \"fixtureRows\": 472, \"galleryScenes\": 303, \"actionCount\": 437}\nPASS: 정본-표본-시안-소스 재생성-HTML/CSP 구조 대조. 의미/운영 인수는 별도."
+  }
+]

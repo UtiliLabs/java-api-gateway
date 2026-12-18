@@ -1,0 +1,488 @@
+{
+  "scope": "03 물리 원천별 수기 의미 관찰 및 최신 계약/잔여 연결. 모든 컬럼/DDL 의미 합격 또는 실행 증거 아님.",
+  "reviewed_sources": 48,
+  "design_gate": "OPEN",
+  "physical_execution": "NOT_RUN",
+  "sources": [
+    {
+      "table": "admin_user",
+      "owner": "admin",
+      "ui": "관리자 계정 / 내 계정",
+      "source_table": 3,
+      "source_row": 1,
+      "row_sha256": "31f604ccc91d1d0d9ed56e1291b9d42034e41d0f3b70c7798c77f95b0f78e681",
+      "checked_contract": "UUID 계정 및 login_id UQ, PII AEAD/HMAC, epoch·세션 원자 회수",
+      "current_design_resolution_or_remaining": "로그인 ID 정규화/이관 권장안 구체화; 실제 충돌과 키 회전 P10"
+    },
+    {
+      "table": "admin_ui_preference",
+      "owner": "admin",
+      "ui": "목록 컬럼·개인 설정",
+      "source_table": 3,
+      "source_row": 2,
+      "row_sha256": "1de47f708c0106214281ef74738379e398b83cbb5e892b8480660fd5b15a9b54",
+      "checked_contract": "사용자/환경/화면 복합 PK; 승인 및 거래 release 비대상",
+      "current_design_resolution_or_remaining": "본인 범위·허용 표시 필드; 업무 정보/비밀 저장 금지"
+    },
+    {
+      "table": "admin_role",
+      "owner": "admin",
+      "ui": "권한 그룹",
+      "source_table": 3,
+      "source_row": 3,
+      "row_sha256": "abb683746c54868a06686053e3e4806275845f06a476ecd053de77b07e78bbb1",
+      "checked_contract": "환경+코드 UQ, UUID 불변, 보호 그룹",
+      "current_design_resolution_or_remaining": "자체 승인 자격은 이름이 아니라 권위 그룹/권한; 마지막 관리자 보호"
+    },
+    {
+      "table": "admin_role_permission",
+      "owner": "admin",
+      "ui": "권한 그룹 상세",
+      "source_table": 3,
+      "source_row": 4,
+      "row_sha256": "7df5c1efdf71660e87cf77de9a8b678567851f403f5282207028f0186d55ba5d",
+      "checked_contract": "role/action/menu/effect/scope 단일 권위, DENY 우선",
+      "current_design_resolution_or_remaining": "정규화 identity·NULL 중복 차단 권장안 구체화; 실제 제약 P10"
+    },
+    {
+      "table": "admin_user_role",
+      "owner": "admin",
+      "ui": "관리자 계정 / 권한 그룹",
+      "source_table": 3,
+      "source_row": 5,
+      "row_sha256": "ccdf9f1e11d692ab6e2cdae3f052020f873a2227fdcbd29420008dd5f13d2e8d",
+      "checked_contract": "assignment UUID, user/role FK, 유효기간·범위 교집합",
+      "current_design_resolution_or_remaining": "회수 즉시 fence, 유효 기간 및 중복 배정 경합 실제 P10"
+    },
+    {
+      "table": "admin_session",
+      "owner": "admin",
+      "ui": "내 계정 / 관리자 계정 세션",
+      "source_table": 3,
+      "source_row": 6,
+      "row_sha256": "ed112f73c12940d158c6943c79c736a41351997fd91fe0795637fcbc5b3713e2",
+      "checked_contract": "hash UQ·kind별 필드·auth_epoch·유휴/절대 만료",
+      "current_design_resolution_or_remaining": "RESET 단회 소비; 관리자/업무 인증 namespace 분리"
+    },
+    {
+      "table": "config_object",
+      "owner": "configuration",
+      "ui": "Adapter·API·정책·공통 코드/메시지",
+      "source_table": 3,
+      "source_row": 7,
+      "row_sha256": "94dd3996182f2649e8b03de026e966d32d7813d8a56594b34950370f8053d94d",
+      "checked_contract": "환경+유형+코드 UQ, 활성 root 파생 포인터",
+      "current_design_resolution_or_remaining": "환경 거래 ID·승인 정책 신규 논리 kind 권장안; 실제 kind catalog P10"
+    },
+    {
+      "table": "config_version",
+      "owner": "configuration",
+      "ui": "각 설정 상세 / 변경 이력",
+      "source_table": 3,
+      "source_row": 8,
+      "row_sha256": "38446337ffa41d0f03cfcde0536482f3b99463a014ddcbd44ebb66a62dc0fad5",
+      "checked_contract": "object/revision UQ 및 불변 typed JSON/digest",
+      "current_design_resolution_or_remaining": "거래 ID 후보 순서 원천 직접 정정; 신규 typed schema 확정 P10"
+    },
+    {
+      "table": "api_access_grant",
+      "owner": "apicatalog",
+      "ui": "API 사용 권한 / 신청 승인",
+      "source_table": 4,
+      "source_row": 1,
+      "row_sha256": "25368f8e9a59f1b77fa80c01dccebe2d11efa10a85aa2f7070cafa860efe8733",
+      "checked_contract": "grant UUID, API/client FK, 인증된 호출자·승인 요청",
+      "current_design_resolution_or_remaining": "시스템 승인도 승인 근거 보존, 승인 생략이 grant 권한 확대 아님"
+    },
+    {
+      "table": "approval_request",
+      "owner": "approval",
+      "ui": "API 신청 내역 / 승인 관리",
+      "source_table": 4,
+      "source_row": 2,
+      "row_sha256": "e0c4374241dc07ef00c1cd547550b0a615354f988629a0611878a9c7db99ade5",
+      "checked_contract": "불변 요청과 상태 CAS·결정 주체·digest",
+      "current_design_resolution_or_remaining": "관리자 자체 승인, 모든 영향 API, 수동/시스템 결정 권장안 구체화"
+    },
+    {
+      "table": "audit_event",
+      "owner": "audit",
+      "ui": "관리자 작업 이력",
+      "source_table": 4,
+      "source_row": 3,
+      "row_sha256": "8570e4eafb8c3223313c29ef33cc40fcd2a175896ff70cd83ff80f1581216a4b",
+      "checked_contract": "시스템 actor NULL, 사용자 actor 필수; 불변 시점 메타",
+      "current_design_resolution_or_remaining": "시스템 결정/자체 승인 구분, 삭제된 주체 이력 보존; 정확 보호 메타 P10"
+    },
+    {
+      "table": "release_snapshot",
+      "owner": "configuration",
+      "ui": "설정 적용 이력",
+      "source_table": 4,
+      "source_row": 4,
+      "row_sha256": "7d55011ec85b37ca512e07c8068869df54710c49cf3ff4161a0b22306d483f22",
+      "checked_contract": "환경별 snapshot_no UQ, 불변 manifest",
+      "current_design_resolution_or_remaining": "환경 설정 revision 포함, 이전 세대 복원 가능"
+    },
+    {
+      "table": "config_reference",
+      "owner": "configuration",
+      "ui": "설정 상세의 참조 관계",
+      "source_table": 4,
+      "source_row": 5,
+      "row_sha256": "85f4affd36ca64361139a122ff95f4a3236a333abe39250185c67b91570dfa6d",
+      "checked_contract": "관계 및 snapshot 항목의 구분 CHECK",
+      "current_design_resolution_or_remaining": "관계의 고유 키·소속 검증 권장안 구체화; 실제 FK/UQ P10"
+    },
+    {
+      "table": "active_release",
+      "owner": "configuration",
+      "ui": "설정 적용 이력 / 인스턴스",
+      "source_table": 4,
+      "source_row": 6,
+      "row_sha256": "9931f8e4acbb7f0ed01999fd51959945f6810569427c4351b7b8e7c273e36148",
+      "checked_contract": "환경 PK·snapshot FK·세대 원자 전환",
+      "current_design_resolution_or_remaining": "준비 실패 이전 유지, ACK 별도; rollback은 새 세대"
+    },
+    {
+      "table": "operation_job",
+      "owner": "operations",
+      "ui": "설정 적용 이력 / 이관 / 업무별 시험",
+      "source_table": 4,
+      "source_row": 7,
+      "row_sha256": "733241c7b3e20206d78004d8b13de1f176bf6f6ef5fa8b1cb6ca95ac9b17e1ec",
+      "checked_contract": "job UUID, kind/멱등 키 UQ, lease/fence",
+      "current_design_resolution_or_remaining": "권위 명령·재조회·범위별 동기화; 정확 결과 보존/키 P10"
+    },
+    {
+      "table": "operational_override",
+      "owner": "operations",
+      "ui": "서비스 통제",
+      "source_table": 5,
+      "source_row": 1,
+      "row_sha256": "0ac95da621dff9098bdbc74e3362728bda17ae0c40dc3896dce50d5b3d440754",
+      "checked_contract": "기간·scope·제어 group·epoch",
+      "current_design_resolution_or_remaining": "계획 명령 메뉴별 승인, 긴급 통제 분리, 중첩 해제는 다른 통제 유지"
+    },
+    {
+      "table": "endpoint_health",
+      "owner": "operations",
+      "ui": "Adapter 운영 상태 / 인스턴스",
+      "source_table": 5,
+      "source_row": 2,
+      "row_sha256": "4429164c2f7d30fd9d5781d7510619bb3e24106125107faf44ae32ac759c64b7",
+      "checked_contract": "endpoint+node PK, revision/boot/generation/TTL",
+      "current_design_resolution_or_remaining": "실시간 메모리 우선, 제한된 checkpoint·권위 상태만 영속; 시험 결과 분리"
+    },
+    {
+      "table": "operational_event",
+      "owner": "operations",
+      "ui": "운영 상태 / 알림 이력",
+      "source_table": 5,
+      "source_row": 3,
+      "row_sha256": "88407dfbaeae2150f8f39d2bfbc4182653b7b094fd1b5bb6464f8c3d70e00a16",
+      "checked_contract": "사건 ID와 활성 incident dedupe 구분",
+      "current_design_resolution_or_remaining": "즉시·억제·선택 반복·복구, 개별 인증 사건 불변; 인덱스 P10"
+    },
+    {
+      "table": "rate_counter",
+      "owner": "traffic",
+      "ui": "호출량·부하 제어 / 운영 상태",
+      "source_table": 5,
+      "source_row": 4,
+      "row_sha256": "7024a19448f16b7c3116e1e6054bb2a019ca554ec345ab544e11d9b72696a1c8",
+      "checked_contract": "scope/mode/window PK, DB 원자 연산",
+      "current_design_resolution_or_remaining": "rolling 단일 연속 창·세대 변경 시 초기화 금지 구체화"
+    },
+    {
+      "table": "concurrency_lease",
+      "owner": "traffic",
+      "ui": "호출량·부하 제어 / 운영 상태",
+      "source_table": 5,
+      "source_row": 5,
+      "row_sha256": "68d6b39a7b0da88bb86b24e8c6b14ce1d534362dbac850d051f134ca68a7e0d0",
+      "checked_contract": "lease UUID, node/attempt/fence/boot, UNKNOWN 점유",
+      "current_design_resolution_or_remaining": "TTL 해제 금지, 증거 기반 1회 반환; kind별 NULL 제약 P10"
+    },
+    {
+      "table": "oauth_client",
+      "owner": "oauth",
+      "ui": "Client 관리",
+      "source_table": 5,
+      "source_row": 6,
+      "row_sha256": "790c28f392b7b64f859f9bec3c457fb977b161a9d5ae1f84a00c26713a1c5764",
+      "checked_contract": "UUID 및 root UQ, 환경/issuer/Client 신원",
+      "current_design_resolution_or_remaining": "1차 Confidential CC만, grant/scope/활성 여부 검증"
+    },
+    {
+      "table": "oauth_client_secret",
+      "owner": "oauth",
+      "ui": "Client 관리 상세",
+      "source_table": 5,
+      "source_row": 7,
+      "row_sha256": "17b99834594ce96d68830fdc1017de952f09ec6366dd2e7f96a14fb8244eb04d",
+      "checked_contract": "secret UUID, client FK, 해시만·수명",
+      "current_design_resolution_or_remaining": "발급/교체/폐기 별도 권한, 복사·Excel·일반 조회 금지"
+    },
+    {
+      "table": "oauth_consent",
+      "owner": "oauth",
+      "ui": "Client / 인증 이력",
+      "source_table": 6,
+      "source_row": 1,
+      "row_sha256": "deab69420826809c598da26adb246db0a0f0c8e009d7ba66566f358ef9854a63",
+      "checked_contract": "업무 subject와 관리자 분리",
+      "current_design_resolution_or_remaining": "1차 자체 Code/업무 IdP 제외; 미승인 경로 비활성"
+    },
+    {
+      "table": "oauth_authorization_code",
+      "owner": "oauth",
+      "ui": "인증 이력",
+      "source_table": 6,
+      "source_row": 2,
+      "row_sha256": "7197585da0fdfff246cbba04c0c50f657bc57f12f3ee8becbe35322c1e3c88ff",
+      "checked_contract": "code hash UQ·단회 소비·PKCE",
+      "current_design_resolution_or_remaining": "1차 자체 미지원, 보존 설계와 활성 기능 구분"
+    },
+    {
+      "table": "oauth_token_family",
+      "owner": "oauth",
+      "ui": "토큰 관리 상세",
+      "source_table": 6,
+      "source_row": 3,
+      "row_sha256": "03f8035a1b9e00181dde17333660cdb5af253ded44413825fa20c07b1b5974ec",
+      "checked_contract": "family UUID·client FK·폐기 상태",
+      "current_design_resolution_or_remaining": "자체 CC에는 생성 금지; 후속 기능 분리"
+    },
+    {
+      "table": "oauth_token",
+      "owner": "oauth",
+      "ui": "토큰 관리",
+      "source_table": 6,
+      "source_row": 4,
+      "row_sha256": "6cf66eb5394a4e4c538410cf6a45c36300f5d8d46cb8e59d69c594b3d32e38f3",
+      "checked_contract": "issuer/jti 및 hash UQ, 발급 시점 불변",
+      "current_design_resolution_or_remaining": "CC Access만 발급, 회수/발급 직렬화 및 원문 미노출"
+    },
+    {
+      "table": "oauth_external_cache",
+      "owner": "oauth",
+      "ui": "Adapter 인증 상태 / 인증 이력",
+      "source_table": 6,
+      "source_row": 5,
+      "row_sha256": "c934515fa73a2ac33761878d1fcc194c2a9ba21103adf6f0f4d93390ea1f6eb8",
+      "checked_contract": "cache key UQ·auth revision·암호문/fence",
+      "current_design_resolution_or_remaining": "중복 갱신 방지, 이전 lease 늦은 완료 거절, 외부 OAuth와 자체 구분"
+    },
+    {
+      "table": "crypto_key_ref",
+      "owner": "keymaterial",
+      "ui": "키·인증서 관리",
+      "source_table": 6,
+      "source_row": 6,
+      "row_sha256": "0da0afede38091830923d9ed32e195bfb79626cbc59fb7cfe21611cc81cc0ee8",
+      "checked_contract": "내부 key_id 및 목적·버전·외부 참조",
+      "current_design_resolution_or_remaining": "키 원문 DB 금지, 업무 키/공개 kid 분리"
+    },
+    {
+      "table": "certificate_profile",
+      "owner": "keymaterial",
+      "ui": "키·인증서 / Adapter 참조",
+      "source_table": 6,
+      "source_row": 7,
+      "row_sha256": "c192acfa68f5f22d5abad62be48569d130b93483c190f1457ade96878b741c4b",
+      "checked_contract": "KEY_ASSET root FK·재료 불변·용도별 XOR",
+      "current_design_resolution_or_remaining": "교체는 새 root, 검증 전용 키/이전 로그 hold 보호"
+    },
+    {
+      "table": "transaction_trace",
+      "owner": "transaction",
+      "ui": "거래 로그",
+      "source_table": 7,
+      "source_row": 1,
+      "row_sha256": "70fc90a85f62568cf18e6f7843a64f88de50a2fb0ebd2d62a863ef54ac9dd1ae",
+      "checked_contract": "내부 UID PK, 시점 메타 및 업무/전달 상태",
+      "current_design_resolution_or_remaining": "OFF 제한 안전 DTO 원천, 일반 로그에 승격 금지"
+    },
+    {
+      "table": "transaction_step",
+      "owner": "transaction",
+      "ui": "거래 상세 처리 단계",
+      "source_table": 7,
+      "source_row": 2,
+      "row_sha256": "4ffc7ab0d0c29a19535c762f3d45286502b5e39b252301b4575de05eb13fabf5",
+      "checked_contract": "tx FK·시각 인덱스·파티션 복합 PK 조건",
+      "current_design_resolution_or_remaining": "보호 상세·보존, 이력 불변"
+    },
+    {
+      "table": "transaction_attempt",
+      "owner": "transaction",
+      "ui": "거래 상세 송신 시도",
+      "source_table": 7,
+      "source_row": 3,
+      "row_sha256": "6c2f39b31c3478f6115bf2c8f112f64ce0e01ae0408848be955354bd366570de",
+      "checked_contract": "tx+attempt UQ, 실제 endpoint revision 참조",
+      "current_design_resolution_or_remaining": "송신 의도·UNKNOWN 권위 로그 OFF와 독립, 임의 endpoint FK 금지"
+    },
+    {
+      "table": "async_job",
+      "owner": "asyncjob",
+      "ui": "거래 상세 / 비동기 전달",
+      "source_table": 7,
+      "source_row": 4,
+      "row_sha256": "82a8c9f5d1797f17b888edf1b5176226e7127653e714e6028dbe7687fd343bee",
+      "checked_contract": "kind별 queue/fence·job 상태 및 목적지 revision",
+      "current_design_resolution_or_remaining": "BUSINESS/CALLBACK/NOTIFY 격리, 원업무 재송신 금지"
+    },
+    {
+      "table": "async_payload",
+      "owner": "asyncjob",
+      "ui": "거래 상세 보호 데이터",
+      "source_table": 7,
+      "source_row": 5,
+      "row_sha256": "a433f5d19aa59928b12cf0ab53ac73d0d28bfaac04b17c8e48f425f7a83e5ba1",
+      "checked_contract": "job 1:1 FK, 원본 bytes/TTL·상한",
+      "current_design_resolution_or_remaining": "OFF 제한 운영 조회의 조인 대상 아님, 파일 비동기 제외"
+    },
+    {
+      "table": "idempotency_record",
+      "owner": "asyncjob",
+      "ui": "거래 상세 / 작업 결과",
+      "source_table": 7,
+      "source_row": 6,
+      "row_sha256": "1399b4522545d418832a09df42be730df3ad37e23ece95b8506eec55abbc77fc",
+      "checked_contract": "namespace/API/key_hash 복합 PK, 원 요청 digest",
+      "current_design_resolution_or_remaining": "다른 Body 거절, 동일 결과, namespace 전환 경합 검증"
+    },
+    {
+      "table": "reprocess_request",
+      "owner": "transaction",
+      "ui": "거래 상세 재처리",
+      "source_table": 7,
+      "source_row": 7,
+      "row_sha256": "e1720c53a96091c5ca69ecce20989c67335fc99824bfa8fa63d47c72ebd6d76d",
+      "checked_contract": "원거래/새 거래/승인/증거 독립",
+      "current_design_resolution_or_remaining": "권위 종료 증거 없으면 금지, Callback 재전송과 구분"
+    },
+    {
+      "table": "transaction_payload_log",
+      "owner": "transaction",
+      "ui": "거래 로그 상세",
+      "source_table": 8,
+      "source_row": 1,
+      "row_sha256": "34380dcd2002c5254ad8c162f2d02a7473f24e502199904c65a761349c404b2f",
+      "checked_contract": "파티션 복합 PK, PLAIN/ENCRYPTED 상호 배타",
+      "current_design_resolution_or_remaining": "OFF 행 없음, 암호화 검색 평문 복사 금지, leg/attempt 및 AAD 검증"
+    },
+    {
+      "table": "runtime_log_event",
+      "owner": "logconfig",
+      "ui": "로그 설정 / 운영 진단",
+      "source_table": 8,
+      "source_row": 2,
+      "row_sha256": "42241bf42bf12cd7055af0b78ab0e0be5485e5af05e8f5f08385501c66e532e9",
+      "checked_contract": "시각 복합 PK, 안전 메시지·보호 상세",
+      "current_design_resolution_or_remaining": "파일 로그와 다른 저장 원천, OFF/암호화 정책 유지"
+    },
+    {
+      "table": "retention_hold",
+      "owner": "logconfig",
+      "ui": "로그 보존 및 정리",
+      "source_table": 8,
+      "source_row": 3,
+      "row_sha256": "1d7603e59ea77d50dd0fb0dd846a6fdbdd58b1ad61742e61d0d9365a032fddb6",
+      "checked_contract": "hold UUID·scope·만료 및 보호 우선",
+      "current_design_resolution_or_remaining": "기록 삭제/보존 예외 우회 금지, 기간 경합 검증"
+    },
+    {
+      "table": "node_instance",
+      "owner": "operations",
+      "ui": "인스턴스 관리",
+      "source_table": 8,
+      "source_row": 4,
+      "row_sha256": "b723e558693177605cc107890e41bef17e5d10746e3151f33c8d02b51e564cc8",
+      "checked_contract": "고정 node ID, boot/cluster/env/lease/세대",
+      "current_design_resolution_or_remaining": "등록 수 자동 산출, 노드 제외는 안전 fencing 필요, 0대 사전 설정"
+    },
+    {
+      "table": "node_deployment_status",
+      "owner": "configuration",
+      "ui": "설정 적용 이력 / 인스턴스",
+      "source_table": 8,
+      "source_row": 5,
+      "row_sha256": "fcbd36317ed97c34b71cda66ded4f97b5e4d346ac74ec02a8925db7feda25b4a",
+      "checked_contract": "job/node/domain/attempt PK, 목표/실효 digest",
+      "current_design_resolution_or_remaining": "이전 boot ACK 거절, 부분 적용 분리, 노드별 재시도"
+    },
+    {
+      "table": "flyway_schema_history",
+      "owner": "bootstrap",
+      "ui": "설치 상태 / 시스템 진단",
+      "source_table": 8,
+      "source_row": 6,
+      "row_sha256": "225981ca736e064e3a503f672a1f4c68b872e2fed17d45e79a858ff76435a12c",
+      "checked_contract": "Flyway 단일 권위, 별도 이력 없음",
+      "current_design_resolution_or_remaining": "관리 UI 읽기 전용, 설치 CLI 권한 분리"
+    },
+    {
+      "table": "system_setting",
+      "owner": "configuration",
+      "ui": "환경 공통 설정 / 설치 상태",
+      "source_table": 8,
+      "source_row": 7,
+      "row_sha256": "0376a8a96d94214e600018624b3a2e1adc1cb7f5c74ffba7441d371fb15108d8",
+      "checked_contract": "현재 setting_key PK, bootstrap 비밀 외부",
+      "current_design_resolution_or_remaining": "역사 거래 ID·승인 정책 복원은 불변 revision으로 분리"
+    },
+    {
+      "table": "operation_artifact_chunk",
+      "owner": "operations",
+      "ui": "설정 이관 / 시험 상세",
+      "source_table": 9,
+      "source_row": 1,
+      "row_sha256": "0dcb329f799f2cf6ff6a1b6201abb9e56b9064a9af530982396b9cca526acd58",
+      "checked_contract": "job/part/chunk PK, 암호문·manifest",
+      "current_design_resolution_or_remaining": "완성된 산출물만 권한 내 읽기, 일반 다운로드 별도"
+    },
+    {
+      "table": "admin_menu",
+      "owner": "admin",
+      "ui": "메뉴 관리",
+      "source_table": 9,
+      "source_row": 2,
+      "row_sha256": "ce5d42f3d1a53793375612c1c1dfbb93dc6faf1ff3882950effb0ed9e0f65364",
+      "checked_contract": "menu_code PK, route 불변·revision CAS",
+      "current_design_resolution_or_remaining": "표시 숨김과 권한/승인 독립, 안전 폐기와 빈 그룹 검증"
+    },
+    {
+      "table": "admin_menu_action",
+      "owner": "admin",
+      "ui": "메뉴 / 권한 그룹 상세",
+      "source_table": 9,
+      "source_row": 3,
+      "row_sha256": "ff6f54cf7ce84e0cea1d2d115a0e571b4d99c9cde36d2cf6a0fbe2abe3a7be30",
+      "checked_contract": "menu/action 복합 PK, 제품 migration 소유",
+      "current_design_resolution_or_remaining": "관리자 편집 금지, MENU-01~06 원문 조회 연결"
+    },
+    {
+      "table": "config_change",
+      "owner": "configuration",
+      "ui": "설정 적용 이력",
+      "source_table": 9,
+      "source_row": 4,
+      "row_sha256": "bf031197b5486a4c1e5d51d368399d5b80a15be99366696b3b120d2b709874e2",
+      "checked_contract": "env/generation/object PK, old/new revision·tombstone",
+      "current_design_resolution_or_remaining": "단건/선택/메뉴/전체 closure, RETIRE와 역사 보존"
+    },
+    {
+      "table": "node_cache_state",
+      "owner": "configuration",
+      "ui": "인스턴스 / 설정 적용 이력",
+      "source_table": 9,
+      "source_row": 5,
+      "row_sha256": "6d677805b80dd0a4f7ffbf1e258af867f22a1b3064d65572ed1bb0ddeea392ee",
+      "checked_contract": "node/domain PK, boot/desired/applied digest CAS",
+      "current_design_resolution_or_remaining": "최신 ACK만 유효, 미확인/STALE 폐기 차단"
+    }
+  ]
+}

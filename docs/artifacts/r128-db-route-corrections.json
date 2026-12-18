@@ -1,0 +1,110 @@
+{
+  "scope": "A 정적 DB 원문 교차 수정; 전체 G11/실제 DDL 및 P10 미종결",
+  "changes": [
+    {
+      "table": 12,
+      "row": 2,
+      "column": 1,
+      "before": "API 버전  |  version_id UUID PK/FK · api_code VARCHAR(64) · name VARCHAR(80) NOT NULL · enabled BOOLEAN · inbound_path VARCHAR · target_path VARCHAR · target_version_id UUID FK · purpose VARCHAR(200) · transfer_type VARCHAR NOT NULL (GENERAL/UPLOAD/DOWNLOAD) · comm_mode VARCHAR NOT NULL DEFAULT 'SYNC' (ASYNC 시 config_reference의 비동기 정책 revision 참조 필수, SYNC 시 참조 없음) · header_mode VARCHAR · auth_version_id UUID FK nullable · request_cel_version_id UUID FK nullable · response_cel_version_id UUID FK nullable · header_policy_version_id UUID FK nullable (기존 논리명; 방향별 참조는 typed config_reference가 권위, 별도 중복 저장 금지) · error_policy_version_id UUID FK nullable · traffic_version_id UUID FK nullable (NULL=승인된 TGT/환경 제한 상속, 강제 상한 유지) · 로그 정책 실효 참조(활성 snapshot에서 파생; API typed document의 독립 편집·저장 필드 아님) · request_limit BIGINT · response_limit BIGINT · query_policy JSONB\n제약·보호: 활성 URI+Method+환경 충돌 검사; Body 스키마 없음\n등록/수정 이력은 config_object/config_version의 권위 시간·작성자 및 감사 이벤트에서 제공한다. 중복 컬럼 생성 금지.\n등록 전 참조 가능한 SOURCE/TARGET 역할 필수. 수신 SRC 선택은 API→SRC 참조이며 승인 신청과 독립. API 권한은 인증된 Client 및 허용 조합으로 관리자·개발자 구분 없이 ACCESS 신청의 별도 승인에 연결한다. 승인 전에는 grant 적용 자격 없음. 적용 자격 미충족 grant는 활성화 금지. 기본 TGT 및 조건별 TGT는 활성 TARGET 역할 참조. API 유형 SRC/TGT 없음. 신규 등록 요청에서 처리 방식 미지정 시 SYNC를 명시 저장한다. 기존 revision은 변경하지 않는다. ASYNC 정책 revision은 기존 config_reference로 연결하며 SYNC에는 비동기 참조를 허용하지 않는다.\nrequest_format/response_format, request_charset/response_charset, value_item 참조 목록(config_reference), extraction_overrides, authz_rule_bindings, log_extract_bindings. 각 참조는 동일 snapshot 내 검증.\n추가: timeout_overrides JSONB nullable(typed ms, NULL 상속), request_format/response_format 및 charset, 독립 항목 참조 및 API별 override, SRC listener 참조 목록은 config_reference로 관리. 업무 용도는 purpose(업무 설명 1~200자) 하나, 전송 유형은 transfer_type=GENERAL/UPLOAD/DOWNLOAD 단일 선택이다. 요청/응답 최대 크기는 request_limit/response_limit 각각 bytes이며 그룹 제목은 입력 필드가 아니다. 파일은 SYNC만 허용한다. Path Variable은 템플릿에 변수 선언이 있을 때만 필수, 고정 URI에는 빈 집합. Content-Type 허용 목록은 Body가 허용·사용되는 방향에만 필수; Body 없는 GET/HEAD 요청 및 HEAD/1xx/204/304 응답에 값 입력·Body 변환 강제 금지(표준 표현 메타 보존). 허용된 MIME·크기 검사와 금지 Body 차단은 유지. 응답 정책은 명시 재정의 때만 참조 필수, 상속 실효값을 읽기 전용으로 표시하고 최종 미매핑은 원본 전달; Gateway 자체 오류·필수 보안 정책은 항상 적용. 요청·응답 각 방향 값 설정은 원본 전달 기본, 명시 적용(OVERRIDE)일 때 해당 방향 승인 정책 참조 필수. 상속은 실효값·출처 표시; NONE은 해당 선택적 정책만 미적용(필수 보안 규칙 우회 금지). 미적용 방향 참조 NULL/미존재, 명시 정책 없이 빈 정책 생성 금지. CEL 검증과 값 추출은 독립 적용한다. header_mode는 방향별 typed 설정의 논리 표현, 요청/응답 참조는 config_reference slot(REQUEST_FORWARD/RESPONSE_FORWARD)별 단일 권위로 저장한다. 명시 설정 방향만 필수, 미적용은 NULL; error_policy_version_id는 명시 재정의 시 필수.",
+      "after": "API 버전  |  version_id UUID PK/FK · api_code VARCHAR(64) · name VARCHAR(80) NOT NULL · enabled BOOLEAN · inbound_path VARCHAR nullable(HTTP/HTTPS SRC만) · target_path VARCHAR nullable(HTTP/HTTPS TGT만) · target_version_id UUID FK · purpose VARCHAR(200) · transfer_type VARCHAR NOT NULL (GENERAL/UPLOAD/DOWNLOAD) · comm_mode VARCHAR NOT NULL DEFAULT 'SYNC' (ASYNC 시 config_reference의 비동기 정책 revision 참조 필수, SYNC 시 참조 없음) · header_mode VARCHAR · auth_version_id UUID FK nullable · request_cel_version_id UUID FK nullable · response_cel_version_id UUID FK nullable · header_policy_version_id UUID FK nullable (기존 논리명; 방향별 참조는 typed config_reference가 권위, 별도 중복 저장 금지) · error_policy_version_id UUID FK nullable · traffic_version_id UUID FK nullable (NULL=승인된 TGT/환경 제한 상속, 강제 상한 유지) · 로그 정책 실효 참조(활성 snapshot에서 파생; API typed document의 독립 편집·저장 필드 아님) · request_limit BIGINT · response_limit BIGINT · query_policy JSONB\n제약·보호: 환경·SRC 참조·수신 프로토콜별 활성 route 충돌 검사(M02); Body 스키마 없음\n등록/수정 이력은 config_object/config_version의 권위 시간·작성자 및 감사 이벤트에서 제공한다. 중복 컬럼 생성 금지.\n등록 전 참조 가능한 SOURCE/TARGET 역할 필수. 수신 SRC 선택은 API→SRC 참조이며 승인 신청과 독립. API 권한은 인증된 Client 및 허용 조합으로 관리자·개발자 구분 없이 ACCESS 신청의 별도 승인에 연결한다. 승인 전에는 grant 적용 자격 없음. 적용 자격 미충족 grant는 활성화 금지. 기본 TGT 및 조건별 TGT는 활성 TARGET 역할 참조. API 유형 SRC/TGT 없음. 신규 등록 요청에서 처리 방식 미지정 시 SYNC를 명시 저장한다. 기존 revision은 변경하지 않는다. ASYNC 정책 revision은 기존 config_reference로 연결하며 SYNC에는 비동기 참조를 허용하지 않는다.\nrequest_format/response_format, request_charset/response_charset, value_item 참조 목록(config_reference), extraction_overrides, authz_rule_bindings, log_extract_bindings. 각 참조는 동일 snapshot 내 검증.\n추가: timeout_overrides JSONB nullable(typed ms, NULL 상속), request_format/response_format 및 charset, 독립 항목 참조 및 API별 override, SRC listener 참조 목록은 config_reference로 관리. 업무 용도는 purpose(업무 설명 1~200자) 하나, 전송 유형은 transfer_type=GENERAL/UPLOAD/DOWNLOAD 단일 선택이다. 요청/응답 최대 크기는 request_limit/response_limit 각각 bytes이며 그룹 제목은 입력 필드가 아니다. 파일 전송은 기존 HTTP 계약에서 SYNC만 허용한다. Path Variable은 템플릿에 변수 선언이 있을 때만 필수, 고정 URI에는 빈 집합. Content-Type 허용 목록은 Body가 허용·사용되는 방향에만 필수; Body 없는 GET/HEAD 요청 및 HEAD/1xx/204/304 응답에 값 입력·Body 변환 강제 금지(표준 표현 메타 보존). 허용된 MIME·크기 검사와 금지 Body 차단은 유지. 응답 정책은 명시 재정의 때만 참조 필수, 상속 실효값을 읽기 전용으로 표시하고 최종 미매핑은 원본 전달; Gateway 자체 오류·필수 보안 정책은 항상 적용. 요청·응답 각 방향 값 설정은 원본 전달 기본, 명시 적용(OVERRIDE)일 때 해당 방향 승인 정책 참조 필수. 상속은 실효값·출처 표시; NONE은 해당 선택적 정책만 미적용(필수 보안 규칙 우회 금지). 미적용 방향 참조 NULL/미존재, 명시 정책 없이 빈 정책 생성 금지. CEL 검증과 값 추출은 독립 적용한다. header_mode는 방향별 typed 설정의 논리 표현, 요청/응답 참조는 config_reference slot(REQUEST_FORWARD/RESPONSE_FORWARD)별 단일 권위로 저장한다. 명시 설정 방향만 필수, 미적용은 NULL; error_policy_version_id는 명시 재정의 시 필수.\nMSG-05/M02: SRC/TGT protocol은 승인된 config_reference의 Adapter revision에서 유도한다. HTTP SRC는 Method/URI, 메시징 SRC는 등록 Topic/Queue 및 승인된 Header/Key/Property 조건과 업무 주체/인가 참조를 권위로 사용한다. HTTP TGT는 승인된 상대 URI, 메시징 TGT는 참조된 TGT의 등록 Topic 또는 Exchange/routing key를 사용한다. 반대 leg 전용 필드는 NULL/미존재. Broker 접속 자격은 업무 주체가 아니다. 참조·조건·경합 검증 및 모든 API 변경 재승인은 공통 적용한다. M02 정적 입력 계약을 사용하며 정확 물리/DTO 이름은 P10에서 고정한다."
+    },
+    {
+      "table": 12,
+      "row": 3,
+      "column": 1,
+      "before": "라우팅 정책 버전  |  version_id UUID PK/FK  ·  api_version_id UUID FK  ·  default_target_version_id UUID FK nullable  ·  no_match_action VARCHAR\n\n제약·보호: 승인된 목적지, 등록된 요청 VALUE_ITEM object_id/revision 조건 허용(Header/JSON/XML/고정길이/구분자/TEXT/인증 정보); raw Body·파일·streaming 조건 금지\n선택 API 버전 내 종속 구조. 별도 운영 정책 ID/명칭/목록·중복 승인 없음; API와 함께 검증·승인.",
+      "after": "라우팅 정책 버전  |  version_id UUID PK/FK  ·  api_version_id UUID FK  ·  default_target_version_id UUID FK nullable  ·  no_match_action VARCHAR\n\n제약·보호: 승인된 목적지, 등록된 요청 VALUE_ITEM object_id/revision 조건 허용(Header/JSON/XML/고정길이/구분자/TEXT/인증 정보); raw Body·파일·streaming 조건 금지\n선택 API 버전 내 종속 구조. 별도 운영 정책 ID/명칭/목록·중복 승인 없음; API와 함께 검증·승인.\n기존 API 내부 대상 분기와 메시징 원천 route 선택을 구분한다. 원천 조건은 M02의 SRC+Topic/Queue 범위에서 평가하고 대상 분기는 선택된 API revision의 승인된 정책으로 평가한다. 원천 기본 경로와 대상 기본 TGT를 혼동하지 않는다."
+    },
+    {
+      "table": 12,
+      "row": 4,
+      "column": 1,
+      "before": "조건부 라우팅 규칙 | rule_id UUID · policy_version_id FK · sort_order INT\nitem_object_id UUID · item_version_id UUID (config_reference 일치 검증; 원천 종류/selector는 VALUE_ITEM에서만 해석) · match_type\nmatch_value · target_version_id FK · target_path\nUQ(policy_version_id,sort_order). 등록된 요청 scalar와 대상 참조를 검증하고 파일·streaming Body 및 사용자값으로 host/port/scheme 생성 금지. 라우팅 조건은 등록된 요청 방향 VALUE_ITEM의 object_id와 version_id를 권위로 참조한다. HTTP_HEADER는 항목 내부 selector 원천 종류이며 라우팅 규칙에 raw Header명/selector/alias를 독립 저장·해석하지 않는다. 용도·환경·타입·방향·revision을 검증하고 동일 등록 항목을 SRC/검증/설정/로그에서 재사용한다.",
+      "after": "조건부 라우팅 규칙 | rule_id UUID · policy_version_id FK · sort_order INT\nitem_object_id UUID · item_version_id UUID (config_reference 일치 검증; 원천 종류/selector는 VALUE_ITEM에서만 해석) · match_type\nmatch_value · target_version_id FK · target_path(HTTP TGT에서만)\nUQ(policy_version_id,sort_order). 등록된 요청 scalar와 대상 참조를 검증하고 파일·streaming Body 및 사용자값으로 host/port/scheme 생성 금지. 라우팅 조건은 등록된 요청 방향 VALUE_ITEM의 object_id와 version_id를 권위로 참조한다. HTTP_HEADER는 항목 내부 selector 원천 종류이며 라우팅 규칙에 raw Header명/selector/alias를 독립 저장·해석하지 않는다. 용도·환경·타입·방향·revision을 검증하고 동일 등록 항목을 SRC/검증/설정/로그에서 재사용한다.\n메시징 TGT의 목적지는 승인된 TGT revision의 등록 목적지이며 요청값으로 변경하지 않는다. 기존 VALUE_ITEM 기반 대상 분기는 M02 원천 조건과 별개이며, 기존 고급 조건·우선순위·충돌 의미를 유지한다."
+    },
+    {
+      "table": 12,
+      "row": 5,
+      "column": 1,
+      "before": "허용 Method/타입  |  api_version_id UUID FK  ·  method VARCHAR  ·  request_types JSONB  ·  response_types JSONB  ·  PK(api_version_id,method)\n\n제약·보호: Method별 Content-Type 및 제한 오버라이드 가능",
+      "after": "허용 Method/타입  |  api_version_id UUID FK  ·  method VARCHAR  ·  request_types JSONB  ·  response_types JSONB  ·  PK(api_version_id,method)\n\n제약·보호: Method별 Content-Type 및 제한 오버라이드 가능\nHTTP/HTTPS SRC에서만 Method 목록을 사용한다. Kafka/RabbitMQ SRC에는 HTTP Method 및 HTTP Content-Type 오버라이드를 강제하지 않는다. 기존 메시지 형식/charset/크기·보호 정책은 API 공통 계약 및 프로토콜 capability로 검증한다."
+    },
+    {
+      "table": 14,
+      "row": 4,
+      "column": 1,
+      "before": "대상 Adapter 버전  |  version_id UUID PK/FK · enabled BOOLEAN · lb_mode VARCHAR\nfailback_policy VARCHAR · auth_version_id UUID FK nullable · tls_profile_id UUID FK(certificate_profile.cert_id) nullable\ntimeout_overrides JSONB nullable · max_connections INT · error_version_id UUID FK nullable\n\n제약·보호: endpoint 1개 이상 및 주소 중복 검증, 인증 참조\n\n등록/수정 이력은 config_object/config_version의 권위 시간·작성자 및 감사 이벤트에서 제공한다. 중복 컬럼 생성 금지.\n공통 ID/이름/용도/로그/사용 여부는 독립 TGT Adapter revision에서 참조. SRC와 TGT 독립 객체이며 상호 유형 전환 금지.\nTGT 송신 인증: auth_version_id의 관리자 저장된 송신 인증 revision을 참조. config_reference로 스냅샷 의존성 추적 시 동일 참조를 검증하며 별개 값 저장 금지.\n타임아웃: timeout_overrides의 각 키는 nullable 양의 정수 ms, NULL/키 미존재는 시스템 상속. connect_ms/read_idle_ms/total_ms 등 중복 독립 컬럼 금지. 단일 권위값 저장; 활성 snapshot에서 API별 실효값/출처 계산.",
+      "after": "대상 Adapter 버전  |  version_id UUID PK/FK · enabled BOOLEAN · lb_mode VARCHAR\nfailback_policy VARCHAR · auth_version_id UUID FK nullable · tls_profile_id UUID FK(certificate_profile.cert_id) nullable\ntimeout_overrides JSONB nullable · max_connections INT · error_version_id UUID FK nullable\n\n제약·보호: 프로토콜별 endpoint/broker 주소 1개 이상 및 중복·인증 참조 검증\n\n등록/수정 이력은 config_object/config_version의 권위 시간·작성자 및 감사 이벤트에서 제공한다. 중복 컬럼 생성 금지.\n공통 ID/이름/용도/로그/사용 여부는 독립 TGT Adapter revision에서 참조. SRC와 TGT 독립 객체이며 상호 유형 전환 금지.\nTGT 송신 인증: auth_version_id의 관리자 저장된 송신 인증 revision을 참조. config_reference로 스냅샷 의존성 추적 시 동일 참조를 검증하며 별개 값 저장 금지.\n타임아웃: timeout_overrides의 각 키는 nullable 양의 정수 ms, NULL/키 미존재는 시스템 상속. connect_ms/read_idle_ms/total_ms 등 중복 독립 컬럼 금지. 단일 권위값 저장; 활성 snapshot에서 API별 실효값/출처 계산.\nHTTP/HTTPS의 lb_mode·pool/연결 한도와 메시징 client의 topology/producer confirm·buffer 한도를 혼용하지 않는다. Kafka/RabbitMQ TGT는 M01의 승인된 등록 목적지·주소·신뢰 참조·확인 계약을 적용한다."
+    },
+    {
+      "table": 14,
+      "row": 5,
+      "column": 1,
+      "before": "대상 서버  |  endpoint_id UUID(버전 내 고유) · target_version_id UUID FK\nscheme VARCHAR · host VARCHAR · port INT\nbase_path VARCHAR · weight INT · priority INT\nenabled BOOLEAN · health_mode VARCHAR (OFF/TCP/HTTP) · health_url VARCHAR nullable (HTTP 상대 경로만) · health_method VARCHAR nullable\nhealth_codes JSONB · interval_ms INT · timeout_ms INT\nfail_threshold INT · recovery_threshold INT\n\n제약·보호: Adapter 버전 내 scheme+정규화 host+port 유일·URL allowlist 검증\n\n등록/수정 이력은 config_object/config_version의 권위 시간·작성자 및 감사 이벤트에서 제공한다. 중복 컬럼 생성 금지.\nHealth 조건부 제약: OFF는 검사 전용 필드 NULL 및 probe 없음. TCP는 host/port 재사용, health_url/method/codes NULL; HTTP는 상대 경로, Method·codes 필수. 두 모드는 동일 스케줄러와 관측 원천을 재사용하고 검사기만 분리한다. TCP 연결 성공은 업무 성공과 분리한다. TCP/HTTP interval_ms·timeout_ms·threshold는 양수이고 timeout_ms < interval_ms. 업무 endpoint는 검사 모드와 독립하여 사용 가능. 레거시 health_url은 같은 주소의 상대 경로만 정규화, 다른 호스트는 검증 오류. 변경은 config_version 후보에서 처리하며 활성 revision 불변.",
+      "after": "대상 서버  |  endpoint_id UUID(버전 내 고유) · target_version_id UUID FK\nscheme VARCHAR · host VARCHAR · port INT\nbase_path VARCHAR · weight INT · priority INT\nenabled BOOLEAN · health_mode VARCHAR (OFF/TCP/HTTP) · health_url VARCHAR nullable (HTTP 상대 경로만) · health_method VARCHAR nullable\nhealth_codes JSONB · interval_ms INT · timeout_ms INT\nfail_threshold INT · recovery_threshold INT\n\n제약·보호: Adapter 버전 내 scheme+정규화 host+port 유일·URL allowlist 검증\n\n등록/수정 이력은 config_object/config_version의 권위 시간·작성자 및 감사 이벤트에서 제공한다. 중복 컬럼 생성 금지.\nHealth 조건부 제약: OFF는 검사 전용 필드 NULL 및 probe 없음. TCP는 host/port 재사용, health_url/method/codes NULL; HTTP는 상대 경로, Method·codes 필수. 두 모드는 동일 스케줄러와 관측 원천을 재사용하고 검사기만 분리한다. TCP 연결 성공은 업무 성공과 분리한다. TCP/HTTP interval_ms·timeout_ms·threshold는 양수이고 timeout_ms < interval_ms. 업무 endpoint는 검사 모드와 독립하여 사용 가능. 레거시 health_url은 같은 주소의 상대 경로만 정규화, 다른 호스트는 검증 오류. 변경은 config_version 후보에서 처리하며 활성 revision 불변.\n위 base_path·weight·HTTP Health 설정은 HTTP/HTTPS endpoint 계약이다. Kafka/RabbitMQ는 M01의 broker 주소 및 등록 자산 검증·관측 계약을 사용하며 HTTP 응답 코드를 강제하지 않는다. TCP Health는 기존 승인 범위이며 TCP 업무 protocol을 허용하는 근거가 아니다."
+    },
+    {
+      "table": 18,
+      "row": 6,
+      "column": 1,
+      "before": "거래 루트/연계  |  tx_id UUID PK · received_at TIMESTAMPTZ · correlation_id VARCHAR(256)\nexternal_tx_id VARCHAR(256) nullable · environment VARCHAR · completed_at TIMESTAMPTZ nullable (업무 종결)\nresponse_completed_at TIMESTAMPTZ nullable (호출자 최종 응답 완료) · method VARCHAR · boot_id UUID\ngeneration BIGINT · client_id UUID nullable · parent_tx_id UUID nullable\nsource_id UUID nullable(SRC config_object ID) · api_id UUID nullable · snapshot_id UUID FK\nadapter_id UUID nullable(Target config_object ID) · node_id UUID FK · state VARCHAR\ntarget_status INT nullable · final_status INT nullable · error_code VARCHAR\nelapsed_ms BIGINT nullable CHECK(elapsed_ms >= 0) · request_bytes BIGINT · response_bytes BIGINT\n\n제약·보호: 개인정보 포함 외부 ID는 보호/검증; 시간 파티션 설계 시 PK 및 참조 규칙 조정\nprocessing_mode, transfer_type 및 API revision: 6.3의 수신 시점 불변 계약 적용. 202와 업무 종결 상태를 분리.\n내부 tx_id PK 유지; display_tx_id는 비유일 검색값. global_id/external_tx_id/id_source/auto_generated/extraction revision, API 당시 코드·이름·수신 URL·응답 완료 시각·format/charset, 실제 수신/송신 주소. 보호 및 인덱스는 6.8.\n거래 식별자: 내부 UID는 PK/유일키, 일반 이력(history_visible=true)의 대표 거래 ID(display_tx_id)는 추출 성공값 또는 내부 UID 문자열로 필수, 출처도 필수. global ID/transaction ID 원본은 nullable. OFF 권위 전용 행은 외부 대표 ID·출처가 업무 내구성에 불필요하면 NULL; 내부 tx_id는 항상 필수. 외부 ID는 비유일 기간 기반 검색값. 추출값·Body 형식·설정 revision 보존은 로그 보호/미저장 정책 준수.\n\n시간 계약: received_at TIMESTAMPTZ NOT NULL; response_completed_at TIMESTAMPTZ nullable; elapsed_ms BIGINT nullable, monotonic 경과 및 0 이상. 응답 미완료 시 뒤 두 값 NULL. completed_at은 업무 종결로 분리. 거래일자·요청시간·응답시간은 화면 시간대로 변환하여 표시하며 중복 문자열 컬럼을 저장하지 않는다. 시간 범위는 UTC [start,end), 정렬은 timestamp/tx_id; 엑셀에는 완전한 날짜·시각도 제공한다. log_mode_at_capture enum OFF/PLAIN/ENCRYPTED(수신 시 환경 공통 모드; Header·Body 실효 모드는 개별 payload 행), log_policy_version_id UUID FK 및 history_visible BOOLEAN(OFF=false). OFF는 필수 권위 상태 최소값만 보존하며 일반 거래 로그 조회/COUNT/export에서 제외한다. PLAIN/ENCRYPTED의 권한 있는 표시값은 공통 read model로 조회. 필수 감사는 별도 원천 유지.",
+      "after": "거래 루트/연계  |  tx_id UUID PK · received_at TIMESTAMPTZ · correlation_id VARCHAR(256)\nexternal_tx_id VARCHAR(256) nullable · environment VARCHAR · completed_at TIMESTAMPTZ nullable (업무 종결)\nresponse_completed_at TIMESTAMPTZ nullable (호출자 최종 응답 완료) · method VARCHAR nullable(HTTP SRC만) · boot_id UUID\ngeneration BIGINT · client_id UUID nullable · parent_tx_id UUID nullable\nsource_id UUID nullable(SRC config_object ID) · api_id UUID nullable · snapshot_id UUID FK\nadapter_id UUID nullable(Target config_object ID) · node_id UUID FK · state VARCHAR\ntarget_status INT nullable(HTTP TGT) · final_status INT nullable(HTTP SRC) · error_code VARCHAR\nelapsed_ms BIGINT nullable CHECK(elapsed_ms >= 0) · request_bytes BIGINT · response_bytes BIGINT\n\n제약·보호: 개인정보 포함 외부 ID는 보호/검증; 시간 파티션 설계 시 PK 및 참조 규칙 조정\nprocessing_mode, transfer_type 및 API revision: 6.3의 수신 시점 불변 계약 적용. 202와 업무 종결 상태를 분리.\n내부 tx_id PK 유지; display_tx_id는 비유일 검색값. global_id/external_tx_id/id_source/auto_generated/extraction revision, API 당시 코드·이름·수신 URL·응답 완료 시각·format/charset, 실제 수신/송신 주소. 보호 및 인덱스는 6.8.\n거래 식별자: 내부 UID는 PK/유일키, 일반 이력(history_visible=true)의 대표 거래 ID(display_tx_id)는 추출 성공값 또는 내부 UID 문자열로 필수, 출처도 필수. global ID/transaction ID 원본은 nullable. OFF 권위 전용 행은 외부 대표 ID·출처가 업무 내구성에 불필요하면 NULL; 내부 tx_id는 항상 필수. 외부 ID는 비유일 기간 기반 검색값. 추출값·Body 형식·설정 revision 보존은 로그 보호/미저장 정책 준수.\n\n시간 계약: received_at TIMESTAMPTZ NOT NULL; response_completed_at TIMESTAMPTZ nullable; elapsed_ms BIGINT nullable, monotonic 경과 및 0 이상. 응답 미완료 시 뒤 두 값 NULL. completed_at은 업무 종결로 분리. 거래일자·요청시간·응답시간은 화면 시간대로 변환하여 표시하며 중복 문자열 컬럼을 저장하지 않는다. 시간 범위는 UTC [start,end), 정렬은 timestamp/tx_id; 엑셀에는 완전한 날짜·시각도 제공한다. log_mode_at_capture enum OFF/PLAIN/ENCRYPTED(수신 시 환경 공통 모드; Header·Body 실효 모드는 개별 payload 행), log_policy_version_id UUID FK 및 history_visible BOOLEAN(OFF=false). OFF는 필수 권위 상태 최소값만 보존하며 일반 거래 로그 조회/COUNT/export에서 제외한다. PLAIN/ENCRYPTED의 권한 있는 표시값은 공통 read model로 조회. 필수 감사는 별도 원천 유지.\nMSG-06/07/M04: source/target protocol 및 안정 source identity, 원천 완료 상태, 대상 확인 증거는 6.3의 trace/attempt 권위에 연결한다. 비HTTP leg에 HTTP Method/URI/Status를 만들지 않으며 대상 확인과 업무 종결, 원천 ACK/commit을 분리한다. 조회 DTO는 적용 가능한 값만 표시하고 미관측/미확정과 해당 없음을 구분한다."
+    },
+    {
+      "table": 24,
+      "row": 1,
+      "column": 1,
+      "before": "Tomcat connector의 한도 및 TLS 적용 → 내부 UUID 거래 ID 생성 → 안전한 URI/Method/헤더 검증. 수신 외부 ID는 신뢰하지 않고 검색용 비민감 원본/안전 메타데이터로 분리. 업무 경로와 관리/OAuth 경로 분리.",
+      "after": "HTTP는 Tomcat connector 한도/TLS 및 URI/Method/헤더 검증, 메시징은 등록 broker·원천 identity·수신 예산/소유 epoch 및 metadata 검증(M01~04). 공통 내부 UUID 거래 ID 생성. 수신 외부 ID는 신뢰하지 않고 검색용 비민감 원본/안전 메타데이터로 분리. 업무 경로와 관리/OAuth 경로 분리."
+    },
+    {
+      "table": 24,
+      "row": 2,
+      "column": 1,
+      "before": "API 및 Source 식별, 접근 권한·URI/Method·요청 CEL 검사, 승인된 Target 선택, 실효 정책 및 단계별 deadline 확정. 최초 최소 trace는 수신 시 기록. 실패 시 대상 전송 0회. 미인증 ingress 보호 한도는 선행 가능.",
+      "after": "API 및 Source 식별, 접근 권한·프로토콜별 route(HTTP URI/Method 또는 메시징 Topic/Queue/조건)·요청 CEL 검사, 승인된 Target 선택, 실효 정책 및 단계별 deadline 확정. 최초 최소 trace는 수신 시 기록. 실패 시 대상 전송 0회. 미인증 ingress 보호 한도는 선행 가능.\n메시징 접속 자격과 업무 주체 검증을 분리하고 미매칭/인가 실패에 성공 ACK를 하지 않는다."
+    },
+    {
+      "table": 32,
+      "row": 1,
+      "column": 1,
+      "before": "HTTP ingress가 method/path/header/peer identity/body stream을 typed context로 제공. 공통에는 protocol id, trace id, authenticated identity, opaque payload handle, metadata capability만 노출. TCP 추가 시 별도 framing/connection context.",
+      "after": "HTTP ingress가 method/path/header/peer identity/body stream을 typed context로 제공. 공통에는 protocol id, trace id, authenticated identity, opaque payload handle, metadata capability만 노출. TCP 추가 시 별도 framing/connection context.\nKafka/RabbitMQ는 등록 source identity·typed metadata·유한 payload·소유 epoch 및 원천 완료 capability를 제공한다. 공통 실행기는 9조합에서 재사용한다."
+    },
+    {
+      "table": 32,
+      "row": 6,
+      "column": 1,
+      "before": "공통 이벤트 및 승인·배포·정책·통계·권한·저장 재사용. HTTP Method/URI는 HTTP 특화 차원, TCP는 endpoint/message type 등 별도 차원. 버전별 schema migration 및 혼합 노드 호환 검증.",
+      "after": "공통 이벤트 및 승인·배포·정책·통계·권한·저장 재사용. HTTP Method/URI는 HTTP 특화 차원, Kafka/RabbitMQ는 등록 목적지·확인·원천 완료 차원. TCP 업무 차원은 후속 승인 대상. 버전별 schema migration 및 혼합 노드 호환 검증."
+    },
+    {
+      "table": 46,
+      "row": 5,
+      "column": 2,
+      "before": "Method·호출/대상 URI·허용 SRC/TGT·실제 서버 참조; 값 설정 모드, 동기/비동기, 실효 정책/출처/revision, 응답 변환 및 관련 시험.",
+      "after": "수신/송신 protocol·허용 SRC/TGT·승인 참조; HTTP leg Method/URI, 메시징 leg Topic/Queue 또는 Exchange/routing key·업무 인가/조건; 값 설정 모드, 동기/비동기, 실효 정책/출처/revision, 응답 변환 및 관련 시험."
+    },
+    {
+      "table": 46,
+      "row": 6,
+      "column": 2,
+      "before": "API revision 내부 순서·Header 분기·기본 TGT 및 URI",
+      "after": "API revision 내부 대상 분기·기본 TGT(HTTP URI 또는 등록 broker 목적지); 메시징 원천 조건/기본 경로는 별도 M02"
+    },
+    {
+      "table": 45,
+      "row": 5,
+      "column": 3,
+      "before": "범용 변환·TCP 업무 중계·비동기 파일 차단; XML 제한 추출·TCP Health 유지",
+      "after": "범용 XML/Body 변환, 별도 메시지 정의 저장소, 업무 도메인 자체 검증·EAI·업무 파일 저장관리·FTP/SFTP·독립 Swagger 포털 제외. 등록된 제한 추출·검증 및 명시 삽입·오류 교체 유지. 미승인 파일/streaming/암호화 Header·Body 변경 및 TCP 업무 중계 거절; TCP Health 유지."
+    },
+    {
+      "table": 45,
+      "row": 83,
+      "column": 3,
+      "before": "HTTP 회귀와 mock TCP capability 계약 시험, 미지원 설정 거절. 현재 schema_version/revision 보존, 향후 승인된 프로토콜의 typed schema/migration만 확장. TCP 업무 중계는 승인 전 제외; TCP Health 및 HTTP Header·Body 유지.",
+      "after": "HTTP 회귀 및 Kafka/RabbitMQ 9조합·원천 완료/대상 확인·재전달/순서/HA·장애 격리, broker 없는 설치와 미지원 설정 거절. 실제 broker 검증은 P02/D03/D12. TCP 업무 중계는 승인 전 제외; TCP Health 유지. 기존 schema_version/revision 및 승인된 typed 확장 규칙 보존."
+    }
+  ]
+}

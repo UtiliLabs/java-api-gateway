@@ -1,0 +1,967 @@
+{
+  "scope": "현재 HTML 32개 화면의 목록 열/첫 페이지 데이터/상세/복귀/페이지 경계; 전체 조작·시각 확대·실제 연동 아님",
+  "passed": 192,
+  "results": [
+    {
+      "id": "dashboard",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "dashboard",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "dashboard",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "dashboard",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "dashboard",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "dashboard",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "adapters",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "adapters",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "adapters",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "adapters",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "adapters",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "adapters",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "apis",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "apis",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "apis",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "apis",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "apis",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "apis",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "api-requests",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "api-requests",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "api-requests",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "api-requests",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "api-requests",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "api-requests",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "auth-policies",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "auth-policies",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "auth-policies",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "auth-policies",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "auth-policies",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "auth-policies",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "keys-certificates",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "keys-certificates",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "keys-certificates",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "keys-certificates",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "keys-certificates",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "keys-certificates",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "clients",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "clients",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "clients",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "clients",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "clients",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "clients",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "scopes",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "scopes",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "scopes",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "scopes",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "scopes",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "scopes",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "tokens",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "tokens",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "tokens",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "tokens",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "tokens",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "tokens",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "auth-history",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "auth-history",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "auth-history",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "auth-history",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "auth-history",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "auth-history",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "transaction-logs",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "transaction-logs",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "transaction-logs",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "transaction-logs",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "transaction-logs",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "transaction-logs",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "instances",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "instances",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "instances",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "instances",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "instances",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "instances",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "service-controls",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "service-controls",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "service-controls",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "service-controls",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "service-controls",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "service-controls",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "log-settings",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "log-settings",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "log-settings",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "log-settings",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "log-settings",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "log-settings",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "notifications",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "notifications",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "notifications",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "notifications",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "notifications",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "notifications",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "value-extraction",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "value-extraction",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "value-extraction",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "value-extraction",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "value-extraction",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "value-extraction",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "value-validation",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "value-validation",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "value-validation",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "value-validation",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "value-validation",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "value-validation",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "value-assignment",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "value-assignment",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "value-assignment",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "value-assignment",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "value-assignment",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "value-assignment",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "response-mapping",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "response-mapping",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "response-mapping",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "response-mapping",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "response-mapping",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "response-mapping",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "traffic-control",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "traffic-control",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "traffic-control",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "traffic-control",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "traffic-control",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "traffic-control",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "communication-policies",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "communication-policies",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "communication-policies",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "communication-policies",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "communication-policies",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "communication-policies",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "admin-accounts",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "admin-accounts",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "admin-accounts",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "admin-accounts",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "admin-accounts",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "admin-accounts",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "role-groups",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "role-groups",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "role-groups",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "role-groups",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "role-groups",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "role-groups",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "admin-audit",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "admin-audit",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "admin-audit",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "admin-audit",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "admin-audit",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "admin-audit",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "menu-management",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "menu-management",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "menu-management",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "menu-management",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "menu-management",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "menu-management",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "approvals",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "approvals",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "approvals",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "approvals",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "approvals",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "approvals",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "deployment-history",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "deployment-history",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "deployment-history",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "deployment-history",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "deployment-history",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "deployment-history",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "config-transfer",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "config-transfer",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "config-transfer",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "config-transfer",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "config-transfer",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "config-transfer",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "adapters-tgt",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "adapters-tgt",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "adapters-tgt",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "adapters-tgt",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "adapters-tgt",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "adapters-tgt",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "log-settings-file",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "log-settings-file",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "log-settings-file",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "log-settings-file",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "log-settings-file",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "log-settings-file",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "common-codes",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "common-codes",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "common-codes",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "common-codes",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "common-codes",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "common-codes",
+      "name": "페이지 경계",
+      "ok": true
+    },
+    {
+      "id": "common-messages",
+      "name": "기본 컬럼",
+      "ok": true
+    },
+    {
+      "id": "common-messages",
+      "name": "첫 페이지 전체 셀",
+      "ok": true
+    },
+    {
+      "id": "common-messages",
+      "name": "기본 20건",
+      "ok": true
+    },
+    {
+      "id": "common-messages",
+      "name": "상세 셀 전체",
+      "ok": true
+    },
+    {
+      "id": "common-messages",
+      "name": "복귀 표본",
+      "ok": true
+    },
+    {
+      "id": "common-messages",
+      "name": "페이지 경계",
+      "ok": true
+    }
+  ],
+  "errors": []
+}

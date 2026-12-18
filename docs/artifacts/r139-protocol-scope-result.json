@@ -1,0 +1,87 @@
+{
+  "scope": "단계 A의 프로토콜 지원 범위 계약에 한정. MSG-02~10, 전체 업무/시각/권위, 실물은 별도 미종결. 실제 broker·DB·Java/TLS/성능 미실행.",
+  "source_files": [
+    {
+      "path": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "sha256": "903048a909a63f3109f7dc089397e7d715b3a9890206c3b66308bc6ac803e231"
+    },
+    {
+      "path": "JAG-Phase1-03-Database-Design-v7.2-r132-WORKING.docx",
+      "sha256": "3448de041809e5d1ea08a91b7a34dbfec40edc3901f6deaeb343ed404cd90da0"
+    },
+    {
+      "path": "docs/reference/core-engine-design.md",
+      "sha256": "fda52bdadd985dade0d1a3e8163da5ca0b06d19a18e4ddcbf8ca5bc272c1af9c"
+    },
+    {
+      "path": "docs/reference/db-ui-mapping.md",
+      "sha256": "1d01e105a1051d161440ef1f203314a12f8f525452bf0f8080a98ff97b6477d4"
+    },
+    {
+      "path": "docs/config/configuration.md",
+      "sha256": "d727ba0743adec9dc10bf473155c4003ba3f4d41249926d241ad1e133965dfed"
+    }
+  ],
+  "db_trace": {
+    "table": 45,
+    "row": 84,
+    "text": "SCP-006 | UI-37-09→OPS-SERVER / T01/T02/T28\n현행: 서버 운영 | config_version, config_reference | HTTP 회귀 및 Kafka/RabbitMQ 9조합·원천 완료/대상 확인·재전달/순서/HA·장애 격리, broker 없는 설치와 미지원 설정 거절. 실제 broker 검증은 P02/D03/D12. TCP 업무 중계는 승인 전 제외; TCP Health 유지. 기존 schema_version/revision 및 승인된 typed 확장 규칙 보존."
+  },
+  "conditions": {
+    "SCP-006.P0416": {
+      "judgment": "PASS_A_SCOPE",
+      "basis": "01 p416과 03 표45 행84, 공통 실행기 §2.2.1의 3×3 표, M01/M02. HTTP/HTTPS 계열 보존·독립 유형, TCP 업무 후속/Health 유지, 96 ID 및 MSG-01~11 추적 유지. 새 범위 없음.",
+      "paragraph": 416,
+      "source_sha256": "0803b2f851f7c3290bbc9df44e3f95ece42264e9595c97573369e8dca1fc4285"
+    },
+    "SCP-006.P0417": {
+      "judgment": "PASS_A_SCOPE",
+      "basis": "미지원 직접 입력·양식·후보의 모델 차단, 9조합 브라우저 후보 저장/승인/동기화/재조회, 영향 회귀. 03 표45 행84와 D03/P02/D12에 연결·실패·유실/중복·순서·다중노드·자원 격리·HTTP 회귀·TCP 범위별 실제 인수 분리.",
+      "paragraph": 417,
+      "source_sha256": "e5d2f46b54063c74c55133c00750a389ed8eb1f94e45a0fbc75315ba413ec86f"
+    },
+    "MSG-01.P0418": {
+      "judgment": "PASS_A_SCOPE",
+      "basis": "공통 실행기 §2.2.1과 M01/M02에서 동일/별개 cluster/vhost/destination의 독립 참조, 9조합, AMQP 0-9-1, 기타 제품 제외, TCP 후속, 내부 DB 큐 유지, 비활성/미사용 자원 0 및 무 broker HTTP 기동. configuration.md §1차 메시징 범위 P01/P02/P11에 실물 기동/공식 client/라이선스 조건. 검토 조합 및 거절은 r139 모델/브라우저 결과.",
+      "paragraph": 418,
+      "source_sha256": "054c360e046a1ef071575699eb6cdd368c4935a4162dee95a7ad30eb52d51977"
+    }
+  },
+  "tests": [
+    {
+      "path": "docs/artifacts/r139-protocol-boundary-result.json",
+      "sha256": "59ad5faf2ee813a3aa9b511d21822ff91ce55662876b538827af076b4f5cc244",
+      "passed": 41
+    },
+    {
+      "path": "docs/artifacts/r139-messaging-route-result.json",
+      "sha256": "ca06aba0307d7452d9ad546187394d504b223842b0dedfe99c70c5210a4d2889",
+      "passed": 80
+    },
+    {
+      "path": "docs/artifacts/r139-generation-result.json",
+      "sha256": "262aca6d357177e8653102b5b8bf3e6af311f12c3bf4c6dfd7bc74e8debaa1e8",
+      "passed": 104
+    },
+    {
+      "path": "docs/artifacts/r139-lifecycle-model-result.json",
+      "sha256": "fd5f811a89a38912f65e62a8da8fc94d02c04e70df01969c3f7ffae2783f3a40",
+      "passed": 56
+    },
+    {
+      "path": "docs/artifacts/r139-tls-model-result.json",
+      "sha256": "8b8c10dffafb77a44149d58bbc78c0eba4c5e6a8b57c31db86b7d8e8656fba96",
+      "passed": 50
+    },
+    {
+      "path": "docs/artifacts/r139-w03-unified-result.json",
+      "sha256": "d7d8fd5de62940f3a29823171c07a1445b51311855ebfb4d978301f51a288211",
+      "passed": 126
+    }
+  ],
+  "remaining": [
+    "실물 HTTP 회귀 및 9조합, 동일/상이 broker, 실제 미사용 자원 0, 장애/순서/유실·중복/다중노드/자원 보호: D01/P01/D03/P02/D12",
+    "MSG-02~10 전체 typed 권위·관리 API·Excel·UI·실행 계약, Word 및 시각 전수는 현재 A 잔여"
+  ],
+  "prior_pass_impact": "기존 승인 범위/원문 01~03 및 C259/C260/C261 의미를 유지. 기존 PASS 근거와 test 결과 보존. TLS 소유 문서는 동일 TLS 절에 변경 없음; 앞의 메시징 절만 추가."
+}

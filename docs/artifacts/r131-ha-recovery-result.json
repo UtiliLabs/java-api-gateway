@@ -1,0 +1,116 @@
+{
+  "scope": "A 정적 원문-결정표 추적 검토; 문자열 검사 자체는 의미/제품 동작 증명 아님",
+  "sources": {
+    "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx": "903048a909a63f3109f7dc089397e7d715b3a9890206c3b66308bc6ac803e231",
+    "JAG-Phase1-02-Admin-UI-Design-v7.2-r123-WORKING.docx": "93a879c9e915903e68fa37860d5f67f779ec70b9d273d900b025fa99eea33e65",
+    "JAG-Phase1-03-Database-Design-v7.2-r128-WORKING.docx": "516e703fb12d6beba8ea0e445815bbe603533d86e02fe2499fe70b140c4ae97a"
+  },
+  "checks": [
+    {
+      "id": "01 HA-004",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "02 관리 변경",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "02 INS-06/07",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "03 trace",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "03 system_setting",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "03 operation_job",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "03 node_instance",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "03 active_release",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "03 concurrency_lease",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "03 transaction_attempt",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "03 idempotency_record",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "03 async_job",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "03 audit_event",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "정본 연결 전",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "정본 장애 감지",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "정본 외부 전환/복원",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "정본 커밋 불명",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "정본 재준비·재개",
+      "pass": true,
+      "missing": []
+    },
+    {
+      "id": "P11/D12 실제 인수",
+      "pass": true,
+      "missing": []
+    }
+  ],
+  "passed": 19,
+  "total": 19,
+  "manual_review": [
+    "단일 writer와 외부 HA 소유권 일치",
+    "장애 시 신규 권위 차단 및 미확정 효과 보존",
+    "외부 fencing/복제 증거 및 새 epoch의 기존 권위 연결",
+    "commit 불명 동일 키 조회, 부재 단독 재실행 금지",
+    "새 pool/노드 ACK/readiness 후 재개, 구 epoch 격리"
+  ],
+  "product_acceptance": "NOT_RUN: P11/D12; P10 실제 수치/DDL 및 외부 증거 검증 수단 별도",
+  "status": "PASS"
+}

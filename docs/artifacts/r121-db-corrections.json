@@ -1,0 +1,85 @@
+{
+  "scope": "03 직접 문구 정정; 제품 DDL/실행 아님",
+  "changes": [
+    {
+      "table": 2,
+      "row": 6,
+      "before": "업무 OAuth 임시 인가 상태도 별도 kind/namespace로 저장; state hash, encrypted context, expiry, single-use.",
+      "after": "업무 OAuth 인가 상태(Code+PKCE)는 후속 확장 전용이며 1차에는 해당 kind 발급·저장·노출 금지."
+    },
+    {
+      "table": 3,
+      "row": 2,
+      "before": "운영 적용은 release 및 node ACK에서 도출.",
+      "after": "운영 적용은 release 및 node ACK에서 도출. 요청 당시 승인 정책 revision과 영향 closure를 불변 payload/digest에 결박한다. 수동 결정은 승인자 필수, 시스템 결정은 승인자 NULL 및 SYSTEM 감사; 미결은 결정 구분 NULL. 정확 필드명은 P10."
+    },
+    {
+      "table": 7,
+      "row": 4,
+      "before": "applied_snapshot_id UUID FK",
+      "after": "applied_snapshot_id UUID FK nullable"
+    },
+    {
+      "table": 7,
+      "row": 4,
+      "before": "heartbeat 만료/버전 불일치 판정",
+      "after": "heartbeat 만료/버전 불일치 판정; 초기 적용 전 snapshot/generation NULL, Ready=false, ACK 없음. 이전 boot ACK 무효"
+    },
+    {
+      "table": 20,
+      "row": 3,
+      "before": "applied_snapshot_id UUID FK",
+      "after": "applied_snapshot_id UUID FK nullable"
+    },
+    {
+      "table": 20,
+      "row": 3,
+      "before": "heartbeat 만료/버전 불일치 판정",
+      "after": "heartbeat 만료/버전 불일치 판정; 초기 적용 전 snapshot/generation NULL, Ready=false, ACK 없음. 이전 boot ACK 무효"
+    },
+    {
+      "table": 7,
+      "row": 7,
+      "before": "bootstrap 비밀은 DB 밖.",
+      "after": "bootstrap 비밀은 DB 밖. 환경 거래 ID 및 메뉴 승인 정책의 권위는 config_object/config_version/config_reference 불변 revision이며 system_setting 중복 저장 금지."
+    },
+    {
+      "table": 8,
+      "row": 2,
+      "before": "삭제는 자식·권한 참조 없는 사용자 등록 그룹만; 업무 화면은 숨김.",
+      "after": "삭제는 숨김 및 최신 탐색 적용 확인 후 자식·권한 참조 없는 사용자 등록 그룹만; 업무 화면은 숨김. 보호·미확인 노드는 삭제 차단(C250)."
+    },
+    {
+      "table": 12,
+      "row": 2,
+      "before": "적용 상태는 release/ACK에서 파생한다.",
+      "after": "적용 상태는 release/ACK에서 파생한다. 수동/시스템 결정과 불변 승인 정책 revision·영향 closure는 6.3 단일 계약을 적용한다."
+    },
+    {
+      "table": 14,
+      "row": 3,
+      "before": "환경 공통 거래 ID 후보는 system_setting의 버전형 원천",
+      "after": "환경 공통 거래 ID 후보는 config_object/config_version의 환경 불변 원천"
+    },
+    {
+      "table": 21,
+      "row": 6,
+      "before": "환경 기본 설정  |",
+      "after": "시스템·bootstrap 설정  |"
+    },
+    {
+      "table": 21,
+      "row": 6,
+      "before": "민감값은 암호문, bootstrap 외부 설정 우선",
+      "after": "민감값은 암호문, bootstrap 외부 설정 우선. 환경 거래 ID·메뉴 승인 정책의 불변 원천은 6.3 config_version 계약"
+    },
+    {
+      "table": 49,
+      "row": 4,
+      "before": "일반 설정 검증 저장, API 관리자 포함 별도 승인; 미신청·미승인 revision 적용 금지.",
+      "after": "설정 검증 저장 후 환경·메뉴 정책에 따라 수동 또는 시스템 승인 결정 기록; API 모든 변경 재승인. 결정 없는 revision 적용 금지."
+    }
+  ],
+  "sha256": "c577a631d633cd38427242d73a885a413d5695877af10c19b05801b69162e41e",
+  "count": 13
+}

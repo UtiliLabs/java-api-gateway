@@ -1,0 +1,121 @@
+{
+  "source": "02 B 표 423 기본 검색 5개; 계정 검색은 가상 표본에 한정. 실제 T06 승인 경계 유지.",
+  "filters": {
+    "api-requests": [
+      {
+        "column": 1,
+        "label": "API ID",
+        "kind": "text",
+        "match": "exact"
+      },
+      {
+        "column": 2,
+        "label": "API 이름",
+        "kind": "text"
+      },
+      {
+        "column": 6,
+        "label": "승인 상태",
+        "kind": "select",
+        "options": [
+          "승인 대기",
+          "승인 완료",
+          "반려"
+        ]
+      }
+    ],
+    "keys-certificates": [
+      {
+        "column": 0,
+        "label": "키 ID",
+        "kind": "text",
+        "match": "exact"
+      },
+      {
+        "column": 1,
+        "label": "이름",
+        "kind": "text"
+      },
+      {
+        "column": 5,
+        "label": "유효 상태",
+        "kind": "select",
+        "options": [
+          "유효",
+          "만료 임박",
+          "만료"
+        ]
+      }
+    ],
+    "scopes": [
+      {
+        "column": 0,
+        "label": "Scope ID",
+        "kind": "text",
+        "match": "exact"
+      },
+      {
+        "column": 1,
+        "label": "Scope 이름",
+        "kind": "text"
+      },
+      {
+        "column": 4,
+        "label": "사용 여부",
+        "kind": "select",
+        "options": [
+          "사용",
+          "미사용"
+        ]
+      }
+    ],
+    "tokens": [
+      {
+        "column": 1,
+        "label": "Client ID",
+        "kind": "text",
+        "match": "exact"
+      },
+      {
+        "column": 0,
+        "label": "토큰 ID",
+        "kind": "text",
+        "match": "exact"
+      },
+      {
+        "column": 5,
+        "label": "토큰 상태",
+        "kind": "select",
+        "options": [
+          "유효",
+          "만료",
+          "폐기"
+        ]
+      }
+    ],
+    "admin-accounts": [
+      {
+        "column": 0,
+        "label": "로그인 ID",
+        "kind": "text",
+        "match": "exact"
+      },
+      {
+        "column": 1,
+        "label": "사용자명",
+        "kind": "text",
+        "match": "exact"
+      },
+      {
+        "column": 3,
+        "label": "계정 상태",
+        "kind": "select",
+        "options": [
+          "사용",
+          "중지",
+          "잠금"
+        ]
+      }
+    ]
+  }
+}

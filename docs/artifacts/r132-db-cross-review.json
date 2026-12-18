@@ -1,0 +1,3819 @@
+{
+  "scope": "G11 48 물리/79 논리/96 기능/42 조회 구조 및 기존 의미 관찰의 현재 원문 위치 재연결; 9 M 잔여 명시. 실제 DB/운영 UI 실행 아님",
+  "physical_sources": [
+    {
+      "id": "admin_user",
+      "source": {
+        "table": 3,
+        "row": 2,
+        "sha256": "31f604ccc91d1d0d9ed56e1291b9d42034e41d0f3b70c7798c77f95b0f78e681"
+      },
+      "mapping": {
+        "table": "admin_user",
+        "owner": "admin",
+        "ui": "관리자 계정 / 내 계정",
+        "operation": "관리 명령",
+        "consistency": "보안 epoch"
+      },
+      "logical_rows": [
+        {
+          "name": "admin_user",
+          "table": 10,
+          "row": 2,
+          "sha256": "707f7c77b5a3cc99883c0f849a076813b6d2a7b8787eed1b2b1afa53e1b45e8e"
+        },
+        {
+          "name": "admin_mfa",
+          "table": 11,
+          "row": 2,
+          "sha256": "13c248aa4a9fb90736299a8576c04257ba1ba1a45ee2735dfb47d6f270015c44"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "SEC-001",
+          "table": 45,
+          "row": 43
+        },
+        {
+          "id": "SEC-002",
+          "table": 45,
+          "row": 44
+        },
+        {
+          "id": "SEC-004",
+          "table": 45,
+          "row": 46
+        },
+        {
+          "id": "SEC-005",
+          "table": 45,
+          "row": 47
+        },
+        {
+          "id": "OPS-006",
+          "table": 45,
+          "row": 65
+        },
+        {
+          "id": "HA-005",
+          "table": 45,
+          "row": 80
+        },
+        {
+          "id": "UI-001",
+          "table": 45,
+          "row": 95
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-01/02/19 / 로그인·내 계정·관리자 계정 관리",
+          "table": 46,
+          "row": 32
+        }
+      ],
+      "prior_semantic_observation": "UUID 계정 및 login_id UQ, PII AEAD/HMAC, epoch·세션 원자 회수",
+      "state": "PARTIAL",
+      "remaining": "로그인 ID 정규화·검색과 권한 회수 전용 조회/변경 계약 대조"
+    },
+    {
+      "id": "admin_ui_preference",
+      "source": {
+        "table": 3,
+        "row": 3,
+        "sha256": "1de47f708c0106214281ef74738379e398b83cbb5e892b8480660fd5b15a9b54"
+      },
+      "mapping": {
+        "table": "admin_ui_preference",
+        "owner": "admin",
+        "ui": "목록 컬럼·개인 설정",
+        "operation": "본인 범위 변경",
+        "consistency": "사용자별 캐시 폐기"
+      },
+      "logical_rows": [
+        {
+          "name": "admin_ui_preference",
+          "table": 11,
+          "row": 4,
+          "sha256": "2d87c4ad72f8205de0490d900ce7e6864e5d51cafca0b5785eb598ce1c10a9e3"
+        }
+      ],
+      "feature_trace": [],
+      "screen_trace": [
+        {
+          "id": "UI-01/02/19 / 로그인·내 계정·관리자 계정 관리",
+          "table": 46,
+          "row": 32
+        }
+      ],
+      "prior_semantic_observation": "사용자/환경/화면 복합 PK; 승인 및 거래 release 비대상",
+      "state": "PARTIAL",
+      "remaining": "허용 JSON 필드·환경/화면 코드 검증 및 UI 저장 경계"
+    },
+    {
+      "id": "admin_role",
+      "source": {
+        "table": 3,
+        "row": 4,
+        "sha256": "abb683746c54868a06686053e3e4806275845f06a476ecd053de77b07e78bbb1"
+      },
+      "mapping": {
+        "table": "admin_role",
+        "owner": "admin",
+        "ui": "권한 그룹",
+        "operation": "관리 명령",
+        "consistency": "보안 epoch"
+      },
+      "logical_rows": [
+        {
+          "name": "admin_role",
+          "table": 10,
+          "row": 3,
+          "sha256": "228281d83342e9786fc662e142ea1289e1d5db6215547c1de0b100529e211afe"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "SEC-005",
+          "table": 45,
+          "row": 47
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-01/02/19 / 로그인·내 계정·관리자 계정 관리",
+          "table": 46,
+          "row": 32
+        },
+        {
+          "id": "UI-20 / 권한 그룹 관리",
+          "table": 46,
+          "row": 33
+        }
+      ],
+      "prior_semantic_observation": "환경+코드 UQ, UUID 불변, 보호 그룹",
+      "state": "PARTIAL",
+      "remaining": "보호 그룹·마지막 관리자 및 권한 범위 변경의 정확 상태 제약"
+    },
+    {
+      "id": "admin_role_permission",
+      "source": {
+        "table": 3,
+        "row": 5,
+        "sha256": "7df5c1efdf71660e87cf77de9a8b678567851f403f5282207028f0186d55ba5d"
+      },
+      "mapping": {
+        "table": "admin_role_permission",
+        "owner": "admin",
+        "ui": "권한 그룹 상세",
+        "operation": "인가된 권한 변경",
+        "consistency": "보안 epoch"
+      },
+      "logical_rows": [
+        {
+          "name": "admin_permission",
+          "table": 10,
+          "row": 4,
+          "sha256": "12e6ffd43fabbc4344b9d4322591fe2a6dd93d24ebeab3c828bc5ee85da89746"
+        },
+        {
+          "name": "admin_role_permission",
+          "table": 10,
+          "row": 5,
+          "sha256": "e583a260e88b3eef2eaa4120fee942dadffb3af8c51e28dc618961bdf5351a66"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "SEC-005",
+          "table": 45,
+          "row": 47
+        },
+        {
+          "id": "OPS-006",
+          "table": 45,
+          "row": 65
+        },
+        {
+          "id": "OPS-008",
+          "table": 45,
+          "row": 74
+        },
+        {
+          "id": "UI-001",
+          "table": 45,
+          "row": 95
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-20 / 권한 그룹 관리",
+          "table": 46,
+          "row": 33
+        }
+      ],
+      "prior_semantic_observation": "role/action/menu/effect/scope 단일 권위, DENY 우선",
+      "state": "PARTIAL",
+      "remaining": "정규화 UQ 및 NULL scope·DENY와 고정 action 연결"
+    },
+    {
+      "id": "admin_user_role",
+      "source": {
+        "table": 3,
+        "row": 6,
+        "sha256": "ccdf9f1e11d692ab6e2cdae3f052020f873a2227fdcbd29420008dd5f13d2e8d"
+      },
+      "mapping": {
+        "table": "admin_user_role",
+        "owner": "admin",
+        "ui": "관리자 계정 / 권한 그룹",
+        "operation": "인가된 배정·회수",
+        "consistency": "보안 epoch"
+      },
+      "logical_rows": [
+        {
+          "name": "admin_user_role",
+          "table": 10,
+          "row": 6,
+          "sha256": "35768669de3b9e5198043a7fd3ead46e1ef059938d7add834bb603a53d55cd95"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "SEC-005",
+          "table": 45,
+          "row": 47
+        },
+        {
+          "id": "OPS-008",
+          "table": 45,
+          "row": 74
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-01/02/19 / 로그인·내 계정·관리자 계정 관리",
+          "table": 46,
+          "row": 32
+        },
+        {
+          "id": "UI-20 / 권한 그룹 관리",
+          "table": 46,
+          "row": 33
+        }
+      ],
+      "prior_semantic_observation": "assignment UUID, user/role FK, 유효기간·범위 교집합",
+      "state": "PARTIAL",
+      "remaining": "중복/기간 경합·회수 권위와 범위 교집합"
+    },
+    {
+      "id": "admin_session",
+      "source": {
+        "table": 3,
+        "row": 7,
+        "sha256": "3beb3e8474abf7eb904b6019d5270fdd27e317f19690f4ed13738005cbada4f0"
+      },
+      "mapping": {
+        "table": "admin_session",
+        "owner": "admin",
+        "ui": "내 계정 / 관리자 계정 세션",
+        "operation": "보호 조회·종료",
+        "consistency": "세션 fence"
+      },
+      "logical_rows": [
+        {
+          "name": "admin_session",
+          "table": 10,
+          "row": 7,
+          "sha256": "3ee6d60f6cbe9fb5b43596f2c28c01193272c2e734ab7d1dfc912656b7b725b4"
+        },
+        {
+          "name": "admin_reset_token",
+          "table": 11,
+          "row": 3,
+          "sha256": "ce48624090621e097384b2eca4992fd26cf8902620054257f89740f8d65f0923"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "SEC-004",
+          "table": 45,
+          "row": 46
+        },
+        {
+          "id": "SEC-005",
+          "table": 45,
+          "row": 47
+        },
+        {
+          "id": "HA-005",
+          "table": 45,
+          "row": 80
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-01/02/19 / 로그인·내 계정·관리자 계정 관리",
+          "table": 46,
+          "row": 32
+        }
+      ],
+      "prior_semantic_observation": "hash UQ·kind별 필드·auth_epoch·유휴/절대 만료",
+      "state": "PARTIAL",
+      "remaining": "kind별 필수/금지 필드와 세션/RESET 인가"
+    },
+    {
+      "id": "config_object",
+      "source": {
+        "table": 3,
+        "row": 8,
+        "sha256": "94dd3996182f2649e8b03de026e966d32d7813d8a56594b34950370f8053d94d"
+      },
+      "mapping": {
+        "table": "config_object",
+        "owner": "configuration",
+        "ui": "Adapter·API·정책·공통 코드/메시지",
+        "operation": "후보 등록/참조",
+        "consistency": "release"
+      },
+      "logical_rows": [
+        {
+          "name": "config_object",
+          "table": 11,
+          "row": 5,
+          "sha256": "3b6d826160f9235a499b603d1b3e817d411c8c2b0721508b7d1efc765a6dffc1"
+        },
+        {
+          "name": "Adapter 공통 필드",
+          "table": 11,
+          "row": 8,
+          "sha256": "44bad1db9b87939d47102b9cdf107a8ac5915d1d64b9af32e919ba86eda26cbe"
+        },
+        {
+          "name": "value_item",
+          "table": 15,
+          "row": 3,
+          "sha256": "e814672d3a1c0df514173724357e1eda04b1968fec06f0a811c2e5b962b12015"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "VAL-002",
+          "table": 45,
+          "row": 29
+        },
+        {
+          "id": "OAU-007",
+          "table": 45,
+          "row": 42
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-04 / Adapter 목록",
+          "table": 46,
+          "row": 3
+        },
+        {
+          "id": "UI-18 / 키·인증서 관리",
+          "table": 46,
+          "row": 13
+        },
+        {
+          "id": "UI-10 / 요청·응답 값 추출",
+          "table": 46,
+          "row": 23
+        },
+        {
+          "id": "UI-10 / 요청·응답 값 추출",
+          "table": 46,
+          "row": 23
+        },
+        {
+          "id": "UI-39 / 승인 관리·공통",
+          "table": 46,
+          "row": 34
+        }
+      ],
+      "prior_semantic_observation": "환경+유형+코드 UQ, 활성 root 파생 포인터",
+      "state": "PARTIAL",
+      "remaining": "kind/코드·활성 포인터 및 scope root 조건부 제약"
+    },
+    {
+      "id": "config_version",
+      "source": {
+        "table": 3,
+        "row": 9,
+        "sha256": "18fced46e3df79c01d073d3350463fc9aea91d7fb854e2673dc35abeea431d30"
+      },
+      "mapping": {
+        "table": "config_version",
+        "owner": "configuration",
+        "ui": "각 설정 상세 / 변경 이력",
+        "operation": "새 revision 후보",
+        "consistency": "release"
+      },
+      "logical_rows": [
+        {
+          "name": "config_version",
+          "table": 11,
+          "row": 6,
+          "sha256": "ebde26873234ebf851fab83d5c6e7a9c37f713e26d9ad392cba757468bfb8934"
+        },
+        {
+          "name": "source_system",
+          "table": 11,
+          "row": 7,
+          "sha256": "cefddc781b8fe516cada92070cc17e71f64ac56f3c1210e6f93b867ff6134bc5"
+        },
+        {
+          "name": "Adapter 공통 필드",
+          "table": 11,
+          "row": 8,
+          "sha256": "44bad1db9b87939d47102b9cdf107a8ac5915d1d64b9af32e919ba86eda26cbe"
+        },
+        {
+          "name": "source_ip_rule",
+          "table": 12,
+          "row": 2,
+          "sha256": "dd314d4290e12564efe95ddf9f0041734186b638b802a6167cd4949f64a5082a"
+        },
+        {
+          "name": "api_definition",
+          "table": 12,
+          "row": 3,
+          "sha256": "a14e43e383e99fb621e7b7cc5455751738138e7a224914c491c4ce274650e452"
+        },
+        {
+          "name": "route_policy",
+          "table": 12,
+          "row": 4,
+          "sha256": "7a2995eb861ec552fc0a758a2a2eb1f19f4f25e4d28d0b22fcbae8c62f051ca2"
+        },
+        {
+          "name": "route_rule",
+          "table": 12,
+          "row": 5,
+          "sha256": "bcab058986b82a1ce7c007833bb8f2d8b520e7d113f3e882280068a6f5fd072a"
+        },
+        {
+          "name": "api_method",
+          "table": 12,
+          "row": 6,
+          "sha256": "4b8bb9fc091be6de5cfdd3d79f5e4ae34bac9570e2574fda09cc06bff25701f1"
+        },
+        {
+          "name": "target_adapter",
+          "table": 14,
+          "row": 5,
+          "sha256": "a9757f53df33124125a0b53b2e60a57345be337d3545d2199f2cd54625933088"
+        },
+        {
+          "name": "target_endpoint",
+          "table": 14,
+          "row": 6,
+          "sha256": "1e05cb19898250050a8c5204b34a8d5bf12c84899ca9586e0c1c1c443d894b73"
+        },
+        {
+          "name": "value_item",
+          "table": 15,
+          "row": 3,
+          "sha256": "e814672d3a1c0df514173724357e1eda04b1968fec06f0a811c2e5b962b12015"
+        },
+        {
+          "name": "value_item typed document",
+          "table": 15,
+          "row": 4,
+          "sha256": "1b39317f209826c5df4f96e2bac0c861db9930fc1358c703960743b941806a17"
+        },
+        {
+          "name": "cel_script",
+          "table": 15,
+          "row": 5,
+          "sha256": "f705e6a3fa4813c74b85afe0427c3f9dacf138e556d63c077314355c2046560f"
+        },
+        {
+          "name": "cel_rule",
+          "table": 15,
+          "row": 6,
+          "sha256": "90ce17b5b2bc42594f29ce6351d4848c218cdee70d785666d9cd2d762f9be7ac"
+        },
+        {
+          "name": "header_forward_policy",
+          "table": 15,
+          "row": 7,
+          "sha256": "3b556e2d0e2edaa35c34b5fc54f2eab8ce0cbc3122610cffc0b6cf7d2c085814"
+        },
+        {
+          "name": "header_forward_rule",
+          "table": 16,
+          "row": 2,
+          "sha256": "fa7f227690307ece9a31c4ffe2fca94e7a8e60fc7bc954fb00ccecaec27ee231"
+        },
+        {
+          "name": "response_policy",
+          "table": 16,
+          "row": 3,
+          "sha256": "ee89e3634ecf9eaefdf1d95d98a90a583d90597a075f4dcdd8269046db22c0ed"
+        },
+        {
+          "name": "error_mapping",
+          "table": 16,
+          "row": 4,
+          "sha256": "52b5de0ffb691bbefc68064d70213096608e080e454edd46c5b92d3d406792cb"
+        },
+        {
+          "name": "traffic_policy",
+          "table": 16,
+          "row": 5,
+          "sha256": "c6566afb2d83483c02376559581ca7cab9e1c701a216738b4c49f5631aa75ce6"
+        },
+        {
+          "name": "external_auth_profile",
+          "table": 17,
+          "row": 2,
+          "sha256": "a7d1f8f47801b54e96a9a9b2f669ba7285acab3143501fc77f37b22d8c945197"
+        },
+        {
+          "name": "async_policy",
+          "table": 19,
+          "row": 4,
+          "sha256": "a640b00b74e76c818fa470224d9e7bb298eacbbe8f38d65cc4ba506ceb16eeaf"
+        },
+        {
+          "name": "log_policy",
+          "table": 20,
+          "row": 4,
+          "sha256": "119863bc5cf74c697554a9b9405499dd9f10e9e3abdedaa75053fdffca957061"
+        },
+        {
+          "name": "notification_channel",
+          "table": 21,
+          "row": 6,
+          "sha256": "ff5ecbcbbe82507f2697f50a3c23b367b54a3198c043dc8b0e8c7be6f8723879"
+        },
+        {
+          "name": "notification_rule",
+          "table": 21,
+          "row": 7,
+          "sha256": "e6f79fa74e49e6fe12021432dcc7bb90cc4456c54faeaf628e774029bf13e742"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "SCP-004",
+          "table": 45,
+          "row": 5
+        },
+        {
+          "id": "SCP-005",
+          "table": 45,
+          "row": 6
+        },
+        {
+          "id": "API-001",
+          "table": 45,
+          "row": 7
+        },
+        {
+          "id": "API-002",
+          "table": 45,
+          "row": 8
+        },
+        {
+          "id": "API-003",
+          "table": 45,
+          "row": 9
+        },
+        {
+          "id": "API-004",
+          "table": 45,
+          "row": 10
+        },
+        {
+          "id": "API-005",
+          "table": 45,
+          "row": 11
+        },
+        {
+          "id": "API-007",
+          "table": 45,
+          "row": 13
+        },
+        {
+          "id": "API-009",
+          "table": 45,
+          "row": 15
+        },
+        {
+          "id": "TGT-001",
+          "table": 45,
+          "row": 17
+        },
+        {
+          "id": "TGT-002",
+          "table": 45,
+          "row": 18
+        },
+        {
+          "id": "TGT-003",
+          "table": 45,
+          "row": 19
+        },
+        {
+          "id": "TGT-005",
+          "table": 45,
+          "row": 21
+        },
+        {
+          "id": "TGT-006",
+          "table": 45,
+          "row": 22
+        },
+        {
+          "id": "HTTP-002",
+          "table": 45,
+          "row": 24
+        },
+        {
+          "id": "HTTP-004",
+          "table": 45,
+          "row": 26
+        },
+        {
+          "id": "VAL-001",
+          "table": 45,
+          "row": 28
+        },
+        {
+          "id": "VAL-002",
+          "table": 45,
+          "row": 29
+        },
+        {
+          "id": "VAL-003",
+          "table": 45,
+          "row": 30
+        },
+        {
+          "id": "VAL-004",
+          "table": 45,
+          "row": 31
+        },
+        {
+          "id": "ERR-001",
+          "table": 45,
+          "row": 34
+        },
+        {
+          "id": "ERR-002",
+          "table": 45,
+          "row": 35
+        },
+        {
+          "id": "OAU-006",
+          "table": 45,
+          "row": 41
+        },
+        {
+          "id": "OAU-007",
+          "table": 45,
+          "row": 42
+        },
+        {
+          "id": "SEC-006",
+          "table": 45,
+          "row": 48
+        },
+        {
+          "id": "ASY-002",
+          "table": 45,
+          "row": 50
+        },
+        {
+          "id": "LOG-002",
+          "table": 45,
+          "row": 55
+        },
+        {
+          "id": "OPS-001",
+          "table": 45,
+          "row": 60
+        },
+        {
+          "id": "API-011",
+          "table": 45,
+          "row": 66
+        },
+        {
+          "id": "VAL-007",
+          "table": 45,
+          "row": 67
+        },
+        {
+          "id": "OAU-008",
+          "table": 45,
+          "row": 68
+        },
+        {
+          "id": "OAU-009",
+          "table": 45,
+          "row": 69
+        },
+        {
+          "id": "ERR-003",
+          "table": 45,
+          "row": 72
+        },
+        {
+          "id": "TGT-007",
+          "table": 45,
+          "row": 75
+        },
+        {
+          "id": "HA-001",
+          "table": 45,
+          "row": 76
+        },
+        {
+          "id": "SCP-006",
+          "table": 45,
+          "row": 84
+        },
+        {
+          "id": "TGT-008",
+          "table": 45,
+          "row": 85
+        },
+        {
+          "id": "MTR-003",
+          "table": 45,
+          "row": 88
+        },
+        {
+          "id": "ERR-004",
+          "table": 45,
+          "row": 90
+        },
+        {
+          "id": "OPS-010",
+          "table": 45,
+          "row": 92
+        },
+        {
+          "id": "ARC-001",
+          "table": 45,
+          "row": 93
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-04 / Adapter 목록",
+          "table": 46,
+          "row": 3
+        },
+        {
+          "id": "UI-05 / Adapter 목록",
+          "table": 46,
+          "row": 4
+        },
+        {
+          "id": "UI-05 / Adapter 목록",
+          "table": 46,
+          "row": 4
+        },
+        {
+          "id": "UI-05 / Adapter 목록",
+          "table": 46,
+          "row": 4
+        },
+        {
+          "id": "UI-06 / TGT 연결 서버 설정",
+          "table": 46,
+          "row": 5
+        },
+        {
+          "id": "UI-06 / TGT 연결 서버 설정",
+          "table": 46,
+          "row": 5
+        },
+        {
+          "id": "UI-07 / API 목록",
+          "table": 46,
+          "row": 6
+        },
+        {
+          "id": "UI-07 / API 목록",
+          "table": 46,
+          "row": 6
+        },
+        {
+          "id": "UI-07 / API 목록",
+          "table": 46,
+          "row": 6
+        },
+        {
+          "id": "UI-07 / API 목록",
+          "table": 46,
+          "row": 6
+        },
+        {
+          "id": "UI-07 / API 목록",
+          "table": 46,
+          "row": 6
+        },
+        {
+          "id": "UI-08 / API 목록",
+          "table": 46,
+          "row": 7
+        },
+        {
+          "id": "UI-08 / API 목록",
+          "table": 46,
+          "row": 7
+        },
+        {
+          "id": "UI-08 / API 목록",
+          "table": 46,
+          "row": 7
+        },
+        {
+          "id": "UI-40 / 인증 정책 관리·Scope 관리",
+          "table": 46,
+          "row": 10
+        },
+        {
+          "id": "UI-41 / 인증 정책 관리",
+          "table": 46,
+          "row": 11
+        },
+        {
+          "id": "UI-17 / Adapter 통신 인증 설정",
+          "table": 46,
+          "row": 12
+        },
+        {
+          "id": "UI-17 / Adapter 통신 인증 설정",
+          "table": 46,
+          "row": 12
+        },
+        {
+          "id": "UI-18 / 키·인증서 관리",
+          "table": 46,
+          "row": 13
+        },
+        {
+          "id": "UI-45 / 업무 인증(범위 확인)",
+          "table": 46,
+          "row": 14
+        },
+        {
+          "id": "UI-45 / 업무 인증(범위 확인)",
+          "table": 46,
+          "row": 14
+        },
+        {
+          "id": "UI-15 / Client 관리",
+          "table": 46,
+          "row": 15
+        },
+        {
+          "id": "UI-16 / 토큰 관리",
+          "table": 46,
+          "row": 16
+        },
+        {
+          "id": "UI-27 / 거래 로그 조회",
+          "table": 46,
+          "row": 18
+        },
+        {
+          "id": "UI-30 / 로그 설정(DB/파일)·거래 로그 조회",
+          "table": 46,
+          "row": 20
+        },
+        {
+          "id": "UI-10 / 요청·응답 값 추출",
+          "table": 46,
+          "row": 23
+        },
+        {
+          "id": "UI-10 / 요청·응답 값 추출",
+          "table": 46,
+          "row": 23
+        },
+        {
+          "id": "UI-11 / 요청·응답 값 검증",
+          "table": 46,
+          "row": 24
+        },
+        {
+          "id": "UI-11 / 요청·응답 값 검증",
+          "table": 46,
+          "row": 24
+        },
+        {
+          "id": "UI-11 / 요청·응답 값 검증",
+          "table": 46,
+          "row": 24
+        },
+        {
+          "id": "UI-12 / 요청·응답 값 설정",
+          "table": 46,
+          "row": 25
+        },
+        {
+          "id": "UI-12 / 요청·응답 값 설정",
+          "table": 46,
+          "row": 25
+        },
+        {
+          "id": "UI-12 / 요청·응답 값 설정",
+          "table": 46,
+          "row": 25
+        },
+        {
+          "id": "UI-13 / 응답 코드·메시지",
+          "table": 46,
+          "row": 26
+        },
+        {
+          "id": "UI-13 / 응답 코드·메시지",
+          "table": 46,
+          "row": 26
+        },
+        {
+          "id": "UI-13 / 응답 코드·메시지",
+          "table": 46,
+          "row": 26
+        },
+        {
+          "id": "UI-43 / 응답 코드·메시지",
+          "table": 46,
+          "row": 27
+        },
+        {
+          "id": "UI-14 / 호출량·부하 제어",
+          "table": 46,
+          "row": 28
+        },
+        {
+          "id": "UI-14 / 호출량·부하 제어",
+          "table": 46,
+          "row": 28
+        },
+        {
+          "id": "UI-28 / 통신·비동기 정책·로그 설정(DB/파일)",
+          "table": 46,
+          "row": 29
+        },
+        {
+          "id": "UI-28 / 통신·비동기 정책·로그 설정(DB/파일)",
+          "table": 46,
+          "row": 29
+        },
+        {
+          "id": "UI-28 / 통신·비동기 정책·로그 설정(DB/파일)",
+          "table": 46,
+          "row": 29
+        },
+        {
+          "id": "UI-32 / 알림 설정 관리",
+          "table": 46,
+          "row": 30
+        },
+        {
+          "id": "UI-32 / 알림 설정 관리",
+          "table": 46,
+          "row": 30
+        },
+        {
+          "id": "UI-33 / 알림 설정 관리",
+          "table": 46,
+          "row": 31
+        },
+        {
+          "id": "UI-33 / 알림 설정 관리",
+          "table": 46,
+          "row": 31
+        },
+        {
+          "id": "UI-39 / 승인 관리·공통",
+          "table": 46,
+          "row": 34
+        },
+        {
+          "id": "Scope 관리",
+          "table": 46,
+          "row": 41
+        },
+        {
+          "id": "Adapter 운영 상태",
+          "table": 46,
+          "row": 42
+        }
+      ],
+      "prior_semantic_observation": "object/revision UQ 및 불변 typed JSON/digest",
+      "state": "PARTIAL",
+      "remaining": "전체 typed schema와 영향 API digest/closure"
+    },
+    {
+      "id": "api_access_grant",
+      "source": {
+        "table": 4,
+        "row": 2,
+        "sha256": "25368f8e9a59f1b77fa80c01dccebe2d11efa10a85aa2f7070cafa860efe8733"
+      },
+      "mapping": {
+        "table": "api_access_grant",
+        "owner": "apicatalog",
+        "ui": "API 사용 권한 / 신청 승인",
+        "operation": "승인된 부여·회수",
+        "consistency": "권위 grant/fence"
+      },
+      "logical_rows": [
+        {
+          "name": "api_access_grant",
+          "table": 12,
+          "row": 7,
+          "sha256": "b9f92542b1025db7a1a95b020f350638bf8cb37ace19b68f53e180987c504336"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "API-001",
+          "table": 45,
+          "row": 7
+        },
+        {
+          "id": "API-006",
+          "table": 45,
+          "row": 12
+        },
+        {
+          "id": "OAU-003",
+          "table": 45,
+          "row": 38
+        },
+        {
+          "id": "API-011",
+          "table": 45,
+          "row": 66
+        },
+        {
+          "id": "HA-001",
+          "table": 45,
+          "row": 76
+        },
+        {
+          "id": "HA-002",
+          "table": 45,
+          "row": 77
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-04 / Adapter 목록",
+          "table": 46,
+          "row": 3
+        },
+        {
+          "id": "UI-07 / API 목록",
+          "table": 46,
+          "row": 6
+        },
+        {
+          "id": "UI-09 / API 신청 내역·승인 관리",
+          "table": 46,
+          "row": 8
+        },
+        {
+          "id": "UI-15 / Client 관리",
+          "table": 46,
+          "row": 15
+        },
+        {
+          "id": "Scope 관리",
+          "table": 46,
+          "row": 41
+        }
+      ],
+      "prior_semantic_observation": "grant UUID, API/client FK, 인증된 호출자·승인 요청",
+      "state": "PARTIAL",
+      "remaining": "활성 grant/기간·scope·조건의 권위 및 조회 범위"
+    },
+    {
+      "id": "approval_request",
+      "source": {
+        "table": 4,
+        "row": 3,
+        "sha256": "085de04a94950354bac6a0e503331190c589faf1287f154af0b83de039f7269f"
+      },
+      "mapping": {
+        "table": "approval_request",
+        "owner": "approval",
+        "ui": "API 신청 내역 / 승인 관리",
+        "operation": "승인·반려·취소 명령",
+        "consistency": "권위 상태"
+      },
+      "logical_rows": [
+        {
+          "name": "api_access_request",
+          "table": 13,
+          "row": 2,
+          "sha256": "abc443709bfde056ccf59d18bf92e5809a708f0a812fa9cdc81633f57a3e58ac"
+        },
+        {
+          "name": "approval_request",
+          "table": 13,
+          "row": 3,
+          "sha256": "1fc6492f5d182f50cb38e89a62d4d1494cfb87bd294de1ba4f406e0dba472a87"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "API-006",
+          "table": 45,
+          "row": 12
+        },
+        {
+          "id": "API-007",
+          "table": 45,
+          "row": 13
+        },
+        {
+          "id": "OPS-007",
+          "table": 45,
+          "row": 71
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-09 / API 신청 내역·승인 관리",
+          "table": 46,
+          "row": 8
+        },
+        {
+          "id": "UI-35 / 서비스 통제 관리",
+          "table": 46,
+          "row": 22
+        },
+        {
+          "id": "UI-39 / 승인 관리·공통",
+          "table": 46,
+          "row": 34
+        },
+        {
+          "id": "UI-22 / 승인 관리",
+          "table": 46,
+          "row": 35
+        },
+        {
+          "id": "UI-31 / 관리자 작업 이력",
+          "table": 46,
+          "row": 38
+        }
+      ],
+      "prior_semantic_observation": "불변 요청과 상태 CAS·결정 주체·digest",
+      "state": "PARTIAL",
+      "remaining": "전체 digest canonicalization 및 승인 정책/영향 API 결박"
+    },
+    {
+      "id": "audit_event",
+      "source": {
+        "table": 4,
+        "row": 4,
+        "sha256": "8570e4eafb8c3223313c29ef33cc40fcd2a175896ff70cd83ff80f1581216a4b"
+      },
+      "mapping": {
+        "table": "audit_event",
+        "owner": "audit",
+        "ui": "관리자 작업 이력",
+        "operation": "보호 조회",
+        "consistency": "이력 불변"
+      },
+      "logical_rows": [
+        {
+          "name": "approval_event",
+          "table": 13,
+          "row": 4,
+          "sha256": "5f4977d5de93a4cddb69f1c155c3ab667a4c42f0b6b8c2f1304ed781d856468c"
+        },
+        {
+          "name": "audit_event",
+          "table": 20,
+          "row": 7,
+          "sha256": "1f529c3e8fa04facda8a5c5a960e48d05e80af5e0d7d1df8e56808e1352f8f5f"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "API-008",
+          "table": 45,
+          "row": 14
+        },
+        {
+          "id": "SEC-001",
+          "table": 45,
+          "row": 43
+        },
+        {
+          "id": "SEC-005",
+          "table": 45,
+          "row": 47
+        },
+        {
+          "id": "LOG-003",
+          "table": 45,
+          "row": 56
+        },
+        {
+          "id": "OAU-010",
+          "table": 45,
+          "row": 70
+        },
+        {
+          "id": "LOG-007",
+          "table": 45,
+          "row": 73
+        },
+        {
+          "id": "HA-004",
+          "table": 45,
+          "row": 79
+        },
+        {
+          "id": "HA-007",
+          "table": 45,
+          "row": 82
+        },
+        {
+          "id": "HA-008",
+          "table": 45,
+          "row": 83
+        },
+        {
+          "id": "UI-001",
+          "table": 45,
+          "row": 95
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-09 / API 신청 내역·승인 관리",
+          "table": 46,
+          "row": 8
+        },
+        {
+          "id": "UI-01/02/19 / 로그인·내 계정·관리자 계정 관리",
+          "table": 46,
+          "row": 32
+        },
+        {
+          "id": "UI-39 / 승인 관리·공통",
+          "table": 46,
+          "row": 34
+        },
+        {
+          "id": "UI-22 / 승인 관리",
+          "table": 46,
+          "row": 35
+        },
+        {
+          "id": "UI-31 / 관리자 작업 이력",
+          "table": 46,
+          "row": 38
+        },
+        {
+          "id": "UI-39-04 / 화면별 직접 내려받기",
+          "table": 46,
+          "row": 39
+        }
+      ],
+      "prior_semantic_observation": "시스템 actor NULL, 사용자 actor 필수; 불변 시점 메타",
+      "state": "PARTIAL",
+      "remaining": "보호 메타 목록과 역사 조회/삭제 보존"
+    },
+    {
+      "id": "release_snapshot",
+      "source": {
+        "table": 4,
+        "row": 5,
+        "sha256": "7d55011ec85b37ca512e07c8068869df54710c49cf3ff4161a0b22306d483f22"
+      },
+      "mapping": {
+        "table": "release_snapshot",
+        "owner": "configuration",
+        "ui": "설정 적용 이력",
+        "operation": "불변 manifest 조회",
+        "consistency": "release"
+      },
+      "logical_rows": [
+        {
+          "name": "release_snapshot",
+          "table": 13,
+          "row": 5,
+          "sha256": "6935f600e6054076c42ffd6212616edb3cd0bbb86510af2be89c654c12205b0b"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "API-007",
+          "table": 45,
+          "row": 13
+        },
+        {
+          "id": "API-010",
+          "table": 45,
+          "row": 16
+        },
+        {
+          "id": "VAL-004",
+          "table": 45,
+          "row": 31
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-23 / 설정 적용 이력·인스턴스 관리",
+          "table": 46,
+          "row": 36
+        }
+      ],
+      "prior_semantic_observation": "환경별 snapshot_no UQ, 불변 manifest",
+      "state": "PARTIAL",
+      "remaining": "전체 manifest/hash 및 활성 전환 불변조건"
+    },
+    {
+      "id": "config_reference",
+      "source": {
+        "table": 4,
+        "row": 6,
+        "sha256": "85f4affd36ca64361139a122ff95f4a3236a333abe39250185c67b91570dfa6d"
+      },
+      "mapping": {
+        "table": "config_reference",
+        "owner": "configuration",
+        "ui": "설정 상세의 참조 관계",
+        "operation": "후보 참조 검증",
+        "consistency": "release"
+      },
+      "logical_rows": [
+        {
+          "name": "release_snapshot_item",
+          "table": 13,
+          "row": 6,
+          "sha256": "93d446e5346ccc03f98fa5781c7f0b9ebd1502f3d5d380a011e8c5817ee6a37f"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "API-002",
+          "table": 45,
+          "row": 8
+        },
+        {
+          "id": "API-003",
+          "table": 45,
+          "row": 9
+        },
+        {
+          "id": "API-004",
+          "table": 45,
+          "row": 10
+        },
+        {
+          "id": "API-007",
+          "table": 45,
+          "row": 13
+        },
+        {
+          "id": "API-009",
+          "table": 45,
+          "row": 15
+        },
+        {
+          "id": "TGT-001",
+          "table": 45,
+          "row": 17
+        },
+        {
+          "id": "VAL-001",
+          "table": 45,
+          "row": 28
+        },
+        {
+          "id": "VAL-002",
+          "table": 45,
+          "row": 29
+        },
+        {
+          "id": "VAL-005",
+          "table": 45,
+          "row": 32
+        },
+        {
+          "id": "ERR-002",
+          "table": 45,
+          "row": 35
+        },
+        {
+          "id": "ASY-002",
+          "table": 45,
+          "row": 50
+        },
+        {
+          "id": "API-011",
+          "table": 45,
+          "row": 66
+        },
+        {
+          "id": "VAL-007",
+          "table": 45,
+          "row": 67
+        },
+        {
+          "id": "ERR-003",
+          "table": 45,
+          "row": 72
+        },
+        {
+          "id": "HA-001",
+          "table": 45,
+          "row": 76
+        },
+        {
+          "id": "SCP-006",
+          "table": 45,
+          "row": 84
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-04 / Adapter 목록",
+          "table": 46,
+          "row": 3
+        },
+        {
+          "id": "UI-07 / API 목록",
+          "table": 46,
+          "row": 6
+        },
+        {
+          "id": "UI-18 / 키·인증서 관리",
+          "table": 46,
+          "row": 13
+        },
+        {
+          "id": "UI-15 / Client 관리",
+          "table": 46,
+          "row": 15
+        },
+        {
+          "id": "UI-10 / 요청·응답 값 추출",
+          "table": 46,
+          "row": 23
+        },
+        {
+          "id": "UI-43 / 응답 코드·메시지",
+          "table": 46,
+          "row": 27
+        },
+        {
+          "id": "UI-14 / 호출량·부하 제어",
+          "table": 46,
+          "row": 28
+        },
+        {
+          "id": "UI-28 / 통신·비동기 정책·로그 설정(DB/파일)",
+          "table": 46,
+          "row": 29
+        },
+        {
+          "id": "Scope 관리",
+          "table": 46,
+          "row": 41
+        }
+      ],
+      "prior_semantic_observation": "관계 및 snapshot 항목의 구분 CHECK",
+      "state": "PARTIAL",
+      "remaining": "관계 슬롯별 UQ/NULL·환경/소속·순환 의미"
+    },
+    {
+      "id": "active_release",
+      "source": {
+        "table": 4,
+        "row": 7,
+        "sha256": "9931f8e4acbb7f0ed01999fd51959945f6810569427c4351b7b8e7c273e36148"
+      },
+      "mapping": {
+        "table": "active_release",
+        "owner": "configuration",
+        "ui": "설정 적용 이력 / 인스턴스",
+        "operation": "전용 활성화 명령",
+        "consistency": "release"
+      },
+      "logical_rows": [
+        {
+          "name": "active_release",
+          "table": 13,
+          "row": 7,
+          "sha256": "755b381c29ac47ccaaf5c41496ceb0ce727c57ba3e0ecc3f2688dfe553faa3b7"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "API-007",
+          "table": 45,
+          "row": 13
+        },
+        {
+          "id": "OPS-003",
+          "table": 45,
+          "row": 62
+        },
+        {
+          "id": "HA-003",
+          "table": 45,
+          "row": 78
+        },
+        {
+          "id": "ARC-001",
+          "table": 45,
+          "row": 93
+        }
+      ],
+      "screen_trace": [],
+      "prior_semantic_observation": "환경 PK·snapshot FK·세대 원자 전환",
+      "state": "PARTIAL",
+      "remaining": "활성 전환과 회수/복구 epoch 트랜잭션 연결"
+    },
+    {
+      "id": "operation_job",
+      "source": {
+        "table": 4,
+        "row": 8,
+        "sha256": "eb7ec0b978af3ae8ad91a6fafe992e8da18045d890e35d45c0ca3d3346422a0a"
+      },
+      "mapping": {
+        "table": "operation_job",
+        "owner": "operations",
+        "ui": "설정 적용 이력 / 이관 / 업무별 시험",
+        "operation": "유형별 명령·결과 조회",
+        "consistency": "권위 job/fence"
+      },
+      "logical_rows": [
+        {
+          "name": "deployment_job",
+          "table": 14,
+          "row": 2,
+          "sha256": "c7406c4ec9090dcdf86e7d60d43d2f2312ee628e5e142706db3d9fe8c70e7fb3"
+        },
+        {
+          "name": "config_package",
+          "table": 14,
+          "row": 3,
+          "sha256": "4f9aab779015cbf679645127a64d3bd928ebf67a939c13a0560008723a434a6c"
+        },
+        {
+          "name": "crypto_rotation_job",
+          "table": 18,
+          "row": 5,
+          "sha256": "c8a5f15ed37db738fb47d7fc803627fbd47f1cd09cd9c1b463b84d3f71c27557"
+        },
+        {
+          "name": "retention_job",
+          "table": 21,
+          "row": 2,
+          "sha256": "8b0a2872abde672e4f8934b62e4f080ad642678bc952e8fd4f6502611cb4bcc0"
+        },
+        {
+          "name": "api_test_run",
+          "table": 22,
+          "row": 4,
+          "sha256": "30dcfcc645597d6ad35fe2cecfe3688a1258a3b9a9475d0c7bdca305bd248087"
+        },
+        {
+          "name": "backup_record",
+          "table": 22,
+          "row": 5,
+          "sha256": "b8b0262998ed519fe418291e067fa655dc1af8b00294c0a4090eaf1d8fce1a2c"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "API-009",
+          "table": 45,
+          "row": 15
+        },
+        {
+          "id": "API-010",
+          "table": 45,
+          "row": 16
+        },
+        {
+          "id": "SEC-003",
+          "table": 45,
+          "row": 45
+        },
+        {
+          "id": "OPS-004",
+          "table": 45,
+          "row": 63
+        },
+        {
+          "id": "OPS-005",
+          "table": 45,
+          "row": 64
+        },
+        {
+          "id": "TGT-007",
+          "table": 45,
+          "row": 75
+        },
+        {
+          "id": "HA-004",
+          "table": 45,
+          "row": 79
+        },
+        {
+          "id": "HA-006",
+          "table": 45,
+          "row": 81
+        },
+        {
+          "id": "HA-008",
+          "table": 45,
+          "row": 83
+        },
+        {
+          "id": "OPS-009",
+          "table": 45,
+          "row": 91
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-24 / API 목록",
+          "table": 46,
+          "row": 9
+        },
+        {
+          "id": "UI-24 / API 목록",
+          "table": 46,
+          "row": 9
+        },
+        {
+          "id": "UI-17 / Adapter 통신 인증 설정",
+          "table": 46,
+          "row": 12
+        },
+        {
+          "id": "UI-18 / 키·인증서 관리",
+          "table": 46,
+          "row": 13
+        },
+        {
+          "id": "UI-30 / 로그 설정(DB/파일)·거래 로그 조회",
+          "table": 46,
+          "row": 20
+        },
+        {
+          "id": "UI-11 / 요청·응답 값 검증",
+          "table": 46,
+          "row": 24
+        },
+        {
+          "id": "UI-23 / 설정 적용 이력·인스턴스 관리",
+          "table": 46,
+          "row": 36
+        },
+        {
+          "id": "UI-26 / 설정 이관",
+          "table": 46,
+          "row": 37
+        },
+        {
+          "id": "UI-31 / 관리자 작업 이력",
+          "table": 46,
+          "row": 38
+        },
+        {
+          "id": "UI-39-04 / 화면별 직접 내려받기",
+          "table": 46,
+          "row": 39
+        }
+      ],
+      "prior_semantic_observation": "job UUID, kind/멱등 키 UQ, lease/fence",
+      "state": "PARTIAL",
+      "remaining": "kind별 typed payload와 결과/멱등 권위"
+    },
+    {
+      "id": "operational_override",
+      "source": {
+        "table": 5,
+        "row": 2,
+        "sha256": "0ac95da621dff9098bdbc74e3362728bda17ae0c40dc3896dce50d5b3d440754"
+      },
+      "mapping": {
+        "table": "operational_override",
+        "owner": "operations",
+        "ui": "서비스 통제",
+        "operation": "통제·예약·취소",
+        "consistency": "통제 epoch/fence"
+      },
+      "logical_rows": [
+        {
+          "name": "operational_override",
+          "table": 14,
+          "row": 4,
+          "sha256": "e83a4660c68fc4510371a85aa02d7ec4a223396be6fc639e7ea7690369c05b32"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "API-008",
+          "table": 45,
+          "row": 14
+        },
+        {
+          "id": "OPS-007",
+          "table": 45,
+          "row": 71
+        },
+        {
+          "id": "HA-003",
+          "table": 45,
+          "row": 78
+        },
+        {
+          "id": "MTR-004",
+          "table": 45,
+          "row": 89
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-15 / Client 관리",
+          "table": 46,
+          "row": 15
+        },
+        {
+          "id": "UI-35 / 서비스 통제 관리",
+          "table": 46,
+          "row": 22
+        }
+      ],
+      "prior_semantic_observation": "기간·scope·제어 group·epoch",
+      "state": "PARTIAL",
+      "remaining": "대상 유형/기간·메시징 실패 처리 및 권한"
+    },
+    {
+      "id": "endpoint_health",
+      "source": {
+        "table": 5,
+        "row": 3,
+        "sha256": "643ff6d9f71743171c3735d37539b715d5fb808aa8b650c4205ebd83ea1610bc"
+      },
+      "mapping": {
+        "table": "endpoint_health",
+        "owner": "operations",
+        "ui": "Adapter 운영 상태 / 인스턴스",
+        "operation": "관측 조회·승인된 재검사",
+        "consistency": "관측 TTL"
+      },
+      "logical_rows": [
+        {
+          "name": "endpoint_health",
+          "table": 14,
+          "row": 7,
+          "sha256": "421953d860e8f5720f9dea84c272beb515988f48daec95eda48ad64f56d0c3f0"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "TGT-002",
+          "table": 45,
+          "row": 18
+        },
+        {
+          "id": "TGT-003",
+          "table": 45,
+          "row": 19
+        },
+        {
+          "id": "TGT-004",
+          "table": 45,
+          "row": 20
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-03 / 대시보드·Adapter 운영 상태",
+          "table": 46,
+          "row": 2
+        },
+        {
+          "id": "UI-05 / Adapter 목록",
+          "table": 46,
+          "row": 4
+        },
+        {
+          "id": "UI-06 / TGT 연결 서버 설정",
+          "table": 46,
+          "row": 5
+        },
+        {
+          "id": "Adapter 운영 상태",
+          "table": 46,
+          "row": 42
+        }
+      ],
+      "prior_semantic_observation": "endpoint+node PK, revision/boot/generation/TTL",
+      "state": "PARTIAL",
+      "remaining": "관측 유형/TTL·상태·UI 미관측 구분"
+    },
+    {
+      "id": "operational_event",
+      "source": {
+        "table": 5,
+        "row": 4,
+        "sha256": "88407dfbaeae2150f8f39d2bfbc4182653b7b094fd1b5bb6464f8c3d70e00a16"
+      },
+      "mapping": {
+        "table": "operational_event",
+        "owner": "operations",
+        "ui": "운영 상태 / 알림 이력",
+        "operation": "안전 조회",
+        "consistency": "관측/이력"
+      },
+      "logical_rows": [
+        {
+          "name": "endpoint_health_event",
+          "table": 15,
+          "row": 2,
+          "sha256": "a5da123bad5aeaab603dd2f34d05b801f4bcdfe687599c4075cc320bdc002bd8"
+        },
+        {
+          "name": "notification_event",
+          "table": 22,
+          "row": 2,
+          "sha256": "ecf07ae7a03326f6a369957d1f1e65ad45c2cf4baf2ca25f5e0b5e5ef2e1bb11"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "TGT-004",
+          "table": 45,
+          "row": 20
+        },
+        {
+          "id": "SEC-001",
+          "table": 45,
+          "row": 43
+        },
+        {
+          "id": "LOG-003",
+          "table": 45,
+          "row": 56
+        },
+        {
+          "id": "OPS-001",
+          "table": 45,
+          "row": 60
+        },
+        {
+          "id": "OPS-002",
+          "table": 45,
+          "row": 61
+        },
+        {
+          "id": "OAU-010",
+          "table": 45,
+          "row": 70
+        },
+        {
+          "id": "HA-006",
+          "table": 45,
+          "row": 81
+        },
+        {
+          "id": "HA-007",
+          "table": 45,
+          "row": 82
+        },
+        {
+          "id": "MTR-004",
+          "table": 45,
+          "row": 89
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-06 / TGT 연결 서버 설정",
+          "table": 46,
+          "row": 5
+        },
+        {
+          "id": "UI-42 / 인증 이력",
+          "table": 46,
+          "row": 17
+        },
+        {
+          "id": "UI-33 / 알림 설정 관리",
+          "table": 46,
+          "row": 31
+        },
+        {
+          "id": "알림 설정 상세 / 내부 발송 로그",
+          "table": 46,
+          "row": 43
+        }
+      ],
+      "prior_semantic_observation": "사건 ID와 활성 incident dedupe 구분",
+      "state": "PARTIAL",
+      "remaining": "인증 사건과 incident의 타입별 안전 메타"
+    },
+    {
+      "id": "rate_counter",
+      "source": {
+        "table": 5,
+        "row": 5,
+        "sha256": "7024a19448f16b7c3116e1e6054bb2a019ca554ec345ab544e11d9b72696a1c8"
+      },
+      "mapping": {
+        "table": "rate_counter",
+        "owner": "traffic",
+        "ui": "호출량·부하 제어 / 운영 상태",
+        "operation": "집계 조회",
+        "consistency": "권위 counter"
+      },
+      "logical_rows": [
+        {
+          "name": "rate_counter",
+          "table": 16,
+          "row": 6,
+          "sha256": "b60756452f12a8a50fd522b02b4f267e4efb9a848dbc447d863e583352d9fac6"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "HTTP-005",
+          "table": 45,
+          "row": 27
+        },
+        {
+          "id": "HA-006",
+          "table": 45,
+          "row": 81
+        },
+        {
+          "id": "MTR-002",
+          "table": 45,
+          "row": 87
+        },
+        {
+          "id": "MTR-003",
+          "table": 45,
+          "row": 88
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-14 / 호출량·부하 제어",
+          "table": 46,
+          "row": 28
+        }
+      ],
+      "prior_semantic_observation": "scope/mode/window PK, DB 원자 연산",
+      "state": "PARTIAL",
+      "remaining": "scope/mode/window의 권위 키·상한 및 UI 의미"
+    },
+    {
+      "id": "concurrency_lease",
+      "source": {
+        "table": 5,
+        "row": 6,
+        "sha256": "68d6b39a7b0da88bb86b24e8c6b14ce1d534362dbac850d051f134ca68a7e0d0"
+      },
+      "mapping": {
+        "table": "concurrency_lease",
+        "owner": "traffic",
+        "ui": "호출량·부하 제어 / 운영 상태",
+        "operation": "점유·진단 조회",
+        "consistency": "권위 lease/fence"
+      },
+      "logical_rows": [
+        {
+          "name": "concurrency_lease",
+          "table": 16,
+          "row": 7,
+          "sha256": "d469d734e2c7164d412dfcb776fab706beb4c4c1fa0b9b29f5248ab6e1e8960b"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "HTTP-005",
+          "table": 45,
+          "row": 27
+        },
+        {
+          "id": "HA-006",
+          "table": 45,
+          "row": 81
+        },
+        {
+          "id": "MTR-003",
+          "table": 45,
+          "row": 88
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-14 / 호출량·부하 제어",
+          "table": 46,
+          "row": 28
+        }
+      ],
+      "prior_semantic_observation": "lease UUID, node/attempt/fence/boot, UNKNOWN 점유",
+      "state": "PARTIAL",
+      "remaining": "점유/종료 증거와 UNKNOWN 복구·권한"
+    },
+    {
+      "id": "oauth_client",
+      "source": {
+        "table": 5,
+        "row": 7,
+        "sha256": "790c28f392b7b64f859f9bec3c457fb977b161a9d5ae1f84a00c26713a1c5764"
+      },
+      "mapping": {
+        "table": "oauth_client",
+        "owner": "oauth",
+        "ui": "Client 관리",
+        "operation": "인가된 등록·변경·회수",
+        "consistency": "보안 epoch/release"
+      },
+      "logical_rows": [
+        {
+          "name": "oauth_client",
+          "table": 17,
+          "row": 3,
+          "sha256": "034bbf255d60d3f68701f8c43d6ddac0c6bb003f7d699bfcf19a130bb9e1ca8d"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "API-001",
+          "table": 45,
+          "row": 7
+        },
+        {
+          "id": "OAU-001",
+          "table": 45,
+          "row": 36
+        },
+        {
+          "id": "OAU-003",
+          "table": 45,
+          "row": 38
+        },
+        {
+          "id": "OAU-008",
+          "table": 45,
+          "row": 68
+        },
+        {
+          "id": "HA-001",
+          "table": 45,
+          "row": 76
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-04 / Adapter 목록",
+          "table": 46,
+          "row": 3
+        },
+        {
+          "id": "UI-40 / 인증 정책 관리·Scope 관리",
+          "table": 46,
+          "row": 10
+        },
+        {
+          "id": "UI-41 / 인증 정책 관리",
+          "table": 46,
+          "row": 11
+        },
+        {
+          "id": "UI-15 / Client 관리",
+          "table": 46,
+          "row": 15
+        },
+        {
+          "id": "UI-16 / 토큰 관리",
+          "table": 46,
+          "row": 16
+        },
+        {
+          "id": "UI-42 / 인증 이력",
+          "table": 46,
+          "row": 17
+        },
+        {
+          "id": "Scope 관리",
+          "table": 46,
+          "row": 41
+        }
+      ],
+      "prior_semantic_observation": "UUID 및 root UQ, 환경/issuer/Client 신원",
+      "state": "PARTIAL",
+      "remaining": "전체 Client 조건부 정책 및 Excel/이관 계약"
+    },
+    {
+      "id": "oauth_client_secret",
+      "source": {
+        "table": 5,
+        "row": 8,
+        "sha256": "17b99834594ce96d68830fdc1017de952f09ec6366dd2e7f96a14fb8244eb04d"
+      },
+      "mapping": {
+        "table": "oauth_client_secret",
+        "owner": "oauth",
+        "ui": "Client 관리 상세",
+        "operation": "일회 발급·교체·폐기",
+        "consistency": "보안 epoch"
+      },
+      "logical_rows": [
+        {
+          "name": "oauth_client_secret",
+          "table": 17,
+          "row": 4,
+          "sha256": "caf954f418ddcced9fec23e32d4d226508d2782ce3ad43428a45790d1ae45c7c"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "OAU-003",
+          "table": 45,
+          "row": 38
+        },
+        {
+          "id": "SEC-002",
+          "table": 45,
+          "row": 44
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-15 / Client 관리",
+          "table": 46,
+          "row": 15
+        }
+      ],
+      "prior_semantic_observation": "secret UUID, client FK, 해시만·수명",
+      "state": "PARTIAL",
+      "remaining": "비밀 발급/교체/폐기 권한·동시 변경과 UI 전체 조작"
+    },
+    {
+      "id": "oauth_consent",
+      "source": {
+        "table": 6,
+        "row": 2,
+        "sha256": "7a2c017779729a8fd2e1a4fdcc96718f73e7d82d95c4f6ab613428e9175e0574"
+      },
+      "mapping": {
+        "table": "oauth_consent",
+        "owner": "oauth",
+        "ui": "후속 자체 OAuth 전용; 현재 조작 없음",
+        "operation": "1차 생성·변경·회수 금지",
+        "consistency": "후속 권위 인증 상태"
+      },
+      "logical_rows": [
+        {
+          "name": "oauth_consent",
+          "table": 17,
+          "row": 5,
+          "sha256": "099d8499ec388f4172e75104c64a971f9d582b2a8a780f2255d05cb7a9ba3ad8"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "OAU-002",
+          "table": 45,
+          "row": 37
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-45 / 업무 인증(범위 확인)",
+          "table": 46,
+          "row": 14
+        }
+      ],
+      "prior_semantic_observation": "업무 subject와 관리자 분리",
+      "state": "PARTIAL",
+      "remaining": "후속 주체 FK 및 현재 금지 경로 전체 검수"
+    },
+    {
+      "id": "oauth_authorization_code",
+      "source": {
+        "table": 6,
+        "row": 3,
+        "sha256": "84ad495ed3616c495818e49fcd0b040e5052ebd53194b530724c5e298e6de5ef"
+      },
+      "mapping": {
+        "table": "oauth_authorization_code",
+        "owner": "oauth",
+        "ui": "후속 자체 OAuth 전용; 현재 조작 없음",
+        "operation": "1차 발급·소비·조회 조작 금지",
+        "consistency": "후속 권위 일회 소비"
+      },
+      "logical_rows": [
+        {
+          "name": "oauth_authorization_code",
+          "table": 17,
+          "row": 6,
+          "sha256": "3870ea570e1c03f52df6aee295e5e3767ee298c21f8ead33f18c0e7c50f8f8b6"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "OAU-001",
+          "table": 45,
+          "row": 36
+        },
+        {
+          "id": "OAU-002",
+          "table": 45,
+          "row": 37
+        }
+      ],
+      "screen_trace": [],
+      "prior_semantic_observation": "code hash UQ·단회 소비·PKCE",
+      "state": "PARTIAL",
+      "remaining": "후속 조건 유지 및 현재 금지 경로 전체 검수"
+    },
+    {
+      "id": "oauth_token_family",
+      "source": {
+        "table": 6,
+        "row": 4,
+        "sha256": "dea214122340165e24653628d6e6426569b3aad50a54984d50a11b16043d558d"
+      },
+      "mapping": {
+        "table": "oauth_token_family",
+        "owner": "oauth",
+        "ui": "후속 자체 Refresh 전용; 현재 조작 없음",
+        "operation": "1차 생성·폐기 조작 금지",
+        "consistency": "후속 보안 epoch"
+      },
+      "logical_rows": [
+        {
+          "name": "oauth_token_family",
+          "table": 17,
+          "row": 7,
+          "sha256": "615a444cef72521bc1f7d30969ed53228281392c0bc4d97fd3ad240a6c985968"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "OAU-005",
+          "table": 45,
+          "row": 40
+        },
+        {
+          "id": "OAU-009",
+          "table": 45,
+          "row": 69
+        },
+        {
+          "id": "HA-005",
+          "table": 45,
+          "row": 80
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-16 / 토큰 관리",
+          "table": 46,
+          "row": 16
+        },
+        {
+          "id": "UI-42 / 인증 이력",
+          "table": 46,
+          "row": 17
+        }
+      ],
+      "prior_semantic_observation": "family UUID·client FK·폐기 상태",
+      "state": "PARTIAL",
+      "remaining": "후속 조건 유지 및 현재 금지 경로 전체 검수"
+    },
+    {
+      "id": "oauth_token",
+      "source": {
+        "table": 6,
+        "row": 5,
+        "sha256": "6cf66eb5394a4e4c538410cf6a45c36300f5d8d46cb8e59d69c594b3d32e38f3"
+      },
+      "mapping": {
+        "table": "oauth_token",
+        "owner": "oauth",
+        "ui": "토큰 관리",
+        "operation": "보호 조회·폐기",
+        "consistency": "권위 폐기 상태"
+      },
+      "logical_rows": [
+        {
+          "name": "oauth_token",
+          "table": 18,
+          "row": 2,
+          "sha256": "7982940456f09a17228a6c1015c76f23c60405702428d80063bcc47758afa0f1"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "OAU-001",
+          "table": 45,
+          "row": 36
+        },
+        {
+          "id": "OAU-004",
+          "table": 45,
+          "row": 39
+        },
+        {
+          "id": "OAU-005",
+          "table": 45,
+          "row": 40
+        },
+        {
+          "id": "OAU-009",
+          "table": 45,
+          "row": 69
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-18 / 키·인증서 관리",
+          "table": 46,
+          "row": 13
+        },
+        {
+          "id": "UI-16 / 토큰 관리",
+          "table": 46,
+          "row": 16
+        },
+        {
+          "id": "UI-42 / 인증 이력",
+          "table": 46,
+          "row": 17
+        }
+      ],
+      "prior_semantic_observation": "issuer/jti 및 hash UQ, 발급 시점 불변",
+      "state": "PARTIAL",
+      "remaining": "형식별 CHECK/회수·발급/조회 권한"
+    },
+    {
+      "id": "oauth_external_cache",
+      "source": {
+        "table": 6,
+        "row": 6,
+        "sha256": "c934515fa73a2ac33761878d1fcc194c2a9ba21103adf6f0f4d93390ea1f6eb8"
+      },
+      "mapping": {
+        "table": "oauth_external_cache",
+        "owner": "oauth",
+        "ui": "Adapter 인증 상태 / 인증 이력",
+        "operation": "안전 메타·허용된 갱신",
+        "consistency": "TTL/credential version"
+      },
+      "logical_rows": [
+        {
+          "name": "oauth_external_cache",
+          "table": 18,
+          "row": 3,
+          "sha256": "fdf48f4535af21e032a9f39680c2f13ea8ee3cd2b0107f764e04b93d94a21635"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "OAU-006",
+          "table": 45,
+          "row": 41
+        },
+        {
+          "id": "OAU-010",
+          "table": 45,
+          "row": 70
+        },
+        {
+          "id": "HA-005",
+          "table": 45,
+          "row": 80
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-17 / Adapter 통신 인증 설정",
+          "table": 46,
+          "row": 12
+        }
+      ],
+      "prior_semantic_observation": "cache key UQ·auth revision·암호문/fence",
+      "state": "PARTIAL",
+      "remaining": "cache key scope·fence와 갱신 명령 전체 계약"
+    },
+    {
+      "id": "crypto_key_ref",
+      "source": {
+        "table": 6,
+        "row": 7,
+        "sha256": "0da0afede38091830923d9ed32e195bfb79626cbc59fb7cfe21611cc81cc0ee8"
+      },
+      "mapping": {
+        "table": "crypto_key_ref",
+        "owner": "keymaterial",
+        "ui": "키·인증서 관리",
+        "operation": "보호 등록·교체·폐기",
+        "consistency": "release/보안 epoch"
+      },
+      "logical_rows": [
+        {
+          "name": "crypto_key_ref",
+          "table": 18,
+          "row": 4,
+          "sha256": "0d857e1e10cfc696dd45a986b0836c187f86940263e018ee4399cf8545c1a1da"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "OAU-007",
+          "table": 45,
+          "row": 42
+        },
+        {
+          "id": "SEC-001",
+          "table": 45,
+          "row": 43
+        },
+        {
+          "id": "SEC-003",
+          "table": 45,
+          "row": 45
+        },
+        {
+          "id": "LOG-003",
+          "table": 45,
+          "row": 56
+        },
+        {
+          "id": "HA-005",
+          "table": 45,
+          "row": 80
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-18 / 키·인증서 관리",
+          "table": 46,
+          "row": 13
+        }
+      ],
+      "prior_semantic_observation": "내부 key_id 및 목적·버전·외부 참조",
+      "state": "PARTIAL",
+      "remaining": "목적·버전·보존/키 회전 권위 및 UI 매핑"
+    },
+    {
+      "id": "certificate_profile",
+      "source": {
+        "table": 6,
+        "row": 8,
+        "sha256": "c192acfa68f5f22d5abad62be48569d130b93483c190f1457ade96878b741c4b"
+      },
+      "mapping": {
+        "table": "certificate_profile",
+        "owner": "keymaterial",
+        "ui": "키·인증서 / Adapter 참조",
+        "operation": "허용된 참조 설정",
+        "consistency": "release"
+      },
+      "logical_rows": [
+        {
+          "name": "certificate_profile",
+          "table": 18,
+          "row": 6,
+          "sha256": "65d2eb241f84f662e03231c86cbdb624e62f1211d68d76b67fa5cf6b3266b199"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "TGT-005",
+          "table": 45,
+          "row": 21
+        },
+        {
+          "id": "OAU-004",
+          "table": 45,
+          "row": 39
+        },
+        {
+          "id": "OAU-007",
+          "table": 45,
+          "row": 42
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-40 / 인증 정책 관리·Scope 관리",
+          "table": 46,
+          "row": 10
+        },
+        {
+          "id": "UI-17 / Adapter 통신 인증 설정",
+          "table": 46,
+          "row": 12
+        },
+        {
+          "id": "UI-18 / 키·인증서 관리",
+          "table": 46,
+          "row": 13
+        }
+      ],
+      "prior_semantic_observation": "KEY_ASSET root FK·재료 불변·용도별 XOR",
+      "state": "PARTIAL",
+      "remaining": "용도별 필수/금지/XOR·교체와 참조 보호"
+    },
+    {
+      "id": "transaction_trace",
+      "source": {
+        "table": 7,
+        "row": 2,
+        "sha256": "1b00fdc89edf7beda366fdc9f740ada7f9b6cc2f9e2c6aa6af68b443f03ae600"
+      },
+      "mapping": {
+        "table": "transaction_trace",
+        "owner": "transaction",
+        "ui": "거래 로그",
+        "operation": "권한 내 조회",
+        "consistency": "필수 기록 권위"
+      },
+      "logical_rows": [
+        {
+          "name": "transaction_trace",
+          "table": 18,
+          "row": 7,
+          "sha256": "1720ab5eebd31904268593065b159d5d823942659feb1ed3edcdcc37f28522d3"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "SCP-001",
+          "table": 45,
+          "row": 2
+        },
+        {
+          "id": "SCP-004",
+          "table": 45,
+          "row": 5
+        },
+        {
+          "id": "HTTP-001",
+          "table": 45,
+          "row": 23
+        },
+        {
+          "id": "HTTP-003",
+          "table": 45,
+          "row": 25
+        },
+        {
+          "id": "VAL-002",
+          "table": 45,
+          "row": 29
+        },
+        {
+          "id": "VAL-006",
+          "table": 45,
+          "row": 33
+        },
+        {
+          "id": "ERR-001",
+          "table": 45,
+          "row": 34
+        },
+        {
+          "id": "SEC-006",
+          "table": 45,
+          "row": 48
+        },
+        {
+          "id": "ASY-004",
+          "table": 45,
+          "row": 52
+        },
+        {
+          "id": "LOG-001",
+          "table": 45,
+          "row": 54
+        },
+        {
+          "id": "LOG-003",
+          "table": 45,
+          "row": 56
+        },
+        {
+          "id": "LOG-004",
+          "table": 45,
+          "row": 57
+        },
+        {
+          "id": "LOG-005",
+          "table": 45,
+          "row": 58
+        },
+        {
+          "id": "LOG-006",
+          "table": 45,
+          "row": 59
+        },
+        {
+          "id": "OPS-002",
+          "table": 45,
+          "row": 61
+        },
+        {
+          "id": "OAU-010",
+          "table": 45,
+          "row": 70
+        },
+        {
+          "id": "LOG-007",
+          "table": 45,
+          "row": 73
+        },
+        {
+          "id": "HA-007",
+          "table": 45,
+          "row": 82
+        },
+        {
+          "id": "MTR-001",
+          "table": 45,
+          "row": 86
+        },
+        {
+          "id": "MTR-002",
+          "table": 45,
+          "row": 87
+        },
+        {
+          "id": "ERR-004",
+          "table": 45,
+          "row": 90
+        },
+        {
+          "id": "OPS-009",
+          "table": 45,
+          "row": 91
+        },
+        {
+          "id": "OPS-010",
+          "table": 45,
+          "row": 92
+        },
+        {
+          "id": "SCP-007",
+          "table": 45,
+          "row": 97
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-03 / 대시보드·Adapter 운영 상태",
+          "table": 46,
+          "row": 2
+        },
+        {
+          "id": "UI-42 / 인증 이력",
+          "table": 46,
+          "row": 17
+        },
+        {
+          "id": "UI-27 / 거래 로그 조회",
+          "table": 46,
+          "row": 18
+        },
+        {
+          "id": "UI-29 / 거래 로그 조회·통신·비동기 정책·Adapter 운영 상태",
+          "table": 46,
+          "row": 19
+        },
+        {
+          "id": "UI-30 / 로그 설정(DB/파일)·거래 로그 조회",
+          "table": 46,
+          "row": 20
+        },
+        {
+          "id": "Adapter 운영 상태",
+          "table": 46,
+          "row": 42
+        }
+      ],
+      "prior_semantic_observation": "내부 UID PK, 시점 메타 및 업무/전달 상태",
+      "state": "PARTIAL",
+      "remaining": "시점·원천/대상 상태·OFF 권한·전체 조회 필드"
+    },
+    {
+      "id": "transaction_step",
+      "source": {
+        "table": 7,
+        "row": 3,
+        "sha256": "35f1c11bed8675c238a20f775bbc563aac2a9f319c74aa19be88ca4daf0f753c"
+      },
+      "mapping": {
+        "table": "transaction_step",
+        "owner": "transaction",
+        "ui": "거래 상세 처리 단계",
+        "operation": "권한 내 조회",
+        "consistency": "이력 불변"
+      },
+      "logical_rows": [
+        {
+          "name": "transaction_step",
+          "table": 19,
+          "row": 2,
+          "sha256": "4c6e06dbab0bdd3a485d778aab92296a7fdeb70bd1f6013c805c8ebc1f930e3b"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "HTTP-002",
+          "table": 45,
+          "row": 24
+        },
+        {
+          "id": "VAL-005",
+          "table": 45,
+          "row": 32
+        },
+        {
+          "id": "LOG-001",
+          "table": 45,
+          "row": 54
+        },
+        {
+          "id": "LOG-007",
+          "table": 45,
+          "row": 73
+        },
+        {
+          "id": "TGT-008",
+          "table": 45,
+          "row": 85
+        },
+        {
+          "id": "ERR-004",
+          "table": 45,
+          "row": 90
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-27 / 거래 로그 조회",
+          "table": 46,
+          "row": 18
+        }
+      ],
+      "prior_semantic_observation": "tx FK·시각 인덱스·파티션 복합 PK 조건",
+      "state": "PARTIAL",
+      "remaining": "선택 기록 정책·복합 참조·상세 조회 계약"
+    },
+    {
+      "id": "transaction_attempt",
+      "source": {
+        "table": 7,
+        "row": 4,
+        "sha256": "1905c28577d6a1195663b9f0c1e325aea3e863b55e60ea30a2a45da615999b02"
+      },
+      "mapping": {
+        "table": "transaction_attempt",
+        "owner": "transaction",
+        "ui": "거래 상세 송신 시도",
+        "operation": "권한 내 조회",
+        "consistency": "이력 불변"
+      },
+      "logical_rows": [
+        {
+          "name": "transaction_attempt",
+          "table": 19,
+          "row": 3,
+          "sha256": "bbeef561687d50d5f8c07d7cf35b4a33dcd10771eaa163d5b8b56f3faeaad969"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "TGT-006",
+          "table": 45,
+          "row": 22
+        },
+        {
+          "id": "HTTP-001",
+          "table": 45,
+          "row": 23
+        },
+        {
+          "id": "HTTP-003",
+          "table": 45,
+          "row": 25
+        },
+        {
+          "id": "VAL-006",
+          "table": 45,
+          "row": 33
+        },
+        {
+          "id": "ASY-003",
+          "table": 45,
+          "row": 51
+        },
+        {
+          "id": "LOG-001",
+          "table": 45,
+          "row": 54
+        },
+        {
+          "id": "LOG-007",
+          "table": 45,
+          "row": 73
+        },
+        {
+          "id": "MTR-001",
+          "table": 45,
+          "row": 86
+        },
+        {
+          "id": "ERR-004",
+          "table": 45,
+          "row": 90
+        },
+        {
+          "id": "SCP-007",
+          "table": 45,
+          "row": 97
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-27 / 거래 로그 조회",
+          "table": 46,
+          "row": 18
+        },
+        {
+          "id": "UI-29 / 거래 로그 조회·통신·비동기 정책·Adapter 운영 상태",
+          "table": 46,
+          "row": 19
+        }
+      ],
+      "prior_semantic_observation": "tx+attempt UQ, 실제 endpoint revision 참조",
+      "state": "PARTIAL",
+      "remaining": "송신 의도/증거·leg별 status·원천 완료/결과 불명"
+    },
+    {
+      "id": "async_job",
+      "source": {
+        "table": 7,
+        "row": 5,
+        "sha256": "9ef803e95c61e7aefc240893b8bee0aa5e26e8e62aa9548430912521406e33b6"
+      },
+      "mapping": {
+        "table": "async_job",
+        "owner": "asyncjob",
+        "ui": "거래 상세 / 비동기 전달",
+        "operation": "허용된 취소·재전송",
+        "consistency": "권위 job/fence"
+      },
+      "logical_rows": [
+        {
+          "name": "async_job",
+          "table": 19,
+          "row": 5,
+          "sha256": "79fc4cd016f2d464672ca15337ddffa639519eebb2fa8d51881190970063c4ec"
+        },
+        {
+          "name": "callback_job",
+          "table": 20,
+          "row": 2,
+          "sha256": "281fa64d184dfa8956285ce2153b922d75f90df7e8aa7d9f6bafca2da64556b7"
+        },
+        {
+          "name": "notification_delivery",
+          "table": 22,
+          "row": 3,
+          "sha256": "f2cc51b5ea6a612b95307700ad82e8c0ef6ab098e7784cb2b519a213b5196048"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "ASY-001",
+          "table": 45,
+          "row": 49
+        },
+        {
+          "id": "ASY-003",
+          "table": 45,
+          "row": 51
+        },
+        {
+          "id": "ASY-004",
+          "table": 45,
+          "row": 52
+        },
+        {
+          "id": "OPS-001",
+          "table": 45,
+          "row": 60
+        },
+        {
+          "id": "HA-002",
+          "table": 45,
+          "row": 77
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-03 / 대시보드·Adapter 운영 상태",
+          "table": 46,
+          "row": 2
+        },
+        {
+          "id": "UI-27 / 거래 로그 조회",
+          "table": 46,
+          "row": 18
+        },
+        {
+          "id": "UI-29 / 거래 로그 조회·통신·비동기 정책·Adapter 운영 상태",
+          "table": 46,
+          "row": 19
+        },
+        {
+          "id": "UI-32 / 알림 설정 관리",
+          "table": 46,
+          "row": 30
+        },
+        {
+          "id": "UI-32 / 알림 설정 관리",
+          "table": 46,
+          "row": 30
+        },
+        {
+          "id": "UI-33 / 알림 설정 관리",
+          "table": 46,
+          "row": 31
+        },
+        {
+          "id": "Adapter 운영 상태",
+          "table": 46,
+          "row": 42
+        },
+        {
+          "id": "알림 설정 상세 / 내부 발송 로그",
+          "table": 46,
+          "row": 43
+        }
+      ],
+      "prior_semantic_observation": "kind별 queue/fence·job 상태 및 목적지 revision",
+      "state": "PARTIAL",
+      "remaining": "kind별 제약·복구/실패 격리와 전체 동작"
+    },
+    {
+      "id": "async_payload",
+      "source": {
+        "table": 7,
+        "row": 6,
+        "sha256": "32ff437674d2f63405991e1af121498d590f25a707fea3824b13e04b3e159093"
+      },
+      "mapping": {
+        "table": "async_payload",
+        "owner": "asyncjob",
+        "ui": "거래 상세 보호 데이터",
+        "operation": "제한 보호 조회",
+        "consistency": "내구성 원천"
+      },
+      "logical_rows": [
+        {
+          "name": "async_payload",
+          "table": 19,
+          "row": 6,
+          "sha256": "4751ec9391c949345bb10e861488133fc35e696e98e4d44a3a77d5206a648bae"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "HTTP-004",
+          "table": 45,
+          "row": 26
+        },
+        {
+          "id": "ASY-001",
+          "table": 45,
+          "row": 49
+        },
+        {
+          "id": "ASY-004",
+          "table": 45,
+          "row": 52
+        }
+      ],
+      "screen_trace": [],
+      "prior_semantic_observation": "job 1:1 FK, 원본 bytes/TTL·상한",
+      "state": "PARTIAL",
+      "remaining": "암호화 envelope/TTL/보호 조회와 상한 계약"
+    },
+    {
+      "id": "idempotency_record",
+      "source": {
+        "table": 7,
+        "row": 7,
+        "sha256": "8aeb25b2326cf50271abfa2a004b8554ed2a8e803a7b4aa6067647e359bfc9a5"
+      },
+      "mapping": {
+        "table": "idempotency_record",
+        "owner": "asyncjob",
+        "ui": "거래 상세 / 작업 결과",
+        "operation": "안전 결과 조회",
+        "consistency": "권위 멱등"
+      },
+      "logical_rows": [
+        {
+          "name": "idempotency_record",
+          "table": 19,
+          "row": 7,
+          "sha256": "84303755ce212848139197d615b32c5f0f0f2417c3eaa70884868951a1634e68"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "ASY-001",
+          "table": 45,
+          "row": 49
+        },
+        {
+          "id": "ASY-005",
+          "table": 45,
+          "row": 53
+        },
+        {
+          "id": "HA-002",
+          "table": 45,
+          "row": 77
+        }
+      ],
+      "screen_trace": [],
+      "prior_semantic_observation": "namespace/API/key_hash 복합 PK, 원 요청 digest",
+      "state": "PARTIAL",
+      "remaining": "MESSAGE_SOURCE 정확 namespace/identity와 충돌·결과 참조"
+    },
+    {
+      "id": "reprocess_request",
+      "source": {
+        "table": 7,
+        "row": 8,
+        "sha256": "40d86c2938c8f60dda93394a341e4358a6d8a7c58b1205f116a728946525dbed"
+      },
+      "mapping": {
+        "table": "reprocess_request",
+        "owner": "transaction",
+        "ui": "거래 상세 재처리",
+        "operation": "인가된 별도 요청",
+        "consistency": "권위 상태"
+      },
+      "logical_rows": [
+        {
+          "name": "reprocess_request",
+          "table": 20,
+          "row": 3,
+          "sha256": "5a90e47a5009bcb9f41f4c83898d57e55c40b35f2efe8afe9e3032e82a7cd303"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "ASY-005",
+          "table": 45,
+          "row": 53
+        }
+      ],
+      "screen_trace": [],
+      "prior_semantic_observation": "원거래/새 거래/승인/증거 독립",
+      "state": "PARTIAL",
+      "remaining": "재처리 증거·승인·권위 상태 및 실행 경계"
+    },
+    {
+      "id": "transaction_payload_log",
+      "source": {
+        "table": 8,
+        "row": 2,
+        "sha256": "34380dcd2002c5254ad8c162f2d02a7473f24e502199904c65a761349c404b2f"
+      },
+      "mapping": {
+        "table": "transaction_payload_log",
+        "owner": "transaction",
+        "ui": "거래 로그 상세",
+        "operation": "기록 모드별 보호 조회",
+        "consistency": "이력 불변"
+      },
+      "logical_rows": [
+        {
+          "name": "transaction_payload_log",
+          "table": 20,
+          "row": 5,
+          "sha256": "c47ad72a6048e1d09a419102b211cdf3bbcd280c76dc773d7a2dccd872e8fbfc"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "SEC-001",
+          "table": 45,
+          "row": 43
+        },
+        {
+          "id": "LOG-003",
+          "table": 45,
+          "row": 56
+        },
+        {
+          "id": "LOG-007",
+          "table": 45,
+          "row": 73
+        },
+        {
+          "id": "HA-007",
+          "table": 45,
+          "row": 82
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-27 / 거래 로그 조회",
+          "table": 46,
+          "row": 18
+        }
+      ],
+      "prior_semantic_observation": "파티션 복합 PK, PLAIN/ENCRYPTED 상호 배타",
+      "state": "PARTIAL",
+      "remaining": "leg/attempt 및 mode별 CHECK·검색/보호"
+    },
+    {
+      "id": "runtime_log_event",
+      "source": {
+        "table": 8,
+        "row": 3,
+        "sha256": "42241bf42bf12cd7055af0b78ab0e0be5485e5af05e8f5f08385501c66e532e9"
+      },
+      "mapping": {
+        "table": "runtime_log_event",
+        "owner": "logconfig",
+        "ui": "로그 설정 / 운영 진단",
+        "operation": "제한 조회·보존 명령",
+        "consistency": "이력 불변"
+      },
+      "logical_rows": [
+        {
+          "name": "runtime_log_event",
+          "table": 20,
+          "row": 6,
+          "sha256": "3ccba15278b60ec5ae4cce8215771f2d9bd390b9171f6cbefe77e3b57552ea61"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "SEC-001",
+          "table": 45,
+          "row": 43
+        },
+        {
+          "id": "LOG-002",
+          "table": 45,
+          "row": 55
+        },
+        {
+          "id": "LOG-003",
+          "table": 45,
+          "row": 56
+        },
+        {
+          "id": "LOG-004",
+          "table": 45,
+          "row": 57
+        },
+        {
+          "id": "LOG-005",
+          "table": 45,
+          "row": 58
+        },
+        {
+          "id": "OAU-010",
+          "table": 45,
+          "row": 70
+        },
+        {
+          "id": "HA-007",
+          "table": 45,
+          "row": 82
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-30 / 로그 설정(DB/파일)·거래 로그 조회",
+          "table": 46,
+          "row": 20
+        }
+      ],
+      "prior_semantic_observation": "시각 복합 PK, 안전 메시지·보호 상세",
+      "state": "PARTIAL",
+      "remaining": "보호 상세와 mode·보존/조회 의미"
+    },
+    {
+      "id": "retention_hold",
+      "source": {
+        "table": 8,
+        "row": 4,
+        "sha256": "1d7603e59ea77d50dd0fb0dd846a6fdbdd58b1ad61742e61d0d9365a032fddb6"
+      },
+      "mapping": {
+        "table": "retention_hold",
+        "owner": "logconfig",
+        "ui": "로그 보존 및 정리",
+        "operation": "인가된 보존 예외",
+        "consistency": "권위 보존 상태"
+      },
+      "logical_rows": [
+        {
+          "name": "retention_hold",
+          "table": 21,
+          "row": 3,
+          "sha256": "8a6967f3aeb12b5a54c2a07e89794eac8c282249539ba81de0748b502c1d2a5c"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "LOG-006",
+          "table": 45,
+          "row": 59
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-30 / 로그 설정(DB/파일)·거래 로그 조회",
+          "table": 46,
+          "row": 20
+        }
+      ],
+      "prior_semantic_observation": "hold UUID·scope·만료 및 보호 우선",
+      "state": "PARTIAL",
+      "remaining": "scope별 보호 기간·정리 경합 및 권한"
+    },
+    {
+      "id": "node_instance",
+      "source": {
+        "table": 8,
+        "row": 5,
+        "sha256": "96a579a70d0b33bfe93966d58d046e7b69dfa4933170697eb311b548c974ada2"
+      },
+      "mapping": {
+        "table": "node_instance",
+        "owner": "operations",
+        "ui": "인스턴스 관리",
+        "operation": "상태 조회·허용 조작",
+        "consistency": "boot/fence"
+      },
+      "logical_rows": [
+        {
+          "name": "node_instance",
+          "table": 21,
+          "row": 4,
+          "sha256": "8087acd34254c332d8f3ff90c25314f17264f812f3d3fd16fbad4afe794aeb24"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "OPS-002",
+          "table": 45,
+          "row": 61
+        },
+        {
+          "id": "OPS-003",
+          "table": 45,
+          "row": 62
+        },
+        {
+          "id": "OPS-004",
+          "table": 45,
+          "row": 63
+        },
+        {
+          "id": "HA-003",
+          "table": 45,
+          "row": 78
+        },
+        {
+          "id": "HA-004",
+          "table": 45,
+          "row": 79
+        },
+        {
+          "id": "HA-008",
+          "table": 45,
+          "row": 83
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-03 / 대시보드·Adapter 운영 상태",
+          "table": 46,
+          "row": 2
+        },
+        {
+          "id": "UI-36 / 인스턴스 관리",
+          "table": 46,
+          "row": 21
+        },
+        {
+          "id": "Adapter 운영 상태",
+          "table": 46,
+          "row": 42
+        }
+      ],
+      "prior_semantic_observation": "고정 node ID, boot/cluster/env/lease/세대",
+      "state": "PARTIAL",
+      "remaining": "복구 epoch/boot/readiness·노드 제어/조회 전체"
+    },
+    {
+      "id": "node_deployment_status",
+      "source": {
+        "table": 8,
+        "row": 6,
+        "sha256": "fcbd36317ed97c34b71cda66ded4f97b5e4d346ac74ec02a8925db7feda25b4a"
+      },
+      "mapping": {
+        "table": "node_deployment_status",
+        "owner": "configuration",
+        "ui": "설정 적용 이력 / 인스턴스",
+        "operation": "노드별 ACK 조회",
+        "consistency": "권위 ACK"
+      },
+      "logical_rows": [
+        {
+          "name": "node_deployment_status",
+          "table": 21,
+          "row": 5,
+          "sha256": "edaa0a12d8c2ef7bea6d3fd7f2646f1a04440ec9cc70c1678dde19fdedf48dbb"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "API-007",
+          "table": 45,
+          "row": 13
+        },
+        {
+          "id": "OPS-003",
+          "table": 45,
+          "row": 62
+        },
+        {
+          "id": "HA-003",
+          "table": 45,
+          "row": 78
+        },
+        {
+          "id": "ARC-002",
+          "table": 45,
+          "row": 94
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-18 / 키·인증서 관리",
+          "table": 46,
+          "row": 13
+        },
+        {
+          "id": "UI-16 / 토큰 관리",
+          "table": 46,
+          "row": 16
+        },
+        {
+          "id": "UI-30 / 로그 설정(DB/파일)·거래 로그 조회",
+          "table": 46,
+          "row": 20
+        },
+        {
+          "id": "UI-36 / 인스턴스 관리",
+          "table": 46,
+          "row": 21
+        },
+        {
+          "id": "UI-35 / 서비스 통제 관리",
+          "table": 46,
+          "row": 22
+        },
+        {
+          "id": "UI-23 / 설정 적용 이력·인스턴스 관리",
+          "table": 46,
+          "row": 36
+        },
+        {
+          "id": "UI-31 / 관리자 작업 이력",
+          "table": 46,
+          "row": 38
+        }
+      ],
+      "prior_semantic_observation": "job/node/domain/attempt PK, 목표/실효 digest",
+      "state": "PARTIAL",
+      "remaining": "영역별 ACK/attempt 상태와 안전 표시"
+    },
+    {
+      "id": "flyway_schema_history",
+      "source": {
+        "table": 8,
+        "row": 7,
+        "sha256": "225981ca736e064e3a503f672a1f4c68b872e2fed17d45e79a858ff76435a12c"
+      },
+      "mapping": {
+        "table": "flyway_schema_history",
+        "owner": "bootstrap",
+        "ui": "설치 상태 / 시스템 진단",
+        "operation": "읽기 전용; CLI migration",
+        "consistency": "migration 권위"
+      },
+      "logical_rows": [
+        {
+          "name": "schema_migration",
+          "table": 22,
+          "row": 6,
+          "sha256": "8ae2f83784045b7e264a810a312c9fc90634fdb36732d1a77ae5147489204ccf"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "SCP-002",
+          "table": 45,
+          "row": 3
+        },
+        {
+          "id": "SCP-003",
+          "table": 45,
+          "row": 4
+        },
+        {
+          "id": "OPS-005",
+          "table": 45,
+          "row": 64
+        }
+      ],
+      "screen_trace": [],
+      "prior_semantic_observation": "Flyway 단일 권위, 별도 이력 없음",
+      "state": "PASS",
+      "remaining": "",
+      "reason": "03 §6.3/6.4 및 설정 §3 단일 Flyway 소유 스키마·version/checksum/success, 별도 테이블 금지, migration 전용 role/잠금, runtime 읽기 전용과 실패 기본 차단, 설치 CLI/관리 진단 읽기 전용. 라이브러리 소유 컬럼/제약은 임의 설계하지 않으며 실제 Flyway DDL은 QS-11/P01/D01 인수."
+    },
+    {
+      "id": "system_setting",
+      "source": {
+        "table": 8,
+        "row": 8,
+        "sha256": "6e1c9e0ee9b1bb632d5a6fb65eef07256cf8e9c4e8221d60762ca3de2dd5ddfc"
+      },
+      "mapping": {
+        "table": "system_setting",
+        "owner": "configuration",
+        "ui": "환경 공통 설정 / 설치 상태",
+        "operation": "형식화된 설정 명령; bootstrap 비밀 제외",
+        "consistency": "유형별 release/권위"
+      },
+      "logical_rows": [
+        {
+          "name": "system_setting",
+          "table": 22,
+          "row": 7,
+          "sha256": "df96fd9ffedcb6ae7d26fcbdb3402244f3b2074ae7543ec101701a18b930411f"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "SCP-002",
+          "table": 45,
+          "row": 3
+        },
+        {
+          "id": "OPS-005",
+          "table": 45,
+          "row": 64
+        },
+        {
+          "id": "HA-004",
+          "table": 45,
+          "row": 79
+        },
+        {
+          "id": "HA-008",
+          "table": 45,
+          "row": 83
+        }
+      ],
+      "screen_trace": [],
+      "prior_semantic_observation": "현재 setting_key PK, bootstrap 비밀 외부",
+      "state": "PARTIAL",
+      "remaining": "bootstrap/권위 설정 vs 불변 revision 구분 및 key별 계약"
+    },
+    {
+      "id": "operation_artifact_chunk",
+      "source": {
+        "table": 9,
+        "row": 2,
+        "sha256": "0dcb329f799f2cf6ff6a1b6201abb9e56b9064a9af530982396b9cca526acd58"
+      },
+      "mapping": {
+        "table": "operation_artifact_chunk",
+        "owner": "operations",
+        "ui": "설정 이관 / 시험 상세",
+        "operation": "권한 내 완성 산출물",
+        "consistency": "권위 manifest"
+      },
+      "logical_rows": [],
+      "feature_trace": [],
+      "screen_trace": [
+        {
+          "id": "UI-24 / API 목록",
+          "table": 46,
+          "row": 9
+        },
+        {
+          "id": "UI-26 / 설정 이관",
+          "table": 46,
+          "row": 37
+        },
+        {
+          "id": "UI-39-04 / 화면별 직접 내려받기",
+          "table": 46,
+          "row": 39
+        }
+      ],
+      "prior_semantic_observation": "job/part/chunk PK, 암호문·manifest",
+      "state": "PARTIAL",
+      "remaining": "manifest 완성·보호 chunk/TTL 및 권한"
+    },
+    {
+      "id": "admin_menu",
+      "source": {
+        "table": 9,
+        "row": 3,
+        "sha256": "6873ecfe1ab4561b8067e04d39ee3e6339f303b8729a0ed46a058e547ab2b7b5"
+      },
+      "mapping": {
+        "table": "admin_menu",
+        "owner": "admin",
+        "ui": "메뉴 관리",
+        "operation": "표시·배치 변경",
+        "consistency": "관리자 탐색 캐시"
+      },
+      "logical_rows": [],
+      "feature_trace": [
+        {
+          "id": "UI-001",
+          "table": 45,
+          "row": 95
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "메뉴 관리 / 권한 그룹",
+          "table": 46,
+          "row": 40
+        }
+      ],
+      "prior_semantic_observation": "menu_code PK, route 불변·revision CAS",
+      "state": "PARTIAL",
+      "remaining": "트리/route/revision·보호 그룹·삭제 검증"
+    },
+    {
+      "id": "admin_menu_action",
+      "source": {
+        "table": 9,
+        "row": 4,
+        "sha256": "ff6f54cf7ce84e0cea1d2d115a0e571b4d99c9cde36d2cf6a0fbe2abe3a7be30"
+      },
+      "mapping": {
+        "table": "admin_menu_action",
+        "owner": "admin",
+        "ui": "메뉴 / 권한 그룹 상세",
+        "operation": "읽기 전용; 제품 migration",
+        "consistency": "불변 행위 계약"
+      },
+      "logical_rows": [
+        {
+          "name": "admin_permission",
+          "table": 10,
+          "row": 4,
+          "sha256": "12e6ffd43fabbc4344b9d4322591fe2a6dd93d24ebeab3c828bc5ee85da89746"
+        }
+      ],
+      "feature_trace": [
+        {
+          "id": "UI-001",
+          "table": 45,
+          "row": 95
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "메뉴 관리 / 권한 그룹",
+          "table": 46,
+          "row": 40
+        }
+      ],
+      "prior_semantic_observation": "menu/action 복합 PK, 제품 migration 소유",
+      "state": "PARTIAL",
+      "remaining": "고정 catalog/action와 역할 인가 및 migration 교차 검증"
+    },
+    {
+      "id": "config_change",
+      "source": {
+        "table": 9,
+        "row": 5,
+        "sha256": "bf031197b5486a4c1e5d51d368399d5b80a15be99366696b3b120d2b709874e2"
+      },
+      "mapping": {
+        "table": "config_change",
+        "owner": "configuration",
+        "ui": "설정 적용 이력",
+        "operation": "증분 manifest 조회",
+        "consistency": "release"
+      },
+      "logical_rows": [],
+      "feature_trace": [
+        {
+          "id": "ARC-001",
+          "table": 45,
+          "row": 93
+        },
+        {
+          "id": "ARC-002",
+          "table": 45,
+          "row": 94
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-39 / 승인 관리·공통",
+          "table": 46,
+          "row": 34
+        }
+      ],
+      "prior_semantic_observation": "env/generation/object PK, old/new revision·tombstone",
+      "state": "PARTIAL",
+      "remaining": "증분 manifest/RETIRE/세대·closure 검증"
+    },
+    {
+      "id": "node_cache_state",
+      "source": {
+        "table": 9,
+        "row": 6,
+        "sha256": "6d677805b80dd0a4f7ffbf1e258af867f22a1b3064d65572ed1bb0ddeea392ee"
+      },
+      "mapping": {
+        "table": "node_cache_state",
+        "owner": "configuration",
+        "ui": "인스턴스 / 설정 적용 이력",
+        "operation": "영역별 세대·digest·상태 조회",
+        "consistency": "권위 ACK"
+      },
+      "logical_rows": [],
+      "feature_trace": [
+        {
+          "id": "ARC-002",
+          "table": 45,
+          "row": 94
+        }
+      ],
+      "screen_trace": [
+        {
+          "id": "UI-36 / 인스턴스 관리",
+          "table": 46,
+          "row": 21
+        }
+      ],
+      "prior_semantic_observation": "node/domain PK, boot/desired/applied digest CAS",
+      "state": "PARTIAL",
+      "remaining": "영역/boot/세대/digest 및 최신 ACK·권한"
+    }
+  ],
+  "cross_contracts": [
+    {
+      "id": "M01",
+      "state": "PARTIAL",
+      "source": "db-ui-mapping.md M01",
+      "remaining": "Adapter protocol별 조건부 필드·보호 자산·전체 typed DTO"
+    },
+    {
+      "id": "M02",
+      "state": "PARTIAL",
+      "source": "db-ui-mapping.md M02",
+      "remaining": "9 조합 및 route compiler·전체 참조 및 승인 digest"
+    },
+    {
+      "id": "M03",
+      "state": "PARTIAL",
+      "source": "db-ui-mapping.md M03",
+      "remaining": "안정 원천 namespace·identity 및 dedup/outcome 권위"
+    },
+    {
+      "id": "M04",
+      "state": "PARTIAL",
+      "source": "db-ui-mapping.md M04",
+      "remaining": "송신 의도/확정·원천 완료와 선택 진단/로그 OFF"
+    },
+    {
+      "id": "M05",
+      "state": "PARTIAL",
+      "source": "db-ui-mapping.md M05",
+      "remaining": "실패 payload/재처리 권위와 DLQ/DLT 확인"
+    },
+    {
+      "id": "M06",
+      "state": "PARTIAL",
+      "source": "db-ui-mapping.md M06",
+      "remaining": "엄격 scope/점유 및 bounded memory 관측"
+    },
+    {
+      "id": "M07",
+      "state": "PARTIAL",
+      "source": "db-ui-mapping.md M07",
+      "remaining": "boot/generation/TTL·노드 제어/ACK와 복구"
+    },
+    {
+      "id": "M08",
+      "state": "PARTIAL",
+      "source": "db-ui-mapping.md M08",
+      "remaining": "승인·RBAC·감사·Excel/직접 호출 권한"
+    },
+    {
+      "id": "M09",
+      "state": "PARTIAL",
+      "source": "db-ui-mapping.md M09",
+      "remaining": "결과 확인/재처리/원천 완료·노드 명령 종단"
+    }
+  ],
+  "physical_count": 48,
+  "logical_count": 79,
+  "feature_trace_count": 96,
+  "read_trace_count": 42,
+  "documents": [
+    {
+      "file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "sha256": "903048a909a63f3109f7dc089397e7d715b3a9890206c3b66308bc6ac803e231",
+      "paragraphs": 826,
+      "tables": 43,
+      "media": 3,
+      "container_integrity": "PASS",
+      "full_visual_semantic": "OPEN"
+    },
+    {
+      "file": "JAG-Phase1-02-Admin-UI-Design-v7.2-r123-WORKING.docx",
+      "sha256": "93a879c9e915903e68fa37860d5f67f779ec70b9d273d900b025fa99eea33e65",
+      "paragraphs": 2009,
+      "tables": 430,
+      "media": 303,
+      "container_integrity": "PASS",
+      "full_visual_semantic": "OPEN"
+    },
+    {
+      "file": "JAG-Phase1-03-Database-Design-v7.2-r132-WORKING.docx",
+      "sha256": "3448de041809e5d1ea08a91b7a34dbfec40edc3901f6deaeb343ed404cd90da0",
+      "paragraphs": 87,
+      "tables": 50,
+      "media": 0,
+      "container_integrity": "PASS",
+      "full_visual_semantic": "OPEN"
+    },
+    {
+      "file": "docs/reference/catalog-ui-design-r106.docx",
+      "sha256": "94e8a8d5eb031c2cc5914b64ee2fd2aad05d96138d70bcb990fc48346e178210",
+      "paragraphs": 25,
+      "tables": 1,
+      "media": 5,
+      "container_integrity": "PASS",
+      "full_visual_semantic": "OPEN"
+    }
+  ],
+  "passed_G11": 1,
+  "remaining_G11": 56,
+  "product_execution": "NOT_RUN",
+  "render_review": {
+    "pages": 61,
+    "overview_pages_checked": 61,
+    "full_size_all_pages": false,
+    "observation": "전체 축소 배치 확인; 3쪽/54쪽 등 잔여 여백 및 밀도 검토, 전체 확대 검수는 미종결"
+  }
+}
