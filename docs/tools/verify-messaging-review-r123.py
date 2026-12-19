@@ -50,8 +50,8 @@ with sync_playwright() as pw:
     # All 9 route combinations use registered source/target; one source per messaging adapter in this prototype.
     # Test the 9 combinations as independent, unsaved route drafts, then one persisted cross-protocol route.
     nav('API 목록');click('＋ 신규 등록');fill('API ID','QA-API');fill('API 이름','메시징 연계');fill('변경 사유','검토용');
-    for source,sp in [('SRC-001','HTTP/HTTPS'),('QA-KSRC','Kafka'),('QA-RSRC','RabbitMQ')]:
-        for target,tp in [('ORD-001','HTTP/HTTPS'),('QA-KTGT','Kafka'),('QA-RTGT','RabbitMQ')]:
+    for source,sp in [('SAH-INT-001','HTTP/HTTPS'),('QA-KSRC','Kafka'),('QA-RSRC','RabbitMQ')]:
+        for target,tp in [('TAH-ORD-001','HTTP/HTTPS'),('QA-KTGT','Kafka'),('QA-RTGT','RabbitMQ')]:
             sel('수신 Adapter',source);sel('송신 Adapter',target);ck(f'{sp} → {tp} 조건부 입력',has(f'{sp} → {tp}') and (w.get_by_label('HTTP Method',exact=True).count()==1)==(sp=='HTTP/HTTPS') and (w.get_by_label('대상 상대 경로',exact=True).count()==1)==(tp=='HTTP/HTTPS'))
     sel('수신 Adapter','QA-KSRC');sel('송신 Adapter','QA-RTGT');click('API 후보 저장');ck('메시징 업무 인가 누락 차단',has('업무 주체/인가 정책 참조'));fill('메시징 업무 인가 참조','AUTH-BUSINESS-01');p.evaluate('window.scrollTo(0,0)');p.screenshot(path=str(ROOT/'docs/artifacts/ui-review/screenshots/messaging-api-route-r123.png'),full_page=False);click('API 후보 저장');confirm();apply('QA-API');ck('API 활성 경로 표시',has('현재 활성 경로') and has('QA-KSRC') and has('QA-RTGT'))
     nav('Adapter 목록');click('QA-KSRC');ck('메시징 API 참조 SRC 중지 차단',btn('사용 중지 후보').count()==0 and has('QA-API'));click('TGT Adapter');click('QA-RTGT');ck('메시징 API 참조 TGT 중지 차단',btn('사용 중지 후보').count()==0 and has('QA-API'))

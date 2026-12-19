@@ -5,7 +5,7 @@
     {
       "id": "SCP-001",
       "group": "SCP",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SCP-001  제품 역할",
       "owner_D": "D01",
       "related_contracts": [
@@ -37,7 +37,7 @@
     {
       "id": "SCP-002",
       "group": "SCP",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SCP-002  1차 배포",
       "owner_D": "D01",
       "related_contracts": [
@@ -69,7 +69,7 @@
     {
       "id": "SCP-003",
       "group": "SCP",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SCP-003  호환성과 라이선스",
       "owner_D": "D01",
       "related_contracts": [
@@ -101,7 +101,7 @@
     {
       "id": "SCP-004",
       "group": "SCP",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SCP-004  인코딩",
       "owner_D": "D01",
       "related_contracts": [
@@ -133,7 +133,7 @@
     {
       "id": "SCP-005",
       "group": "SCP",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SCP-005  제외 경계",
       "owner_D": "D01",
       "related_contracts": [
@@ -165,7 +165,7 @@
     {
       "id": "API-001",
       "group": "API",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-API-001  호출자 식별 및 SRC 수신 설정",
       "owner_D": "D06",
       "related_contracts": [
@@ -226,7 +226,7 @@
     {
       "id": "API-002",
       "group": "API",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-API-002  API 등록",
       "owner_D": "D06",
       "related_contracts": [
@@ -266,7 +266,7 @@
     {
       "id": "API-003",
       "group": "API",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-API-003  URI 매핑",
       "owner_D": "D06",
       "related_contracts": [
@@ -299,7 +299,7 @@
     {
       "id": "API-004",
       "group": "API",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-API-004  조건부 라우팅",
       "owner_D": "D06",
       "related_contracts": [
@@ -332,7 +332,7 @@
     {
       "id": "API-005",
       "group": "API",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-API-005  용도·Method",
       "owner_D": "D06",
       "related_contracts": [
@@ -365,7 +365,7 @@
     {
       "id": "API-006",
       "group": "API",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-API-006  호출 승인",
       "owner_D": "D06",
       "related_contracts": [
@@ -398,7 +398,7 @@
     {
       "id": "API-007",
       "group": "API",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-API-007  변경 워크플로",
       "owner_D": "D06",
       "related_contracts": [
@@ -431,7 +431,7 @@
     {
       "id": "API-008",
       "group": "API",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-API-008  운영 제어",
       "owner_D": "D06",
       "related_contracts": [
@@ -485,7 +485,7 @@
     {
       "id": "API-009",
       "group": "API",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-API-009  설정 이관",
       "owner_D": "D06",
       "related_contracts": [
@@ -518,7 +518,7 @@
     {
       "id": "API-010",
       "group": "API",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-API-010  호출 정보와 시험",
       "owner_D": "D06",
       "related_contracts": [
@@ -572,7 +572,7 @@
     {
       "id": "TGT-001",
       "group": "TGT",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-TGT-001  Target Adapter",
       "owner_D": "D03",
       "related_contracts": [
@@ -612,7 +612,7 @@
     {
       "id": "TGT-002",
       "group": "TGT",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-TGT-002  Endpoint 관리",
       "owner_D": "D03",
       "related_contracts": [
@@ -645,7 +645,7 @@
     {
       "id": "TGT-003",
       "group": "TGT",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-TGT-003  HA 분산",
       "owner_D": "D03",
       "related_contracts": [
@@ -678,7 +678,7 @@
     {
       "id": "TGT-004",
       "group": "TGT",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-TGT-004  Health Check",
       "owner_D": "D03",
       "related_contracts": [
@@ -711,7 +711,7 @@
     {
       "id": "TGT-005",
       "group": "TGT",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-TGT-005  통신 보안",
       "owner_D": "D03",
       "related_contracts": [
@@ -744,7 +744,7 @@
     {
       "id": "TGT-006",
       "group": "TGT",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-TGT-006  장애와 재시도",
       "owner_D": "D03",
       "related_contracts": [
@@ -777,7 +777,7 @@
     {
       "id": "HTTP-001",
       "group": "HTTP",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HTTP-001  중계 계약",
       "owner_D": "D03",
       "related_contracts": [
@@ -809,7 +809,7 @@
     {
       "id": "HTTP-002",
       "group": "HTTP",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HTTP-002  헤더 전달",
       "owner_D": "D03",
       "related_contracts": [
@@ -841,7 +841,7 @@
     {
       "id": "HTTP-003",
       "group": "HTTP",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HTTP-003  파일·스트리밍",
       "owner_D": "D03",
       "related_contracts": [
@@ -873,7 +873,7 @@
     {
       "id": "HTTP-004",
       "group": "HTTP",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HTTP-004  파일과 비동기",
       "owner_D": "D03",
       "related_contracts": [
@@ -905,7 +905,7 @@
     {
       "id": "HTTP-005",
       "group": "HTTP",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HTTP-005  트래픽 제어",
       "owner_D": "D03",
       "related_contracts": [
@@ -937,7 +937,7 @@
     {
       "id": "VAL-001",
       "group": "VAL",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-VAL-001  공통 값 검증 모드",
       "owner_D": "D04",
       "related_contracts": [
@@ -969,7 +969,7 @@
     {
       "id": "VAL-002",
       "group": "VAL",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-VAL-002  공통 값 추출 항목 정의",
       "owner_D": "D04",
       "related_contracts": [
@@ -1001,7 +1001,7 @@
     {
       "id": "VAL-003",
       "group": "VAL",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-VAL-003  CEL 작성",
       "owner_D": "D04",
       "related_contracts": [
@@ -1033,7 +1033,7 @@
     {
       "id": "VAL-004",
       "group": "VAL",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-VAL-004  편집과 실행",
       "owner_D": "D04",
       "related_contracts": [
@@ -1065,7 +1065,7 @@
     {
       "id": "VAL-005",
       "group": "VAL",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-VAL-005  실행 순서",
       "owner_D": "D04",
       "related_contracts": [
@@ -1097,7 +1097,7 @@
     {
       "id": "VAL-006",
       "group": "VAL",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-VAL-006  응답 검증 실패",
       "owner_D": "D04",
       "related_contracts": [
@@ -1129,7 +1129,7 @@
     {
       "id": "ERR-001",
       "group": "ERR",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-ERR-001  기본 응답 정책",
       "owner_D": "D04",
       "related_contracts": [
@@ -1161,7 +1161,7 @@
     {
       "id": "ERR-002",
       "group": "ERR",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-ERR-002  오류 정책 상속",
       "owner_D": "D04",
       "related_contracts": [
@@ -1193,7 +1193,7 @@
     {
       "id": "OAU-001",
       "group": "OAU",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OAU-001  자체 OAuth 서버",
       "owner_D": "D05",
       "related_contracts": [
@@ -1225,7 +1225,7 @@
     {
       "id": "OAU-002",
       "group": "OAU",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OAU-002  인가 사용자 경계",
       "owner_D": "D05",
       "related_contracts": [
@@ -1257,7 +1257,7 @@
     {
       "id": "OAU-003",
       "group": "OAU",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OAU-003  Client·권한",
       "owner_D": "D05",
       "related_contracts": [
@@ -1289,7 +1289,7 @@
     {
       "id": "OAU-004",
       "group": "OAU",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OAU-004  Access Token",
       "owner_D": "D05",
       "related_contracts": [
@@ -1321,7 +1321,7 @@
     {
       "id": "OAU-005",
       "group": "OAU",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OAU-005  Refresh Token",
       "owner_D": "D05",
       "related_contracts": [
@@ -1353,7 +1353,7 @@
     {
       "id": "OAU-006",
       "group": "OAU",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OAU-006  외부 OAuth",
       "owner_D": "D05",
       "related_contracts": [
@@ -1385,7 +1385,7 @@
     {
       "id": "OAU-007",
       "group": "OAU",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OAU-007  키·인증서",
       "owner_D": "D05",
       "related_contracts": [
@@ -1417,7 +1417,7 @@
     {
       "id": "SEC-001",
       "group": "SEC",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SEC-001  JCK 암호화",
       "owner_D": "D02",
       "related_contracts": [
@@ -1449,7 +1449,7 @@
     {
       "id": "SEC-002",
       "group": "SEC",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SEC-002  검색·비밀번호",
       "owner_D": "D02",
       "related_contracts": [
@@ -1481,7 +1481,7 @@
     {
       "id": "SEC-003",
       "group": "SEC",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SEC-003  키 수명주기",
       "owner_D": "D02",
       "related_contracts": [
@@ -1513,7 +1513,7 @@
     {
       "id": "SEC-004",
       "group": "SEC",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SEC-004  관리자 인증",
       "owner_D": "D02",
       "related_contracts": [
@@ -1545,7 +1545,7 @@
     {
       "id": "SEC-005",
       "group": "SEC",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SEC-005  권한 분리",
       "owner_D": "D02",
       "related_contracts": [
@@ -1577,7 +1577,7 @@
     {
       "id": "SEC-006",
       "group": "SEC",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SEC-006  HTTP 방어",
       "owner_D": "D03",
       "related_contracts": [
@@ -1609,7 +1609,7 @@
     {
       "id": "ASY-001",
       "group": "ASY",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-ASY-001  비동기 접수",
       "owner_D": "D08",
       "related_contracts": [
@@ -1641,7 +1641,7 @@
     {
       "id": "ASY-002",
       "group": "ASY",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-ASY-002  비동기 정책 관리",
       "owner_D": "D08",
       "related_contracts": [
@@ -1680,7 +1680,7 @@
     {
       "id": "ASY-003",
       "group": "ASY",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-ASY-003  작업 큐",
       "owner_D": "D08",
       "related_contracts": [
@@ -1712,7 +1712,7 @@
     {
       "id": "ASY-004",
       "group": "ASY",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-ASY-004  상태와 결과",
       "owner_D": "D08",
       "related_contracts": [
@@ -1744,7 +1744,7 @@
     {
       "id": "ASY-005",
       "group": "ASY",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-ASY-005  재처리·중복 방지",
       "owner_D": "D08",
       "related_contracts": [
@@ -1776,7 +1776,7 @@
     {
       "id": "LOG-001",
       "group": "LOG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-LOG-001  거래 추적",
       "owner_D": "D09",
       "related_contracts": [
@@ -1808,7 +1808,7 @@
     {
       "id": "LOG-002",
       "group": "LOG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-LOG-002  로그 레벨",
       "owner_D": "D09",
       "related_contracts": [
@@ -1840,7 +1840,7 @@
     {
       "id": "LOG-003",
       "group": "LOG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-LOG-003  Header·Body 보호",
       "owner_D": "D09",
       "related_contracts": [
@@ -1879,7 +1879,7 @@
     {
       "id": "LOG-004",
       "group": "LOG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-LOG-004  유실·장애 대응",
       "owner_D": "D09",
       "related_contracts": [
@@ -1911,7 +1911,7 @@
     {
       "id": "LOG-005",
       "group": "LOG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-LOG-005  거래 데이터 범위",
       "owner_D": "D09",
       "related_contracts": [
@@ -1943,7 +1943,7 @@
     {
       "id": "LOG-006",
       "group": "LOG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-LOG-006  보존·조회",
       "owner_D": "D09",
       "related_contracts": [
@@ -1982,7 +1982,7 @@
     {
       "id": "OPS-001",
       "group": "OPS",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OPS-001  알림",
       "owner_D": "D10",
       "related_contracts": [
@@ -2028,7 +2028,7 @@
     {
       "id": "OPS-002",
       "group": "OPS",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OPS-002  실시간 통합 대시보드",
       "owner_D": "D10",
       "related_contracts": [
@@ -2060,7 +2060,7 @@
     {
       "id": "OPS-003",
       "group": "OPS",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OPS-003  N대 HA 및 전체 설정 동기화",
       "owner_D": "D10",
       "related_contracts": [
@@ -2092,7 +2092,7 @@
     {
       "id": "OPS-004",
       "group": "OPS",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OPS-004  시스템 관리",
       "owner_D": "D10",
       "related_contracts": [
@@ -2129,7 +2129,7 @@
     {
       "id": "OPS-005",
       "group": "OPS",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OPS-005  설치·업그레이드",
       "owner_D": "D01",
       "related_contracts": [
@@ -2161,7 +2161,7 @@
     {
       "id": "OPS-006",
       "group": "OPS",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OPS-006  공통 UI",
       "owner_D": "D11",
       "related_contracts": [
@@ -2193,7 +2193,7 @@
     {
       "id": "API-011",
       "group": "API",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-API-011  SRC/TGT Adapter 및 정책 상속",
       "owner_D": "D06",
       "related_contracts": [
@@ -2226,7 +2226,7 @@
     {
       "id": "VAL-007",
       "group": "VAL",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-VAL-007  정책 재사용·실효값",
       "owner_D": "D04",
       "related_contracts": [
@@ -2258,7 +2258,7 @@
     {
       "id": "OAU-008",
       "group": "OAU",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OAU-008  인증 서버 및 Scope 정책",
       "owner_D": "D05",
       "related_contracts": [
@@ -2290,7 +2290,7 @@
     {
       "id": "OAU-009",
       "group": "OAU",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OAU-009  Access·Refresh 정책",
       "owner_D": "D05",
       "related_contracts": [
@@ -2322,7 +2322,7 @@
     {
       "id": "OAU-010",
       "group": "OAU",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OAU-010  인증 모니터링 및 시험",
       "owner_D": "D05",
       "related_contracts": [
@@ -2354,7 +2354,7 @@
     {
       "id": "OPS-007",
       "group": "OPS",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OPS-007  분 단위 작업 통제",
       "owner_D": "D10",
       "related_contracts": [
@@ -2391,7 +2391,7 @@
     {
       "id": "ERR-003",
       "group": "ERR",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-ERR-003  공통 메시지 코드",
       "owner_D": "D04",
       "related_contracts": [
@@ -2423,7 +2423,7 @@
     {
       "id": "LOG-007",
       "group": "LOG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-LOG-007  상세 조회와 제한된 직접 내려받기",
       "owner_D": "D09",
       "related_contracts": [
@@ -2455,7 +2455,7 @@
     {
       "id": "OPS-008",
       "group": "OPS",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OPS-008  연관 화면과 권한 매트릭스",
       "owner_D": "D11",
       "related_contracts": [
@@ -2487,7 +2487,7 @@
     {
       "id": "TGT-007",
       "group": "TGT",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-TGT-007  단계별 연계 시험",
       "owner_D": "D03",
       "related_contracts": [
@@ -2520,7 +2520,7 @@
     {
       "id": "HA-001",
       "group": "HA",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HA-001  Source N대 및 인증 식별",
       "owner_D": "D06",
       "related_contracts": [
@@ -2552,7 +2552,7 @@
     {
       "id": "HA-002",
       "group": "HA",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HA-002  Source 공통 중복 방지·Callback",
       "owner_D": "D08",
       "related_contracts": [
@@ -2584,7 +2584,7 @@
     {
       "id": "HA-003",
       "group": "HA",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HA-003  N노드 준비·배포·차단 계약",
       "owner_D": "D02",
       "related_contracts": [
@@ -2616,7 +2616,7 @@
     {
       "id": "HA-004",
       "group": "HA",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HA-004  DB HA·복구 및 커밋 불명",
       "owner_D": "D02",
       "related_contracts": [
@@ -2648,7 +2648,7 @@
     {
       "id": "HA-005",
       "group": "HA",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HA-005  분산 인증·권한·키",
       "owner_D": "D05",
       "related_contracts": [
@@ -2680,7 +2680,7 @@
     {
       "id": "HA-006",
       "group": "HA",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HA-006  클러스터 총량·공통 작업",
       "owner_D": "D07",
       "related_contracts": [
@@ -2716,7 +2716,7 @@
     {
       "id": "HA-007",
       "group": "HA",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HA-007  노드별 로그·제한된 직접 내려받기",
       "owner_D": "D09",
       "related_contracts": [
@@ -2748,7 +2748,7 @@
     {
       "id": "HA-008",
       "group": "HA",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-HA-008  다중화 설치·관측·롤링 운영",
       "owner_D": "D10",
       "related_contracts": [
@@ -2780,7 +2780,7 @@
     {
       "id": "SCP-006",
       "group": "SCP",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SCP-006  프로토콜 및 기능 확장",
       "owner_D": "D01",
       "related_contracts": [
@@ -2816,7 +2816,7 @@
     {
       "id": "TGT-008",
       "group": "TGT",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-TGT-008  타임아웃 상속 및 deadline",
       "owner_D": "D03",
       "related_contracts": [
@@ -2849,7 +2849,7 @@
     {
       "id": "MTR-001",
       "group": "MTR",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-MTR-001  미터링 원천 및 실시간 관측",
       "owner_D": "D07",
       "related_contracts": [
@@ -2881,7 +2881,7 @@
     {
       "id": "MTR-002",
       "group": "MTR",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-MTR-002  Rate·Burst·Quota",
       "owner_D": "D07",
       "related_contracts": [
@@ -2913,7 +2913,7 @@
     {
       "id": "MTR-003",
       "group": "MTR",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-MTR-003  용량 그룹과 부하 제어",
       "owner_D": "D07",
       "related_contracts": [
@@ -2949,7 +2949,7 @@
     {
       "id": "MTR-004",
       "group": "MTR",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-MTR-004  임계치 기반 제한·복구",
       "owner_D": "D07",
       "related_contracts": [
@@ -2985,7 +2985,7 @@
     {
       "id": "ERR-004",
       "group": "ERR",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-ERR-004  통제 응답과 처리 상태",
       "owner_D": "D10",
       "related_contracts": [
@@ -3022,7 +3022,7 @@
     {
       "id": "OPS-009",
       "group": "OPS",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OPS-009  실시간 드릴다운 및 후속 통계",
       "owner_D": "D10",
       "related_contracts": [
@@ -3054,7 +3054,7 @@
     {
       "id": "OPS-010",
       "group": "OPS",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-OPS-010  긴 데이터·실제형 개발 시드",
       "owner_D": "D11",
       "related_contracts": [
@@ -3086,7 +3086,7 @@
     {
       "id": "ARC-001",
       "group": "ARC",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-ARC-001  Memory-First",
       "owner_D": "D02",
       "related_contracts": [
@@ -3118,7 +3118,7 @@
     {
       "id": "ARC-002",
       "group": "ARC",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-ARC-002  전체 설정 동기화와 증분 적재",
       "owner_D": "D02",
       "related_contracts": [
@@ -3150,7 +3150,7 @@
     {
       "id": "UI-001",
       "group": "UI",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-UI-001  메뉴·행위 카탈로그",
       "owner_D": "D02",
       "related_contracts": [
@@ -3182,7 +3182,7 @@
     {
       "id": "DB-001",
       "group": "DB",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-DB-001  DB 코드 표준",
       "owner_D": "D01",
       "related_contracts": [
@@ -3214,7 +3214,7 @@
     {
       "id": "SCP-007",
       "group": "SCP",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "JAG-SCP-007  1차 통계 제외",
       "owner_D": "D01",
       "related_contracts": [
@@ -3246,7 +3246,7 @@
     {
       "id": "MSG-01",
       "group": "MSG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "MSG-01 범위·역할 — 1차 필수 HTTP/HTTPS·Apache Kafka·RabbitMQ(AMQP 0-9-1), SRC/TGT 각각 선택. 3×3 9개 연계 조합 및 동일/별개 broker/cluster·Queue/Topic 간 연계. IBM MQ·ActiveMQ Artemis 및 기타 메시징 제품은 기술/라이선스/설계/개발 제외. TCP 업무 중계는 후속. 외부 broker는 연계 대상이며 내부 DB 큐 대체 금지. broker 미사용 설치와 HTTP 기능 정상 운영 필수.",
       "owner_D": "D01",
       "related_contracts": [
@@ -3274,7 +3274,7 @@
     {
       "id": "MSG-02",
       "group": "MSG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "MSG-02 공통 실행 — 불변 실행 계획, 검증된 SRC/대상 참조, 거래 UID, 정책·라우팅·허가·기록·종료 하나를 사용. HTTP listener/HTTP 송신과 Kafka poll/produce, RabbitMQ push-consume/publish의 연결·프레이밍·수신 완료/오류 의미만 Adapter에서 담당. 사용 중지·미사용은 신규 연결/consumer/pool을 만들지 않음. 명시된 데이터 변경 외 payload bytes 보존.",
       "owner_D": "D01",
       "related_contracts": [
@@ -3300,7 +3300,7 @@
     {
       "id": "MSG-03",
       "group": "MSG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "MSG-03 수신 — Kafka: bootstrap servers(동일 cluster), topic 목록/정확 일치, group ID, offset 초기화 정책(기본 none: 미확정 위치 자동 건너뛰기 금지), read_committed, 수동 commit, partition별 순서·contiguous 완료 위치, poll owner thread, rebalance fence, pause/resume. RabbitMQ: 동일 cluster endpoint, virtual host, queue, consumer 수, 유한 prefetch, manual ack/nack, channel별 delivery tag, consumer cancel/reconnect, broker push 기본. 메시지 수신을 HTTP 접속 수와 혼용 금지.",
       "owner_D": "D01",
       "related_contracts": [
@@ -3326,7 +3326,7 @@
     {
       "id": "MSG-04",
       "group": "MSG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "MSG-04 송신 — Kafka topic/key/headers, acks=all·enable.idempotence=true 권장 안전 기본, 유한 buffer/max in-flight/timeout, broker metadata/offset 확인. RabbitMQ exchange/routing key/properties, persistent delivery·durable topology 검증·mandatory return 및 publisher confirm 상관 처리. NACK·RETURNED와 UNKNOWN 구분. 발행 확인은 broker 수용이지 대상 업무 완료가 아니다. 실제 topology 생성/삭제는 broker 운영자 책임; JAG는 명시 자산에 대해 권한 내 검증.",
       "owner_D": "D01",
       "related_contracts": [
@@ -3352,7 +3352,7 @@
     {
       "id": "MSG-05",
       "group": "MSG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "MSG-05 경로·정책 — API에 SRC/TGT 유형별 입력·대상 route. HTTP 기존 Method/URI, 메시징 SRC는 Adapter+정확 Topic/Queue와 승인된 header/key/property 조건(경로 충돌 거절), TGT는 등록 broker 참조+등록 Topic 또는 Exchange/routing key. 데이터로 임의 broker/destination 선택 금지. payload는 기존 Body 추출/CEL/값 설정, 명시 Header/Property/Key 변환은 타입·크기·보호 필드 검증. HTTP 원본 응답이 없는 broker 결과는 응답 payload로 위조하지 않는다. 브로커 접속 자격을 업무 Client 신원으로 간주하지 않으며 검증된 업무 주체/명시 메시징 API 인가 정책만 허용.",
       "owner_D": "D01",
       "related_contracts": [
@@ -3378,7 +3378,7 @@
     {
       "id": "MSG-06",
       "group": "MSG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "MSG-06 완료·정합성 — 공통 결과 NOT_SENT/CONFIRMED/FAILED/UNKNOWN; 실제 완료 의미는 대상 유형별 표시. HTTP→broker SYNC는 확인 이후 승인된 응답, ASYNC는 기존 내구성 202만. broker→HTTP는 승인 성공 응답 확인, broker→broker는 대상 확인 및 필수 기록 이후 원천 ACK/offset commit. 실패·응답 유실·DB 단절 시 원천을 조기 완료하지 않는다. Kafka offset은 완료된 연속 범위만 commit; Rabbit ACK는 현재 channel epoch의 정확 delivery만. 결과 불명은 자동 재전송/성공 위장 금지. rollback은 source 미확정/transaction abort 범위이며 외부 HTTP 효과를 되돌리지 못함. 시스템 간 exactly-once 보장 금지; 원천 재전달 가능성과 중복 억제 명시.",
       "owner_D": "D01",
       "related_contracts": [
@@ -3404,7 +3404,7 @@
     {
       "id": "MSG-07",
       "group": "MSG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "MSG-07 멱등·재처리 — Kafka stable cluster/topic identity+partition+offset 및 원천 Adapter 범위; Rabbit 안정 message_id+승인 source namespace(가변 delivery tag 금지). 멱등 키와 payload digest 충돌은 거절/격리, 동일 완료는 원천 완료만 재시도, 진행·UNKNOWN은 재송신 금지. Rabbit 안정 ID 없는 메시지는 엄격 멱등 경로에서 실패 격리 또는 소비 중지(자동 폐기 금지). 유한 재시도는 확정 미송신/명시 멱등 계약에 한해 적용. DLQ/DLT 대상 확인·보호된 실패 증거 후 원천 완료. 실패 보관/조회/재처리는 기존 거래 상세 및 승인/권한, 원본 UID·digest·새 attempt/새 UID 연결, UNKNOWN은 외부 종료/미처리 증거와 승인 전 실행 금지. 자동 무한 requeue 금지.",
       "owner_D": "D01",
       "related_contracts": [
@@ -3430,7 +3430,7 @@
     {
       "id": "MSG-08",
       "group": "MSG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "MSG-08 한도·순서 — 노드/군/Adapter/API/공유 외부 한도의 교집합과 source 수신·대기·in-flight·target dispatch·broker confirm을 구분. Kafka partition별 serial 또는 제한 병렬+연속 commit, 명시 key/partition ordering 범위; Rabbit 순서 필요 시 단일 active consumer/직렬 처리와 broker topology 검증, 복수 소비/재전달 간 전체 순서 보장 금지. Batch는 제한 건수/byte/time, 각 메시지 추적과 독립 결과. backpressure는 Kafka pause(heartbeat/poll 지속), Rabbit prefetch/consumer 취소·drain으로 제어. 다른 업무·관리/HTTP 실행 풀과 논리 격리, 총 node 예산 적용.",
       "owner_D": "D01",
       "related_contracts": [
@@ -3456,7 +3456,7 @@
     {
       "id": "MSG-09",
       "group": "MSG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "MSG-09 HA·수명주기 — N노드 group/competing consumers, partition 소유 generation/channel epoch fence, 동시성/queue/group 수용량 산정. 구성 세대 변경은 검증·준비→신규 유입 중지/drain→확정 완료만 ACK/commit→원자적 계획 적용→새 연결 준비→node ACK/readiness, 실패 시 안전 이전 세대 또는 제한 상태; offset/ACK 미확정과 원격 실행 UNKNOWN 보존. 증설·축소·노드 장애·재합류·비밀 교체 시 무중단 목표, source identity/group/queue 변경은 영향·offset/미확정 계획 확인, broker 무관 장애 시 HTTP 정상 유지. 실제 외부 broker 장애 시 처리 중단/복구 표시.",
       "owner_D": "D01",
       "related_contracts": [
@@ -3482,7 +3482,7 @@
     {
       "id": "MSG-10",
       "group": "MSG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "MSG-10 운영·보안 — 기존 Adapter 상세/운영 상태: 연결, Consumer/Producer, 실제 partition assignment·lag(Kafka)/ready·unacked depth(RabbitMQ), 수신/발행/ACK/commit/재시도/실패/미확정/대기, 시각·coverage·N/A. 수집 캐시/권한, 모니터링 접근권한이 없으면 미관측. 노드별 안전 시작·중지·재시작/점검(HTTP 포트 의미와 구분), 설정 수명주기/로그/알림 공통. TLS hostname/trust·SASL 또는 broker 인증, 비밀 보호 자산 참조/회전/감사; 접속 시험은 원칙상 업무 발행/ACK/commit 금지. 인증 비밀·보호 Header 미표출.",
       "owner_D": "D01",
       "related_contracts": [
@@ -3508,7 +3508,7 @@
     {
       "id": "MSG-11",
       "group": "MSG",
-      "source_file": "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx",
+      "source_file": "JAG-01-Functional-Spec.docx",
       "source_heading": "MSG-11 기술·인수 — 공식 org.apache.kafka:kafka-clients 및 com.rabbitmq:amqp-client 우선; JDK/기존 WAR 조립 및 공통 lifecycle 사용. 라이선스 Apache-2.0 사용 경로·전이 의존/NOTICE/SBOM·Java25 및 broker 버전 조합은 P01/P02에서 실제 검증 후 lock. 내부 broker/별도 필수 Redis/MQ/JMS/stream framework 도입 금지. 실제 PoC 및 제품 시험: 9조합/두 cluster/서로 다른 Queue/Topic·모든 확인/미확인 crash window·재전달/순서/HA·보호·포화·장애 격리·HTTP 회귀·broker 없는 설치.",
       "owner_D": "D01",
       "related_contracts": [

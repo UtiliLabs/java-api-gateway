@@ -1,8 +1,0 @@
-{
-  "scope": "현행 상대경로 정적 import/export 및 문자열 dynamic import/require 경계; 운영 번들 인수 아님",
-  "sourceFiles": 39,
-  "sharedUiFiles": 9,
-  "importEdges": 142,
-  "ruleCases": 5,
-  "violations": 0
-}

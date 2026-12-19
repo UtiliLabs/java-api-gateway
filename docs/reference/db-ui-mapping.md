@@ -41,7 +41,7 @@ r132 현행 · C220~C225 · 03 §6.3의 물리 후보 47개 및 Flyway 이력 1�
 | idempotency_record | asyncjob | 거래 상세 / 작업 결과 | 안전 결과 조회 | 권위 멱등 |
 | reprocess_request | transaction | 거래 상세 재처리 | 인가된 별도 요청 | 권위 상태 |
 | transaction_payload_log | transaction | 거래 로그 상세 | 기록 모드별 보호 조회 | 이력 불변 |
-| runtime_log_event | logconfig | 로그 설정 / 운영 진단 | 제한 조회·보존 명령 | 이력 불변 |
+| runtime_log_event | logconfig | 로그 설정 관리 / 운영 진단 | 제한 조회·보존 명령 | 이력 불변 |
 | retention_hold | logconfig | 로그 보존 및 정리 | 인가된 보존 예외 | 권위 보존 상태 |
 | node_instance | operations | 인스턴스 관리 | 상태 조회·허용 조작 | boot/fence |
 | node_deployment_status | configuration | 설정 적용 이력 / 인스턴스 | 노드별 ACK 조회 | 권위 ACK |

@@ -24,7 +24,7 @@ def require(ok, msg):
 
 
 def source(doc):
-    paths = list(ROOT.glob(f'JAG-Phase1-{doc}-*.docx')) if doc != 'catalog' else list((ROOT/'docs/reference').glob('catalog-ui-design-*.docx'))
+    paths = list(ROOT.glob(f'JAG-{doc}-*.docx')) if doc != 'catalog' else list((ROOT/'docs/reference').glob('catalog-ui-design-*.docx'))
     require(len(paths) == 1, f'{doc}: 단일 원천 필요')
     return paths[0]
 

@@ -1,50 +1,656 @@
 import type {TablePreferenceContextValue} from '../shared/ui/tables/table-preferences';
 import {ProtectionPanel} from '../features/traffic-control/components/ProtectionPanel';
 import {CatalogPage} from '../features/catalog-management/pages/CatalogPage';
-import {MessageMap,messageText} from '../shared/messages/catalog';
+import {MessageMap, messageText} from '../shared/messages/catalog';
 import {NotificationPage} from './router/NotificationPage';
 import * as React from 'react';
 import {Feedback} from '../shared/ui/feedback/Feedback';
-import {Session,UiPort} from '../shared/api/ui-port';
-import {screen,screens} from './router/catalog';
+import {Session, UiPort} from '../shared/api/ui-port';
+import {screen, screens} from './router/catalog';
 import {Shell} from './shell/Shell';
 import {LoginPage} from '../features/session/pages/LoginPage';
 import {DashboardPage} from '../features/dashboard/pages/DashboardPage';
 import {AccountPage} from '../features/my-account/pages/AccountPage';
 import {ScreenPage} from './router/ScreenPage';
 import {MenuPage} from '../features/menu-management/pages/MenuPage';
-import {MenuNode,MenuSnapshot,visibleTree} from '../features/menu-management/model/menu-contract';
+import {MenuNode, MenuSnapshot, visibleTree} from '../features/menu-management/model/menu-contract';
 import {ConfirmDialog} from '../shared/ui/dialogs/ConfirmDialog';
-interface Confirmation {title:string;message:string;label:string;run:()=>void}
-export interface ReviewViewProps {administrator?:boolean;preferences?:TablePreferenceContextValue;navigationRevision?:number;id:string;active:boolean;qaMode?:boolean;selectedRow?:readonly string[];route:(id:string)=>void;onGuard:(dirty:boolean,saving:boolean)=>void;requestLeave:(action:()=>void)=>void}
-export interface ReviewExcelProps {id:string;onGuard:(dirty:boolean,saving:boolean)=>void;requestLeave:(action:()=>void)=>void;onClose:()=>void}
-export interface ReviewDesign {operationLabel?:(id:string)=>string;integrated?:(id:string)=>boolean;supports:(id:string)=>boolean;View:React.ComponentType<ReviewViewProps>;inlineExcel?:(id:string)=>boolean;ExcelView?:React.ComponentType<ReviewExcelProps>}
-interface State {navigationRevision?:number;design:boolean;operationRow?:readonly string[];messages:MessageMap;session:Session|null;id:string;error:string;confirmation:Confirmation|null;leaving:boolean;logoutFailed:boolean;loginNotice:string;menuNodes:readonly MenuNode[]|null;menuError:string}
+import {productName, resolvePurpose} from '../shared/config/product-identity';
+import {AccountActions} from '../features/admin-accounts/components/AccountActions';
+import {AccountForm} from '../features/admin-accounts/components/AccountForm';
+import {SpecForm} from '../shared/ui/forms/SpecForm';
+import {RecordActions} from '../shared/ui/pages/RecordActions';
+import type {CreateVariant} from '../shared/ui/forms/record-spec';
+import {recordSpecs} from './router/record-specs';
+import {Permissions, actionPermission} from './router/permissions';
+import {PermissionMatrix} from '../features/admin-accounts/components/PermissionMatrix';
+/** 한 메뉴 안의 하위 업무 탭(기본 화면, 운영 화면). 메뉴를 나눌 정도로 독립적이지 않은 업무만 둔다. */
+const workTabs: Record<string, readonly [string, string]> = {
+  instances: ['인스턴스 현황', '운영 조치'],
+  approvals: ['API 신청 승인', '설정 변경 승인']
+};
+interface Confirmation {
+  title: string;
+  message: string;
+  label: string;
+  run: () => void;
+}
+export interface ReviewViewProps {
+  /** 로그인 세션 실효 권한(04 U52). */
+  permissions?: Permissions;
+  /** 로그인 ID(본인 신청 승인 금지 판정). */
+  user?: string;
+  preferences?: TablePreferenceContextValue;
+  navigationRevision?: number;
+  id: string;
+  active: boolean;
+  qaMode?: boolean;
+  selectedRow?: readonly string[];
+  route: (id: string) => void;
+  onGuard: (dirty: boolean, saving: boolean) => void;
+  requestLeave: (action: () => void) => void;
+  /** 상세 화면 안 '변경·적용 처리' 영역으로만 표시. */
+  embedded?: boolean;
+  intent?: 'create' | 'edit' | 'copy';
+  onEdit?: (intent: 'edit' | 'copy') => void;
+  onExit?: () => void;
+}
+export interface ReviewExcelProps {
+  id: string;
+  onGuard: (dirty: boolean, saving: boolean) => void;
+  requestLeave: (action: () => void) => void;
+  onClose: () => void;
+}
+export interface ReviewDesign {
+  integrated?: (id: string) => boolean;
+  /** 입력 화면(신규 등록·수정·복사등록)을 제공하는 메뉴. */
+  editable?: (id: string) => boolean;
+  /** 상세에 '변경·적용 처리' 영역(사용 중지·승인 신청·동기화·삭제)을 두는 메뉴. */
+  lifecycle?: (id: string) => boolean;
+  supports: (id: string) => boolean;
+  View: React.ComponentType<ReviewViewProps>;
+  inlineExcel?: (id: string) => boolean;
+  ExcelView?: React.ComponentType<ReviewExcelProps>;
+}
+interface State {
+  navigationRevision?: number;
+  design: boolean;
+  operationRow?: readonly string[];
+  /** 목록 '신규 등록'·상세 '수정/복사등록'으로 연 입력 화면 종류. */
+  operationIntent?: 'create' | 'edit' | 'copy';
+  messages: MessageMap;
+  session: Session | null;
+  id: string;
+  error: string;
+  confirmation: Confirmation | null;
+  leaving: boolean;
+  logoutFailed: boolean;
+  loginNotice: string;
+  menuNodes: readonly MenuNode[] | null;
+  menuError: string;
+  /** 관리자 계정 등록·수정·복사등록 입력 화면. 목록/상세는 숨김 상태로 유지해 복귀 시 검색·상세가 보존된다. */
+  accountForm?: {intent: 'create' | 'edit' | 'copy'; source?: string};
+  /** 명세 기반 등록·수정·복사등록 입력 화면(Client·Scope·인증 정책 등). 목록/상세는 숨겨 둔 채 복귀 시 보존한다. */
+  specForm?: {screen: string; intent: 'create' | 'edit' | 'copy'; source?: string; variant?: CreateVariant};
+  /** 입력 저장 후 목록 위에 보여 줄 결과 안내. */
+  formNotice?: string;
+  /** 상세 조치·입력 저장 후 목록·상세 재조회 신호. */
+  dataRevision: number;
+}
 /** 공통 세션·라우팅 조립. 업무 데이터는 UiPort 이외의 경로로 접근하지 않는다. */
-export class App extends React.Component<{port:UiPort;reviewDesign?:ReviewDesign;qaMode?:boolean},State>{
- state:State={design:false,messages:{},session:null,id:'dashboard',error:'',confirmation:null,leaving:false,logoutFailed:false,loginNotice:'',menuNodes:null,menuError:''};
- private menuRequest=0;
- private messageRequest=0;
- /** 활성 카탈로그만 반영하고 세션 종료 후 지연 응답은 폐기한다. */
- private reloadMessages=async()=>{const ticket=++this.messageRequest;try{const messages=await this.props.port.catalog.activeMessages();if(ticket===this.messageRequest&&this.state.session)this.setState({messages});}catch{/* 정상 활성 문구 또는 안전 기본 리소스 유지 */}};
- private setMenu=(_s:MenuSnapshot|null)=>{void this.reloadMenu();};
- /** 인증 이후 권위 메뉴만 사용하며 지연 응답을 폐기한다. */
- private reloadMenu=async()=>{const ticket=++this.menuRequest;try{const nodes=await this.props.port.menus.navigation();if(ticket===this.menuRequest&&this.state.session)this.setState({menuNodes:nodes,menuError:''});}catch{if(ticket===this.menuRequest&&this.state.session)this.setState({menuNodes:null,menuError:messageText(this.state.messages,'UI.MENU_LOAD_FAILED')});}};
- private dirty=false;private saving=false;
- componentDidMount(){window.addEventListener('beforeunload',this.beforeUnload)}
- componentWillUnmount(){window.removeEventListener('beforeunload',this.beforeUnload)}
- /** 저장 중 이동을 차단하고 미저장 입력은 브라우저 종료 시에도 보호한다. */
- private beforeUnload=(e:BeforeUnloadEvent)=>{if(this.dirty||this.saving){e.preventDefault();e.returnValue='';}};
- private guard=(dirty:boolean,saving:boolean)=>{this.dirty=dirty;this.saving=saving;};
- /** 페이지 이탈·취소·로그아웃을 단일 확인 정책으로 처리한다. */
- private requestLeave=(run:()=>void,logout=false)=>{if(this.saving||this.state.leaving||this.state.confirmation)return;if(this.dirty||logout){this.setState({confirmation:{title:messageText(this.state.messages,logout?'UI.LOGOUT_TITLE':'UI.LEAVE_TITLE'),message:messageText(this.state.messages,this.dirty?(logout?'UI.LOGOUT_DIRTY':'UI.LEAVE_DIRTY'):'UI.LOGOUT_CONFIRM'),label:logout?'로그아웃':'변경 취소',run}});return;}run();};
- private route=(id:string,keepOperation=false)=>{if(id!=='my-account'&&id!=='my-password'&&!screens.some(s=>s.id===id))return;this.requestLeave(()=>{this.guard(false,false);this.setState(s=>({id,error:'',operationRow:undefined,design:this.props.qaMode?s.design:keepOperation,navigationRevision:(s.navigationRevision||0)+1}));window.scrollTo(0,0);});};
- private openOperation=(row?:readonly string[])=>this.requestLeave(()=>{this.guard(false,false);this.setState({design:true,operationRow:row});window.scrollTo(0,0);});
- private closeOperation=()=>this.requestLeave(()=>{this.guard(false,false);this.setState({design:false,operationRow:undefined});});
- private logout=()=>this.requestLeave(()=>void this.signOut(),true);
- /** 비밀번호 변경 또는 권위 세션 종료 후 보호 화면과 입력을 모두 폐기한다. */
- private expire=(loginNotice:string)=>{this.menuRequest++;this.messageRequest++;this.guard(false,false);this.setState({design:false,messages:{},session:null,id:'dashboard',error:'',confirmation:null,leaving:false,logoutFailed:false,loginNotice,menuNodes:null,menuError:''});};
- /** 로그아웃 결과가 불확실하면 보호 화면을 제거하고 재시도만 허용한다. */
- private signOut=async()=>{if(this.state.leaving)return;this.setState({leaving:true,error:''});try{await this.props.port.signOut();this.expire('');}catch{this.setState({error:messageText(this.state.messages,'UI.LOGOUT_UNKNOWN'),leaving:false,logoutFailed:true});}};
- render(){const session=this.state.session;if(!session)return <LoginPage port={this.props.port} notice={this.state.loginNotice} onLogin={session=>this.setState({session,id:'dashboard',error:'',loginNotice:'',menuNodes:null,menuError:''},()=>{void this.reloadMenu();void this.reloadMessages();})}/>;if(this.state.logoutFailed||this.state.leaving)return <main className="session-lock"><section className="panel record-body"><h2>로그아웃</h2><p>{this.state.leaving?'세션을 종료하고 있습니다.':this.state.error}</p><button className="primary" disabled={this.state.leaving} onClick={()=>void this.signOut()}>다시 시도</button></section></main>;const account=this.state.id==='my-account'||this.state.id==='my-password';const current=account?{id:'my-account',title:'내 계정',group:'계정',section:'',columns:[],editable:false}:screen(this.state.id);const c=this.state.confirmation;const design=this.props.port.review?this.props.reviewDesign:undefined;const canDesign=!!design?.supports(current.id);const integrated=!!design?.integrated?.(current.id)&&!this.props.qaMode;const showing=canDesign&&(integrated||this.state.design);const DesignView=design?.View;const preferences=this.props.port.tablePreferences?{port:this.props.port.tablePreferences,account:session.name,environment:session.environment,role:session.role,screen:current.id}:undefined;return <div><div ref={node=>{if(node)node.inert=!!c||this.state.leaving}}><Shell qaMode={this.props.qaMode} nodes={this.state.menuNodes||[]} session={session} current={current} route={this.route} logout={this.logout}><div className={"page-heading "+(current.id==='dashboard'?'dashboard-heading':'')}><div><div className="eyebrow">{current.group} {current.section&&` / ${current.section}`}</div><h1>{current.title}</h1>{current.id==='my-account'&&<p>현재 로그인한 관리자 정보를 확인합니다.</p>}</div>{canDesign&&!integrated&&(this.props.qaMode?<button className={showing?'':'primary'} aria-pressed={showing} onClick={()=>this.requestLeave(()=>{this.guard(false,false);this.setState({design:!this.state.design,operationRow:undefined});})}>{showing?'기존 목록 보기':'최신 설계 시안'}</button>:<button className={showing?'':'primary'} onClick={showing?this.closeOperation:()=>this.openOperation()}>{showing?(this.state.operationRow?'상세로 돌아가기':'업무 목록으로'):design?.operationLabel?.(current.id)||'변경·적용 관리'}</button>)}</div>{['adapters','adapters-tgt','traffic-control','service-controls'].includes(current.id)&&!this.props.qaMode&&<ProtectionPanel key={current.id} environment={session.environment} read={this.props.port.readProtection?()=>this.props.port.readProtection!():undefined}/>}{DesignView&&<DesignView administrator={session.role==='시스템 관리자'} preferences={preferences} navigationRevision={this.state.navigationRevision} id={current.id} active={showing} qaMode={this.props.qaMode} selectedRow={integrated?undefined:this.state.operationRow} route={id=>this.route(id,true)} onGuard={this.guard} requestLeave={this.requestLeave}/>}{!integrated&&<div hidden={showing}> {this.state.error&&<Feedback kind="error">{this.state.error}</Feedback>}{this.state.menuError&&<Feedback kind="error">{this.state.menuError} <button onClick={()=>void this.reloadMenu()}>메뉴 다시 조회</button></Feedback>}{account?<AccountPage key={this.state.id} port={this.props.port} initialMode={this.state.id==='my-password'?'password':'view'} onGuard={this.guard} requestLeave={this.requestLeave} onProfile={p=>this.setState({session:{...session,displayName:p.displayName}})} onExpired={this.expire} onLogout={this.logout}/>:current.id==='menu-management'?<MenuPage preferences={preferences} messages={this.state.messages} key={current.id+":"+(this.state.navigationRevision||0)} port={this.props.port.menus} onMenu={this.setMenu} onGuard={this.guard} requestLeave={this.requestLeave}/>:current.id==='common-codes'||current.id==='common-messages'?<CatalogPage preferences={preferences} messages={this.state.messages} key={current.id+":"+(this.state.navigationRevision||0)} kind={current.id==='common-codes'?'code':'message'} ReviewExcel={design?.inlineExcel?.(current.id)?design.ExcelView:undefined} port={this.props.port.catalog} onGuard={this.guard} requestLeave={this.requestLeave} onApplied={()=>void this.reloadMessages()}/>:current.id==='dashboard'?<DashboardPage preferences={preferences} port={this.props.port} environment={session.environment} allowed={visibleTree(this.state.menuNodes||[]).flatMap(n=>n.route?[n.route]:[])} route={this.route}/>:current.id==='notifications'?<NotificationPage preferences={preferences} messages={this.state.messages} key={current.id+":"+(this.state.navigationRevision||0)} screen={current} port={this.props.port} route={this.route} onGuard={this.guard} requestLeave={this.requestLeave}/>:<ScreenPage preferences={preferences} environment={session.environment} messages={this.state.messages} key={current.id+":"+(this.state.navigationRevision||0)} screen={current} onOpenOperation={canDesign&&!this.props.qaMode?this.openOperation:undefined} port={this.props.port} route={this.route} onGuard={this.guard} requestLeave={this.requestLeave} ReviewExcel={design?.inlineExcel?.(current.id)?design.ExcelView:undefined}></ScreenPage>}</div>}</Shell></div>{c&&<ConfirmDialog messages={this.state.messages} title={c.title} message={c.message} confirmLabel={c.label} onCancel={()=>this.setState({confirmation:null})} onConfirm={()=>this.setState({confirmation:null},c.run)}/>}</div>}
+export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDesign; qaMode?: boolean}, State> {
+  state: State = {
+    design: false,
+    messages: {},
+    session: null,
+    id: 'dashboard',
+    error: '',
+    confirmation: null,
+    leaving: false,
+    logoutFailed: false,
+    loginNotice: '',
+    menuNodes: null,
+    menuError: '',
+    dataRevision: 0
+  };
+  private menuRequest = 0;
+  private messageRequest = 0;
+  /** 활성 카탈로그만 반영하고 세션 종료 후 지연 응답은 폐기한다. */
+  private reloadMessages = async () => {
+    const ticket = ++this.messageRequest;
+    try {
+      const messages = await this.props.port.catalog.activeMessages();
+      if (ticket === this.messageRequest && this.state.session) this.setState({messages});
+    } catch {
+      /* 정상 활성 문구 또는 안전 기본 리소스 유지 */
+    }
+  };
+  private setMenu = (_s: MenuSnapshot | null) => {
+    void this.reloadMenu();
+  };
+  /** 인증 이후 권위 메뉴만 사용하며 지연 응답을 폐기한다. */
+  private reloadMenu = async () => {
+    const ticket = ++this.menuRequest;
+    try {
+      const nodes = await this.props.port.menus.navigation();
+      if (ticket === this.menuRequest && this.state.session) this.setState({menuNodes: nodes, menuError: ''});
+    } catch {
+      if (ticket === this.menuRequest && this.state.session)
+        this.setState({menuNodes: null, menuError: messageText(this.state.messages, 'UI.MENU_LOAD_FAILED')});
+    }
+  };
+  private dirty = false;
+  private saving = false;
+  componentDidMount() {
+    // 브라우저 탭에서도 용도별 게이트웨이를 구분한다(표시 전용).
+    document.title = `${productName(resolvePurpose(this.props.port.purpose))} · 관리자`;
+    window.addEventListener('beforeunload', this.beforeUnload);
+  }
+  componentWillUnmount() {
+    window.removeEventListener('beforeunload', this.beforeUnload);
+  }
+  /** 저장 중 이동을 차단하고 미저장 입력은 브라우저 종료 시에도 보호한다. */
+  private beforeUnload = (e: BeforeUnloadEvent) => {
+    if (this.dirty || this.saving) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  };
+  private guard = (dirty: boolean, saving: boolean) => {
+    this.dirty = dirty;
+    this.saving = saving;
+  };
+  /** 페이지 이탈·취소·로그아웃을 단일 확인 정책으로 처리한다. */
+  private requestLeave = (run: () => void, logout = false) => {
+    if (this.saving || this.state.leaving || this.state.confirmation) return;
+    if (this.dirty || logout) {
+      this.setState({
+        confirmation: {
+          title: messageText(this.state.messages, logout ? 'UI.LOGOUT_TITLE' : 'UI.LEAVE_TITLE'),
+          message: messageText(
+            this.state.messages,
+            this.dirty ? (logout ? 'UI.LOGOUT_DIRTY' : 'UI.LEAVE_DIRTY') : 'UI.LOGOUT_CONFIRM'
+          ),
+          label: logout ? '로그아웃' : '변경 취소',
+          run
+        }
+      });
+      return;
+    }
+    run();
+  };
+  private route = (id: string, keepOperation = false) => {
+    if (id !== 'my-account' && id !== 'my-password' && !screens.some(s => s.id === id)) return;
+    this.requestLeave(() => {
+      this.guard(false, false);
+      this.setState(s => ({
+        id,
+        error: '',
+        operationRow: undefined,
+        operationIntent: undefined,
+        accountForm: undefined,
+        specForm: undefined,
+        formNotice: undefined,
+        design: this.props.qaMode ? s.design : keepOperation,
+        navigationRevision: (s.navigationRevision || 0) + 1
+      }));
+      window.scrollTo(0, 0);
+    });
+  };
+  private openOperation = (row?: readonly string[], intent?: 'create' | 'edit' | 'copy') =>
+    this.requestLeave(() => {
+      this.guard(false, false);
+      this.setState({design: true, operationRow: row, operationIntent: intent});
+      window.scrollTo(0, 0);
+    });
+  private closeOperation = () =>
+    this.requestLeave(() => {
+      this.guard(false, false);
+      this.setState({design: false, operationRow: undefined, operationIntent: undefined});
+    });
+  private refreshData = () => this.setState(s => ({dataRevision: s.dataRevision + 1}));
+  private closeAccountForm = (changed: boolean) => {
+    this.guard(false, false);
+    this.setState(s => ({accountForm: undefined, dataRevision: changed ? s.dataRevision + 1 : s.dataRevision}));
+  };
+  private closeSpecForm = (changed: boolean, notice?: string) => {
+    this.guard(false, false);
+    this.setState(s => ({
+      specForm: undefined,
+      formNotice: changed ? notice : undefined,
+      dataRevision: changed ? s.dataRevision + 1 : s.dataRevision
+    }));
+  };
+  private openSpecForm = (form: NonNullable<State['specForm']>) =>
+    this.requestLeave(() => this.setState({specForm: form, formNotice: undefined}));
+  /**
+   * 명세 기반 등록·조치 연결(02 부록 A). 목록 등록 버튼, 상세 조치 패널, 승인 대상의 '변경·적용 처리'를 한 곳에서 조립한다.
+   * 알림 설정 관리처럼 한 메뉴에 여러 목록(수신 대상·발송 규칙)이 있어도 같은 방식으로 붙인다.
+   */
+  private specHooks = (screenId: string, permissions: Permissions, user: string) => {
+    const spec = recordSpecs[screenId];
+    const records = this.props.port.records;
+    if (!spec || !records) return {};
+    const design = this.props.port.review ? this.props.reviewDesign : undefined;
+    const DesignView = design?.View;
+    // 승인·동기화 대상 메뉴면 상세에 '변경·적용 처리'(승인 신청·동기화·인스턴스별 적용)를 함께 둔다.
+    const lifecycle = !this.props.qaMode && !!DesignView && !!design?.lifecycle?.(screenId);
+    return {
+      createActions:
+        spec.form && spec.createVariants
+          ? spec.createVariants.map(v => ({
+              label: v.label,
+              danger: v.danger,
+              disabledReason: permissions.why(screenId, 'edit') || undefined,
+              run: () => this.openSpecForm({screen: screenId, intent: 'create', variant: v})
+            }))
+          : undefined,
+      onCreate: spec.form ? () => this.openSpecForm({screen: screenId, intent: 'create'}) : undefined,
+      detailOperations:
+        spec.actions?.length || spec.editable || lifecycle
+          ? (row: readonly string[]) => (
+              <>
+                <RecordActions
+                  key={row[0]}
+                  screen={screenId}
+                  row={row}
+                  actions={spec.actions || []}
+                  port={records}
+                  deniedBy={a => permissions.why(screenId, a === 'edit' ? 'edit' : actionPermission(screenId, a))}
+                  onEdit={spec.editable && spec.form ? intent => this.openSpecForm({screen: screenId, intent, source: row[0]}) : undefined}
+                  onChanged={notice => {
+                    // 삭제·폐기로 대상이 사라지면 상세가 닫히므로 결과를 목록 상단 안내로 보여 준다.
+                    this.setState({formNotice: notice});
+                    this.refreshData();
+                  }}
+                  onGuard={this.guard}
+                  navigate={id => this.route(id)}
+                />
+                {screenId === 'role-groups' && this.props.port.roleGrants && (
+                  <PermissionMatrix
+                    key={'perm:' + row[0]}
+                    port={this.props.port.roleGrants}
+                    group={row[0]}
+                    denied={permissions.why('role-groups', 'edit')}
+                    onGuard={this.guard}
+                  />
+                )}
+                {lifecycle && DesignView && (
+                  <DesignView
+                    embedded
+                    permissions={permissions}
+                    user={user}
+                    id={screenId}
+                    active
+                    selectedRow={row}
+                    route={id => this.route(id)}
+                    onGuard={this.guard}
+                    requestLeave={this.requestLeave}
+                  />
+                )}
+              </>
+            )
+          : undefined
+    };
+  };
+  private logout = () => this.requestLeave(() => void this.signOut(), true);
+  /** 비밀번호 변경 또는 권위 세션 종료 후 보호 화면과 입력을 모두 폐기한다. */
+  private expire = (loginNotice: string) => {
+    this.menuRequest++;
+    this.messageRequest++;
+    this.guard(false, false);
+    this.setState({
+      design: false,
+      messages: {},
+      session: null,
+      id: 'dashboard',
+      error: '',
+      confirmation: null,
+      leaving: false,
+      logoutFailed: false,
+      loginNotice,
+      menuNodes: null,
+      menuError: ''
+    });
+  };
+  /** 로그아웃 결과가 불확실하면 보호 화면을 제거하고 재시도만 허용한다. */
+  private signOut = async () => {
+    if (this.state.leaving) return;
+    this.setState({leaving: true, error: ''});
+    try {
+      await this.props.port.signOut();
+      this.expire('');
+    } catch {
+      this.setState({error: messageText(this.state.messages, 'UI.LOGOUT_UNKNOWN'), leaving: false, logoutFailed: true});
+    }
+  };
+  render() {
+    const session = this.state.session;
+    if (!session)
+      return (
+        <LoginPage
+          port={this.props.port}
+          notice={this.state.loginNotice}
+          onLogin={session =>
+            this.setState(
+              {session, id: 'dashboard', error: '', loginNotice: '', menuNodes: null, menuError: ''},
+              () => {
+                void this.reloadMenu();
+                void this.reloadMessages();
+              }
+            )
+          }
+        />
+      );
+    if (this.state.logoutFailed || this.state.leaving)
+      return (
+        <main className="session-lock">
+          <section className="panel record-body">
+            <h2>로그아웃</h2>
+            <p>{this.state.leaving ? '세션을 종료하고 있습니다.' : this.state.error}</p>
+            <button className="primary" disabled={this.state.leaving} onClick={() => void this.signOut()}>
+              다시 시도
+            </button>
+          </section>
+        </main>
+      );
+    const account = this.state.id === 'my-account' || this.state.id === 'my-password';
+    const current = account
+      ? {id: 'my-account', title: '내 계정', group: '계정', section: '', columns: [], editable: false}
+      : screen(this.state.id);
+    const c = this.state.confirmation;
+    const design = this.props.port.review ? this.props.reviewDesign : undefined;
+    const canDesign = !!design?.supports(current.id);
+    const integrated = !!design?.integrated?.(current.id) && !this.props.qaMode;
+    const showing = canDesign && (integrated || this.state.design);
+    const DesignView = design?.View;
+    // 명세 기반 등록·조치(02 부록 A). 실제 포트가 연결되지 않으면 버튼 대신 '관리 API 미연결' 오류로 거부된다.
+    const specForm = this.state.specForm;
+    const formSpec = specForm ? recordSpecs[specForm.screen] : undefined;
+    const records = this.props.port.records;
+    // 실효 권한(04 U52): 메뉴 표시·버튼 활성의 단일 판정기. 서버가 내려준 권한 키만 쓴다(역할 이름으로 판단하지 않는다).
+    const perms = new Permissions(session.permissions, !!session.selfApproval);
+    const forbidden = !account && !perms.can(current.id, 'view');
+    const hooks = account || forbidden ? {} : this.specHooks(current.id, perms, session.name);
+    const preferences = this.props.port.tablePreferences
+      ? {
+          port: this.props.port.tablePreferences,
+          account: session.name,
+          environment: session.environment,
+          role: session.role,
+          screen: current.id
+        }
+      : undefined;
+    return (
+      <div>
+        <div
+          ref={node => {
+            if (node) node.inert = !!c || this.state.leaving;
+          }}
+        >
+          <Shell
+            purpose={resolvePurpose(this.props.port.purpose)}
+            qaMode={this.props.qaMode}
+            nodes={this.state.menuNodes || []}
+            canView={id => perms.can(id, 'view')}
+            session={session}
+            current={current}
+            route={this.route}
+            logout={this.logout}
+          >
+            <div className={'page-heading ' + (current.id === 'dashboard' ? 'dashboard-heading' : '')}>
+              <div>
+                <h1>{current.title}</h1>
+                {current.id === 'my-account' && <p>현재 로그인한 관리자 정보를 확인합니다.</p>}
+              </div>
+              {canDesign && !integrated && this.props.qaMode && (
+                <button
+                  className={showing ? '' : 'primary'}
+                  aria-pressed={showing}
+                  onClick={() =>
+                    this.requestLeave(() => {
+                      this.guard(false, false);
+                      this.setState({design: !this.state.design, operationRow: undefined});
+                    })
+                  }
+                >
+                  {showing ? '기본 목록 보기' : '운영 화면 보기'}
+                </button>
+              )}
+            </div>
+            {forbidden ? (
+              // 메뉴에서는 숨겨지지만 링크·주소로 들어온 경우: 내용 대신 필요한 권한을 안내한다(서버도 거부한다).
+              <section className="rv-panel" role="alert">
+                <Feedback kind="warning">{perms.why(current.id, 'view')}</Feedback>
+              </section>
+            ) : (
+            <>
+            {/* 같은 업무 대상의 하위 업무는 화면 안 탭으로 전환한다(페이지 제목 옆 모드 전환 버튼을 두지 않는다). */}
+            {canDesign && !integrated && !this.props.qaMode && workTabs[current.id] && (
+              <div className="tabs work-tabs" role="tablist" aria-label={current.title + ' 업무'}>
+                {workTabs[current.id].map((label, n) => (
+                  <button
+                    key={label}
+                    role="tab"
+                    aria-selected={(n === 1) === showing}
+                    className={(n === 1) === showing ? 'selected' : ''}
+                    onClick={() => ((n === 1) === showing ? undefined : n === 1 ? this.openOperation() : this.closeOperation())}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+            {canDesign && !integrated && !this.props.qaMode && !workTabs[current.id] && showing && (
+              <button className="back-link" onClick={this.closeOperation}>
+                ← {this.state.operationRow ? '상세로 돌아가기' : '목록으로 돌아가기'}
+              </button>
+            )}
+            {['adapters', 'adapters-tgt', 'traffic-control', 'service-controls'].includes(current.id) &&
+              !this.props.qaMode && (
+                <ProtectionPanel
+                  key={current.id}
+                  environment={session.environment}
+                  read={this.props.port.readProtection ? () => this.props.port.readProtection!() : undefined}
+                />
+              )}
+            {DesignView && (
+              <DesignView
+                permissions={perms}
+                user={session.name}
+                preferences={preferences}
+                navigationRevision={this.state.navigationRevision}
+                id={current.id}
+                active={showing}
+                qaMode={this.props.qaMode}
+                selectedRow={integrated ? undefined : this.state.operationRow}
+                intent={integrated ? undefined : this.state.operationIntent}
+                onExit={this.closeOperation}
+                route={id => this.route(id, true)}
+                onGuard={this.guard}
+                requestLeave={this.requestLeave}
+              />
+            )}
+            {!integrated && (
+              <div hidden={showing}>
+                {' '}
+                {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
+                {this.state.menuError && (
+                  <Feedback kind="error">
+                    {this.state.menuError} <button onClick={() => void this.reloadMenu()}>메뉴 다시 조회</button>
+                  </Feedback>
+                )}
+                {account ? (
+                  <AccountPage
+                    key={this.state.id}
+                    port={this.props.port}
+                    initialMode={this.state.id === 'my-password' ? 'password' : 'view'}
+                    onGuard={this.guard}
+                    requestLeave={this.requestLeave}
+                    onProfile={p => this.setState({session: {...session, displayName: p.displayName}})}
+                    onExpired={this.expire}
+                    onLogout={this.logout}
+                  />
+                ) : current.id === 'menu-management' ? (
+                  <MenuPage
+                    preferences={preferences}
+                    messages={this.state.messages}
+                    key={current.id + ':' + (this.state.navigationRevision || 0)}
+                    port={this.props.port.menus}
+                    excel={this.props.port.excel}
+                    onMenu={this.setMenu}
+                    onGuard={this.guard}
+                    requestLeave={this.requestLeave}
+                  />
+                ) : current.id === 'common-codes' || current.id === 'common-messages' ? (
+                  <CatalogPage
+                    preferences={preferences}
+                    messages={this.state.messages}
+                    key={current.id + ':' + (this.state.navigationRevision || 0)}
+                    kind={current.id === 'common-codes' ? 'code' : 'message'}
+                    ReviewExcel={design?.inlineExcel?.(current.id) ? design.ExcelView : undefined}
+                    port={this.props.port.catalog}
+                    excel={this.props.port.excel}
+                    onGuard={this.guard}
+                    requestLeave={this.requestLeave}
+                    onApplied={() => void this.reloadMessages()}
+                  />
+                ) : current.id === 'dashboard' ? (
+                  <DashboardPage
+                    preferences={preferences}
+                    port={this.props.port}
+                    environment={session.environment}
+                    allowed={visibleTree(this.state.menuNodes || []).flatMap(n => (n.route && perms.can(n.route, 'view') ? [n.route] : []))}
+                    route={this.route}
+                  />
+                ) : current.id === 'notifications' ? (
+                  <NotificationPage
+                    preferences={preferences}
+                    messages={this.state.messages}
+                    key={current.id + ':' + (this.state.navigationRevision || 0)}
+                    screen={current}
+                    port={this.props.port}
+                    route={this.route}
+                    onGuard={this.guard}
+                    requestLeave={this.requestLeave}
+                    hidden={!!specForm}
+                    revision={this.state.dataRevision}
+                    notice={this.state.formNotice}
+                    permissions={perms}
+                    hooks={id => this.specHooks(id, perms, session.name)}
+                  />
+                ) : null}
+                {this.state.accountForm && current.id === 'admin-accounts' && this.props.port.adminAccounts && (
+                  <AccountForm
+                    key={this.state.accountForm.intent + ':' + (this.state.accountForm.source || '')}
+                    port={this.props.port.adminAccounts}
+                    intent={this.state.accountForm.intent}
+                    source={this.state.accountForm.source}
+                    onExit={this.closeAccountForm}
+                    onGuard={this.guard}
+                    requestLeave={this.requestLeave}
+                  />
+                )}
+                {specForm && formSpec?.form && records && (
+                  <SpecForm
+                    key={specForm.screen + ':' + specForm.intent + ':' + (specForm.source || '') + ':' + (specForm.variant?.label || '')}
+                    screen={specForm.screen}
+                    title={specForm.screen === 'notification-recipients' ? '알림 수신 그룹' : current.title}
+                    spec={formSpec}
+                    port={records}
+                    intent={specForm.intent}
+                    source={specForm.source}
+                    variant={specForm.variant}
+                    onExit={this.closeSpecForm}
+                    onGuard={this.guard}
+                    requestLeave={this.requestLeave}
+                  />
+                )}
+                {!account && !['menu-management', 'common-codes', 'common-messages', 'dashboard', 'notifications'].includes(current.id) && (
+                  <div hidden={(!!this.state.accountForm && current.id === 'admin-accounts') || !!specForm}>
+                  {this.state.formNotice && (
+                    <p className="rv-alert info form-notice" role="status">
+                      {this.state.formNotice}
+                      <button className="text-link" onClick={() => this.setState({formNotice: undefined})}>
+                        닫기
+                      </button>
+                    </p>
+                  )}
+                  <ScreenPage
+                    revision={this.state.dataRevision}
+                    preferences={preferences}
+                    environment={session.environment}
+                    messages={this.state.messages}
+                    key={current.id + ':' + (this.state.navigationRevision || 0)}
+                    screen={current}
+                    permissions={perms}
+                    user={session.name}
+                    selfApproval={session.selfApproval}
+                    createActions={hooks.createActions}
+                    onCreate={
+                      hooks.onCreate
+                        ? hooks.onCreate
+                        : current.id === 'admin-accounts' && this.props.port.adminAccounts
+                        ? () => this.requestLeave(() => this.setState({accountForm: {intent: 'create'}}))
+                        : canDesign && !this.props.qaMode && design?.editable?.(current.id)
+                        ? () => this.openOperation(undefined, 'create')
+                        : undefined
+                    }
+                    detailOperations={
+                      current.id === 'admin-accounts' && this.props.port.adminAccounts
+                        ? row => (
+                            <AccountActions
+                              port={this.props.port.adminAccounts!}
+                              loginId={row[0]}
+                              onEdit={intent => this.requestLeave(() => this.setState({accountForm: {intent, source: row[0]}}))}
+                              onChanged={this.refreshData}
+                              onGuard={this.guard}
+                            />
+                          )
+                        : hooks.detailOperations
+                        ? hooks.detailOperations
+                        : canDesign && !this.props.qaMode && DesignView && design?.lifecycle?.(current.id)
+                        ? row => (
+                            <DesignView
+                              embedded
+                              permissions={perms}
+                              user={session.name}
+                              id={current.id}
+                              active
+                              selectedRow={row}
+                              onEdit={design?.editable?.(current.id) ? intent => this.openOperation(row, intent) : undefined}
+                              route={id => this.route(id)}
+                              onGuard={this.guard}
+                              requestLeave={this.requestLeave}
+                            />
+                          )
+                        : undefined
+                    }
+                    port={this.props.port}
+                    route={this.route}
+                    onGuard={this.guard}
+                    requestLeave={this.requestLeave}
+                    ReviewExcel={design?.inlineExcel?.(current.id) ? design.ExcelView : undefined}
+                  ></ScreenPage>
+                  </div>
+                )}
+              </div>
+            )}
+            </>
+            )}
+          </Shell>
+        </div>
+        {c && (
+          <ConfirmDialog
+            messages={this.state.messages}
+            title={c.title}
+            message={c.message}
+            confirmLabel={c.label}
+            onCancel={() => this.setState({confirmation: null})}
+            onConfirm={() => this.setState({confirmation: null}, c.run)}
+          />
+        )}
+      </div>
+    );
+  }
 }

@@ -110,6 +110,68 @@ QS-01~25는 D01/P01/P05/P10과 D12의 설치·보안·물리 인수에 연결, Q
 
 외부 사례는 설치 UX와 안전 순서 참고이며 기술 스택·라이선스·기능 범위를 변경하지 않는다.
 
+## 제품 용도 표시 (JAG-UI-PURPOSE)
+
+관리 UI는 제품명을 `JAG(용도)`로 표시한다(사이드바·로그인·브라우저 탭). 예: `JAG(GateWay)`, `JAG(MCI)`.
+
+| 우선순위 | 원천 | 키 | 비고 |
+|---|---|---|---|
+| 1 | 서버 설정 | `application.yml` `jag.instance.purpose` 또는 환경 변수 `JAG_INSTANCE_PURPOSE` | 인증 전 공개 가능한 표시 정보로만 UI에 전달 |
+| 2 | UI 빌드 | `VITE_JAG_PURPOSE` | 서버 연결 전 단독 실행용 |
+| 3 | 기본값 | `GateWay` | 미설정·허용 외 값 |
+
+- 허용: 영문·숫자·한글로 시작, 영문·숫자·한글·공백·`_.-` 20자 이하. 위반 값은 기본값으로 대체한다.
+- 표시 전용이다. 권한·라우팅·프로토콜·노드 그룹 판단에 쓰지 않으며 환경(DEV/TEST/PROD) 표시와 별개다.
+- UI 구현: `admin-ui/src/shared/config/product-identity.ts`, `ProductBrand.tsx`. 서버 전달 API는 D01/D02에서 확정한다.
+
+## 화면 브랜드 색 (jag.ui.theme, U51)
+
+기업 CI 색에 맞추려면 색 두 개만 지정한다. 버튼·링크·선택 표시·옅은 배경·테두리·마우스 올림 색은 모두 이 두 값에서 자동 계산된다(`theme.css`의 `--brand`·`--brand-nav`와 `color-mix`).
+
+| 키 | 환경 변수 | 바뀌는 곳 | 기본값 |
+|---|---|---|---|
+| `jag.ui.theme.primary` | `JAG_UI_THEME_PRIMARY` | 버튼·링크·선택 표시·탭·입력 강조, 로그인 버튼 | `#2f5fe3` |
+| `jag.ui.theme.nav` | `JAG_UI_THEME_NAV` | 좌측 메뉴 배경, 로그인 화면 왼쪽 배경 | `#0c1a33` |
+
+```yaml
+jag:
+  ui:
+    theme:
+      primary: "#e60012"   # 예: 기업 대표색
+      nav: "#1a1a1a"       # 예: 좌측 메뉴·로그인 배경
+```
+
+- 우선순위: 서버 설정 → UI 빌드(`VITE_JAG_THEME_PRIMARY`·`VITE_JAG_THEME_NAV`) → 기본값. `#RRGGBB`만 받으며 형식이 틀리면 기본값을 쓴다.
+- 가독성 자동 보정: 흰 글자 대비가 부족한 밝은 색은 자동으로 어둡게 보정한다(버튼 4.5:1, 좌측 메뉴 7:1 이상).
+- 상태 색(정상·주의·실패)과 본문 글자색은 브랜드 색과 관계없이 고정한다(의미가 바뀌지 않게).
+- 표시 전용이며 인증 전 공개 가능한 표시 정보로만 전달한다. 재시작 없이 바꾸는 운영 값이 아니라 화면 표기와 같은 기동 설정이다.
+- 검토 HTML 미리 보기: `admin-ui/index.html?brand=%23e60012&nav=%231a1a1a`.
+- UI 구현: `admin-ui/src/shared/config/ui-theme.ts`(검증·보정·적용, Ant Design 토큰도 같은 값 사용).
+
+## 실행 역할 (jag.node.roles, U29)
+
+같은 WAR을 어떤 역할로 실행할지 정하는 **기동 설정**이다. 운영자는 이 한 줄만 정하면 된다.
+
+| 설정 | 값 | 기본 | 의미 |
+|---|---|---|---|
+| `jag.node.roles` (환경 변수 `JAG_NODE_ROLES`) | `GATEWAY,ADMIN` · `GATEWAY` · `ADMIN` | `GATEWAY,ADMIN` | 겸용 / 게이트웨이 전용 / 관리 전용 |
+
+```yaml
+# 예: 업무 처리 서버 3대 + 관리 서버 1대로 나누는 경우
+# 업무 서버(application-gateway.yml)
+jag:
+  node:
+    roles: GATEWAY
+# 관리 서버(application-admin.yml)
+jag:
+  node:
+    roles: ADMIN
+```
+
+- 서버를 나눌 수 없는 환경은 설정하지 않으면 된다(기본 겸용).
+- 잘못된 값은 기동 실패로 알린다. 역할 변경은 [Drain] → 재기동 → [복귀] 순서로 한 대씩 한다.
+- 세부 조립 범위와 시험은 [핵심 엔진 §1.1](../reference/core-engine-design.md#11-실행-역할-분리--같은-war-기동-시-조립-범위-선택-04-u29)을 따른다.
+
 ## 카탈로그 및 캐시 관리
 
 공통 코드/메시지와 업무 운영 설정은 기존 typed version형 DB 저장소와 불변 RuntimeSnapshot에서 제공한다. 초기 연결 정보·비밀은 외부 설정, 불변 권한/프로토콜/상태 의미는 코드/manifest, 운영 설정은 DB로 분리한다. TTL/weight/heap/pool 상한은 승인된 운영값·PoC를 적용한다. [상세 개발 계약](../reference/development-standards.md) 및 [DB–UI 원장](../reference/db-ui-mapping.md)을 참조한다.

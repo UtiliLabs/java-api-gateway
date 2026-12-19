@@ -1,0 +1,198 @@
+import * as React from 'react';
+import {ConfirmDialog} from '../dialogs/ConfirmDialog';
+import {Feedback} from '../feedback/Feedback';
+import {RecordHeader} from '../pages/RecordHeader';
+import type {RecordPort} from '../../api/record-port';
+import {RecordPortError} from '../../api/record-port';
+import {RequiredNote} from './RequiredNote';
+import {SpecFields} from './SpecFields';
+import {Lists, ScreenSpec, Values, validateValues, visibleFields} from './record-spec';
+
+interface Props {
+  screen: string;
+  title: string;
+  spec: ScreenSpec;
+  port: RecordPort;
+  intent: 'create' | 'edit' | 'copy';
+  source?: string;
+  /** 유형별 등록(점검 등록·긴급 차단 등)의 고정 기본값과 제목. */
+  variant?: {label: string; preset?: Values; title?: string; danger?: boolean};
+  onExit: (changed: boolean, notice?: string) => void;
+  onGuard: (dirty: boolean, saving: boolean) => void;
+  requestLeave: (action: () => void) => void;
+}
+interface State {
+  values: Values | null;
+  lists: Lists;
+  existing: readonly string[];
+  errors: Record<string, string>;
+  error: string;
+  confirm: boolean;
+  busy: boolean;
+  dirty: boolean;
+  revision: number;
+}
+
+/**
+ * 명세 기반 공통 등록·수정·복사등록 화면. 메뉴마다 입력 칸만 명세로 다르고
+ * [입력 → 저장 → 확인 → 결과 → 원래 화면 복귀] 흐름·문구·검증 방식은 모든 메뉴가 같다.
+ * 승인 대상 메뉴는 "변경 후보 저장"이며 승인·동기화 전에는 운영에 반영되지 않음을 명시한다.
+ */
+export class SpecForm extends React.Component<Props, State> {
+  state: State = {values: null, lists: {}, existing: [], errors: {}, error: '', confirm: false, busy: false, dirty: false, revision: 0};
+  private alive = false;
+  private heading: HTMLHeadingElement | null = null;
+  componentDidMount() {
+    this.alive = true;
+    void this.load();
+  }
+  componentWillUnmount() {
+    this.alive = false;
+    this.props.onGuard(false, false);
+  }
+  private load = async () => {
+    const {port, screen, source, intent, spec, variant} = this.props;
+    try {
+      const [lists, existing, current] = await Promise.all([
+        port.lists(),
+        port.ids(screen),
+        source ? port.read(screen, source) : Promise.resolve(null)
+      ]);
+      if (!this.alive) return;
+      const fields = spec.form || [];
+      const values: Values = {};
+      for (const f of fields) {
+        const init = typeof f.initial === 'function' ? f.initial(lists) : f.initial;
+        values[f.key] = current?.values[f.key] ?? init ?? '';
+      }
+      if (intent === 'copy') {
+        // 복사등록: ID·비밀·파일은 비우고 일반 설정만 복사한다.
+        for (const f of fields) if (f.kind === 'id' || f.kind === 'secret' || f.kind === 'file') values[f.key] = '';
+        const name = fields.find(f => f.key === 'name');
+        if (name && values.name) values.name = values.name + ' (복사)';
+      }
+      Object.assign(values, variant?.preset || {});
+      this.setState({values, lists, existing, revision: current?.revision || 0}, () => this.heading?.focus());
+    } catch (e) {
+      if (this.alive) this.setState({error: e instanceof Error ? e.message : '입력 화면을 열지 못했습니다.'});
+    }
+  };
+  private change = (key: string, value: string) => {
+    this.props.onGuard(true, false);
+    this.setState(s => ({values: s.values ? {...s.values, [key]: value} : null, errors: {...s.errors, [key]: ''}, error: '', dirty: true}));
+  };
+  private review = () => {
+    const v = this.state.values;
+    if (!v) return;
+    const errors = validateValues(this.props.screen, this.props.spec.form || [], v, this.props.intent !== 'edit');
+    const keys = Object.keys(errors);
+    if (keys.length) {
+      this.setState({errors, error: `입력값을 확인하세요(${keys.length}건).`});
+      document.querySelector<HTMLElement>(`[aria-label="${(this.props.spec.form || []).find(f => f.key === keys[0])?.label}"]`)?.focus();
+    } else this.setState({confirm: true});
+  };
+  private save = async () => {
+    const v = this.state.values;
+    if (!v || this.state.busy) return;
+    this.props.onGuard(true, true);
+    this.setState({busy: true, confirm: false});
+    try {
+      const shown = Object.fromEntries(visibleFields(this.props.spec.form || [], v).map(f => [f.key, v[f.key] ?? '']));
+      const r = await this.props.port.save(this.props.screen, this.props.intent === 'edit' ? this.props.source! : null, shown, this.state.revision);
+      if (!this.alive) return;
+      this.props.onGuard(false, false);
+      this.props.onExit(true, r.message);
+    } catch (e) {
+      if (!this.alive) return;
+      this.props.onGuard(true, false);
+      this.setState({
+        busy: false,
+        error: e instanceof RecordPortError ? e.message : '저장 결과를 확인하지 못했습니다. 목록을 다시 조회해 반영 여부를 확인하세요.'
+      });
+    }
+  };
+  render() {
+    const {spec, intent, title, variant} = this.props;
+    const {values, busy} = this.state;
+    const mode = intent === 'edit' ? '수정' : intent === 'copy' ? '복사등록' : '등록';
+    // 'Client 관리 등록'이 아니라 'Client 등록'처럼 대상 이름 + 동작으로 쓴다.
+    const heading = variant?.title || `${title.replace(/ 관리$/, '')} ${mode}`;
+    const saveLabel = spec.approval ? '변경 후보 저장' : variant?.label || '저장';
+    return (
+      <section className="panel record-page" aria-label={heading}>
+        <RecordHeader
+          eyebrow={title}
+          title={heading}
+          description={
+            // 반영 절차는 한 줄로만 알리고 자세한 설명은 [도움말]에 둔다(04 U49).
+            (spec.description ? spec.description + ' ' : '') + (spec.approval ? '· 승인·동기화 후 반영' : '')
+          }
+          headingRef={n => {
+            this.heading = n;
+          }}
+          actions={
+            <button disabled={busy} onClick={() => this.props.requestLeave(() => this.props.onExit(false))}>
+              취소
+            </button>
+          }
+        />
+        <div className="record-body">
+          {!values ? (
+            this.state.error ? <Feedback kind="error">{this.state.error}</Feedback> : <p className="rv-caption">불러오는 중…</p>
+          ) : (
+            <form
+              id="spec-form"
+              noValidate
+              onSubmit={e => {
+                e.preventDefault();
+                this.review();
+              }}
+            >
+              <RequiredNote />
+              <SpecFields
+                screen={this.props.screen}
+                fields={spec.form || []}
+                values={values}
+                errors={this.state.errors}
+                lists={this.state.lists}
+                editing={intent === 'edit'}
+                disabled={busy}
+                existingIds={this.state.existing}
+                onChange={this.change}
+              />
+            </form>
+          )}
+          {values && this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
+        </div>
+        <footer className="record-footer">
+          <button disabled={busy} onClick={() => this.props.requestLeave(() => this.props.onExit(false))}>
+            취소
+          </button>
+          <div className="grow" />
+          <button
+            className={variant?.danger ? 'danger' : 'primary'}
+            type="submit"
+            form="spec-form"
+            disabled={!values || busy || (intent === 'edit' && !this.state.dirty)}
+            title={intent === 'edit' && !this.state.dirty ? '변경한 내용이 없습니다.' : undefined}
+          >
+            {saveLabel}
+          </button>
+        </footer>
+        {this.state.confirm && values && (
+          <ConfirmDialog
+            title={`${heading} 확인`}
+            message={
+              `${values.id || values[Object.keys(values)[0]] || ''} ${values.name ? '· ' + values.name : ''} 을(를) ${mode}합니다. ` +
+              (spec.approval ? '운영 반영은 승인·동기화 후입니다.' : '저장 즉시 반영됩니다.')
+            }
+            confirmLabel={saveLabel}
+            busy={busy}
+            onCancel={() => this.setState({confirm: false})}
+            onConfirm={() => void this.save()}
+          />
+        )}
+      </section>
+    );
+  }
+}

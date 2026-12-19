@@ -27,7 +27,7 @@ def parse_ts(path, pattern):
     return json.loads(re.search(pattern, path.read_text(encoding='utf-8'), re.S)[1])
 
 def current_state():
-    docs = sorted(ROOT.glob('JAG-Phase1-0[123]-*.docx'))
+    docs = sorted(ROOT.glob('JAG-0[123]-*.docx'))
     require(len(docs) == 3, '정본 Word 3종이 필요합니다')
     ui_doc = next(p for p in docs if '-02-' in p.name)
     doc = Document(ui_doc)

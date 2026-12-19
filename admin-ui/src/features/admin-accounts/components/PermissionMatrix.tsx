@@ -1,0 +1,323 @@
+import * as React from 'react';
+import {Feedback} from '../../../shared/ui/feedback/Feedback';
+import {allPermissionKeys, menuActions, PermAction, permActions, permissionMenus} from '../../../app/router/permissions';
+import {grantProblems, RoleGrantPort, RoleGrants} from '../model/role-grants';
+
+interface Props {
+  port: RoleGrantPort;
+  /** 상세에서 연 권한 그룹 ID. */
+  group: string;
+  /** 권한 그룹을 바꿀 수 없는 이유(로그인한 사람의 권한). 빈 문자열이면 저장 가능. */
+  denied: string;
+  onGuard: (dirty: boolean, saving: boolean) => void;
+}
+interface State {
+  all: readonly RoleGrants[] | null;
+  draft: ReadonlySet<string>;
+  /** 명시 거부(DENY) 칸. 허용과 겹치지 않는다. */
+  deny: ReadonlySet<string>;
+  view: 'group' | 'compare';
+  compareAction: PermAction;
+  reason: string;
+  busy: boolean;
+  error: string;
+  message: string;
+}
+
+const menus = permissionMenus();
+/** 메뉴 묶음(대메뉴 > 중메뉴) 순서. 표에서 묶음 머리 행으로 보인다. */
+const sections = [...new Set(menus.map(m => m.group + (m.section ? ' > ' + m.section : '')))];
+const sectionOf = (m: (typeof menus)[number]) => m.group + (m.section ? ' > ' + m.section : '');
+
+/**
+ * 권한 그룹의 메뉴·버튼 권한 표(04 U52).
+ * - 이 그룹 권한: 메뉴(행) × 행위(열). 칸을 누를 때마다 미부여 → 허용 → 거부 → 미부여로 바뀐다(거부는 다른 그룹 허용보다 우선, AP03).
+ *   행 이름을 누르면 그 메뉴 전체, 열 머리를 누르면 그 행위 전체를 허용/해제한다. 메뉴에 없는 행위 칸은 빗금으로 비어 있다.
+ *   조회 허용을 끄면 그 메뉴의 다른 허용도 꺼진다(보이지 않는 메뉴의 버튼은 의미가 없다).
+ * - 그룹 비교: 행위 하나를 골라 메뉴마다 어느 그룹이 할 수 있는지 본다(예: API 목록 승인은 누가?).
+ * 저장은 사유와 함께 DB에 먼저 저장되고 보안 세대를 올려 모든 인스턴스에 즉시 반영된다(재시작 없음). 서버가 다시 검사한다.
+ */
+export class PermissionMatrix extends React.Component<Props, State> {
+  state: State = {all: null, draft: new Set(), deny: new Set(), view: 'group', compareAction: 'approve', reason: '', busy: false, error: '', message: ''};
+  private alive = false;
+
+  componentDidMount() {
+    this.alive = true;
+    void this.load();
+  }
+  componentWillUnmount() {
+    this.alive = false;
+    this.props.onGuard(false, false);
+  }
+  private load = async () => {
+    try {
+      const all = await this.props.port.list();
+      if (!this.alive) return;
+      const g = all.find(x => x.group === this.props.group);
+      this.setState({all, draft: new Set(g?.keys ?? []), deny: new Set(g?.denies ?? []), error: ''});
+    } catch (e) {
+      if (this.alive) this.setState({error: e instanceof Error ? e.message : '권한을 조회하지 못했습니다.'});
+    }
+  };
+  private current = () => this.state.all?.find(g => g.group === this.props.group);
+  private locked = () => !!this.current()?.locked || !!this.props.denied;
+  /** 저장된 값과 다른 칸 수. */
+  /** 칸 상태: 허용·거부·미부여. */
+  private cell = (k: string, allow = this.state.draft, deny = this.state.deny) => (allow.has(k) ? 'allow' : deny.has(k) ? 'deny' : 'none');
+  private changes = () => {
+    const g = this.current();
+    const allow = new Set(g?.keys ?? []);
+    const deny = new Set(g?.denies ?? []);
+    return allPermissionKeys().filter(k => this.cell(k) !== this.cell(k, allow, deny)).length;
+  };
+  private setDraft = (next: Set<string>, deny: Set<string> = new Set(this.state.deny)) => {
+    for (const k of next) deny.delete(k);
+    this.setState({draft: next, deny, message: '', error: ''}, () => this.props.onGuard(this.changes() > 0, false));
+  };
+  /** 칸 하나를 미부여 → 허용 → 거부 → 미부여 순서로 바꾼다. 허용하면 조회도 허용, 조회 허용을 끄면 그 메뉴 허용 전체를 끈다. */
+  private cycle = (menu: string, a: PermAction) => {
+    const k = menu + ':' + a;
+    const next = new Set(this.state.draft);
+    const deny = new Set(this.state.deny);
+    const now = this.cell(k);
+    if (now === 'none') {
+      next.add(k);
+      next.add(menu + ':view');
+      deny.delete(menu + ':view');
+    } else if (now === 'allow') {
+      if (a === 'view') for (const x of menuActions(menu)) next.delete(menu + ':' + x);
+      else next.delete(k);
+      deny.add(k);
+    } else deny.delete(k);
+    this.setDraft(next, deny);
+  };
+  private toggleRow = (menu: string) => {
+    const acts = menuActions(menu);
+    const all = acts.every(a => this.state.draft.has(menu + ':' + a));
+    const next = new Set(this.state.draft);
+    for (const a of acts) (all ? next.delete(menu + ':' + a) : next.add(menu + ':' + a));
+    this.setDraft(next);
+  };
+  private toggleColumn = (a: PermAction) => {
+    const owners = menus.filter(m => m.actions.includes(a));
+    const all = owners.every(m => this.state.draft.has(m.id + ':' + a));
+    const next = new Set(this.state.draft);
+    for (const m of owners) {
+      if (all) {
+        if (a === 'view') for (const x of m.actions) next.delete(m.id + ':' + x);
+        else next.delete(m.id + ':' + a);
+      } else {
+        next.add(m.id + ':' + a);
+        next.add(m.id + ':view');
+      }
+    }
+    this.setDraft(next);
+  };
+  private save = async () => {
+    const problems = grantProblems([...this.state.draft], [...this.state.deny]);
+    if (problems.length) return this.setState({error: problems[0]});
+    if (this.state.reason.trim().length < 2) return this.setState({error: '변경 사유를 입력하세요. 사유는 관리자 작업 이력에 남습니다.'});
+    this.setState({busy: true, error: ''});
+    this.props.onGuard(true, true);
+    try {
+      const saved = await this.props.port.save(this.props.group, [...this.state.draft], [...this.state.deny], this.state.reason.trim());
+      if (!this.alive) return;
+      this.setState(s => ({
+        busy: false,
+        reason: '',
+        all: (s.all ?? []).map(g => (g.group === saved.group ? saved : g)),
+        draft: new Set(saved.keys),
+        deny: new Set(saved.denies),
+        message: `저장했습니다. 이 그룹 계정 ${saved.accounts}명의 권한이 모든 인스턴스에 바로 반영됩니다(재시작 없음).`
+      }));
+      this.props.onGuard(false, false);
+    } catch (e) {
+      if (!this.alive) return;
+      this.setState({busy: false, error: e instanceof Error ? e.message : '저장하지 못했습니다.'});
+      this.props.onGuard(true, false);
+    }
+  };
+
+  private groupView() {
+    const g = this.current();
+    const locked = this.locked();
+    const savedAllow = new Set(g?.keys ?? []);
+    const savedDeny = new Set(g?.denies ?? []);
+    return (
+      <>
+        <div className="perm-scroll">
+          <table className="perm-matrix">
+            <thead>
+              <tr>
+                <th className="perm-menu">메뉴</th>
+                {permActions.map(a => (
+                  <th key={a.id} title={a.buttons}>
+                    <button type="button" className="perm-col" disabled={locked} onClick={() => this.toggleColumn(a.id)}>
+                      {a.label}
+                    </button>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {sections.map(sec => (
+                <React.Fragment key={sec}>
+                  <tr className="perm-section">
+                    <th colSpan={permActions.length + 1}>{sec}</th>
+                  </tr>
+                  {menus
+                    .filter(m => sectionOf(m) === sec)
+                    .map(m => (
+                      <tr key={m.id}>
+                        <th className="perm-menu">
+                          <button type="button" className="perm-row" disabled={locked} title="이 메뉴의 권한 전체 켜기·끄기" onClick={() => this.toggleRow(m.id)}>
+                            {m.title}
+                          </button>
+                        </th>
+                        {permActions.map(a => {
+                          if (!m.actions.includes(a.id)) return <td key={a.id} className="perm-na" aria-label={`${m.title} ${a.label} 없음`} />;
+                          const k = m.id + ':' + a.id;
+                          const state = this.cell(k);
+                          const changed = state !== this.cell(k, savedAllow, savedDeny);
+                          const text = state === 'allow' ? '허용' : state === 'deny' ? '거부' : '';
+                          return (
+                            <td key={a.id} className={changed ? 'perm-changed' : ''}>
+                              <button
+                                type="button"
+                                className={'perm-cell ' + state}
+                                aria-label={`${m.title} ${a.label}: ${text || '미부여'}`}
+                                title="누를 때마다 미부여 → 허용 → 거부"
+                                disabled={locked}
+                                onClick={() => this.cycle(m.id, a.id)}
+                              >
+                                {text}
+                              </button>
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                </React.Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {!locked && (
+          <div className="perm-save">
+            <label>
+              <span>
+                변경 사유
+              </span>
+              <input
+                aria-required="true"
+                maxLength={200}
+                value={this.state.reason}
+                placeholder="예: API 개발자에게 API 목록 사용 중지 신청 권한 부여"
+                onChange={e => this.setState({reason: e.target.value, error: ''})}
+              />
+            </label>
+            <div className="rv-actions">
+              <button type="button" disabled={this.state.busy || !this.changes()} onClick={() => this.setDraft(new Set(savedAllow), new Set(savedDeny))}>
+                되돌리기
+              </button>
+              <button type="button" className="primary" disabled={this.state.busy || !this.changes()} onClick={() => void this.save()}>
+                {this.changes() ? `저장 (변경 ${this.changes()}칸)` : '저장'}
+              </button>
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
+  private compareView() {
+    const all = this.state.all ?? [];
+    const a = this.state.compareAction;
+    const owners = menus.filter(m => m.actions.includes(a));
+    return (
+      <>
+        <label className="perm-compare-pick">
+          행위
+          <select value={a} onChange={e => this.setState({compareAction: e.target.value as PermAction})}>
+            {permActions.map(x => (
+              <option key={x.id} value={x.id}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+          <small>{permActions.find(x => x.id === a)?.buttons}</small>
+        </label>
+        <div className="perm-scroll">
+          <table className="perm-matrix compare">
+            <thead>
+              <tr>
+                <th className="perm-menu">메뉴</th>
+                {all.map(g => (
+                  <th key={g.group} className={g.group === this.props.group ? 'perm-self' : ''}>
+                    {g.name}
+                    <small>{g.accounts}명</small>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {owners.map(m => {
+                const who = all.filter(g => g.keys.includes(m.id + ':' + a));
+                return (
+                  <tr key={m.id} className={who.length ? '' : 'perm-nobody'}>
+                    <th className="perm-menu">
+                      {m.title}
+                      {!who.length && <small className="perm-warn">할 수 있는 그룹 없음</small>}
+                    </th>
+                    {all.map(g => (
+                      <td key={g.group} className={g.group === this.props.group ? 'perm-self' : ''}>
+                        {g.keys.includes(m.id + ':' + a) ? (
+                          <span className="perm-yes">허용</span>
+                        ) : g.denies.includes(m.id + ':' + a) ? (
+                          <span className="perm-no">거부</span>
+                        ) : null}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </>
+    );
+  }
+
+  render() {
+    const g = this.current();
+    return (
+      <section className="rv-panel perm-panel" aria-label="메뉴·버튼 권한">
+        <header className="rv-panel-head">
+          <div>
+            <h3>메뉴·버튼 권한</h3>
+            <p>
+              {g ? `${g.name} · 계정 ${g.accounts}명 · 최근 변경 ${g.updatedBy} ${g.updatedAt}` : '권한을 불러오는 중입니다.'}
+            </p>
+          </div>
+          <div className="tabs" role="tablist" aria-label="권한 보기">
+            {(
+              [
+                ['group', '이 그룹 권한'],
+                ['compare', '그룹 비교']
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} role="tab" type="button" aria-selected={this.state.view === k} className={this.state.view === k ? 'selected' : ''} onClick={() => this.setState({view: k})}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </header>
+        {g?.locked && <Feedback kind="warning">시스템 관리자 그룹은 항상 모든 권한을 가지며 바꿀 수 없습니다(마지막 관리자 보호).</Feedback>}
+        {!g?.locked && this.props.denied && <Feedback kind="warning">{this.props.denied}</Feedback>}
+        {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
+        {this.state.message && <Feedback kind="success">{this.state.message}</Feedback>}
+        {this.state.all && (this.state.view === 'group' ? this.groupView() : this.compareView())}
+      </section>
+    );
+  }
+}

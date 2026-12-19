@@ -1,2 +1,39 @@
 import * as React from 'react';
-export class ExcelToolbar extends React.Component<{onFile:(file:File)=>void;canWrite?:boolean}>{private input:HTMLInputElement|null=null;render(){const {onFile,canWrite=true}=this.props;return <span className="excel-inline-actions"><button disabled title="실제 XLSX 서비스 미연결 · 다운로드 파일은 등록·수정 공용 양식">엑셀 다운로드</button>{canWrite&&<span className="excel-inline-actions"><button onClick={()=>this.input?.click()}>엑셀 업로드</button><input ref={el=>{this.input=el;}} type="file" accept=".xlsx" aria-label="엑셀 파일 선택" onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)onFile(file);}}/></span>}</span>}}
+/**
+ * 엑셀 올리기(업로드) 버튼. 내려받기는 목록 표의 [엑셀 다운로드]가 담당하며, 올리기는 내려받은 파일과 같은 양식만 받는다(02 UI-48).
+ * disabledReason이 있으면 버튼을 비활성화하고 사유를 보여 준다(서버 미연결·권한 없음).
+ */
+export class ExcelToolbar extends React.Component<{onFile: (file: File) => void; canWrite?: boolean; disabledReason?: string}> {
+  private input: HTMLInputElement | null = null;
+  render() {
+    const {onFile, canWrite = true} = this.props;
+    return (
+      <span className="excel-inline-actions">
+        {canWrite && (
+          <span className="excel-inline-actions">
+            <button
+              disabled={!!this.props.disabledReason}
+              title={this.props.disabledReason || '[엑셀 다운로드]로 받은 파일(같은 양식)을 고쳐 올립니다. 올린 내용은 검증 후 변경 후보로 저장됩니다.'}
+              onClick={() => this.input?.click()}
+            >
+              엑셀 업로드
+            </button>
+            <input
+              ref={el => {
+                this.input = el;
+              }}
+              type="file"
+              accept=".xlsx"
+              aria-label="엑셀 파일 선택"
+              onChange={e => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file) onFile(file);
+              }}
+            />
+          </span>
+        )}
+      </span>
+    );
+  }
+}

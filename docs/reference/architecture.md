@@ -9,7 +9,7 @@
 ```text
 ROOT/
 ├── README.md / AGENTS.md / REQUIREMENTS.md
-├── JAG-Phase1-01~04  # 로컬 정본
+├── JAG-01~04         # 로컬 정본 (01 기능·기술 · 02 관리 UI·운영 매뉴얼 · 03 DB · 04 결정대장)
 ├── src/main/java/io/utililabs/jag/  # Java 도메인별 패키지
 ├── src/main/resources/            # 설정·Flyway (실물 구현 후)
 ├── src/test/java/io/utililabs/jag/  # 운영 패키지 대응 시험

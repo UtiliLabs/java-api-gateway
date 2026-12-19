@@ -7,8 +7,16 @@ from hashlib import sha256
 import json,re,sys
 from docx import Document
 ROOT=Path(__file__).resolve().parents[2]; A=ROOT/'docs/artifacts'
-def load(n):return json.loads((A/n).read_text())
-def digest(p):return sha256(p.read_bytes()).hexdigest()
+def load(n):
+ r=json.loads((A/n).read_text(encoding='utf-8'))
+ _KNOWN.update(re.findall(r'[0-9a-f]{64}',json.dumps(r)));return r
+def digest(p):
+ # Windows core.autocrlf=true 작업 사본은 LF 원본 텍스트를 CRLF로 바꾼다. 원본(LF) 바이트 해시와 비교하기 위해
+ # 원본 바이트 해시가 기록값과 다르면 CRLF->LF 정규화 해시를 돌려준다(이진 파일은 원본 해시가 우선 일치한다).
+ b=p.read_bytes();h=sha256(b).hexdigest()
+ return h if b'\r\n' not in b or _known(h) else sha256(b.replace(b'\r\n',b'\n')).hexdigest()
+_KNOWN=set()
+def _known(h):return h in _KNOWN
 def text_digest(s):return sha256(s.encode()).hexdigest()
 def req(ok,msg):
  if not ok:raise ValueError(msg)
@@ -76,7 +84,7 @@ def validate(q,f,a,pins):
   if w['state']=='PASS':req(all(v['state']=='PASS' for g,rows in units.items() for i,v in rows if i in w['areas'] or g+'/'+i in w['unit_ids']),'W 미종결 상태 합격 금지')
  req(len(q['independent_r131'])==12 and {x['id'] for x in q['independent_r131']}=={f'R131-{i:02}' for i in range(1,13)},'R131 요청 누락/중복')
  # Existing excluded external material stays outside current denominator, never PASS.
- d04=max(ROOT.glob('JAG-Phase1-04-*.md'),key=lambda p:int(re.search(r'-r(\d+)-',p.name).group(1))).read_text(); gate_rows=dict(re.findall(r'^\| (G\d{2}) \| [^|]+ \| (PASS|OPEN|EXCLUDED) \|',d04,re.M));req(len(gate_rows)==12 and gate_rows.get('G02')=='EXCLUDED','G02 외부 원문 합격/분모 변경');req(all(gate_rows[g]==('PASS' if q['gate_summary'][g]['remaining']==0 else 'OPEN') for g in gs),'04 관문 상태 불일치')
+ d04=(ROOT/'JAG-04-Decisions.md').read_text(encoding='utf-8'); gate_rows=dict(re.findall(r'^\| (G\d{2}) \| [^|]+ \| (PASS|OPEN|EXCLUDED) \|',d04,re.M));req(len(gate_rows)==12 and gate_rows.get('G02')=='EXCLUDED','G02 외부 원문 합격/분모 변경');req(all(gate_rows[g]==('PASS' if q['gate_summary'][g]['remaining']==0 else 'OPEN') for g in gs),'04 관문 상태 불일치')
  # Explicit user-approved extensions, baseline evidence remains separate.
  ext=q['approved_extensions'];req(set(ext)=={'C259','C260'},'승인 추가 범위 불일치');extension_count=0
  for code,prefix,n in [('C259','VR',8),('C260','TLS',10)]:

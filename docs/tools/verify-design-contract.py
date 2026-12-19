@@ -123,14 +123,14 @@ def validate_gate_scope(rows):
 def run():
     req_path = ROOT/'REQUIREMENTS.md'
     req = req_path.read_text(encoding='utf-8')
-    ledger_path = one('JAG-Phase1-04-*.md')
+    ledger_path = one('JAG-04-*.md')
     ledger = ledger_path.read_text(encoding='utf-8')
     scope_text=ledger.split('## 15. 현행 검수 원장',1)[1].split('### 15.0',1)[0]
     gate_rows=[tuple(x.strip() for x in row.strip('|').split('|')) for row in scope_text.splitlines() if re.match(r'^\| G\d{2} \|',row)]
     gate_scope=validate_gate_scope(gate_rows)
     require(f"{gate_scope['passed']}/{gate_scope['applicable']} ({gate_scope['percent']:.1f}%) 통과" in scope_text, '현행 관문 판정/집계 불일치')
     require('현행 G04는 32' in req, '신규 카탈로그 업무 누락')
-    docs = [one(f'JAG-Phase1-{i:02}-*.docx') for i in range(1,4)]
+    docs = [one(f'JAG-{i:02}-*.docx') for i in range(1,4)]
     expected = []
     for p in Document(docs[0]).paragraphs:
         m = re.match(r'^JAG-([A-Z]+-\d{3})\b', p.text)

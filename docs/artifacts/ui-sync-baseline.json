@@ -2,9 +2,9 @@
   "reviewReason": "r144 R139-93~96/98 경계 보완 및 W03 최종 브라우저 126조건 통과; 전체 업무 합격 아님",
   "state": {
     "word": {
-      "JAG-Phase1-01-Functional-Requirements-and-Technology-v7.2-r123-WORKING.docx": "903048a909a63f3109f7dc089397e7d715b3a9890206c3b66308bc6ac803e231",
-      "JAG-Phase1-02-Admin-UI-Design-v7.2-r141-WORKING.docx": "f771b6a77d2186879d2ea7ad467536fc461e2c85ac020ddf66105e0f09216df2",
-      "JAG-Phase1-03-Database-Design-v7.2-r132-WORKING.docx": "aa17801e3103f5d472ec5007e2f4389559d2b4453eda9dea99b0aa15e7be1b96"
+      "JAG-01-Functional-Spec.docx": "903048a909a63f3109f7dc089397e7d715b3a9890206c3b66308bc6ac803e231",
+      "JAG-02-Admin-UI-Manual.docx": "f771b6a77d2186879d2ea7ad467536fc461e2c85ac020ddf66105e0f09216df2",
+      "JAG-03-Database-Design.docx": "aa17801e3103f5d472ec5007e2f4389559d2b4453eda9dea99b0aa15e7be1b96"
     },
     "uiFiles": {
       "admin-ui/index.html": "0ae43cb79701a57120781b40a1bd06299f69a3a348f0624f05102be8573bd1d2",

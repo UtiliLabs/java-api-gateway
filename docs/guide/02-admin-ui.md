@@ -26,22 +26,27 @@
 
 02 §4.32의 기존 본인 프로필·비밀번호·세션·로그아웃 조작은 `features/my-account`와 `shared/api/account-contract.ts`/`ui-port.ts`를 재사용한다. 신규 endpoint·권한을 임의 확정하지 않는다. 선택 연락처 유지/변경/삭제, 마스킹 값 미복사, 확인/재인증/보호 입력 제거, 변경 후 다시 조회, 세션 폐기 후 화면 제거, 실패 시 잠금과 재시도 동작을 보존한다. 실제 서버가 인증 주체·허용 필드·권한·MFA·정책·세션 fence 및 감사/보호 저장을 권위 있게 결정한다. MFA/강제 변경, 다중 탭·노드, 실제 데이터 및 React19/AntD6 실물 인수는 남아 있다.
 
-내부 회귀: `python docs/artifacts/ui-review/browser-smoke.py`, `python docs/artifacts/ui-review/account-acceptance.py`, `node docs/artifacts/ui-review/account-port-test.cjs` (TypeScript module resolution, Python Playwright 및 Chromium 필요). 로컬 UMD 검토본은 기존 `tools/offline-preview.cjs`로 별도 임시 디렉터리에 조립 후 `.jag-local/admin-ui-review/`에 app.js/theme.css/index.html을 복사하고 `node admin-ui/tools/standalone-preview.cjs`로 단일 HTML과 CSP를 함께 갱신한다. 라이선스 고지 보존, 운영 빌드와 분리.
+내부 회귀: `python docs/artifacts/ui-review/browser-smoke.py`, `python docs/artifacts/ui-review/account-acceptance.py`, `node docs/artifacts/ui-review/account-port-test.cjs` (TypeScript module resolution, Python Playwright 및 Chromium 필요). 로컬 검토 HTML 생성 절차는 아래 「정본–React–HTML 동시 검수」 2단계를 따른다. 라이선스 고지 보존, 운영 빌드와 분리.
 
 ## 정본–React–HTML 동시 검수 (r96)
 
 1. 02의 업무별 필드·행위·권한·오류와 01/03 변경 영향을 확인하고 해당 feature와 공통 UI를 수정한다. Word의 그림이 바뀌면 `.jag-local/ui-preview/manifest.json`, 이미지, index의 색인도 같은 Word에서 다시 만든다.
-2. 승인된 오프라인 런타임과 TypeScript(현 로컬 재현 Node 22 및 전역 TypeScript 사용)가 있는 환경에서 아래 명령으로 현재 TSX/CSS를 재생성한다. 기존 파일을 직접 편집하여 화면 동작을 고치지 않는다. PowerShell에서 프로젝트 ROOT 기준:
+2. `admin-ui`에서 의존성을 lockfile로 설치한 뒤 아래 명령으로 형식 검사·운영 번들·로컬 검토 HTML을 만든다. 생성 HTML을 직접 편집해 화면 동작을 고치지 않는다.
 
 ```powershell
-$env:NODE_PATH = (npm root -g)
-node admin-ui/tools/offline-preview.cjs .jag-local/admin-ui-review/react.js .jag-local/admin-ui-review/react-dom.js .jag-local/rebuild-ui
-Copy-Item .jag-local/rebuild-ui/app.js,.jag-local/rebuild-ui/theme.css,.jag-local/rebuild-ui/index.html .jag-local/admin-ui-review/ -Force
-node admin-ui/tools/standalone-preview.cjs
-python docs/tools/verify-ui-sync.py
+cd admin-ui
+npm ci                                                  # package-lock.json 기준
+npx tsc --noEmit -p .                                   # 형식 검사
+npx vite build                                          # 운영 번들(product.html → dist/index.html, 검토 코드 미포함)
+npx vite build --config tools/review-html.config.ts     # 검토 번들(review.html → .jag-local/rebuild-ui)
+node tools/standalone-preview.cjs                       # 단일 실행 HTML(admin-ui/index.html, CSP 해시·제3자 고지 포함)
+cd ..
+node docs/tools/ui-walkthrough.cjs .jag-local/walkthrough 1280x720,1366x768,1440x900,1920x1080 --shots
+node docs/tools/ui-search-sync-check.cjs .jag-local/ui-search-sync-check.json
 ```
 
-3. `python-docx`가 설치된 로컬 검수 환경에서 검사한다. 의도된 변경은 구조 검사가 실패할 수 있다. 변경 화면·원천과 브라우저 수용시험의 근거를 먼저 기록한 뒤 `python docs/tools/verify-ui-sync.py --record "구체적인 변경 및 검수 근거"`로 갱신한다. 기존 원천표 및 A절 위치가 바뀌면 도구의 연결도 원문으로 검수한다. 검수 사유만 입력했다고 의미 합격이 되는 것은 아니다.
+   Windows 애플리케이션 제어가 서명되지 않은 rollup 네이티브 모듈(`.node`)을 차단하면 `@rollup/wasm-node`를 `--no-save`로 설치하고 `node_modules/rollup/dist/native.js`가 WASM 구현을 불러오도록 로컬에서만 바꾼다(lockfile·소스 변경 없음). 운영 번들에서 검토 자격증명·`createReviewPort`·`mock-port`·fixture 문자열이 0건인지 확인한다.
+3. (현재 갱신 필요) `verify-ui-sync.py`는 r146 이전 검색 필터 형식·검토 HTML 구조를 전제로 하므로 공통 검색 재설계 이후 실패한다. 갱신 전까지 검색 기본 조건은 `ui-search-sync-check.cjs`와 02 표 424 대조로 확인한다. `python-docx`가 설치된 로컬 검수 환경에서 검사한다. 의도된 변경은 구조 검사가 실패할 수 있다. 변경 화면·원천과 브라우저 수용시험의 근거를 먼저 기록한 뒤 `python docs/tools/verify-ui-sync.py --record "구체적인 변경 및 검수 근거"`로 갱신한다. 기존 원천표 및 A절 위치가 바뀌면 도구의 연결도 원문으로 검수한다. 검수 사유만 입력했다고 의미 합격이 되는 것은 아니다.
 4. 기존 브라우저 회귀와 변경된 업무 조건, 실제 승인 React 스택의 빌드/시험을 별도로 진행한다. 현재 도구는 로컬 검수 전용이며 비공개 파일을 공개 제품 CI에 강제하지 않는다.
 
 ## 화면 업무 시뮬레이션 (r97, C216)
@@ -100,7 +105,7 @@ Adapter 등록은 한 대 기준 상속/직접 입력과 업무 정책 선택, �
 
 메뉴 관리의 승인 정책에서 환경 기본값과 메뉴별 상속/필수/생략을 선택한다. 필수 메뉴는 신청 후 승인, 생략 메뉴는 검증 후 시스템 결정 및 별도 적용. API 변경은 항상 새 재승인 근거가 필요하다. Adapter 상세 또는 인스턴스에서 노드별 유입/송신 통제와 연결 상태를 확인하고 잔존 용량·공유 영향·진행건을 검토 후 조치한다. 권한 그룹 관리에서는 그룹 등록·복사·수정 및 사용자 배정 후 메뉴/행위/환경·업무 범위별 실효 권한을 확인한다. 승인 생략과 권한 부여는 독립이다. ADM 원격 제어 범위는 확인 대기. [상세 설계·조작 시안](../reference/operational-ui-contract.md#메뉴별-승인-및-서버별-adapter-운영-제어-c246c248). 제품 구현 전 목표 절차이다.
 
-**공통 설정 동기화와 삭제(C250):** [설계 계약](../reference/development-standards.md#311-공통-설정-동기화-및-안전-폐기-c250). 목록 체크 후 동기화 범위를 선택하거나 상세에서 개별 적용한다. 미사용/중지 저장 후 승인 및 적용 결과가 모든 대상에 확인되고 사용처·진행 거래가 없을 때 삭제할 수 있다. 권한·보호 예외는 해당 업무 기준 적용. [디자인 검토 시안](../reference/configuration-lifecycle-preview.html).
+**공통 설정 동기화와 삭제(C250):** [설계 계약](../reference/development-standards.md#311-공통-설정-동기화-및-안전-폐기-c250). 일반 설정 목록에는 동기화 실행이 없다(r145). 승인 완료된 단건 후보는 상세에서 시스템 관리자가 동기화하고, 메뉴 전체·시스템 전체 및 복수 후보 선택은 시스템 관리 → 변경 관리 → 설정 동기화 관리에서 실행한다. 미사용/중지 저장 후 승인 및 적용 결과가 모든 대상에 확인되고 사용처·진행 거래가 없을 때 삭제할 수 있다. 권한·보호 예외는 해당 업무 기준 적용. [디자인 검토 시안](../reference/configuration-lifecycle-preview.html).
 
 ### 최신 설계 시안 (r121)
 

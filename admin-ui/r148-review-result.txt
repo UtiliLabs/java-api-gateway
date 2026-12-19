@@ -1,6 +1,0 @@
-r148 UI review
-142 synthetic fixture timestamps normalized to full date and seconds. Production missing precision is not fabricated.
-Removed sample wording from deployment detail. Offline preview rebuilt (79 modules), CSP regenerated.
-Chromium: 31 menu entries, 28 first-row detail transitions, zero page errors. Contact sheets visually inspected at overview scale; not all records, edit forms, roles or responsive sizes tested.
-Product build blocked by missing React/type dependencies; no typecheck pass claimed.
-Shared prior conversation URL inaccessible; full cross-session reconciliation not complete.

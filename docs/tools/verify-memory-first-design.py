@@ -30,7 +30,7 @@ def main():
     owners={p.name for p in (R/'src/main/java/io/utililabs/jag').iterdir() if p.is_dir()}
     n,q=validate(std,cap,ui,owners)
     # Original 01/02/03 source assertions, not merely cross-referencing our own additions.
-    docs={i:Document(next(R.glob(f'JAG-Phase1-{i:02}-*.docx'))) for i in (1,2,3)}
+    docs={i:Document(next(R.glob(f'JAG-{i:02}-*.docx'))) for i in (1,2,3)}
     def original(d): return '\n'.join([p.text for p in d.paragraphs]+[c.text for t in d.tables for row in t.rows for c in row.cells])
     a,b,c=(original(docs[i]) for i in (1,2,3))
     source_checks={

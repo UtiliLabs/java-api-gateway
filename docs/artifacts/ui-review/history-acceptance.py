@@ -3,7 +3,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from docx import Document
 import json,re
-qa=Path(__file__).parent;root=qa.parents[2];doc=Document(next(root.glob('JAG-Phase1-02*.docx')))
+qa=Path(__file__).parent;root=qa.parents[2];doc=Document(next(root.glob('JAG-02*.docx')))
 for idx in [387,428,429]:
  t=doc.tables[idx];print(idx,len(t.rows),[c.text for c in t.rows[0].cells],flush=True)
 source={k:[[c.text for c in r.cells] for r in doc.tables[i].rows[1:]] for k,i in [('거래 로그 조회',387),('인증 이력',428),('관리자 작업 이력',429)]}

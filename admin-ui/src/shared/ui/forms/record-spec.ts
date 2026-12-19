@@ -1,0 +1,159 @@
+import type {Row} from '../../api/ui-port';
+import {idError} from '../../config/id-standards';
+
+/**
+ * 메뉴별 등록 양식·상세 조치 명세(02 부록 A 버튼·행위 계약과 UI-xx 세부 입력 계약을 화면 데이터로 옮긴 것).
+ * 공통 양식(SpecForm)과 공통 조치 패널(RecordActions)이 이 명세만으로 동작하므로, 메뉴를 추가할 때는
+ * 명세만 작성하고 화면 코드를 복제하지 않는다. 서버는 같은 규칙으로 다시 검증한다(화면 검증은 안내용).
+ */
+export type Values = Record<string, string>;
+export type FieldKind =
+  | 'id'
+  | 'text'
+  | 'textarea'
+  | 'number'
+  | 'select'
+  | 'multi'
+  | 'date'
+  | 'datetime'
+  | 'secret'
+  | 'file'
+  | 'check'
+  | 'readonly';
+
+export interface FieldSpec {
+  readonly key: string;
+  readonly label: string;
+  readonly kind: FieldKind;
+  readonly required?: boolean;
+  /** 선택지. 함수면 현재 데이터(다른 메뉴 목록)에서 만든다. */
+  readonly options?: readonly string[] | ((lists: Lists) => readonly string[]);
+  readonly hint?: string;
+  readonly placeholder?: string;
+  readonly unit?: string;
+  readonly min?: number;
+  readonly max?: number;
+  readonly maxLength?: number;
+  readonly pattern?: RegExp;
+  readonly patternMessage?: string;
+  /**
+   * ID 칸(kind 'id')의 유형 코드. 다른 입력값(유형·용도 등)으로 ID 앞 세 글자가 정해지면 그 값을 돌려준다(04 U50).
+   * 빈 문자열이면 아직 정해지지 않은 것으로 보고 잠그지 않는다.
+   */
+  readonly typeCode?: (v: Values) => string;
+  /** 수정 시 변경 불가. */
+  readonly fixedOnEdit?: boolean;
+  /** 조건부 표시(다른 입력값에 따라). 숨겨진 필드는 검증·저장하지 않는다. */
+  readonly when?: (v: Values) => boolean;
+  /** 입력 묶음 제목. 같은 section끼리 한 묶음으로 보인다. */
+  readonly section?: string;
+  /** 신규 기본값. */
+  readonly initial?: string | ((lists: Lists) => string);
+  /** 목록 열 위치(상세 → 수정 양식 값 채우기). */
+  readonly column?: number;
+  readonly wide?: boolean;
+}
+
+/** 다른 메뉴 목록(참조 선택지 원천). 화면은 권한 있는 조회 결과만 받는다. */
+export type Lists = Readonly<Record<string, readonly Row[]>>;
+
+export interface ActionSpec {
+  readonly id: string;
+  readonly label: string;
+  /** 조치 묶음 제목(같은 성격끼리). */
+  readonly group: string;
+  readonly danger?: boolean;
+  /** 버튼 설명(무엇을 하는지). */
+  readonly help: string;
+  /** 실행 결과(무엇이 바뀌는지). 확인창에 그대로 보인다. */
+  readonly effect: string;
+  readonly fields?: readonly FieldSpec[];
+  /** 처리 사유(1~500자, 감사 기록). 기본 필수. 조회·시험처럼 상태를 바꾸지 않는 조치는 false. */
+  readonly reason?: boolean;
+  /** 본인 비밀번호 재확인(비밀 발급·폐기·민감 조회 등). */
+  readonly reauth?: boolean;
+  /** 현재 행에서 사용할 수 없는 이유. 빈 문자열이면 사용 가능. 불가 조치도 숨기지 않고 이유를 보여 준다. */
+  readonly blockedBy?: (row: Row, lists: Lists) => string;
+  /** 이 행에서 아예 해당 없는 조치(예: 비동기 정책 전용 시험)는 표시하지 않는다. */
+  readonly appliesTo?: (row: Row) => boolean;
+  /**
+   * 다른 메뉴로 이동하는 조치(예: [승인 상세], [인스턴스 관리], [API 목록으로 이동]). 이동은 상태를 바꾸지 않으므로
+   * 사유·확인창 없이 바로 이동하며, 이동한 화면에서 대상 메뉴의 조회 권한을 다시 확인한다.
+   */
+  readonly route?: (row: Row) => string;
+}
+
+/** 목록 상단 등록 버튼(유형별 등록이 여러 개인 메뉴: 점검 등록·긴급 차단, 내보내기·가져오기 등). */
+export interface CreateVariant {
+  readonly label: string;
+  /** 양식 기본값(유형 고정 등). */
+  readonly preset?: Values;
+  readonly danger?: boolean;
+  /** 양식 제목. */
+  readonly title?: string;
+}
+
+export interface ScreenSpec {
+  /** 등록·수정 양식. 없으면 등록 버튼을 두지 않는다. */
+  readonly form?: readonly FieldSpec[];
+  /** 승인·동기화 대상이면 저장은 "변경 후보 저장"이고 실제 반영은 승인·동기화 후다. */
+  readonly approval?: boolean;
+  /** 수정·복사등록 허용(이력형 등록은 false). */
+  readonly editable?: boolean;
+  readonly createVariants?: readonly CreateVariant[];
+  readonly actions?: readonly ActionSpec[];
+  /** 양식 설명(무엇을 등록하는지 한 줄). */
+  readonly description?: string;
+}
+
+export const visibleFields = (fields: readonly FieldSpec[], v: Values) => fields.filter(f => !f.when || f.when(v));
+
+export const optionsOf = (f: FieldSpec, lists: Lists): readonly string[] =>
+  typeof f.options === 'function' ? f.options(lists) : f.options || [];
+
+/** 공통 입력 검증. 필드별 오류 문구를 돌려준다(빈 객체면 통과). */
+export function validateValues(
+  screen: string,
+  fields: readonly FieldSpec[],
+  v: Values,
+  creating: boolean
+): Record<string, string> {
+  const e: Record<string, string> = {};
+  for (const f of visibleFields(fields, v)) {
+    const value = (v[f.key] ?? '').trim();
+    if (f.kind === 'readonly') continue;
+    if (f.kind === 'id') {
+      if (creating) {
+        const err = idError(screen, value, f.typeCode?.(v) || undefined);
+        if (err) e[f.key] = err;
+      }
+      continue;
+    }
+    if (f.kind === 'check') {
+      if (f.required && value !== 'Y') e[f.key] = `${f.label}을(를) 확인하세요.`;
+      continue;
+    }
+    if (!value) {
+      if (f.required) e[f.key] = `${f.label}을(를) ${f.kind === 'select' || f.kind === 'multi' ? '선택' : '입력'}하세요.`;
+      continue;
+    }
+    if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)) e[f.key] = '제어 문자는 쓸 수 없습니다.';
+    else if (f.maxLength && value.length > f.maxLength) e[f.key] = `${f.maxLength}자 이내로 입력하세요.`;
+    else if (f.kind === 'number') {
+      const n = Number(value);
+      if (!Number.isFinite(n) || !/^-?\d+(\.\d+)?$/.test(value)) e[f.key] = '숫자로 입력하세요.';
+      else if (f.min !== undefined && n < f.min) e[f.key] = `${f.min}${f.unit || ''} 이상이어야 합니다.`;
+      else if (f.max !== undefined && n > f.max) e[f.key] = `${f.max}${f.unit || ''} 이하여야 합니다.`;
+    } else if (f.pattern && !value.split('\n').every(line => !line.trim() || f.pattern!.test(line.trim())))
+      e[f.key] = f.patternMessage || `${f.label} 형식을 확인하세요.`;
+  }
+  return e;
+}
+
+/** 처리 사유 공통 검증(1~500자). */
+export const reasonMessage = (reason: string) =>
+  !reason.trim() ? '처리 사유를 입력하세요.' : reason.trim().length > 500 ? '처리 사유는 500자 이내로 입력하세요.' : '';
+
+/** IPv4/IPv6 주소 또는 CIDR 한 줄. */
+export const cidrPattern =
+  /^((25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}(\/(3[0-2]|[12]?\d))?|[0-9a-fA-F:]+(\/(12[0-8]|1[01]\d|\d?\d))?)$/;

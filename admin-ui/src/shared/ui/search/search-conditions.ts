@@ -1,0 +1,159 @@
+import type {Row} from '../../api/ui-port';
+import {displayTimestamp} from '../timestamp-display';
+
+/**
+ * 목록 공통 검색 조건 모델 (04 §11.2, 02 공통 검색 규격).
+ *
+ * - 화면별로 가장 자주 쓰는 조건 최대 3개를 기본 노출(primary)하고, 나머지는 조건명 선택으로 추가·교체·삭제한다.
+ * - 조건명을 바꾸면 값은 해당 유형의 빈 값으로 초기화한다(이전 유형 값 잔존 금지).
+ * - 이 모델은 표시 행 기반의 검토/화면 필터이다. 실제 서버 조회는 같은 조건을 권한·환경 범위와 함께
+ *   서버 허용 목록으로 재검증해야 하며, 화면 검색이 인가나 데이터 범위를 대신하지 않는다.
+ */
+
+/** 검색값 입력 유형. 데이터 타입에 맞는 입력 컨트롤이 자동 선택된다. */
+export type SearchFieldKind = 'text' | 'select' | 'reference' | 'dateRange' | 'datetimeRange' | 'numberRange';
+
+/** 화면별 검색 항목 정의. 업무 표시명(label)은 02 field 표시명을 재사용한다. */
+export interface SearchField {
+  /** 화면 안에서 고유한 키. 미지정 시 `열 번호:표시명`으로 산출한다. */
+  readonly key?: string;
+  /** 사용자 표시 조건명. */
+  readonly label: string;
+  /** 입력 유형. 문자열/ID=text, 코드성=select, 참조=reference, 날짜·일시·수치 범위는 각 range. */
+  readonly kind: SearchFieldKind;
+  /** 비교할 표시 열 번호. values 접근자가 있으면 생략할 수 있다. */
+  readonly column?: number;
+  /** select/reference 선택지. 생략하면 현재 조회 결과의 고유 값으로 구성한다. */
+  readonly options?: readonly string[];
+  /** text/reference를 완전 일치로 비교한다(ID 등). */
+  readonly match?: 'exact';
+  /** 표시 열에서 비교 대상 부분만 추출한다. idPrefix: `ID · 이름`의 ID, idList: ` / ` 구분 목록, routeTarget: 첫 토큰. */
+  readonly projection?: 'idPrefix' | 'idList' | 'routeTarget';
+  /** 기본 노출 조건 여부. 화면당 최대 3개. */
+  readonly primary?: boolean;
+  /** 열 이외의 비교값(참조 값 등)을 제공하는 접근자. */
+  readonly values?: (row: Row) => readonly string[];
+}
+
+/** 범위 값. 비어 있는 쪽은 경계 없음. */
+export interface RangeValue {
+  readonly from: string;
+  readonly to: string;
+}
+export type SearchValue = string | RangeValue;
+/** 화면에 배치된 조건 한 칸(조건명 + 값). */
+export interface SearchSlot {
+  readonly field: string;
+  readonly value: SearchValue;
+}
+
+/** 기본 노출 조건 상한 (04 §11.2). */
+export const MAX_PRIMARY_CONDITIONS = 3;
+
+export const fieldKey = (f: SearchField): string => f.key ?? `${f.column ?? 'v'}:${f.label}`;
+export const isRangeKind = (kind: SearchFieldKind): boolean =>
+  kind === 'dateRange' || kind === 'datetimeRange' || kind === 'numberRange';
+export const emptyValue = (kind: SearchFieldKind): SearchValue => (isRangeKind(kind) ? {from: '', to: ''} : '');
+export const isEmptyValue = (v: SearchValue): boolean =>
+  typeof v === 'string' ? !v.trim() : !v.from.trim() && !v.to.trim();
+
+/** 기본 조건 칸. primary 지정이 없으면 앞의 최대 3개를 사용한다. */
+export function defaultSlots(fields: readonly SearchField[]): SearchSlot[] {
+  const primary = fields.filter(f => f.primary);
+  const chosen = (primary.length ? primary : fields).slice(0, MAX_PRIMARY_CONDITIONS);
+  return chosen.map(f => ({field: fieldKey(f), value: emptyValue(f.kind)}));
+}
+
+/** 범위의 시작·종료 역전과 수치 형식을 검사한다. 오류가 없으면 빈 문자열. */
+export function validateSlots(slots: readonly SearchSlot[], fields: readonly SearchField[]): string {
+  for (const slot of slots) {
+    const f = fields.find(x => fieldKey(x) === slot.field);
+    if (!f || typeof slot.value === 'string') continue;
+    const {from, to} = slot.value;
+    if (f.kind === 'numberRange') {
+      if ((from && !Number.isFinite(Number(from))) || (to && !Number.isFinite(Number(to))))
+        return `${f.label}: 숫자로 입력하세요.`;
+      if (from && to && Number(from) > Number(to)) return `${f.label}: 최소값이 최대값보다 큽니다.`;
+    } else if (from && to && from > to) return `${f.label}: 시작이 종료보다 늦습니다.`;
+  }
+  return '';
+}
+
+/** 표시값에서 비교 대상 부분을 추출한다. */
+function project(value: string, f: SearchField): readonly string[] {
+  if (f.projection === 'routeTarget') return [value.split(/\s+/)[0]];
+  if (f.projection === 'idPrefix') return [value.split(' · ')[0]];
+  if (f.projection === 'idList') return value.split(/\s*\/\s*|\s*,\s*/).filter(Boolean);
+  return [value];
+}
+
+/** 일시 표시값을 `yyyy-MM-dd HH:mm:ss` 비교 형식으로 정규화한다. 날짜가 없으면 빈 문자열. */
+function comparableTime(raw: string, label: string): string {
+  const shown = displayTimestamp(raw, label);
+  return /^\d{4}-\d{2}-\d{2}/.test(shown) ? shown : '';
+}
+/** `1,234`, `8초`, `25 TPS` 등에서 수치를 추출한다. */
+function numeric(raw: string): number {
+  const m = /-?\d+(?:\.\d+)?/.exec(raw.replace(/,/g, ''));
+  return m ? Number(m[0]) : NaN;
+}
+
+/** 한 행이 모든 조건을 만족하는지 판단한다(AND). 빈 값 조건은 무시한다. */
+export function rowMatches(
+  row: Row,
+  slots: readonly SearchSlot[],
+  fields: readonly SearchField[],
+  valueAt: (row: Row, column: number) => string
+): boolean {
+  return slots.every(slot => {
+    if (isEmptyValue(slot.value)) return true;
+    const f = fields.find(x => fieldKey(x) === slot.field);
+    if (!f) return true;
+    const raw = [
+      ...(f.column !== undefined ? project(valueAt(row, f.column), f) : []),
+      ...(f.values ? f.values(row) : [])
+    ];
+    const v = slot.value;
+    if (typeof v !== 'string') {
+      if (f.kind === 'numberRange') {
+        return raw.some(x => {
+          const n = numeric(x);
+          return Number.isFinite(n) && (!v.from || n >= Number(v.from)) && (!v.to || n <= Number(v.to));
+        });
+      }
+      return raw.some(x => {
+        const t = comparableTime(x, f.label);
+        if (!t) return false;
+        if (f.kind === 'dateRange') {
+          const d = t.slice(0, 10);
+          return (!v.from || d >= v.from) && (!v.to || d <= v.to);
+        }
+        const from = v.from ? v.from.replace('T', ' ').padEnd(19, ':00').slice(0, 19) : '';
+        const to = v.to ? v.to.replace('T', ' ').padEnd(19, ':59').slice(0, 19) : '';
+        const s = t.slice(0, 19);
+        return (!from || s >= from) && (!to || s <= to);
+      });
+    }
+    const q = v.trim().toLocaleLowerCase();
+    if (f.kind === 'select') return raw.some(x => x === v);
+    if (f.match === 'exact') return raw.some(x => x.toLocaleLowerCase() === q);
+    if (f.kind === 'reference' && f.options?.some(o => o.toLocaleLowerCase() === q))
+      return raw.some(x => x.toLocaleLowerCase() === q);
+    return raw.some(x => x.toLocaleLowerCase().includes(q));
+  });
+}
+
+/** 선택지가 지정되지 않은 select/reference 조건의 선택지를 현재 행에서 산출한다. */
+export function optionsFor(
+  f: SearchField,
+  rows: readonly Row[],
+  valueAt: (row: Row, column: number) => string
+): readonly string[] {
+  if (f.options) return f.options;
+  const set = new Set<string>();
+  for (const r of rows) {
+    if (f.column !== undefined) for (const v of project(valueAt(r, f.column), f)) if (v && v !== '—') set.add(v);
+    if (f.values) for (const v of f.values(r)) if (v && v !== '—') set.add(v);
+  }
+  return [...set].sort((a, b) => a.localeCompare(b, 'ko'));
+}

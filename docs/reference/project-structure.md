@@ -11,10 +11,10 @@ ROOT/
 ├── AGENTS.md                         개발 작업 규율 (공개 가능)
 ├── README.md                         제품 소개·사용 안내 (공개 가능)
 ├── REQUIREMENTS.md                    개발 실행·구조 표준 (로컬 전용)
-├── JAG-Phase1-01-…-WORKING.docx        기능·기술 정본 (로컬 전용)
-├── JAG-Phase1-02-…-WORKING.docx        관리자 UI 정본 (로컬 전용)
-├── JAG-Phase1-03-…-WORKING.docx        DB 정본 (로컬 전용)
-├── JAG-Phase1-04-…-WORKING.md          결정대장 (로컬 전용)
+├── JAG-01-Functional-Spec.docx         기능·기술 정본 (로컬 전용)
+├── JAG-02-Admin-UI-Manual.docx         관리 UI 정본·운영자 매뉴얼 (로컬 전용)
+├── JAG-03-Database-Design.docx         DB 정본 (로컬 전용)
+├── JAG-04-Decisions.md                 사용자 결정·검수 원장 (로컬 전용)
 ├── .gitignore                        내부 문서·비밀·생성물 제외
 ├── .editorconfig                      UTF-8·들여쓰기 등 공통 규칙
 ├── .gitattributes                     운영체제별 Git 줄바꿈 일관성
@@ -161,7 +161,7 @@ D01의 실제 검사에는 Java package/module cycle(공개 contract 포함), cr
 | 4.13 거래 로그 조회 | `transaction-logs` | transaction, asyncjob |
 | 4.15 인스턴스 관리 | `instances` | operations, configuration |
 | 4.16 서비스 통제 관리 | `service-controls` | operations, approval |
-| 4.17/18 로그 설정(DB/파일) | `log-settings` | logconfig |
+| 4.17/18 로그 설정 관리(DB/파일) | `log-settings` | logconfig |
 | 4.19 알림 설정 관리 | `notifications` | notification |
 | 4.20 요청·응답 값 추출 | `value-extraction` | policy.extraction |
 | 4.21 요청·응답 값 검증 | `value-validation` | policy.validation |
