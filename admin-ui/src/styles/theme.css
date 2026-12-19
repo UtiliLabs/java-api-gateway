@@ -166,132 +166,272 @@ p,
 }
 .brand-mark .brand-badge {
   flex: none;
-  font-size: 10px;
-  letter-spacing: 1.8px;
-  font-weight: 800;
-  padding: 5px 8px;
-  border: 1px solid #ffffff50;
-  border-radius: 5px;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: color-mix(in srgb, #fff 82%, transparent);
+  background: color-mix(in srgb, #fff 10%, transparent);
+  border: 1px solid color-mix(in srgb, #fff 14%, transparent);
 }
+/* 로그인(02 §3.6, 04 U60). 좌우 반 나눔 대신 한 장면: CI 남색 전체가 연계 흐름이고 로그인 카드가 가운데 게이트웨이 자리에 놓인다.
+   장식은 흐름 그림 하나뿐이며 색은 --brand·--brand-nav에서만 파생한다. */
 .login-layout {
+  --flow-ink: color-mix(in srgb, var(--brand) 34%, #fff);
+  position: relative;
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  background: white;
-}
-.login-brand {
-  background:
-    radial-gradient(ellipse at 75% 22%, color-mix(in srgb, var(--brand) 63%, #000) 0, transparent 47%),
-    linear-gradient(145deg, color-mix(in srgb, var(--brand-nav) 96%, #fff), color-mix(in srgb, var(--brand-nav) 93%, #fff) 55%, color-mix(in srgb, var(--brand-nav) 88%, #fff));
-  color: #fff;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 48px clamp(32px, 6vw, 96px);
+  grid-template-rows: auto 1fr auto;
   overflow: hidden;
-  min-height: 680px;
+  color: #fff;
+  background-color: var(--brand-nav);
+  /* 아주 옅은 점 격자: 평면이 비어 보이지 않게 하는 질감(빛번짐 그라데이션은 쓰지 않는다). */
+  background-image: radial-gradient(color-mix(in srgb, #fff 8%, transparent) 1px, transparent 1.2px);
+  background-size: 24px 24px;
+  background-position: -12px -12px;
 }
-.login-art {
+.login-flow {
   position: absolute;
-  left: 50%;
-  top: 34%;
-  width: 310px;
-  height: 310px;
-  transform: translate(-50%, -50%);
-  display: grid;
-  place-items: center;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* 가장자리에서 선이 잘려 보이지 않게 좌우를 흐린다. */
+  mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%);
 }
-.orbit {
-  position: absolute;
-  border: 1px solid color-mix(in srgb, color-mix(in srgb, var(--brand) 51%, #fff) 30%, transparent);
-  border-radius: 28%;
-  width: 180px;
-  height: 180px;
-  transform: rotate(45deg);
+.flow-lines path {
+  fill: none;
+  stroke: var(--flow-ink);
+  stroke-opacity: 0.22;
+  stroke-width: 1.1;
+  vector-effect: non-scaling-stroke;
 }
-.orbit.o2 {
-  width: 245px;
-  height: 245px;
-  border-color: color-mix(in srgb, color-mix(in srgb, var(--brand) 51%, #fff) 20%, transparent);
+/* 흐름 색: 브랜드 색의 색상각만 돌려 만든다(기업 CI 색을 바꾸면 함께 바뀜, 밝기·채도는 같아 튀지 않음). */
+.flow-packets > g {
+  --c: var(--flow-ink);
 }
-.orbit.o3 {
-  width: 310px;
-  height: 310px;
-  border-color: color-mix(in srgb, color-mix(in srgb, var(--brand) 51%, #fff) 13%, transparent);
+@supports (color: oklch(from red l c h)) {
+  .flow-packets .flow-c1 { --c: oklch(from var(--brand) 0.8 0.13 calc(h - 75)); }
+  .flow-packets .flow-c2 { --c: oklch(from var(--brand) 0.83 0.13 calc(h + 175)); }
+  .flow-packets .flow-c3 { --c: oklch(from var(--brand) 0.76 0.13 calc(h + 45)); }
+  .flow-packets .flow-c4 { --c: oklch(from var(--brand) 0.82 0.13 calc(h - 115)); }
+  .flow-packets .flow-c5 { --c: oklch(from var(--brand) 0.76 0.14 calc(h + 120)); }
+  .flow-packets .flow-c6 { --c: oklch(from var(--brand) 0.8 0.11 calc(h - 35)); }
 }
-.art-core {
-  width: 116px;
-  height: 116px;
-  border: 1px solid color-mix(in srgb, color-mix(in srgb, var(--brand) 28%, #fff) 42%, transparent);
-  border-radius: 24px;
-  display: grid;
-  place-items: center;
-  font-size: 35px;
-  font-weight: 800;
-  background: color-mix(in srgb, var(--brand) 60%, #000);
-  box-shadow: 0 0 72px color-mix(in srgb, color-mix(in srgb, var(--brand) 72%, #fff) 30%, transparent);
-  letter-spacing: -2px;
+.flow-packets .lane {
+  fill: none;
+  stroke: var(--c);
+  stroke-width: 1.3;
+  stroke-opacity: 0.34;
+  vector-effect: non-scaling-stroke;
 }
-.brand-copy {
-  margin-top: auto;
-  padding-top: 300px;
-  padding-bottom: 48px;
+.flow-packets .dot,
+.flow-packets .star {
+  fill: var(--c);
+}
+.flow-packets .halo {
+  fill: var(--c);
+  fill-opacity: 0.18;
+}
+/* 별만 천천히 반짝인다(크기·밝기). */
+.flow-packets .star {
+  animation: flow-twinkle 1.9s ease-in-out infinite;
+}
+@keyframes flow-twinkle {
+  50% {
+    transform: scale(0.62);
+    opacity: 0.7;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-packets .mark {
+    display: none;
+  }
+}
+.login-top {
   position: relative;
+  z-index: 1;
+  padding: 32px clamp(24px, 4vw, 56px);
 }
-.brand-copy .eyebrow {
-  color: color-mix(in srgb, var(--brand) 40%, #fff);
+.login-top .brand-mark {
+  font-size: 21px;
 }
-.brand-copy h1 {
-  font-size: clamp(32px, 3.5vw, 56px);
-  line-height: 1.23;
-  letter-spacing: -2px;
-  margin: 15px 0 22px;
+.login-edge {
+  position: absolute;
+  /* 가운데 선 바로 위(점이 글자 위로 지나가지 않게). */
+  top: calc(50% - 26px);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--flow-ink);
+  opacity: 0.7;
 }
-.brand-copy p {
-  color: color-mix(in srgb, var(--brand) 21%, #fff);
-  font-size: 15px;
-  line-height: 1.85;
+.login-edge.src {
+  left: clamp(24px, 4vw, 56px);
 }
-.brand-footer {
-  color: color-mix(in srgb, var(--brand) 48%, #fff);
-  font-size: 12px;
+.login-edge.tgt {
+  right: clamp(24px, 4vw, 56px);
 }
-.login-side {
+/* 카드 = 게이트웨이: 바깥에 옅은 테두리 한 겹(관문 틀)만 두고 빛번짐은 없다. */
+.login-card {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  justify-self: center;
+  width: min(calc(100% - 40px), 400px);
+  display: grid;
+  gap: 18px;
+  padding: 40px 40px 32px;
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.18);
+  outline: 1px solid color-mix(in srgb, #fff 10%, transparent);
+  outline-offset: 12px;
+}
+/* 제품 심볼(작게): CI 남색 바탕 위 흐름 선 + 관문. */
+.login-mark {
   display: grid;
   place-items: center;
-  padding: 32px;
-  background: #f9fbfd;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: var(--brand-nav);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 10%, transparent);
 }
-.login-card {
-  width: min(100%, 410px);
-  display: grid;
-  gap: 19px;
-  padding: 36px;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  box-shadow: 0 14px 45px color-mix(in srgb, color-mix(in srgb, var(--brand-nav) 93%, #fff) 5%, transparent);
+.login-mark svg {
+  width: 48px;
+  height: 48px;
+}
+.login-mark path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--brand) 35%, #fff);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.login-mark rect {
+  fill: var(--brand);
+  stroke: color-mix(in srgb, var(--brand) 30%, #fff);
+  stroke-width: 1.2;
+}
+.login-mark circle {
+  fill: #fff;
+}
+.login-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
 }
 .login-card h2 {
-  font-size: 29px;
-  margin-top: -8px;
-  /* 제목-안내문 1rem, 안내문-입력 2rem: 균일 간격(19px) 대신 위계가 보이게 리듬을 준다. */
-  margin-bottom: calc(1rem - 19px);
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
 }
-.login-card h2 + .muted {
-  margin: 0 0 calc(2rem - 19px);
+.login-head .muted {
+  margin: 3px 0 0;
+  font-size: 13.5px;
 }
 .login-card > label {
   display: grid;
-  gap: 7px;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
 }
 .login-card input {
   width: 100%;
-  min-height: 44px;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  background: var(--surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.login-card input:hover {
+  border-color: color-mix(in srgb, var(--ink) 28%, transparent);
+}
+.login-card input:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 14%, transparent);
+  outline: none;
 }
 .login-button {
-  min-height: 44px;
+  min-height: 46px;
+  margin-top: 4px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.login-help {
+  margin: 2px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+  word-break: keep-all;
+}
+/* 소개 문구: 왼쪽 아래 작은 단락(카드가 주인공). */
+.brand-copy {
+  position: absolute;
+  z-index: 1;
+  left: clamp(24px, 4vw, 56px);
+  bottom: 40px;
+  max-width: 380px;
+}
+.brand-copy h1 {
+  margin: 0 0 10px;
+  font-size: clamp(19px, 1.5vw, 24px);
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.025em;
+  word-break: keep-all;
+}
+.brand-copy p {
+  margin: 0;
+  color: color-mix(in srgb, var(--brand) 16%, #fff);
+  opacity: 0.66;
+  font-size: 13px;
+  line-height: 1.7;
+  word-break: keep-all;
+}
+.login-foot {
+  position: absolute;
+  z-index: 1;
+  right: clamp(24px, 4vw, 56px);
+  bottom: 40px;
+  font-size: 12px;
+  color: color-mix(in srgb, var(--brand) 20%, #fff);
+  opacity: 0.55;
+}
+/* 낮은 화면: 소개 문구가 카드와 겹치지 않게 숨기고 카드만 남긴다. */
+@media (max-height: 760px), (max-width: 980px) {
+  .brand-copy,
+  .login-edge {
+    display: none;
+  }
+  .login-foot {
+    bottom: 14px;
+  }
+}
+@media (max-width: 550px) {
+  .login-card {
+    padding: 28px 22px 24px;
+    outline: none;
+  }
+  .login-foot {
+    left: 0;
+    right: 0;
+    bottom: 16px;
+    text-align: center;
+  }
 }
 .notice,
 .error,
@@ -965,30 +1105,6 @@ tr:hover td {
   .top-left > .breadcrumb {
     display: none;
   }
-  .login-layout {
-    grid-template-columns: 1fr;
-  }
-  .login-brand {
-    min-height: 220px;
-    padding: 24px 30px;
-  }
-  .login-art {
-    display: none;
-  }
-  .brand-copy {
-    padding-top: 20px;
-    padding-bottom: 10px;
-  }
-  .brand-copy h1 {
-    font-size: 32px;
-    margin: 7px 0;
-  }
-  .brand-copy p {
-    font-size: 13px;
-  }
-  .brand-footer {
-    display: none;
-  }
 }
 @media (max-width: 550px) {
   .shell {
@@ -1044,12 +1160,6 @@ tr:hover td {
   .modal-body,
   .modal-footer {
     padding: 14px;
-  }
-  .login-side {
-    padding: 16px;
-  }
-  .login-card {
-    padding: 25px;
   }
   .account {
     font-size: 12px;
@@ -1147,10 +1257,6 @@ tr:hover td {
   background: var(--primary);
   color: white;
   border-color: var(--primary);
-}
-.login-copyright {
-  text-align: center;
-  margin-top: 3px;
 }
 .record-body input {
   min-width: 0;
@@ -2993,7 +3099,8 @@ input[aria-invalid='true'] {
 .list-panel td {
   padding: 6px 9px;
 }
-.record-footer:empty {
+.record-footer:empty,
+.record-footer:not(:has(button, a)) {
   display: none;
 }
 .deployment-detail h3 {
@@ -3008,6 +3115,10 @@ input[aria-invalid='true'] {
 }
 .section-toolbar:has(> .toolbar-actions:only-child) {
   justify-content: flex-end;
+}
+/* 조작 버튼이 하나도 없는 도구 줄은 숨긴다(조건부 버튼이 모두 빠진 경우의 빈 간격 방지). */
+.section-toolbar:has(> .toolbar-actions:only-child:empty) {
+  display: none;
 }
 .section-toolbar:has(> .toolbar-actions:only-child) .toolbar-actions {
   margin-left: auto;
@@ -3029,9 +3140,15 @@ input[aria-invalid='true'] {
   font-variant-numeric: tabular-nums;
 }
 .transaction-table table {
-  /* 열 너비는 데이터 길이에 맞추고 남는 폭은 API 이름이 사용한다(고정 최소 폭으로 전 열을 늘리지 않음). */
+  /* 열 너비는 데이터 길이에 맞추고 남는 폭은 API 이름이 사용한다(고정 최소 폭으로 전 열을 늘리지 않음).
+     최소 폭 = 기본 열 고정 폭 합 + API 이름 180px + [컬럼 설정]으로 켠 선택 열 폭. 화면이 좁으면 거래 ID를 고정한 채
+     가로로 이동한다(API 이름이 거래 ID 폭에 밀려 사라지지 않게). */
+  --tx-opt-a: 0px;
+  --tx-opt-b: 0px;
+  --tx-opt-c: 0px;
+  --tx-opt-d: 0px;
   width: 100%;
-  min-width: 940px;
+  min-width: calc(34ch + 16px + 1014px + var(--tx-opt-a) + var(--tx-opt-b) + var(--tx-opt-c) + var(--tx-opt-d));
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
@@ -3064,8 +3181,10 @@ input[aria-invalid='true'] {
   width: 73px;
   text-align: right;
 }
+/* 거래 ID는 34자까지 잘림 없이 보인다(W3C Trace ID 32자 포함). 더 긴 값(UUID 36자 등)은 말줄임 + 마우스 올리면 전체. */
 .transaction-table [data-field='거래 ID'] {
-  width: 174px;
+  width: calc(34ch + 16px);
+  font-variant-numeric: tabular-nums;
   position: sticky;
   left: 0;
   z-index: 1;
@@ -3083,6 +3202,24 @@ input[aria-invalid='true'] {
   width: auto;
   min-width: 120px;
 }
+.transaction-table [data-field='API ID'] {
+  width: 118px;
+}
+.transaction-table table:has(th[data-field='응답시간']) {
+  --tx-opt-a: 104px;
+}
+.transaction-table table:has(th[data-field='인스턴스 ID']) {
+  --tx-opt-b: 87px;
+}
+.transaction-table table:has(th[data-field='API ID']) {
+  --tx-opt-c: 118px;
+}
+.transaction-table [data-field='수신 URI'] {
+  width: 200px;
+}
+.transaction-table table:has(th[data-field='수신 URI']) {
+  --tx-opt-d: 200px;
+}
 .transaction-table [data-field='응답 코드'] {
   width: 76px;
   text-align: center;
@@ -3093,7 +3230,7 @@ input[aria-invalid='true'] {
 }
 .transaction-table [data-field='SRC Adapter'],
 .transaction-table [data-field='TGT Adapter'] {
-  width: 96px;
+  width: 106px;
 }
 /* 오류 응답·지연 거래 강조(값 자체도 표시되므로 색만으로 구분하지 않는다). */
 .transaction-table td.cell-danger {
@@ -3145,19 +3282,23 @@ input[aria-invalid='true'] {
   gap: 10px;
 }
 .transaction-history .history-search,
-.event-history .history-search {
+.event-history .history-search,
+.stat-page .history-search {
   padding: 10px 12px;
 }
 .transaction-history .history-search-head,
-.event-history .history-search-head {
+.event-history .history-search-head,
+.stat-page .history-search-head {
   margin-bottom: 6px;
 }
 .transaction-history .history-fields,
-.event-history .history-fields {
+.event-history .history-fields,
+.stat-page .history-fields {
   gap: 8px;
 }
 .transaction-history .history-confirmed,
-.event-history .history-confirmed {
+.event-history .history-confirmed,
+.stat-page .history-confirmed {
   margin-top: 6px;
   padding-top: 5px;
 }
@@ -3169,13 +3310,15 @@ input[aria-invalid='true'] {
 }
 @media (min-width: 1200px) {
   .transaction-history .history-search form,
-  .event-history .history-search form {
+  .event-history .history-search form,
+  .stat-page .history-search form {
     display: flex;
     align-items: end;
     gap: 8px;
   }
   .transaction-history .history-fields,
-  .event-history .history-fields {
+  .event-history .history-fields,
+  .stat-page .history-fields {
     flex: 1;
     min-width: 0;
   }
@@ -3957,9 +4100,9 @@ input[aria-invalid='true'] {
 }
 
 /*
- * 공통 검색 조건(SearchConditions·HistorySearch, 02 표 3).
+ * 공통 검색 조건(SearchConditions·HistorySearch·통계, 02 표 3).
  * 한 조건 = [검색 항목 선택 | 유형별 값 입력 | 삭제]를 하나의 칩으로 묶어 항목과 값의 관계를 분명히 하고,
- * 조회·초기화는 조건 바로 오른쪽에 둔다. 좁은 화면에서는 조건 칩이 한 줄씩 내려가며 잘리지 않는다.
+ * [초기화] [조회]는 패널 오른쪽 끝에 둔다(04 U60). 좁은 화면에서는 조건 칩이 한 줄씩 내려가며 잘리지 않는다.
  */
 .list-search {
   display: flex;
@@ -4070,14 +4213,36 @@ select.search-value {
   min-width: 0;
   color: var(--muted);
 }
+/* 범위 칸은 줄어들어 겹치지 않는다: 자리가 모자라면 칸 전체가 다음 줄로 내려간다(검색 패널 공통). */
+.search-slot.is-range,
+.search-slot.is-range .search-range {
+  flex: 0 0 auto;
+}
+/* 조건명 선택(예: API ID·집계 단위)은 글자 폭만큼. 공통 '패널 안 선택 목록 100%' 규칙을 따르면 칸의 자연 폭 계산이
+   어긋나(퍼센트 폭은 측정 때 글자 폭, 배치 때 10em) 칸 끝 버튼이 잘린다. */
+.history-fields .search-slot select.search-field {
+  width: auto;
+}
 .search-range .search-value {
+  flex: 0 0 auto;
   width: 10em;
 }
+/* 초 단위 일시: 한국어(오전/오후)·영어(AM/PM) 표기 모두 잘리지 않는 폭. */
 .search-range input[type='datetime-local'] {
-  width: 13.5em;
+  width: 16.75em;
 }
 .search-range input[type='number'] {
   width: 6.5em;
+}
+/* 날짜·월 입력은 값(YYYY-MM-DD)과 달력 아이콘이 잘리지 않는 폭(모든 범위 검색 공통). */
+.search-range input[type='date'] {
+  width: 11.5em;
+}
+.search-range input[type='month'] {
+  width: 10em;
+}
+.search-range select.stat-year {
+  width: 7.5em;
 }
 .search-remove {
   flex: 0 0 auto;
@@ -4092,6 +4257,18 @@ select.search-value {
 .search-remove:hover:not(:disabled) {
   background: #fbeff0;
   color: var(--danger);
+}
+/* 검색 패널의 선택 목록 기본 폭(100%)을 따르지 않는다: 날짜 칸을 밀어내지 않게 글자 폭만큼만 차지한다. */
+.history-fields select.search-preset,
+.search-slot select.search-preset {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 7.5em;
+}
+select.search-preset {
+  padding-right: 22px;
+  cursor: pointer;
+  font-weight: 600;
 }
 .search-preset {
   flex: 0 0 auto;
@@ -4110,11 +4287,13 @@ select.search-value {
   color: var(--primary);
   font-size: 13px;
 }
+/* 조회 버튼 묶음: 모든 검색 패널에서 오른쪽 끝, [초기화] [조회] 순서(주 버튼이 마지막). 조건이 많아 줄이 넘어가도 오른쪽에 붙는다. */
 .search-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
+  margin-left: auto;
 }
 .search-actions button {
   min-width: 64px;
@@ -5124,6 +5303,7 @@ button.danger:disabled {
 }
 .spec-grid .id-hint {
   color: var(--muted);
+  font-weight: 400;
 }
 .multi-field {
   font-size: 13px;
@@ -5131,6 +5311,7 @@ button.danger:disabled {
 .multi-head {
   display: block;
   margin-bottom: 6px;
+  font-weight: 600;
 }
 .multi-options {
   display: flex;
@@ -5518,3 +5699,1003 @@ th.col-num .th-label {
 .perm-matrix .perm-no { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #fdecec; color: #b4232c; font-size: 12px; font-weight: 700; }
 /* 거래 로그 표: 머리글 정렬 버튼이 글자 폭으로 줄어들지 않게 칸 전체를 쓰고, 칸의 정렬(가운데·오른쪽)을 그대로 따른다. */
 .transaction-table th button { width: 100%; text-align: inherit; }
+
+/* ── API 사용 통계(04 U55): 브랜드 변수만 쓴다. 성공=--good, 실패=--danger ── */
+.stat-page {
+  display: grid;
+  gap: 10px;
+}
+.stat-metrics {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.stat-metrics .dash-metric {
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.stat-metrics .dash-metric.stat-warn strong {
+  color: var(--danger);
+}
+/* 통계 카드(추이·구분별·응답 코드)는 다른 카드와 같은 안쪽 여백을 쓴다. */
+.stat-trend,
+.stat-codes-panel,
+.stat-group-panel {
+  padding: 12px 14px;
+  min-width: 0;
+}
+.stat-group-panel .list-meta {
+  padding: 0 0 6px;
+}
+.stat-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.stat-head h2 {
+  margin: 0;
+  font-size: 15px;
+}
+.stat-head .muted {
+  font-size: 12px;
+}
+.stat-table td,
+.stat-table th {
+  white-space: nowrap;
+}
+/* 표 안 보조 버튼: 행 높이를 늘리지 않는 작은 크기. 행에 마우스를 올렸을 때 더 진하게. */
+.stat-narrow {
+  min-height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.stat-table tr:hover .stat-narrow,
+.stat-narrow:focus-visible {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.stat-table tr.stat-link {
+  cursor: pointer;
+}
+.stat-table tr.stat-link:hover,
+.stat-table tr.stat-link:focus-visible {
+  background: color-mix(in srgb, var(--brand) 6%, #fff);
+  outline: none;
+}
+.stat-table .stat-fail {
+  color: var(--danger);
+  font-weight: 600;
+}
+/* 응답 코드 분포: 계열 합계 3칸 + 코드별 칩(추이 아래 전체 폭). */
+.stat-classes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.stat-class {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.stat-class span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.stat-class span::before,
+.stat-chip::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--stat-tone);
+}
+.stat-class strong {
+  grid-column: 1 / -1;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.stat-class small {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+/* 비중 막대: 옅은 선 위에 계열 색. */
+.stat-share {
+  grid-column: 1 / -1;
+  display: block;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--line) 70%, transparent);
+  overflow: hidden;
+}
+.stat-share b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--stat-tone);
+}
+.stat-class.ok,
+.stat-chip.ok {
+  --stat-tone: color-mix(in srgb, var(--brand) 78%, #fff);
+}
+.stat-class.warn,
+.stat-chip.warn {
+  --stat-tone: color-mix(in srgb, var(--warn) 80%, #fff);
+}
+.stat-class.fail,
+.stat-chip.fail {
+  --stat-tone: color-mix(in srgb, var(--danger) 80%, #fff);
+}
+.stat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.stat-chip b {
+  font-weight: 650;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.stat-chip-name {
+  color: var(--muted);
+}
+.stat-chip-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.stat-chip small {
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .stat-classes {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 1100px) {
+  .stat-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1100px) {
+  .stat-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 로그 설정 관리 — 저널 적재 하위 묶음 (04 U59) */
+.db-policy-subtitle{margin:var(--space-4,16px) 0 4px;font-size:14px;color:var(--brand-nav)}
+.db-policy-hint{margin:0 0 8px;color:var(--text-muted,#5b6472);font-size:12.5px;line-height:1.5}
+
+/* API 사용 통계 — 기간 추이 차트(04 U55). 위 거래 건수·아래 실패 건수의 두 작은 차트가 같은 칸을 공유한다(이중 축 금지).
+   색은 브랜드·위험 색에서만 파생한다: 막대는 옅은 브랜드 그라데이션, 올린 칸은 진한 브랜드, 나머지는 물러난다. */
+.stat-trend {
+  /* 범례(패널 머리)와 차트가 같은 색을 쓰도록 패널에 둔다. */
+  --trend-bar: color-mix(in srgb, var(--brand) 78%, #fff);
+  --trend-bar-soft: color-mix(in srgb, var(--brand) 26%, #fff);
+  --trend-fail-bar: color-mix(in srgb, var(--danger) 58%, #fff);
+  --trend-grid: color-mix(in srgb, var(--line) 70%, transparent);
+}
+.trend {
+  --trend-vol: 184px;
+  --trend-fail: 52px;
+  --trend-gap: 18px;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  margin-top: 6px;
+}
+.trend-axis {
+  display: flex;
+  flex-direction: column;
+  gap: var(--trend-gap);
+  padding-top: 10px;
+}
+.trend-axis > div {
+  position: relative;
+}
+.trend-axis-vol {
+  height: var(--trend-vol);
+}
+.trend-axis-fail {
+  height: var(--trend-fail);
+}
+.trend-axis span {
+  position: absolute;
+  right: 10px;
+  transform: translateY(-50%);
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.trend-plot {
+  position: relative;
+  padding-top: 10px;
+}
+.trend-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 10px;
+  height: var(--trend-vol);
+  pointer-events: none;
+}
+.trend-grid.fail {
+  top: calc(10px + var(--trend-vol) + var(--trend-gap));
+  height: var(--trend-fail);
+}
+.trend-grid i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--trend-grid);
+}
+.trend-grid i.base {
+  border-top: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+}
+.trend-caption {
+  position: absolute;
+  left: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--muted) 85%, transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+.trend-caption.vol {
+  top: -6px;
+}
+.trend-caption.fail {
+  top: calc(10px + var(--trend-vol) + var(--trend-gap) - 16px);
+}
+/* 평균선: 완료된 칸만의 평균. 라벨은 오른쪽 끝에 작은 알약으로. */
+.trend-avg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1.5px dashed color-mix(in srgb, var(--brand) 55%, transparent);
+}
+/* 평균선 층: 거래 건수 영역과 같은 위치·높이, 막대 위에 그린다. */
+.trend-grid.avg {
+  z-index: 3;
+}
+.trend-avg span {
+  position: absolute;
+  right: 0;
+  top: -10px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--brand) 30%, transparent);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--brand) 80%, var(--ink));
+  font-variant-numeric: tabular-nums;
+}
+.trend-cols {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trend-col {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--trend-gap);
+  outline: none;
+  cursor: default;
+}
+/* 올린 칸 강조 띠(두 차트 높이 전체). */
+.trend-col::before {
+  content: '';
+  position: absolute;
+  inset: -6px 1px 20px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--brand) 7%, transparent);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.trend-col:hover::before,
+.trend-col:focus-visible::before {
+  opacity: 1;
+}
+.trend-col:focus-visible::before {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+.trend-vol,
+.trend-fail {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.trend-vol {
+  height: var(--trend-vol);
+}
+.trend-fail {
+  height: var(--trend-fail);
+}
+.trend-bar {
+  display: block;
+  width: min(62%, 34px);
+  min-height: 2px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--trend-bar) 0%, color-mix(in srgb, var(--brand) 46%, #fff) 100%);
+  transition: background 0.15s ease, opacity 0.15s ease, filter 0.15s ease;
+}
+.trend-fail .trend-bar {
+  width: min(44%, 22px);
+  border-radius: 4px 4px 1px 1px;
+  background: var(--trend-fail-bar);
+}
+/* 한 칸을 올리면 나머지는 물러나 그 칸만 읽힌다. */
+.trend-cols:hover .trend-col:not(:hover) .trend-bar {
+  opacity: 0.42;
+}
+.trend-col:hover .trend-vol .trend-bar,
+.trend-col:focus-visible .trend-vol .trend-bar {
+  background: linear-gradient(180deg, var(--brand) 0%, color-mix(in srgb, var(--brand) 72%, #fff) 100%);
+}
+.trend-col:hover .trend-fail .trend-bar,
+.trend-col:focus-visible .trend-fail .trend-bar {
+  background: var(--danger);
+}
+/* 진행 중인 칸: 빗금(아직 다 쌓이지 않음). */
+.trend-col.is-live .trend-vol .trend-bar,
+.trend-key.live {
+  background: repeating-linear-gradient(135deg, var(--trend-bar-soft) 0 4px, color-mix(in srgb, var(--brand) 48%, #fff) 4px 6px);
+}
+.trend-col.is-live .trend-fail .trend-bar {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--danger) 22%, #fff) 0 4px, color-mix(in srgb, var(--danger) 45%, #fff) 4px 6px);
+}
+.trend-tick {
+  height: 14px;
+  margin-top: -10px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trend-col:hover .trend-tick {
+  color: var(--ink);
+  font-weight: 600;
+}
+/* 값 카드: 칸 오른쪽(끝 쪽 칸은 왼쪽)에 뜬다. 위아래로 넘치지 않게 차트 안쪽 높이에 둔다. */
+.trend-tip {
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 18px);
+  z-index: 5;
+  min-width: 156px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface) 96%, transparent);
+  border: 1px solid var(--line);
+  box-shadow: 0 12px 32px -8px rgba(16, 24, 40, 0.22), 0 2px 6px rgba(16, 24, 40, 0.06);
+  backdrop-filter: blur(6px);
+  font-size: 12px;
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  pointer-events: none;
+}
+.trend-col.at-end .trend-tip {
+  left: auto;
+  right: calc(50% + 18px);
+}
+.trend-col:hover .trend-tip,
+.trend-col:focus-visible .trend-tip {
+  opacity: 1;
+  transform: none;
+}
+.trend-tip strong {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.trend-tip em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--brand) 80%, var(--ink));
+  background: color-mix(in srgb, var(--brand) 10%, var(--surface));
+}
+.trend-tip dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 14px;
+  margin: 0;
+}
+.trend-tip dt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+.trend-tip dt::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--trend-bar);
+}
+.trend-tip dt.fail::before {
+  background: var(--trend-fail-bar);
+}
+.trend-tip dt:nth-of-type(2)::before {
+  background: color-mix(in srgb, var(--brand) 40%, #fff);
+}
+.trend-tip dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.trend-tip dd small {
+  font-weight: 500;
+  color: var(--muted);
+}
+.trend-keys {
+  display: inline-flex;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.trend-keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.trend-key {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 10px;
+  border-radius: 3px;
+}
+.trend-key.avg {
+  height: 0;
+  border-radius: 0;
+  border-top: 1.5px dashed color-mix(in srgb, var(--brand) 60%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .trend-bar,
+  .trend-tip,
+  .trend-col::before {
+    transition: none;
+  }
+}
+
+/* ==========================================================================
+   시각 다듬기 2(2026-12-19, 사용자 지시: "시스템 UI·AI가 만든 느낌" 제거, 세련되고 모던하게).
+   원칙: 장식을 빼고 위계는 굵기 대신 색·크기·여백으로 만든다. 굵기 600~650, 그림자는 얇게, 색은 --brand·--brand-nav 파생만.
+   이 묶음은 셸(사이드바·상단 바)·제목·카드·표의 마지막 기준이다. 배치·기능은 바꾸지 않는다.
+   ========================================================================== */
+:root {
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 1px rgba(16, 24, 40, 0.02);
+  --shadow-pop: 0 16px 40px -12px rgba(16, 24, 40, 0.22), 0 2px 6px rgba(16, 24, 40, 0.06);
+  --nav-ink: color-mix(in srgb, #fff 66%, var(--brand-nav));
+  --nav-ink-strong: color-mix(in srgb, #fff 92%, var(--brand-nav));
+  --nav-ink-faint: color-mix(in srgb, #fff 40%, var(--brand-nav));
+  --nav-hover: color-mix(in srgb, #fff 6%, transparent);
+  --nav-active: color-mix(in srgb, #fff 10%, transparent);
+}
+/* 사이드바: 평면 CI 남색, 항목은 가볍게, 현재 메뉴는 밝은 바탕+굵기만으로 표시한다. */
+.sidebar {
+  background: var(--nav);
+  box-shadow: none;
+  border-right: 1px solid color-mix(in srgb, #000 20%, var(--nav));
+}
+.side-brand {
+  padding: 22px 20px 20px;
+  min-height: 0;
+  font-size: 20px;
+}
+.side-brand:hover:not(:disabled) {
+  background: transparent;
+  opacity: 0.88;
+}
+.sidebar nav {
+  padding: 4px 12px 16px;
+  scrollbar-color: color-mix(in srgb, #fff 18%, transparent) transparent;
+}
+.sidebar button:not(.side-brand) {
+  min-height: 34px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--nav-ink);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.sidebar button:hover:not(.side-brand) {
+  background: var(--nav-hover);
+  color: var(--nav-ink-strong);
+}
+.sidebar .nav-item.active {
+  background: var(--nav-active);
+  color: #fff;
+  box-shadow: none;
+  font-weight: 600;
+}
+.sidebar .nav-parent {
+  margin-top: 10px;
+  font-weight: 600;
+  color: var(--nav-ink-strong);
+}
+.sidebar .nav-sub {
+  margin-top: 6px;
+  min-height: 28px !important;
+  padding: 4px 12px !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--nav-ink-faint) !important;
+}
+.sidebar .nav-sub:hover {
+  color: var(--nav-ink) !important;
+}
+/* 하위 메뉴: 왼쪽 안내선으로 소속을 보인다(들여쓰기만으로 구분하지 않음). */
+.nav-section {
+  position: relative;
+}
+.nav-section::before {
+  content: '';
+  position: absolute;
+  left: 18px;
+  top: 36px;
+  bottom: 4px;
+  width: 1px;
+  background: color-mix(in srgb, #fff 9%, transparent);
+}
+.sidebar .nav-section .nav-item {
+  padding-left: 30px !important;
+}
+.sidebar .nav-section .nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 17px;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--brand) 55%, #fff);
+}
+.sidebar .nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+/* 펼침 표시: +/− 글자 대신 회전하는 꺾쇠. */
+.nav-caret {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  opacity: 0.6;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.15s ease;
+}
+[aria-expanded='false'] > .nav-caret {
+  transform: rotate(-45deg);
+}
+.sidebar-footer {
+  color: var(--nav-ink-faint);
+  border-top-color: color-mix(in srgb, #fff 7%, transparent);
+}
+/* 상단 바: 얇은 선 + 반투명 흐림. */
+.topbar {
+  height: 60px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  backdrop-filter: saturate(1.6) blur(10px);
+  box-shadow: none;
+  border-bottom-color: var(--line);
+}
+.breadcrumb {
+  font-size: 13px;
+  color: var(--muted);
+}
+.help-button {
+  min-height: 32px;
+  border-color: var(--line);
+  font-weight: 500;
+  color: var(--ink);
+}
+.help-button > span {
+  width: 16px;
+  height: 16px;
+  background: color-mix(in srgb, var(--brand) 12%, var(--surface));
+  color: var(--brand);
+  font-weight: 700;
+}
+.help-button:hover:not(:disabled) {
+  background: var(--surface-subtle);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+  color: var(--ink);
+}
+.env-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  font-weight: 500;
+}
+.env-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--good);
+}
+.env-badge.env-prod::before {
+  background: currentColor;
+}
+.avatar {
+  width: 30px;
+  height: 30px;
+  background: linear-gradient(135deg, var(--brand), color-mix(in srgb, var(--brand) 55%, var(--brand-nav)));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.account-identity b {
+  font-weight: 600;
+}
+/* 페이지 제목: 굵기 대신 크기·자간으로. */
+.page-heading h1 {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+/* 카드: 선 하나 + 아주 얇은 그림자(떠 있는 카드 느낌 제거). */
+.panel,
+.list-panel,
+.detail-section,
+.record-audit {
+  box-shadow: var(--shadow);
+}
+/* 표: 머리는 옅은 바탕·보조 글자, 행은 올렸을 때만 옅은 브랜드 바탕. */
+th {
+  font-weight: 600;
+  color: var(--muted);
+}
+tbody tr:hover td {
+  background: color-mix(in srgb, var(--brand) 3.5%, var(--surface));
+}
+.primary,
+button.primary {
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--brand) 24%, transparent);
+}
+/* 조건 묶음 라벨 앞 마름모 점은 장식일 뿐이라 뺀다(라벨 글자만으로 충분). */
+.rv-toolbar label::before,
+.protection-filters label::before,
+.mon-controls label::before,
+.mon-select::before {
+  content: none;
+}
+.rv-toolbar label,
+.protection-filters label,
+.mon-controls label,
+.mon-select {
+  font-weight: 500;
+  color: var(--muted);
+}
+.rv-toolbar,
+.protection-filters,
+.mon-controls {
+  border-color: var(--line);
+}
+/* 대시보드 상태 표: 머리는 다른 표와 같은 옅은 바탕, 줄무늬 대신 올렸을 때 강조. */
+.mon-state-scroll thead th {
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--line);
+}
+.mon-state-scroll tbody tr:nth-child(even) {
+  background: transparent;
+}
+.mon-state-scroll tbody tr:hover td {
+  background: color-mix(in srgb, var(--brand) 3.5%, var(--surface));
+}
+.mon-status-foot > div button {
+  min-height: 30px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+/* 상세 값: 라벨은 보조 글자, 값은 보통 굵기(모든 값이 굵으면 무엇이 중요한지 흐려진다). */
+.details dt {
+  font-weight: 500;
+}
+.details dd {
+  font-weight: 500;
+}
+/* 추이 최대 칸 직접 표시(선택적 라벨: 가장 많은 칸 하나만). */
+.trend-peak {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -6px);
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--brand) 28%, transparent);
+  font-size: 10.5px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--brand) 80%, var(--ink));
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 2;
+}
+/* 시간대별 분포(04 U60): 추이 차트와 같은 모양, 가장 바쁜 시각은 진한 브랜드, 가장 한가한 시각은 옅은 테두리. */
+.stat-hours {
+  --trend-bar: color-mix(in srgb, var(--brand) 78%, #fff);
+  --trend-grid: color-mix(in srgb, var(--line) 70%, transparent);
+  padding: 12px 14px;
+  min-width: 0;
+}
+.hprof-chart {
+  --trend-vol: 140px;
+}
+.hprof-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 4px 0 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.hprof-summary b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.hprof-summary > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.hprof-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+}
+.hprof-dot.peak {
+  background: var(--brand);
+}
+.hprof-dot.quiet {
+  background: var(--surface);
+  border: 1.5px solid color-mix(in srgb, var(--brand) 45%, #fff);
+}
+.hprof .trend-bar {
+  background: color-mix(in srgb, var(--brand) 30%, #fff);
+}
+.hprof .trend-col.is-peak .trend-bar {
+  background: linear-gradient(180deg, var(--brand) 0%, color-mix(in srgb, var(--brand) 72%, #fff) 100%);
+}
+.hprof .trend-col.is-quiet .trend-bar {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--brand) 45%, #fff);
+}
+.hprof .trend-col:hover .trend-vol .trend-bar {
+  background: var(--brand);
+}
+.stat-hours-none {
+  margin: 8px 0 4px;
+  font-size: 13px;
+}
+
+/* ── 상단 알림 종: 처리할 일(04 U61). 브랜드 파생색만 쓰고, 배지는 건수가 있을 때만 보인다. */
+.work-bell {
+  position: relative;
+  display: inline-flex;
+}
+.bell-button {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+}
+.bell-button:hover:not(:disabled),
+.bell-button[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--brand) 8%, var(--surface));
+  color: var(--brand);
+}
+.bell-button.has-work {
+  color: var(--ink);
+}
+.bell-button:disabled {
+  opacity: 0.45;
+}
+.bell-count {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 2px solid var(--surface);
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 13px;
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+}
+.work-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: -8px;
+  z-index: 1100;
+  width: min(400px, calc(100vw - 24px));
+  max-height: min(560px, calc(100vh - 90px));
+  overflow: auto;
+  padding: 6px 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgba(15, 30, 55, 0.12), 0 2px 6px rgba(15, 30, 55, 0.06);
+}
+.work-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 8px 16px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.work-head b {
+  font-size: 14px;
+  font-weight: 650;
+}
+.work-head .muted {
+  font-size: 12px;
+}
+.work-group h3 {
+  margin: 0;
+  padding: 12px 16px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.work-group h3 span {
+  margin-left: 4px;
+  color: var(--brand);
+  font-variant-numeric: tabular-nums;
+}
+.work-group.k-rejected h3 span,
+.work-group.k-apply h3 span {
+  color: var(--danger);
+}
+.work-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work-group li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 16px;
+}
+.work-group li:hover {
+  background: color-mix(in srgb, var(--brand) 4%, var(--surface));
+}
+.work-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.work-text b {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-text small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.work-go {
+  flex: none;
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.work-empty,
+.work-error,
+.work-more {
+  margin: 0;
+  padding: 18px 16px 10px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.work-error {
+  color: var(--danger);
+}
+.work-more {
+  padding-top: 8px;
+  font-size: 12px;
+}
+
+/* 내 기본 검색 항목 저장·되돌리기(04 U61): 조건 줄의 보조 글자 단추. */
+.search-default {
+  min-height: 32px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--muted) 40%, transparent);
+  text-underline-offset: 3px;
+}
+.search-default:hover {
+  color: var(--brand);
+}

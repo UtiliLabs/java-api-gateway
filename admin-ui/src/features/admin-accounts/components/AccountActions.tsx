@@ -164,7 +164,7 @@ export class AccountActions extends React.Component<Props, State> {
           </div>
           <div className="rv-actions">
             {this.props.onEdit && canEdit && (
-              <button disabled={busy || !!action} onClick={() => this.props.onEdit!('edit')}>
+              <button disabled={busy || !!action || !!s.restricted} title={s.restricted} onClick={() => this.props.onEdit!('edit')}>
                 수정
               </button>
             )}
@@ -175,6 +175,7 @@ export class AccountActions extends React.Component<Props, State> {
             )}
           </div>
         </header>
+        {s.restricted && <p className="rv-alert info">{s.restricted}</p>}
         {this.state.result && <Feedback kind="success">{this.state.result}</Feedback>}
         {this.state.delivery && <p className="rv-alert info">{this.state.delivery}</p>}
         {this.state.revealed && (
@@ -214,7 +215,7 @@ export class AccountActions extends React.Component<Props, State> {
                 items={g.actions
                   .filter(a => (a === 'enable' ? !s.enabled : a === 'disable' ? s.enabled : true))
                   .map(a => [accountActions[a].label, actionBlock(a, s)] as const)
-                  .filter(([, b]) => b && b !== '권한이 없습니다.')}
+                  .filter(([, b]) => b && b !== '권한이 없습니다.' && b !== s.restricted)}
               />
             </div>
           ))}

@@ -1,4 +1,5 @@
 """원본 6개 시안의 전체 목록/표출 값, 검색, 상세/복귀, 알림 탭별 상태를 실제 HTML에서 검증한다."""
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json,re
@@ -16,7 +17,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage']);page=b.new_page(viewport={'width':1440,'height':960});page.set_default_timeout(4000)
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content((root/'admin-ui/preview.html').read_text(),timeout=10000)
-    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill('!1q2w3e4r');page.locator('.login-button').click();page.locator('tbody tr').first.wait_for()
+    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.login-button').click();page.locator('tbody tr').first.wait_for()
     def actual(): return page.locator('tbody tr').evaluate_all('(rs)=>rs.map(r=>[...r.querySelectorAll("td")].map(c=>c.textContent))')
     def visit(key):
         page.locator('.nav-item').filter(has_text=re.compile('^'+re.escape(titles[key])+'$')).click()

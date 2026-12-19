@@ -1,3 +1,4 @@
+import {CodeBookContext, type CodeBook} from '../shared/codes/code-book';
 import type {TablePreferenceContextValue} from '../shared/ui/tables/table-preferences';
 import {ProtectionPanel} from '../features/traffic-control/components/ProtectionPanel';
 import {CatalogPage} from '../features/catalog-management/pages/CatalogPage';
@@ -24,6 +25,7 @@ import type {CreateVariant} from '../shared/ui/forms/record-spec';
 import {recordSpecs} from './router/record-specs';
 import {Permissions, actionPermission} from './router/permissions';
 import {PermissionMatrix} from '../features/admin-accounts/components/PermissionMatrix';
+import {StatisticsPage} from '../features/statistics/pages/StatisticsPage';
 /** 한 메뉴 안의 하위 업무 탭(기본 화면, 운영 화면). 메뉴를 나눌 정도로 독립적이지 않은 업무만 둔다. */
 const workTabs: Record<string, readonly [string, string]> = {
   instances: ['인스턴스 현황', '운영 조치'],
@@ -73,12 +75,17 @@ export interface ReviewDesign {
   ExcelView?: React.ComponentType<ReviewExcelProps>;
 }
 interface State {
+  /** 다른 화면에서 넘겨받은 거래 로그 추가 조건(API 사용 통계 → 거래 로그 조회). 다음 이동에서 지운다. */
+  linkConditions?: readonly {label: string; value: string}[];
+  /** 이동 직후 열 상세 키(알림 종). */
+  openId?: string;
   navigationRevision?: number;
   design: boolean;
   operationRow?: readonly string[];
   /** 목록 '신규 등록'·상세 '수정/복사등록'으로 연 입력 화면 종류. */
   operationIntent?: 'create' | 'edit' | 'copy';
   messages: MessageMap;
+  codes: CodeBook;
   session: Session | null;
   id: string;
   error: string;
@@ -102,6 +109,7 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
   state: State = {
     design: false,
     messages: {},
+    codes: {},
     session: null,
     id: 'dashboard',
     error: '',
@@ -115,8 +123,20 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
   };
   private menuRequest = 0;
   private messageRequest = 0;
-  /** 활성 카탈로그만 반영하고 세션 종료 후 지연 응답은 폐기한다. */
+  private codeRequest = 0;
+  /** 활성 공통 코드(선택 상자 값). 실패하면 이전 값을 유지하고, 처음부터 없으면 선택 상자가 사유와 함께 비활성된다. */
+  private reloadCodes = async () => {
+    const ticket = ++this.codeRequest;
+    try {
+      const codes = await this.props.port.catalog.activeCodes();
+      if (ticket === this.codeRequest && this.state.session) this.setState({codes});
+    } catch {
+      /* 선택 상자가 missingCodeReason으로 사유를 보인다 */
+    }
+  };
+  /** 활성 카탈로그(문구·공통 코드)만 반영하고 세션 종료 후 지연 응답은 폐기한다. */
   private reloadMessages = async () => {
+    void this.reloadCodes();
     const ticket = ++this.messageRequest;
     try {
       const messages = await this.props.port.catalog.activeMessages();
@@ -179,12 +199,29 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
     }
     run();
   };
-  private route = (id: string, keepOperation = false) => {
+  /** 기동 설정으로 꺼진 기능의 메뉴는 권한과 무관하게 숨긴다(통계 `jag.stats.enabled`, 04 U55). */
+  private featureOn = (id: string) => id !== 'statistics' || !!this.props.port.statistics?.enabled();
+  /** API 사용 통계의 행에서 같은 조건으로 거래 로그 조회를 연다. 기간은 거래 로그 기본(최대 24시간)을 쓴다. */
+  private openLogs = (f: {api?: string; src?: string; client?: string; tgt?: string; node?: string; result?: string}) => {
+    const links = [
+      f.api && {label: 'API 이름', value: f.api},
+      f.src && {label: 'SRC Adapter', value: f.src},
+      f.tgt && {label: 'TGT Adapter', value: f.tgt},
+      f.node && {label: '인스턴스 ID', value: f.node},
+      f.result && {label: '처리 결과', value: f.result}
+    ].filter((x): x is {label: string; value: string} => !!x);
+    this.route('transaction-logs', false, links);
+  };
+  /** openId: 이동한 목록에서 바로 열 상세 키(알림 종의 처리할 일, 04 U61). */
+  private route = (id: string, keepOperation = false, linkConditions?: readonly {label: string; value: string}[], openId?: string) => {
     if (id !== 'my-account' && id !== 'my-password' && !screens.some(s => s.id === id)) return;
+    if (!this.featureOn(id)) return;
     this.requestLeave(() => {
       this.guard(false, false);
       this.setState(s => ({
         id,
+        linkConditions,
+        openId,
         error: '',
         operationRow: undefined,
         operationIntent: undefined,
@@ -302,6 +339,7 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
     this.setState({
       design: false,
       messages: {},
+      codes: {},
       session: null,
       id: 'dashboard',
       error: '',
@@ -382,6 +420,7 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
         }
       : undefined;
     return (
+      <CodeBookContext.Provider value={this.state.codes}>
       <div>
         <div
           ref={node => {
@@ -392,11 +431,14 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
             purpose={resolvePurpose(this.props.port.purpose)}
             qaMode={this.props.qaMode}
             nodes={this.state.menuNodes || []}
-            canView={id => perms.can(id, 'view')}
+            canView={id => perms.can(id, 'view') && this.featureOn(id)}
             session={session}
             current={current}
             route={this.route}
             logout={this.logout}
+            work={this.props.port.work}
+            workPulse={(this.state.navigationRevision || 0) + this.state.dataRevision}
+            openWork={item => this.route(item.screen, false, undefined, item.recordId)}
           >
             <div className={'page-heading ' + (current.id === 'dashboard' ? 'dashboard-heading' : '')}>
               <div>
@@ -520,8 +562,16 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                     preferences={preferences}
                     port={this.props.port}
                     environment={session.environment}
-                    allowed={visibleTree(this.state.menuNodes || []).flatMap(n => (n.route && perms.can(n.route, 'view') ? [n.route] : []))}
+                    allowed={visibleTree(this.state.menuNodes || []).flatMap(n => (n.route && perms.can(n.route, 'view') && this.featureOn(n.route) ? [n.route] : []))}
                     route={this.route}
+                  />
+                ) : current.id === 'statistics' && this.props.port.statistics ? (
+                  <StatisticsPage
+                    key={current.id + ':' + (this.state.navigationRevision || 0)}
+                    port={this.props.port.statistics}
+                    today={new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)}
+                    exportDenied={perms.why('statistics', 'export')}
+                    openLogs={perms.can('transaction-logs', 'view') ? this.openLogs : undefined}
                   />
                 ) : current.id === 'notifications' ? (
                   <NotificationPage
@@ -564,9 +614,17 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                     onExit={this.closeSpecForm}
                     onGuard={this.guard}
                     requestLeave={this.requestLeave}
+                    followUp={
+                      // 04 U54: 시스템 관리자는 저장과 함께 즉시 승인, 신청 권한자는 저장과 함께 승인 신청.
+                      perms.can(specForm.screen, 'approve') && perms.selfApproval
+                        ? {mode: 'instant', label: '저장 후 즉시 승인'}
+                        : perms.can(specForm.screen, 'request')
+                          ? {mode: 'request', label: '저장 후 승인 신청'}
+                          : undefined
+                    }
                   />
                 )}
-                {!account && !['menu-management', 'common-codes', 'common-messages', 'dashboard', 'notifications'].includes(current.id) && (
+                {!account && !['menu-management', 'common-codes', 'common-messages', 'dashboard', 'notifications', 'statistics'].includes(current.id) && (
                   <div hidden={(!!this.state.accountForm && current.id === 'admin-accounts') || !!specForm}>
                   {this.state.formNotice && (
                     <p className="rv-alert info form-notice" role="status">
@@ -586,6 +644,8 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                     permissions={perms}
                     user={session.name}
                     selfApproval={session.selfApproval}
+                    initialConditions={current.id === 'transaction-logs' ? this.state.linkConditions : undefined}
+                    openId={this.state.openId}
                     createActions={hooks.createActions}
                     onCreate={
                       hooks.onCreate
@@ -651,6 +711,7 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
           />
         )}
       </div>
+      </CodeBookContext.Provider>
     );
   }
 }

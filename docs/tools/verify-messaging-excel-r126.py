@@ -1,6 +1,7 @@
 """Stage A: 6 Adapter 유형 + 9 API 조합의 핵심 typed 열과 공통 Excel 조작.
 실제 XLSX, 서버 권위, 인증/DB/브로커 실행 검증 아님.
 """
+import os
 from pathlib import Path
 import json
 from playwright.sync_api import sync_playwright
@@ -12,7 +13,7 @@ def ck(name,ok):
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
     p=b.new_page(viewport={'width':1280,'height':720});p.set_default_timeout(5000);p.on('pageerror',lambda e:errors.append(str(e)))
-    p.set_content((ROOT/'admin-ui/preview.html').read_text());p.locator('[name=username]').fill('admin');p.locator('[name=password]').fill('!1q2w3e4r');p.locator('.login-button').click();p.locator('.nav-item').first.wait_for()
+    p.set_content((ROOT/'admin-ui/preview.html').read_text());p.locator('[name=username]').fill('admin');p.locator('[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);p.locator('.login-button').click();p.locator('.nav-item').first.wait_for()
     w=p.locator('.rv-workspace');x=w.get_by_role('region',name='Excel 공통 조작 시안')
     def btn(n):return x.get_by_role('button',name=n,exact=True)
     def select(n,v):x.get_by_label(n,exact=True).select_option(v)

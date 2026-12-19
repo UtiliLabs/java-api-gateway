@@ -1,5 +1,5 @@
 {
-  "source_sha256": "903048a909a63f3109f7dc089397e7d715b3a9890206c3b66308bc6ac803e231",
+  "source_sha256": "2c88ab6204da8367886288d3ffb91539858ef50b9e4909ac0768c1c4f11d3e01",
   "scope": "원문 조건 위치와 문구 보존. 문단은 검수 시작점이며 복합 문단의 하위 의미/조건별 판정은 미종결. 기존 PASS는 종전 단위 증거만 보존.",
   "features": [
     {
@@ -15,14 +15,14 @@
       "conditions": [
         {
           "id": "SCP-001.P0130",
-          "paragraph_1based": 130,
+          "paragraph_1based": 227,
           "sha256": "23f498540ac03b124a08624896e9e93a4de95f67034ae58b534617f1c588a511",
           "expected": "JAG는 HTTP/HTTPS·Kafka·RabbitMQ 간 9개 연계 조합 중계, 인증·인가, 동적 값 추출·검증·설정, 대상 라우팅, 거래 추적과 운영을 제공한다. 일반 Body는 기본 원본 전달한다. 등록된 제한 경로의 읽기 전용 추출·검증과 명시적 값 삽입, JAG-ERR-002 오류 메시지 교체만 예외다. 범용 Body 변환·임의 스크립트는 제외한다.",
           "state": "PRESERVED_UNIT_PASS"
         },
         {
           "id": "SCP-001.P0131",
-          "paragraph_1based": 131,
+          "paragraph_1based": 228,
           "sha256": "06bd9105c10d1cf696b1ccc030fc0bad9df52583d0fc798336f50cad1736293e",
           "expected": "수용 기준  정상 JSON 및 고정길이/가변길이 전문의 동일 바이트 전송을 해시로 검증하고 등록된 추출·검증은 원본을 변경하지 않으며, 명시적 삽입 및 오류 응답 교체 시험은 일반 원본 중계와 구분한다.",
           "state": "PRESERVED_UNIT_PASS"
@@ -47,14 +47,14 @@
       "conditions": [
         {
           "id": "SCP-002.P0133",
-          "paragraph_1based": 133,
+          "paragraph_1based": 230,
           "sha256": "ad8f4a04a0491c5140f8904471f9c2eab1202a1fc8d78fb6a04109206c50a292",
           "expected": "외부 Tomcat 11 기준의 WAR와 PostgreSQL 17을 사용한다. Java 25·PostgreSQL·WAS 외 별도 Redis/MQ/Node.js·서비스 디스커버리·인증 서버를 JAG 운영 필수 구성으로 도입하지 않는다. UI 정적 자산·JDBC·CEL·JCK는 WAR 포함, Servlet API/컨테이너 구현은 provided. 관리 UI·업무 API·OAuth 경로를 분리한다. Node.js·npm·Vite·Gradle은 개발/빌드 전용이다. 운영 서버에는 설치·내장하지 않는다.",
           "state": "PRESERVED_UNIT_PASS"
         },
         {
           "id": "SCP-002.P0134",
-          "paragraph_1based": 134,
+          "paragraph_1based": 231,
           "sha256": "a3b95f9208217f6358c5fe87df9ac26cd396b929a7dfa962d89bb4a141edfd3e",
           "expected": "수용 기준  Node.js·npm·Gradle 미설치 및 외부 인터넷 차단 상태의 Java 25/Tomcat 11/PostgreSQL 환경에서 WAR 설치, 관리자 로그인 및 API 호출을 완료한다.",
           "state": "PRESERVED_UNIT_PASS"
@@ -79,14 +79,14 @@
       "conditions": [
         {
           "id": "SCP-003.P0136",
-          "paragraph_1based": 136,
+          "paragraph_1based": 233,
           "sha256": "f69bc5dadb6bfc9c74bb4b69f32b83987ab2ab54f0767d5e16122ffe9ab7ded8",
           "expected": "Apache License 2.0, 독립 Repository·버전·배포. JAG의 기준은 Java 25 LTS 및 외부 Tomcat 11(Servlet 6.1)이다. 다른 WAS는 호환 가능성과 별개로 승인 및 실제 검증 전 지원 범위에 넣지 않는다. Java 8~21 및 Tomcat 10.1은 JAG 1차 지원 범위가 아니다. 다른 제품의 Java 지원 계약은 유지한다.",
           "state": "PRESERVED_UNIT_PASS"
         },
         {
           "id": "SCP-003.P0137",
-          "paragraph_1based": 137,
+          "paragraph_1based": 234,
           "sha256": "a97fa9c09abacb1905677ffc0f82668ffe29b66d7038bb6be953810fd3828ec4",
           "expected": "수용 기준  지원 매트릭스, SBOM, LICENSE/NOTICE와 재현 빌드 증거를 제시한다.",
           "state": "PRESERVED_UNIT_PASS"
@@ -111,14 +111,14 @@
       "conditions": [
         {
           "id": "SCP-004.P0139",
-          "paragraph_1based": 139,
+          "paragraph_1based": 236,
           "sha256": "358754411bffacd20d9031bede2ae500e5d91e4b02356abbccdacfd4802e5376",
           "expected": "관리 UI, 관리 API, 설정 파일, 자체 JSON 오류 응답 기본 UTF-8. 업무 Body는 전송 바이트와 Content-Type charset을 그대로 유지하며 게이트웨이가 재인코딩하지 않는다. 레거시 전문 인코딩도 불투명 바이트로 전달한다.",
           "state": "PRESERVED_UNIT_PASS"
         },
         {
           "id": "SCP-004.P0140",
-          "paragraph_1based": 140,
+          "paragraph_1based": 237,
           "sha256": "99ab922d76fbcd51c26b8268b750d1222feaf97b7f63c2562a0c61b2f1596583",
           "expected": "수용 기준  한글 UTF-8 및 MS949 바이트, 압축 본문, multipart의 전후 해시가 동일하다.",
           "state": "PRESERVED_UNIT_PASS"
@@ -143,14 +143,14 @@
       "conditions": [
         {
           "id": "SCP-005.P0142",
-          "paragraph_1based": 142,
+          "paragraph_1based": 239,
           "sha256": "5e9726f6b30e39e8d78ad54075e94ba3514f64eb3a9bcc7cbca314e11e7f6f68",
           "expected": "범용 XML 변환, 별도 메시지 정의 저장소, 범용 Body 매핑/변환, 업무 도메인 자체의 검증 로직 구현, EAI, 업무 파일 저장·관리, FTP/SFTP는 1차 제외. 등록된 형식별 제한 추출은 JAG-VAL-002에 포함하며 Body 변환과 구분한다. 독립 API 문서/Swagger 포털은 제공하지 않는다. 승인된 오류 메시지 교체는 Body 변환 엔진이 아니다.",
           "state": "PRESERVED_UNIT_PASS"
         },
         {
           "id": "SCP-005.P0143",
-          "paragraph_1based": 143,
+          "paragraph_1based": 240,
           "sha256": "52d6fc7fa551b8373ad2655c9ce25e7fbf4d21f9d044d717928253aad6cb38f0",
           "expected": "수용 기준  일반 요청·응답 데이터 원본 유지, 등록된 형식별 경로 추출·검증 및 기존 승인 Header/JSON 명시 삽입만 적용; 원본/최종 기록 비교. 승인되지 않은 파일/스트리밍/암호화 Header·Body 변경 및 범용 변환은 차단한다.",
           "state": "PRESERVED_UNIT_PASS"
@@ -176,42 +176,42 @@
       "conditions": [
         {
           "id": "API-001.P0146",
-          "paragraph_1based": 146,
+          "paragraph_1based": 243,
           "sha256": "ef4147a574ba91251e8e277d4f248760a76f239e367ea5df865bb42775b8ae84",
           "expected": "Adapter ID는 직접 입력하는 불변 업무 코드(1~64자, 환경 내 ADAPTER 공통 고유)이며 권장 형식은 강제하지 않는다. ID·유형은 변경 불가, 내부 UUID는 서버 생성. 신규 기본 미사용, 검증 저장과 적용 분리. 중복·동시 충돌은 서버 검증 및 409로 처리한다. 권장 예시·입력 규격은 02 §4.02.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-001.P0147",
-          "paragraph_1based": 147,
+          "paragraph_1based": 244,
           "sha256": "c4569267c32b5d49205e8106917c8f45415ec6df43d352f091c5c4f78a88392e",
           "expected": "HTTP/HTTPS SRC Adapter는 실제 Gateway 수신 listener로서 bind IP·Port·HTTP/HTTPS·TLS 서버 인증서·수신 한도를 관리한다. 수신 한도는 승인 시스템 기본 상속 또는 직접 양의 값(시스템 상한 이내), 실효값과 출처를 확인한다. HTTP는 TLS 참조 없음. 등록·수정·복사·검증 저장은 후보이며 운영 적용과 분리한다. 외부 호출자는 별도 인증된 Client/신뢰된 연결 신원 및 IP/CIDR·등록된 동적 값 추출 항목의 조합으로 API 이용 권한에 연결한다. SRC 등록만으로 API 이용권한을 부여하지 않는다. 각 노드의 실제 bind/readiness를 확인하며 충돌 또는 미적용 노드는 운영 수신 성공으로 표시하지 않는다. SRC 요청 허용 조건(선택): 해당 listener에서 요청 방향·인가 허용 용도의 독립 값 추출 항목을 ID/이름으로 선택하고 허용값을 쉼표 입력한다. 같은 항목의 복수 값은 OR 집합으로 컴파일한다. 그룹은 없다. 기존·신규 SRC 기본 미사용(기존 API 인가 유지). 사용 시 같은 조건 행은 AND, 행 사이는 OR; 빈 조건, 누락·중복·형식 오류·불일치는 송신 전 차단한다. API별 권한은 별도이며 SRC 허용 조건 AND 기존 API 인증·인가를 모두 충족해야 한다. SRC 조건은 권한을 부여하지 않으며 API 재정의로 완화할 수 없다. 채널 등 선언값은 검증된 Client/신뢰 연결의 허용 범위와 대조하고 신원으로 간주하지 않는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-001.P0148",
-          "paragraph_1based": 148,
+          "paragraph_1based": 245,
           "sha256": "b1e39e2e1cd772a07327c87bc6174085898783334ae4e4f130d3e039af7a8c75",
           "expected": "독립 항목의 ID/버전으로 참조하고 경로/허용 용도를 재사용한다. API 매칭 후 수신 요청 데이터의 기존 크기·시간 제한 내에서 필요한 값을 1회 추출하고 인증된 신원과 SRC 및 API 허용 조건을 결합한다. SRC 필수 항목의 경로·타입은 API별 재정의와 독립적으로 고정한다. 파일·streaming·불투명 Header·Body이나 Body 없는 API에서 필수 Body 항목을 사용할 수 없으면 적용 전 호환성 검증으로 차단한다(공통 Header 또는 별도 SRC 사용 안내). 적용 시 snapshot 참조·조건 사전 검증, 거래별 설정 SQL/추출 중복·무제한 본문 버퍼 금지. 차단은 기존 오류 정책에 따라 400(필수값/형식 오류), 401(인증 실패), 403(허용값/조합 불일치)로 구분하며 TGT 미송신. 로그는 SRC·API·항목 참조·판정·revision 및 보호 정책상 허용된 추출값만 기록한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-001.P0149",
-          "paragraph_1based": 149,
+          "paragraph_1based": 246,
           "sha256": "e4d75995aeaeac83d62b99a0ba4127e977e77a38243f3714ead26f4b730cecea",
           "expected": "HTTPS SRC는 환경·권한·용도가 검증된 TLS 서버 인증서 자산을 참조한다(HTTP에는 참조 없음). 인증서 체인·키 일치·용도·유효기간·대상 DNS/SAN·노드 키 접근성을 검증한다. TGT HTTPS는 신뢰 CA 및 hostname 검증 필수, mTLS에서만 Client 인증서 참조. 교체는 새 자산 및 Adapter revision으로 검증하고 성공 적용 전 기존 활성 설정 유지. 참조 중 삭제 금지, 비밀 원문 재표시·로그 금지. 선택·등록·복귀·상태 표시·만료 경고는 02 §4.02/4.08.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-001.P0150",
-          "paragraph_1based": 150,
+          "paragraph_1based": 247,
           "sha256": "85ab8624e639ef8ba1b4c275c0654daa265b4a2dcbbb25aa753e1c73e5ce8632",
           "expected": "Kafka/RabbitMQ SRC는 등록된 외부 broker의 Consumer이며 bind listener를 열지 않는다. 프로토콜별 수신 설정·인가·완료·복구는 JAG-SCP-006 MSG-02~10을 적용한다. SRC/TGT 구분 및 기존 HTTP 계약은 유지한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-001.P0151",
-          "paragraph_1based": 151,
+          "paragraph_1based": 248,
           "sha256": "b08aefcd4fc82bfb5052b92f9e9ba9df85b3ed05374ba74883c477a705425b95",
           "expected": "수용 기준  권한 없는 시스템·차단 IP 및 SRC 허용 조건 불일치 요청은 TGT 미송신. 미사용, 허용/차단, 누락/중복, 허용 행 교차, API 거절, Body 없는 요청, 적용 실패의 기존 현재 적용 설정 보존을 검증한다.",
           "state": "UNVERIFIED"
@@ -237,21 +237,21 @@
       "conditions": [
         {
           "id": "API-002.P0153",
-          "paragraph_1based": 153,
-          "sha256": "7759b074d3076461a545f473abf9e88ad7dbae72e73669dc8e24bc1a4f84e92a",
-          "expected": "API ID·명칭·설명·버전·환경·호출 URI·허용 Method·Target Adapter·대상 URI·용도·동기/비동기·헤더 모드·인증·요청/응답 Content-Type·최대 크기·타임아웃·Rate Limit·응답 정책을 등록한다. 로그 저장 방식·수집 정책은 로그 설정에서 관리하며 API에는 실효값·출처만 읽기 전용으로 표시한다. 동일 SRC listener에서 구별할 수 없는 URI와 Method 조합의 충돌을 금지한다. 서로 다른 listener의 독립 경로는 허용하며, 동일 listener에서는 고정 경로를 변수 경로보다 우선한다. API 편집 시 정책 상속/재정의 및 실효값 미리보기를 제공한다(JAG-API-011). 신규 API의 처리 방식 기본값은 SYNC이며, 기존 API 수정 시 등록된 값이 유지된다. ASYNC는 명시적으로 선택하고 승인된 비동기 정책 revision을 참조해야 한다. API ID는 API-시스템코드-4자리 일련번호를 권장하되 강제하지 않는다(1~64자, 환경 내 유일, 등록 후 불변), 수신 Adapter 복수 참조, 요청/응답 Body 형식 및 인코딩, 동적 값 추출 항목·API별 재정의 및 허용 조합을 포함한다. 업무 용도는 purpose(업무 설명 1~200자) 하나, 전송 유형은 transfer_type=GENERAL/UPLOAD/DOWNLOAD 단일 선택이다. 요청/응답 최대 크기는 request_limit/response_limit 각각 bytes이며 그룹 제목은 입력 필드가 아니다. 파일은 SYNC만 허용한다. Path Variable은 템플릿에 변수 선언이 있을 때만 필수, 고정 URI에는 빈 집합. Content-Type 허용 목록은 Body가 허용·사용되는 방향에만 필수; Body 없는 GET/HEAD 요청 및 HEAD/1xx/204/304 응답에 값 입력·Body 변환 강제 금지(표준 표현 메타 보존). 허용된 MIME·크기 검사와 금지 Body 차단은 유지. 응답 정책은 명시 재정의 때만 참조 필수, 상속 실효값을 읽기 전용으로 표시하고 최종 미매핑은 원본 전달; Gateway 자체 오류·필수 보안 정책은 항상 적용. 요청·응답 각 방향 값 설정은 원본 전달 기본, 명시 적용(OVERRIDE)일 때 해당 방향 승인 정책 참조 필수. 상속은 실효값·출처 표시; NONE은 해당 선택적 정책만 미적용(필수 보안 규칙 우회 금지). 미적용 방향 참조 NULL/미존재, 명시 정책 없이 빈 정책 생성 금지. CEL 검증과 값 추출은 독립 적용한다.",
+          "paragraph_1based": 250,
+          "sha256": "5d0e2efb1673ac2c51ca05a86d5cab0ee92aa08328be6cd71fd8331745a7a84d",
+          "expected": "API ID·명칭·설명·버전·환경·호출 URI·허용 Method·Target Adapter·대상 URI·용도·동기/비동기·헤더 모드·인증·요청/응답 Content-Type·최대 크기·타임아웃·Rate Limit·응답 정책을 등록한다. 로그 저장 방식·수집 정책은 로그 설정 관리에서 관리하며 API에는 실효값·출처만 읽기 전용으로 표시한다. 동일 SRC listener에서 구별할 수 없는 URI와 Method 조합의 충돌을 금지한다. 서로 다른 listener의 독립 경로는 허용하며, 동일 listener에서는 고정 경로를 변수 경로보다 우선한다. API 편집 시 정책 상속/재정의 및 실효값 미리보기를 제공한다(JAG-API-011). 신규 API의 처리 방식 기본값은 SYNC이며, 기존 API 수정 시 등록된 값이 유지된다. ASYNC는 명시적으로 선택하고 승인된 비동기 정책 revision을 참조해야 한다. API ID는 API-시스템코드-4자리 일련번호를 권장하되 강제하지 않는다(1~64자, 환경 내 유일, 등록 후 불변), 수신 Adapter 복수 참조, 요청/응답 Body 형식 및 인코딩, 동적 값 추출 항목·API별 재정의 및 허용 조합을 포함한다. 업무 용도는 purpose(업무 설명 1~200자) 하나, 전송 유형은 transfer_type=GENERAL/UPLOAD/DOWNLOAD 단일 선택이다. 요청/응답 최대 크기는 request_limit/response_limit 각각 bytes이며 그룹 제목은 입력 필드가 아니다. 파일은 SYNC만 허용한다. Path Variable은 템플릿에 변수 선언이 있을 때만 필수, 고정 URI에는 빈 집합. Content-Type 허용 목록은 Body가 허용·사용되는 방향에만 필수; Body 없는 GET/HEAD 요청 및 HEAD/1xx/204/304 응답에 값 입력·Body 변환 강제 금지(표준 표현 메타 보존). 허용된 MIME·크기 검사와 금지 Body 차단은 유지. 응답 정책은 명시 재정의 때만 참조 필수, 상속 실효값을 읽기 전용으로 표시하고 최종 미매핑은 원본 전달; Gateway 자체 오류·필수 보안 정책은 항상 적용. 요청·응답 각 방향 값 설정은 원본 전달 기본, 명시 적용(OVERRIDE)일 때 해당 방향 승인 정책 참조 필수. 상속은 실효값·출처 표시; NONE은 해당 선택적 정책만 미적용(필수 보안 규칙 우회 금지). 미적용 방향 참조 NULL/미존재, 명시 정책 없이 빈 정책 생성 금지. CEL 검증과 값 추출은 독립 적용한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-002.P0154",
-          "paragraph_1based": 154,
-          "sha256": "f12a4638e3d1b904ce441e1d5f94b0abe47570814c42900663ffa4c6e1fd0f5a",
-          "expected": "메시징이 포함된 API는 MSG-05~07의 프로토콜 조건부 route·완료·멱등·정책을 사용한다. HTTP 전용 URI/Method/파일 전송 설정을 비HTTP leg에 강제하지 않는다. API 모든 변경 재승인 유지.",
+          "paragraph_1based": 251,
+          "sha256": "a1296ef202d80a09da83c0f57e09a9f0f827169aa41af1d59d868f23d90587be",
+          "expected": "메시징이 포함된 API는 MSG-05~07의 프로토콜 조건부 route·완료·멱등·정책을 사용한다. HTTP 전용 URI/Method/파일 전송 설정을 비HTTP leg에 강제하지 않는다. API 모든 변경 재승인 유지. 공통 정책·Adapter 변경이 영향을 주는 API는 참조 closure로 찾아 건수·목록을 표시하고 같은 묶음으로 재승인 신청·승인·취소·동기화한다(02 §3.7, 04 §16.8 U22).",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-002.P0155",
-          "paragraph_1based": 155,
+          "paragraph_1based": 252,
           "sha256": "e14590614d106dc02e0c0cbe1dd2090c56afc72ebe89929a2fca4e7b93b95804",
           "expected": "수용 기준  중복·모호 패턴, 잘못된 참조, 미승인 API를 거절하고 정상 경로만 호출한다.",
           "state": "UNVERIFIED"
@@ -277,14 +277,14 @@
       "conditions": [
         {
           "id": "API-003.P0157",
-          "paragraph_1based": 157,
+          "paragraph_1based": 254,
           "sha256": "3d6f0c3bf8f58d14d153b61286a9b3961d4bd8889f4838cfd0680ce50b641467",
           "expected": "정확 경로 및 명시적 Path Variable, Query Parameter 보존/허용 정책, 안전한 URL 인코딩, 우선순위 및 버전 동시 운영을 제공한다. 요청 URL로 대상 호스트·포트·스킴을 임의 변경하지 못한다. 변수 미선언 고정 URI에는 변수 설정이 없다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-003.P0158",
-          "paragraph_1based": 158,
+          "paragraph_1based": 255,
           "sha256": "eca465bef3b1ed11e54a73eec53aa61aafe328bafb114251151316547fecdd61",
           "expected": "수용 기준  경로 중복·인코딩 우회·경로 traversal·순환 라우팅·SSRF를 차단한다.",
           "state": "UNVERIFIED"
@@ -310,14 +310,14 @@
       "conditions": [
         {
           "id": "API-004.P0160",
-          "paragraph_1based": 160,
+          "paragraph_1based": 257,
           "sha256": "381f626e63174ea8f89a0a523e3d43ba8c67753f04f490f6e0c96ffe27dea722",
           "expected": "URI·Method 및 등록된 요청 값 추출 항목을 조건으로 승인된 TGT를 선택한다. 순서·기본 경로·미일치 정책·중복 검사·샘플 시험을 제공한다. Header/Body 값은 조건 판정에만 사용하고 목적지 host/port/scheme를 생성하지 않는다. 파일·streaming Body 조건은 금지한다. 라우팅 조건은 등록된 요청 방향 VALUE_ITEM의 object_id와 version_id를 권위로 참조한다. HTTP_HEADER는 항목 내부 selector 원천 종류이며 라우팅 규칙에 raw Header명/selector/alias를 독립 저장·해석하지 않는다. 용도·환경·타입·방향·revision을 검증하고 동일 등록 항목을 SRC/검증/설정/로그에서 재사용한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-004.P0161",
-          "paragraph_1based": 161,
+          "paragraph_1based": 258,
           "sha256": "9b64157709313920b25309e0051e40af06543d4197aa98d966a3bc8ebcb0c576",
           "expected": "수용 기준  일치·미일치·중복·위조 헤더·미승인 Target·fallback을 검증한다.",
           "state": "UNVERIFIED"
@@ -343,14 +343,14 @@
       "conditions": [
         {
           "id": "API-005.P0163",
-          "paragraph_1based": 163,
+          "paragraph_1based": 260,
           "sha256": "42504d071380a9488647ec90830fa3c4a4612bc2450c58b87a735f1edc21e405",
           "expected": "일반, 업로드, 다운로드 전송 유형별 허용 Method와 Content-Type/크기/응답 처리 정책을 설정한다. GET/HEAD/POST/PUT/PATCH/DELETE/OPTIONS는 명시 허용 기준; TRACE/CONNECT 및 임의 터널링은 기본 금지. 전송 유형은 Body를 파싱하여 판단하지 않고 설정된 전송 계약으로 검사한다. 전송 유형은 업무 용도 텍스트와 분리된 GENERAL/UPLOAD/DOWNLOAD enum이며 요청/응답 크기를 각각 적용한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-005.P0164",
-          "paragraph_1based": 164,
+          "paragraph_1based": 261,
           "sha256": "273e0dd36081940580b3133e0e786d605e6ab22d9ad4d7924ebbfda71ca14ecc",
           "expected": "수용 기준  미허용 Method 405와 Allow, 미등록 404, 요청 타입 415, 크기 초과 413을 확인한다.",
           "state": "UNVERIFIED"
@@ -376,14 +376,14 @@
       "conditions": [
         {
           "id": "API-006.P0166",
-          "paragraph_1based": 166,
+          "paragraph_1based": 263,
           "sha256": "2a93a6a9dc1ff1f9cac966bb2cb023efe2f1f1eb38d5058bee79bdf62a769ee2",
           "expected": "API별 이용 신청·허용 시스템/채널/사용자 정의 항목 조합·인증 Client/Scope·IP/CIDR·기간·호출량을 관리한다. 관리자와 개발자 모두 API 등록·변경·사용 권한·해지 신청을 승인받는다. 미승인·미일치·만료·차단 요청은 대상 호출 전에 거절한다. Scope 정의의 허용 가능 API 목록은 0건도 저장·적용 가능하며 빈 집합은 호출 허용 0건이다. 최초 구성: 키·토큰 정책·인증 서버와 SRC/TGT 활성화 → 빈 허용 API의 Scope 정의 저장·적용 → 해당 Scope를 참조한 최초 API 등록·검증·신청·별도 승인·적용 → Scope 허용 API 연결 후보 저장(동일 서버·환경의 활성 API만) → 영향 API 변경 검증·재신청·별도 승인 → 새 Scope revision과 API 승인본 동일 closure 적용 → Client 발급 Scope 연결 및 적용 → 별도 API 사용권한 신청·승인·적용 → 호출. 실제 권한 교집합 전에는 403·TGT 미송신; 더미 API/임시 grant 금지. API 정의의 Scope 참조와 Scope의 허용 API 관계는 인가 제약이며 실제 Client grant가 아니다. Scope 후보 저장은 기존 API 활성 참조를 요구하지만 빈 집합은 허용한다. 참조 무결성 및 적용 closure는 순환 그래프를 방문 ID로 중복 제거해 검사하며 권한이 확대되는 중간 snapshot은 금지한다. 최초 Scope 허용 API 추가가 기존 API의 승인된 참조 revision/의미를 바꾸면 API 변경 후보와 새 Scope revision을 함께 검증하고 새 API 승인 digest를 확보한 후 동일 closure로 활성화한다. 먼저 Scope 관계만 운영 반영하여 기존 승인 범위를 우회하지 않는다. 이 과정에서도 실제 Client grant 승인·적용 전 호출은 거절한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-006.P0167",
-          "paragraph_1based": 167,
+          "paragraph_1based": 264,
           "sha256": "2784ad69156ff995772593ab1bab16f6e133d52169498150868fd427cae0440f",
           "expected": "수용 기준  API가 활성 상태여도 미승인 Client의 접근은 거절한다.",
           "state": "UNVERIFIED"
@@ -409,14 +409,14 @@
       "conditions": [
         {
           "id": "API-007.P0169",
-          "paragraph_1based": 169,
+          "paragraph_1based": 266,
           "sha256": "4d6e5ae78d9751f881e2125f5d38f80d7b353ccb5d5602f976d7f7b0292c237c",
           "expected": "API 신규·변경·사용 권한·해지(관리자 포함)는 임시저장(DRAFT/VALIDATED) → 신청(SUBMITTED) → 메뉴 정책별 수동/시스템 승인(APPROVED) 또는 반려(REJECTED) → 동기화. 임시저장은 적용 자격 없음. 본인 SUBMITTED만 취소(승인 요청은 WITHDRAWN으로 이력 보존, 편집 후보는 DRAFT로 복귀, 동일 트랜잭션 CAS); 반려 후 재편집·검증·재신청, 승인 후 편집은 신규 변경 요청. 승인 권한 관리자만 자체 승인 허용(AP01), 승인된 불변 revision/digest/참조 closure만 적용. 기존 활성 API·권한·진행 거래는 적용 전 유지. 일반 관리자 설정은 메뉴별 승인 정책(AP01)에 따라 검증·승인 후 동기화; 긴급 통제·보안 폐기는 해당 계약. 메뉴·화면·편집 양식·버튼은 02 §4.05~4.06/4.29. 공통 참조 변경으로 승인된 API에 영향이 있으면 새 승인된 closure/digest 없이는 활성화하지 않는다. 공통 정책 후보의 의존 역조회로 영향 API와 현재/후보 실효값·revision·승인 digest를 비교한다. 영향 API가 존재하거나 영향 판정이 불명확하면 해당 API와 변경 참조를 기존 승인/동기화 흐름으로 묶고 승인된 closure가 준비되기 전 활성화하지 않는다. 검증 저장은 후보 저장만 허용하며 미승인 참조를 운영 포인터로 교체하지 않는다. 적용 직전 영향 집합·digest·권한을 재검증하고 달라지면 재검증/재승인한다. 작성·수정·제출·결정 주체를 감사한다. 승인 권한 관리자는 자체 승인 가능, 그 외 참여자는 금지. 모든 API 설정 변경은 재승인하며 메뉴별 필수/생략(시스템 승인)은 AP01을 적용한다. 추가 예외는 승인 전 금지한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-007.P0170",
-          "paragraph_1based": 170,
+          "paragraph_1based": 267,
           "sha256": "9e1adbce8d28bc6edfc8ef9d33199824877ea2d698f6379148254d425fc827f5",
           "expected": "수용 기준: 관리자/개발자 모두 신규·변경 임시저장 시 운영 목록/활성 변경 없음, 미신청 표시; 제출·신청 취소·반려·재신청·승인 경쟁 CAS, 승인 권한 관리자 자체 승인/그 외 거절, 동일 digest만 동기화, 참조 충돌/권한 변경 재검증, 노드별 실제 ACK. API 상세→수정→변경 신청 및 신청 내역→본인 초안 편집은 동일 양식/저장 원천을 사용한다.",
           "state": "UNVERIFIED"
@@ -442,35 +442,35 @@
       "conditions": [
         {
           "id": "API-008.P0172",
-          "paragraph_1based": 172,
+          "paragraph_1based": 269,
           "sha256": "06aa071fc5e507138aee820437af8b44dfdcee38a4a83a6dd9a82f7aa1e23f36",
           "expected": "API·시스템의 활성/비활성·긴급 차단·점검 모드·점검 종료 시각·표준 안내 응답을 관리한다. 긴급 조치 권한과 사유를 기록하며 정상 재활성은 승인 기준을 적용한다. 예약 승인 및 실행의 상태는 02 A.16, 저장 원천은 03 approval_request/operational_override를 따른다. 계획 작업은 JAG-OPS-007에 따른다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-008.P0173",
-          "paragraph_1based": 173,
+          "paragraph_1based": 270,
           "sha256": "ebdb6d30c2fdcd56cdc2f6e698d126c594cb62016fbfb659a6e5b6a7672d9b74",
           "expected": "수용 기준  두 인스턴스에서 차단이 일관되게 반영되고 과거 거래는 조회 가능하다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-008.P0174",
-          "paragraph_1based": 174,
+          "paragraph_1based": 271,
           "sha256": "9644a028977c31f9943b76ea3dded28ed40c37fae3eac69730279b638ae90b24",
           "expected": "승인 서버는 요청 유형별 신청 당시 전체 불변 snapshot·안전 diff·참조 revision·검증/영향·사유를 보존하여 원천 객체 변경 후에도 동일 내용을 제공한다. 승인 전 digest·작성자 분리(승인 권한 관리자 자체 승인 예외)·권한·검증 근거 재확인, 반려 사유 필수. 승인과 적용은 별도. 기존 승인 대상은 유지하며 유형별 표시 필드·화면은 02 §4.29/A.29, 저장은 03 approval_request 계약. 요청 유형은 기존 kind와 requested_payload의 승인된 하위 행위로 분기하며 별도 권한/테이블을 만들지 않는다. CONFIG 신규/변경/해지는 신청 revision·참조·전체 설정·이전 대비 diff·해지 영향; ACCESS는 Client/issuer·Scope 객체/revision·API·기간·허용 조합 및 grant 전후; REPROCESS는 원거래·확정 대상 결과/미송신 증거·멱등 근거·영향; OPERATION 계획 점검은 대상·시작/종료·중첩·실효 차단 응답·복구, 롤백은 현재/목표 generation·호환·영향을 표시한다. 신청 당시 값과 현재 값은 별도 조회하고, 현재 조회 권한이 없는 필드는 숨기며 비밀은 원문 금지. 일괄 실패 후 최신 목록 재조회 시 유효한 SUBMITTED 및 권한 있는 행만 다시 선택 가능; 자동 재결정 금지.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-008.P0175",
-          "paragraph_1based": 175,
+          "paragraph_1based": 272,
           "sha256": "5a85e6a75de7cb20c50b02a025fb09a56ad847a7f6d31e45759c875307fbe26b",
           "expected": "설정 이관은 환경 간 검증된 API·Adapter 및 참조 정책을 재등록하는 기능이다. 선택 객체와 참조를 schema/digest package로 내보내되 비밀 제외. 대상 환경에서 schema/digest·충돌·참조 검증 후 후보 저장, API 별도 승인, 선택 동기화. 현재 적용 설정 자동 덮어쓰기 금지. UI 동선은 02 §4.31/A.31. 기존 범위 유지.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-008.P0176",
-          "paragraph_1based": 176,
+          "paragraph_1based": 273,
           "sha256": "db1575d5090edba9fbb5f1bfdf283adbe5e7243c21a03b9e2a103b9f7a088516",
           "expected": "관리자 작업 이력은 읽기 전용. 행위별 상세: 설정 변경=객체 ID/버전·안전 전후 값·사유, 승인=요청 ID/대상/전이/결정 사유, 동기화=대상 범위/버전·노드별 ACK·실패 코드, 권한=그룹/행위/범위 전후 및 영향 계정, 로그인·민감 조회=대상·결과·사유(비밀 미표시). 각 유형 공통 시각·행위자·환경·결과·correlation ID·원천 참조. 미기록 값은 —/미기록으로 표시한다. 일반 거래 로그 OFF 또는 파일 로그 OFF와 무관하게 필수 보안·변경 감사는 유지한다. 읽기 전용 감사 목록과 설정 적용 이력은 각각 행위 근거와 노드 적용 결과를 담당하며 같은 조치의 상관 ID로 연결한다. 별도 통계/이중 기록을 추가하지 않는다. 기록 당시 저장 모드와 화면 민감도는 별개다. 현재 행위·환경·객체 범위를 먼저 인가하고 안전 메타 및 허용된 비민감 필드만 반환한다. 암호화된 비민감 값은 허용된 현 페이지 또는 단건만 복호화하여 동일하게 표시한다. 민감 필드는 기본 마스킹하고 기존 sensitive.read·대상 고정·사유·재인증·필수 감사 commit 후에만 일회 공개한다. 비밀·토큰 원문·검증 hash는 공개하지 않는다. 권한 회수·이탈 시 보호 결과와 늦은 응답을 폐기한다. 보호 모드/키 오류는 해당 기록에 안전 오류로 표시하고 다른 기록은 유지한다. 보호 검색·정렬·건수는 인가된 안전 메타/승인 인덱스에 한하며 내용 LIKE는 허용된 PLAIN 상세만 대상으로 하고 ENCRYPTED 제외 안내를 표시한다. 민감 검색 조건도 허용 범위·민감 권한을 검사하며 검색 건수로 보호값을 추론하도록 허용하지 않는다. 내려받기는 확정 조회 필터([start,end), 시간대 포함) 또는 명시 선택 행, 허용 열·형식을 UI-39-04에서 고정한다. 기간·행위·범위 변경은 원래 조회 화면으로 복귀하여 다시 조회한다. 전체 행위(필터 없음)도 허용한다. 조회 전용 XLSX/CSV ZIP; 일반 안전 열은 기본 read+export, 민감 열은 추가 sensitive.read+sensitive.export·사유·재인증·필수 감사 적용. AUD-03은 안전 열만 내려받아도 사유 1~500자 필수. 개인정보 원문 및 비밀은 감사 파일에서 항상 제외한다. 금지 열 위조 또는 권한 회수는 파일 전체 거절, 기존 검색·페이지 유지(권한 밖 데이터 제거). 생성 완료 후 첫 바이트 전 권한·범위 재검증, 필수 감사 실패 시 반환 금지; 전송 중 실패는 불완전 수신이며 파일 폐기 안내. 파일 재요청은 처음부터 재검증한다. 영속 다운로드 작업 없음.",
           "state": "UNVERIFIED"
@@ -496,14 +496,14 @@
       "conditions": [
         {
           "id": "API-009.P0178",
-          "paragraph_1based": 178,
+          "paragraph_1based": 275,
           "sha256": "e5bd8b224c65d4e7bd16c41f7d3809f0dea371fe41056c3852db2021fdbf3150",
           "expected": "환경별 설정을 버전 패키지로 내보내기/가져오기하고 충돌·의존성·무결성·차이 미리보기를 제공한다. 관리자 검증 저장으로 적용 후보를 생성하되 API 신청(관리자 포함)에는 해당 승인 계약을 적용한다. 현재 적용 설정 직접 변경 금지. 비밀 원문·키·개인정보는 내보내지 않는다. 누락 자산은 동일 대상 환경·권한·용도에서 기존 자산을 선택해 후보 참조를 매핑한다. 파일 변경/매핑 변경 시 이전 검증 증거 무효; 전체 재검증 오류 0건에서만 후보 저장. 이관 자체 권한과 대상별 등록/수정 및 참조 조회 권한을 모두 확인한다. 하나라도 권한이 없거나 회수되면 전건 미저장; 승인·적용 권한은 별도이다. API 신청·승인·적용 전 운영값 불변. digest는 무결성이지 출처 인증 자체가 아니다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-009.P0179",
-          "paragraph_1based": 179,
+          "paragraph_1based": 276,
           "sha256": "25fd44363f633976e95037781ef8bcb205815902235c981146afe230887ebb78",
           "expected": "수용 기준  개발→검증→운영 이관에서 참조 누락, 중복, 환경 혼입을 차단한다.",
           "state": "UNVERIFIED"
@@ -529,35 +529,35 @@
       "conditions": [
         {
           "id": "API-010.P0181",
-          "paragraph_1based": 181,
+          "paragraph_1based": 278,
           "sha256": "55db01fe718e52e98ba4a9c2bf8bb4e9f7b386bd5fd35d3e8d22e1d38cc40cf2",
           "expected": "등록된 URI·Method·헤더·인증·제한·오류 등 연계 설정은 API 상세에서 확인한다. 독립 OpenAPI/Swagger 문서 메뉴·생성 기능은 제공하지 않는다. Mock·실제 호출 시험, 샘플 헤더 및 토큰 발급 시험은 API 상세의 시험·이력 또는 인증 관련 상세에서 제공한다. 업무 영향이 있는 실호출은 추가 권한·사유·확인을 요구한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-010.P0182",
-          "paragraph_1based": 182,
-          "sha256": "eb8146e33d87f2e7497b00f03135aa8504af05c128f4dde6a1c1470a6d3c17a8",
-          "expected": "인증 연계 구현 및 문서 시뮬레이션: SRC가 직접 HTTPS 수신하는 경우만 TLS 서버 인증서가 필요하다. HTTP 수신/외부 TLS 종료는 서버 인증서 입력 숨김. 서버 자산 등록은 공개 인증서 체인+보호된 개인키 또는 승인 외부 키 참조, 용도·기간·SAN·키 매칭·노드 접근 검증. Tomcat 11 Connector/SSLHostConfig 및 reloadSslHostConfig는 구성·재적재 구현 수단이다. WAR의 제한된 관리 경계에서 승인된 노드 로컬 Connector를 prepare/검증→적용→TLS handshake/실제 지문/Port/readiness ACK로 확인; 새 노드 실패 시 기존 설정 보존 및 안전 격리, Port/Protocol 변경은 새 listener 준비와 drain 필요. WAR가 임의 server.xml을 직접 덮어쓰거나 Manager API 외부 공개하지 않는다. 무중단 교체 및 외부 Tomcat 권한/생명주기는 착수 PoC 필수(자동 성공 가정 금지). TGT HTTPS는 서버 CA/hostname 검증 필수, mTLS만 Client 인증서·개인키 추가 선택; HttpClient 5 Async TLS strategy/SSLContext와 인증 revision별 pool 분리, 회전은 기존 연결 안전 종료. TGT 외부 OAuth Client Credentials: 승인 HTTPS Token URL, Client ID, 지원 인증 방식(client_secret_basic/post 및 기존 승인된 키 방식), 해당 Secret/키, Scope(선택), 외부 서버 요구 시 Audience 및 계약에 맞는 파라미터, TLS 신뢰, 발급 timeout·갱신/재시도 상한. Spring Security OAuth2AuthorizedClientManager/ClientCredentials provider 또는 동등 승인된 token client를 HttpClient 5 Async 중계에 연결. 토큰 응답 token_type/expires_in/Scope 검증, issuer/client/scope/audience/인증 revision별 보호 cache 및 단일 갱신 lease, 만료 전 갱신, Authorization: Bearer 자동 삽입. 401은 캐시 무효화/다음 요청 재발급, 이미 송신된 업무 자동 재실행 금지. Token 발급 시험은 업무 API 호출 없이 시험 캐시 격리; TGT 실제 업무 시험은 별도 권한/사유·목적지·업무 영향 확인. 비밀/토큰 원문 미표시·미로그. 외부 서버 미지원 Grant/인증 방식·비표준 요청은 적용 검증에서 명시 실패하며 범위 임의 확대 금지.",
+          "paragraph_1based": 279,
+          "sha256": "9edd9f35998fae7f680562013cc89f11771f5fd9db7a4196aa2c5f88ef64f756",
+          "expected": "인증 연계 구현 및 문서 시뮬레이션: SRC가 직접 HTTPS 수신하는 경우만 TLS 서버 인증서가 필요하다. HTTP 수신/외부 TLS 종료는 서버 인증서 입력 숨김. 서버 자산 등록은 공개 인증서 체인+보호된 개인키 또는 승인 외부 키 참조, 용도·기간·SAN·키 매칭·노드 접근 검증. Tomcat 11 Connector/SSLHostConfig 및 reloadSslHostConfig는 구성·재적재 구현 수단이다. WAR의 제한된 관리 경계에서 승인된 노드 로컬 Connector를 prepare/검증→적용→TLS handshake/실제 지문/Port/readiness ACK로 확인; 새 노드 실패 시 기존 설정 보존 및 안전 격리, Port/Protocol 변경은 새 listener 준비와 drain 필요. WAR가 임의 server.xml을 직접 덮어쓰거나 Manager API 외부 공개하지 않는다. 무중단 교체 및 외부 Tomcat 권한/생명주기는 착수 PoC 필수(자동 성공 가정 금지). TGT HTTPS는 서버 CA/hostname 검증 필수, mTLS만 Client 인증서·개인키 추가 선택; HttpClient 5 TLS strategy/SSLContext와 인증 revision별 pool 분리, 회전은 기존 연결 안전 종료. TGT 외부 OAuth Client Credentials: 승인 HTTPS Token URL, Client ID, 지원 인증 방식(client_secret_basic/post 및 기존 승인된 키 방식), 해당 Secret/키, Scope(선택), 외부 서버 요구 시 Audience 및 계약에 맞는 파라미터, TLS 신뢰, 발급 timeout·갱신/재시도 상한. Spring Security OAuth2AuthorizedClientManager/ClientCredentials provider 또는 동등 승인된 token client를 중계 송신(RestClient + HttpClient 5 classic)에 연결. 토큰 응답 token_type/expires_in/Scope 검증, issuer/client/scope/audience/인증 revision별 보호 cache 및 단일 갱신 lease, 만료 전 갱신, Authorization: Bearer 자동 삽입. 401은 캐시 무효화/다음 요청 재발급, 이미 송신된 업무 자동 재실행 금지. Token 발급 시험은 업무 API 호출 없이 시험 캐시 격리; TGT 실제 업무 시험은 별도 권한/사유·목적지·업무 영향 확인. 비밀/토큰 원문 미표시·미로그. 외부 서버 미지원 Grant/인증 방식·비표준 요청은 적용 검증에서 명시 실패하며 범위 임의 확대 금지.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-010.P0183",
-          "paragraph_1based": 183,
+          "paragraph_1based": 280,
           "sha256": "fd36c2e3fb61d456eea159cb4b6f0f7e8b9c586ce9597d579e6f2a9eb1ddeb0f",
           "expected": "공식 구현 근거(2026-12-14 확인): Tomcat 11 SSL/TLS https://tomcat.apache.org/tomcat-11.0-doc/ssl-howto.html 및 Connector https://tomcat.apache.org/tomcat-11.0-doc/config/http.html ; Spring Security OAuth2 Client https://docs.spring.io/spring-security/reference/servlet/oauth2/client/ ; Apache HttpClient Async 예제 https://hc.apache.org/httpcomponents-client-5.6.x/examples-async.html . 지원 API 존재 확인이지 제품 구현·호환성 검증 결과가 아니다. 기존 기술 버전 고정/PoC 절차 유지.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-010.P0184",
-          "paragraph_1based": 184,
+          "paragraph_1based": 281,
           "sha256": "2466ad259bb2df14539959d955f4c516e640a373f207d21ce07782d0f57b0bf2",
           "expected": "토큰 관리: 원문/검증 hash/Secret 재조회·내보내기 금지. 자체 토큰은 안전 ID, Client, issuer, audience, Scope, 허용 비민감 Claim, 발급/만료·정책/노드·패밀리·상태 및 원인, 인증 이력/거래 연결. 개별 폐기와 Client별 일괄 폐기(권한·사유·대상 범위·현재 상태 확인 및 DB 권위 폐기/fence/ACK). 현재 OAU-002 승인 전 자체 Access Token만 대상이다. Client 일괄 폐기는 현재 유효한 자체 토큰 집합과 건수를 미리 표시하고 대상 ID·환경·Client·현재 권위 상태를 고정한다. 집합·권한 변경 시 재확인하고 다른 Client/외부 발급 토큰은 변경하지 않는다. 폐기는 신규 인증을 차단하며 이미 실행한 업무를 취소하지 않는다. Refresh Family는 승인 이후에만 제공한다. 사용자가 보유한 토큰 검증은 전용 권한/재인증·TLS/no-store, 일시 입력, 유효성 및 허용 Claim만 출력. 시험 입력 토큰 원문·hash의 DB/로그/캐시/다운로드 저장 금지. 내부 발급 검증값의 권위 저장은 기존 토큰 계약에 따른다. 외부 TGT 토큰은 기존 TGT 송신 인증의 캐시 상태/발급·갱신 결과 및 제한된 캐시 무효화/재발급 조치로 관리; 별도 메뉴 추가 없음. 외부 폐기는 원 서버 지원 및 권한이 있을 때만 성공 확인, 내부 캐시 무효화와 구분. 401 후 이미 송신한 업무 재실행 금지.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-010.P0185",
-          "paragraph_1based": 185,
+          "paragraph_1based": 282,
           "sha256": "38b381fb6e6add79a5c476f72cdf77ee5e13d259ea0f3a7f6b0adfed26ac87ff",
           "expected": "수용 기준  표시된 연계 설정은 선택 revision과 일치하고 시험이 운영 거래와 구분되며 미승인·비인가 실호출을 거절한다.",
           "state": "UNVERIFIED"
@@ -583,21 +583,21 @@
       "conditions": [
         {
           "id": "TGT-001.P0188",
-          "paragraph_1based": 188,
-          "sha256": "0c2d451953acc16cf44ef0b091d7859f1bc019dfb86440ef9a2cfbfe9d4350f1",
-          "expected": "TGT Adapter ID·Adapter 이름·설명·프로토콜·실제 IP/도메인+Port endpoint·Base path·필요 시 송신 인증·TLS·연결/읽기/타임아웃·풀 제한·응답·Health·트래픽 정책을 관리한다. endpoint 및 송신 인증은 Adapter 내부 설정이며 독립 등록 메뉴가 아니다. API는 TGT를 참조한다. 주소 변경 시 참조 API를 개별 수정하지 않는다. Adapter 자체의 단계별 연결 시험·타임아웃 및 정책 실효값과 출처를 제공한다. API 사용처는 API 목록의 Adapter 필터에서만 조회한다(JAG-TGT-008, MTR-002~004).\nAdapter ID 권장: SA-{시스템코드}-{3자리 번호} (SRC), TA-{시스템코드}-{3자리 번호} (TGT). 예: SA-ASS-001, TA-ORD-031. A=Adapter. 시스템코드는 조직별 자율. 권장 안내만 제공하고 기존 ID/허용 형식은 유지한다. TGT 송신 인증은 부모 설정의 선택 영역. 독립 메뉴/저장 없음. 검사 URI가 없어도 업무 송신 가능. 연결 시험과 인증 시험 및 실제 API 시험을 구분하고 수행하지 않은 단계는 N/A. 노드 요약 고정 열·행 기반 팝업, 캐시 조회와 실제 시험 분리. 상세 버튼 및 조건 계약은 02 4.02~4.04.",
+          "paragraph_1based": 285,
+          "sha256": "524e2038f63ffa6263b67482fc4cec78deb6d58f1c7f2b3d63c673feba767f6c",
+          "expected": "TGT Adapter ID·Adapter 이름·설명·프로토콜·실제 IP/도메인+Port endpoint·Base path·필요 시 송신 인증·TLS·연결/읽기/타임아웃·풀 제한·응답·Health·트래픽 정책을 관리한다. endpoint 및 송신 인증은 Adapter 내부 설정이며 독립 등록 메뉴가 아니다. API는 TGT를 참조한다. 주소 변경 시 참조 API를 개별 수정하지 않는다. Adapter 자체의 단계별 연결 시험·타임아웃 및 정책 실효값과 출처를 제공한다. API 사용처는 API 목록의 Adapter 필터에서만 조회한다(JAG-TGT-008, MTR-002~004).\nAdapter ID 표준(필수, 04 U50): SA{프로토콜}-{시스템 코드}-{3자리 번호}(SRC), TA{프로토콜}-{시스템 코드}-{3자리 번호}(TGT). 프로토콜 H=HTTP·HTTPS, K=Kafka, R=RabbitMQ. 예: SAH-AAC-001(수신·HTTP·AAC 시스템 1번), TAH-ORD-031. 앞 세 글자는 선택한 방향·프로토콜로 자동 고정되고, 시스템 코드는 공통 코드 SYSTEM_CODE를 쓴다. TGT 송신 인증은 부모 설정의 선택 영역. 독립 메뉴/저장 없음. 검사 URI가 없어도 업무 송신 가능. 연결 시험과 인증 시험 및 실제 API 시험을 구분하고 수행하지 않은 단계는 N/A. 노드 요약 고정 열·행 기반 팝업, 캐시 조회와 실제 시험 분리. 상세 버튼 및 조건 계약은 02 4.02~4.04.",
           "state": "UNVERIFIED"
         },
         {
           "id": "TGT-001.P0189",
-          "paragraph_1based": 189,
+          "paragraph_1based": 286,
           "sha256": "46d10a8e2f96a466e913453e9612158d217f28ed52306378904c1b2cd1e4b98a",
           "expected": "메시징 TGT는 등록 외부 Kafka/RabbitMQ의 Producer이며 HTTP pool/URI/Health 응답 및 RR 정책을 그대로 강제하지 않는다. broker client의 topology/leader 선택과 확인 계약은 MSG-03~10 적용. 연결 시험과 업무 송신은 분리한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "TGT-001.P0190",
-          "paragraph_1based": 190,
+          "paragraph_1based": 287,
           "sha256": "ddb03d66f1033a47c3c96c6f890eec4f6723f477667cb1992d89db1d6ac852ee",
           "expected": "수용 기준  관리자 검증 저장 및 manifest 적용 시 해당 Adapter를 참조하는 API의 설정이 동일 generation으로 일관되게 전환된다. 실제 주소와 노드별 Health를 확인한다.",
           "state": "UNVERIFIED"
@@ -623,14 +623,14 @@
       "conditions": [
         {
           "id": "TGT-002.P0192",
-          "paragraph_1based": 192,
+          "paragraph_1based": 289,
           "sha256": "5fba4ff6eee02a8a050b156fd8dbb5b7db7ae9d0e3ed9ac2c7a5e6e4ac664aa3",
           "expected": "HTTP TGT 수정 화면에서 IP/도메인·Port·Base path·가중치/우선순위·사용 여부·Health 경로를 endpoint 행으로 추가·수정·삭제한다. 한 개는 자동 단일 연결(외부 VIP도 주소 1개), 두 개 이상은 부하분산/HA 설정을 표시한다. SINGLE/GROUP 유형이나 서버 ID/서버명 입력은 요구하지 않는다. 내부 불변 키는 화면과 업무 검색에서 숨긴다. 연결 서버는 실제 업무 송신 대상이며 Health Check 등록과 독립이다. 등록된 모든 유효 주소에 대해 선택적 검사 모드 OFF/TCP/HTTP(HTTPS는 Adapter Protocol 재사용)를 설정한다. OFF는 probe 및 검사 URI 입력 없음, TCP는 동일 host/Port 연결 검사(HTTP 경로 없음), HTTP는 동일 host/Port+상대 경로, GET/HEAD·허용 코드·주기·timeout·연속 실패/회복 조건을 사용한다. 미관측을 정상으로 표시하지 않으며 실제 업무 관측과 능동 검사 결과를 구분한다. OFF에서도 실제 연결 장애·CB·통제·복구 정책은 계속 적용한다. 등록·수정·삭제는 부모 TGT 후보에만 반영, 최종 검증 저장 및 운영 적용 전 실제 송신 대상 불변. 임의 주소 시험·권한 우회·비밀 노출 금지.",
           "state": "UNVERIFIED"
         },
         {
           "id": "TGT-002.P0193",
-          "paragraph_1based": 193,
+          "paragraph_1based": 290,
           "sha256": "d592860774627ff32d9ceefed9ac281f6197c2b55b171327b7193024c87b84a4",
           "expected": "수용 기준  단일 주소/VIP는 직접 전달, 복수 등록 주소는 설정된 분산 방식; 중복·활성 마지막 주소 제거·임의 목적지 우회 차단.",
           "state": "UNVERIFIED"
@@ -656,14 +656,14 @@
       "conditions": [
         {
           "id": "TGT-003.P0195",
-          "paragraph_1based": 195,
+          "paragraph_1based": 292,
           "sha256": "4ff7b71de6573ad0e5ea13ee3c5b0938b6f84aa333217f0a6008f38c975c03d6",
           "expected": "Active-Active Round Robin/Weighted Round Robin, Active-Standby 우선순위 및 복귀 정책을 지원한다. 외부 VIP는 별도 내부 LB 없이 사용한다. 모든 서버 장애 시 503 또는 정책에 따른 오류를 반환한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "TGT-003.P0196",
-          "paragraph_1based": 196,
+          "paragraph_1based": 293,
           "sha256": "ea279d60aec13e29fdccd8244a8467a1b3dba009a70e135c3fe7b94c76b5e872",
           "expected": "수용 기준  가중치 분산, 장애 제외·복귀, 수동 점검, 동시 호출을 실제 시험한다.",
           "state": "UNVERIFIED"
@@ -689,14 +689,14 @@
       "conditions": [
         {
           "id": "TGT-004.P0198",
-          "paragraph_1based": 198,
+          "paragraph_1based": 295,
           "sha256": "78147bd1626e034ceb808a103d1c1e99549059b009df670c8985a7146f529b42",
           "expected": "연결 서버는 실제 업무 송신 대상이며 Health Check 등록과 독립이다. 등록된 모든 유효 주소에 대해 선택적 검사 모드 OFF/TCP/HTTP(HTTPS는 Adapter Protocol 재사용)를 설정한다. OFF는 probe 및 검사 URI 입력 없음, TCP는 동일 host/Port 연결 검사(HTTP 경로 없음), HTTP는 동일 host/Port+상대 경로, GET/HEAD·허용 코드·주기·timeout·연속 실패/회복 조건을 사용한다. 미관측을 정상으로 표시하지 않으며 실제 업무 관측과 능동 검사 결과를 구분한다. OFF에서도 실제 연결 장애·CB·통제·복구 정책은 계속 적용한다. 등록·수정·삭제는 부모 TGT 후보에만 반영, 최종 검증 저장 및 운영 적용 전 실제 송신 대상 불변. 임의 주소 시험·권한 우회·비밀 노출 금지. 검사 요청은 업무 호출량과 분리한다. 노드별 관측·stale·CB/알림 및 실효 라우팅은 기존 2.4 및 5·8장 계약을 유지한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "TGT-004.P0199",
-          "paragraph_1based": 199,
+          "paragraph_1based": 296,
           "sha256": "866f6bc85fc62f6cb45f53f8672ad1a9c7e9667e260596a502f8e978f4296766",
           "expected": "수용 기준  Health 실패/회복·인증 실패·TLS 실패·설정 오류를 구별한다.",
           "state": "UNVERIFIED"
@@ -722,14 +722,14 @@
       "conditions": [
         {
           "id": "TGT-005.P0201",
-          "paragraph_1based": 201,
+          "paragraph_1based": 298,
           "sha256": "308a21518f5a2858e0bf381661ee1dd581bb09736e71debe874b7200b46e5bad",
           "expected": "허용된 TLS 버전과 호스트명 검증·신뢰 CA·mTLS·인증서 교체, 만료 알림, 프록시 및 DNS 정책을 적용한다. 임의 인증서 신뢰 옵션은 기본 금지한다. 등록 및 매 호출에서 목적지 정책을 검증하고 Redirect는 기본 미추적한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "TGT-005.P0202",
-          "paragraph_1based": 202,
+          "paragraph_1based": 299,
           "sha256": "85333b8b4f80b962f42b0a75127f2ac5dc97fc41a16d95e5551bd0065e35f305",
           "expected": "수용 기준  악성 DNS 재바인딩·리다이렉트·내부 메타데이터 접근·인증서 만료를 차단한다.",
           "state": "UNVERIFIED"
@@ -755,14 +755,14 @@
       "conditions": [
         {
           "id": "TGT-006.P0204",
-          "paragraph_1based": 204,
+          "paragraph_1based": 301,
           "sha256": "66542239f0b1a04f36fd00c77e2249a3716ee874776bc1721d8bd974ab2ba4e2",
           "expected": "Connection Pool, Keep Alive, 연결/읽기/타임아웃, Circuit Breaker, Bulkhead, 제한된 Retry 및 지수 백오프를 지원한다. 송신 후 결과 불명인 비멱등 요청은 자동 재전송하지 않는다. 취소 후 HTTP/1.1 연결 폐기 및 HTTP/2 stream reset을 구분하며, 응답 commit과 transport 종료, 대상 업무 취소를 별도 상태로 관리한다. 2.4 종료~2장 엔진 적용.",
           "state": "UNVERIFIED"
         },
         {
           "id": "TGT-006.P0205",
-          "paragraph_1based": 205,
+          "paragraph_1based": 302,
           "sha256": "9d1918d07b36285e88b9ee2db17535be764649aabf0065e489f5b590fd5e7729",
           "expected": "수용 기준  송신 전 실패와 송신 후 결과 불명을 구별하며 이중 실행을 방지한다.",
           "state": "UNVERIFIED"
@@ -787,14 +787,14 @@
       "conditions": [
         {
           "id": "HTTP-001.P0208",
-          "paragraph_1based": 208,
+          "paragraph_1based": 305,
           "sha256": "fb049d29013c896390b1c8eae467fdf60c636c373e626ad8460fbeabc93a768b",
           "expected": "동기 중계는 원본 Body 바이트 전달이 기본이다. 지원 Body 형식에 대해 등록된 제한 경로를 읽기 전용 추출·검증하고, 명시 삽입 정책에서만 지정값을 설정한다. URI/Method/query/헤더는 승인 매핑을 적용한다. Hop-by-hop 제거 및 Host/Content-Length/Transfer-Encoding 재구성은 HTTP 계약을 준수한다. 파일·스트리밍·암호화·미지원 Header·Body는 변경하지 않는다. 승인된 오류 응답 교체는 JAG-ERR-002에 한한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HTTP-001.P0209",
-          "paragraph_1based": 209,
+          "paragraph_1based": 306,
           "sha256": "358838465affac0612564f3720debca9cc1a31e0a636fa4f4be564928d33dc21",
           "expected": "수용 기준  정상·빈 Body·압축·비 ASCII·chunked·HEAD/204/304와 다중 헤더를 검증한다.",
           "state": "UNVERIFIED"
@@ -819,14 +819,14 @@
       "conditions": [
         {
           "id": "HTTP-002.P0211",
-          "paragraph_1based": 211,
+          "paragraph_1based": 308,
           "sha256": "cea5285317d10e0c14e7e4ff38a37cd271556078c77f4aa864aab47451bc8557",
           "expected": "요청/응답 별 추가·삭제·이름 매핑·고정값·허용/차단 목록 정책을 제공한다. Authorization·Cookie·Set-Cookie 등 자격증명은 기본 제한하고 목적지 전용 토큰으로 주입한다. 내부 trace ID는 위조되지 않도록 별도 생성·검증한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HTTP-002.P0212",
-          "paragraph_1based": 212,
+          "paragraph_1based": 309,
           "sha256": "e46f539d3386d6612c69a9bab4fb4494e6b782d17bb449868b0033a4ce1cbdb2",
           "expected": "수용 기준  민감 헤더 전달 및 헤더 주입/CRLF/중복 모호성 공격을 차단한다.",
           "state": "UNVERIFIED"
@@ -851,14 +851,14 @@
       "conditions": [
         {
           "id": "HTTP-003.P0214",
-          "paragraph_1based": 214,
+          "paragraph_1based": 311,
           "sha256": "b0e336497bcea72c493a0a523f9099023e15d1fe0b56ef4464b25405be8eb0ff",
           "expected": "HTTP 업로드/다운로드, multipart, 바이너리·대용량 전송을 공통 중계 엔진에서 스트리밍한다. 전체 본문 메모리 적재/영구 보관/파일 변환 금지. 속도/크기/시간 제한, backpressure, 클라이언트 취소 전파, 부분 실패 추적을 제공한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HTTP-003.P0215",
-          "paragraph_1based": 215,
+          "paragraph_1based": 312,
           "sha256": "4be49c41307be6c08cf1dc7610dee53a563a65d40a0633eb755d87ad16a18308",
           "expected": "수용 기준  대용량 및 동시 전송에서 메모리 상한·해시·취소·임시 리소스 정리를 검증한다.",
           "state": "UNVERIFIED"
@@ -883,14 +883,14 @@
       "conditions": [
         {
           "id": "HTTP-004.P0217",
-          "paragraph_1based": 217,
+          "paragraph_1based": 314,
           "sha256": "4b37b26cec3e4842f1d9db51c42378e70d44f0167ce9be20d0db1afd16ca0dbe",
           "expected": "동기 파일 중계가 1차 기본. 비동기 일반 API는 복구용 제한 크기의 원본 Body를 변경 없이 영속화한다. 대용량 파일의 비동기 저장·재처리는 1차 보류, 파일 본문 로그 미저장.",
           "state": "PRESERVED_UNIT_PASS"
         },
         {
           "id": "HTTP-004.P0218",
-          "paragraph_1based": 218,
+          "paragraph_1based": 315,
           "sha256": "c80d937ef9430ace311e688ea4a5e0a68109653a9abe7b5b134fe4c8ddc6396f",
           "expected": "수용 기준  파일+비동기 등록 시 명확한 오류를 표시하고 동기 전송은 정상이다.",
           "state": "PRESERVED_UNIT_PASS"
@@ -915,14 +915,14 @@
       "conditions": [
         {
           "id": "HTTP-005.P0220",
-          "paragraph_1based": 220,
+          "paragraph_1based": 317,
           "sha256": "62b9f7837927f11529a3f029772384be79e2b09770e8dbfedaaca40207d35d4f",
           "expected": "API·Client별 초당/기간당 호출량, 동시 처리, 큐 제한, 최대 요청/응답 크기·헤더 개수/길이, 유휴 및 전체 시간 제한을 적용한다. 이중화에서 전역 한도의 일관성 정책을 제공하고 DB 장애 시 우회 금지. 스트리밍 중 초과가 발견되면 연결 중단 및 부분 전송/결과 불명 기록; 대상 미호출을 보장하지 않는다. Rate/Burst/Quota/동시성/그룹 공유 한도 및 미터링은 JAG-MTR-001~004의 필수 계약을 적용한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HTTP-005.P0221",
-          "paragraph_1based": 221,
+          "paragraph_1based": 318,
           "sha256": "390a3fe9f4ff606111ae7f831e80c7b0542f85367b85882d037bd6b0e3f27aba",
           "expected": "수용 기준  부하 초과 429/503, 다른 API 격리, 헤더/본문 과대 요청 거절을 시험한다.",
           "state": "UNVERIFIED"
@@ -947,14 +947,14 @@
       "conditions": [
         {
           "id": "VAL-001.P0227",
-          "paragraph_1based": 227,
+          "paragraph_1based": 324,
           "sha256": "3460c2d8e608178d4c51f301689ff426fcde8191c4a0648021f3b94c201fa7dc",
           "expected": "API는 필요한 독립 값 추출 항목과 요청/응답 검증 규칙을 직접 참조한다. CEL을 설정한 방향의 적용 자격을 갖춘 버전만 필수이며, 단순 전달 모드에서도 인증·인가·Method·접근·크기·HTTP 보안·거래 추적은 유지한다. API 직접 지정 또는 기존 Target 기본 정책 상속으로 가능한 모든 분기의 실효값을 결정한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "VAL-001.P0228",
-          "paragraph_1based": 228,
+          "paragraph_1based": 325,
           "sha256": "4b965563ae7d51b9e82821f6686b520dc46559639b9e44f1cc859f0c67098d46",
           "expected": "수용 기준  설정된 검증 방향의 유효 revision 누락은 배포 불가; Pass-through도 필수 보안 검증을 수행한다. 그룹 선택은 없다.",
           "state": "UNVERIFIED"
@@ -979,14 +979,14 @@
       "conditions": [
         {
           "id": "VAL-002.P0230",
-          "paragraph_1based": 230,
-          "sha256": "43c98b5029bdfa27f396ea892018684ef176aa354ce85591d80ad4ed096ec32f",
-          "expected": "값 추출 항목은 환경 내 고유·불변 업무 ID(예 CHANNEL_CODE)와 표시 이름(채널코드)을 갖는 독립 versioned 객체다. SRC/API/검증/설정/로그에서 항목 ID로 직접 선택한다. 그룹 생성·선택은 없다. 거래 ID 후보 순서는 같은 메뉴의 환경 공통 설정에서 직접 항목 ID로 지정하고 API별 명시 재정의만 허용한다. 출처는 HTTP Header, JSON Body, XML Body, 고정길이 Body, 구분자 Body, 일반 TEXT의 등록된 제한 패턴, 검증된 인증 정보 중 선택한다. 동일 ID의 형식별 selector 후보를 방향·Body 형식·인코딩·우선순위로 관리하고 하나의 유효 scalar를 확정한다. JSON은 객체 키/배열 인덱스, XML은 네임스페이스가 명시된 단일값 경로(외부 엔티티/DTD/외부 자원 금지), 고정길이는 시작 위치·길이·바이트/문자 단위, 구분자는 구분자·필드 순번·escape/quote 규칙, TEXT는 실행 비용이 제한된 단일 캡처 패턴. 형식별 등록값을 사전 검증하고 크기·파싱 깊이·시간·결과 길이를 제한한다. 동일 ID에 중복·충돌값이 존재하면 모호성 오류, 선언한 우선순위는 명시적 fallback에만 적용. 인증 필수값 추출 불가 시 송신 전 차단. Header/Body 선택·변경·샘플 시험→후보 저장→인스턴스 동기화, 활성 revision에서만 반영. SRC/API/로그/검증/라우팅은 동일 항목 ID와 추출 컨텍스트를 재사용한다. 불투명 암호문·파일·무제한 streaming은 내부 파싱 불가이며 Header/메타데이터로 대체한다. 이 요구는 HTTP/HTTPS 내 Body 해석이며 TCP/FEP 또는 범용 매핑 엔진을 추가하지 않는다. 명시 값 삽입은 기존 Header/JSON 승인 범위를 유지한다. 값 출처는 등록 항목 ID/revision 또는 보호된 고정값이며, 기존 거래 추적 예제의 대표 거래 ID·내부 UID는 엔진에서 확정한 읽기 전용 값으로 직접 선택한다(02 UI-12-02/03 §6.4). 값이 필요 없는 동작에는 출처를 지정하지 않는다. 이 두 추적값은 임의 Header/Body selector나 신규 추출 항목으로 등록하지 않으며, 인가 조건의 신뢰 근거를 대체하지 않는다. 예제(가상): CHANNEL_CODE 하나를 Header X-Channel-Code=WEB, JSON $.header.channelCode=WEB, XML /msg/header/channelCode=WEB, 고정길이 시작 1·길이 3 문자=WEB, 구분자 전문 1번째 필드=WEB로 설정한다(서로 다른 API 형식별 적용). SRC 수신 허용값 WEB,MOBILE, API의 인증된 SHOP-ORDER-CLIENT·ord.write·CHANNEL_CODE=WEB 조건을 함께 검사한다. WEB 허용, MOBILE은 SRC 허용/API 불허, 미등록값은 SRC 차단, 누락·중복·타입 오류는 필수값 오류. 거래 ID 후보도 같은 방식으로 설정하며 로그 표시/검색은 기록 당시 저장 정책과 권한을 따른다. 샘플 시험은 외부 송신하지 않는다.",
+          "paragraph_1based": 327,
+          "sha256": "1561d69b52ebe9f3f8040a3a4f19f8716afaead26903bd0f4bf1bc3413aa3681",
+          "expected": "값 추출 항목은 환경 내 고유·불변 업무 ID(예 CHANNEL_CODE)와 표시 이름(채널코드)을 갖는 독립 versioned 객체다. SRC/API/검증/설정/로그에서 항목 ID로 직접 선택한다. 그룹 생성·선택은 없다. 거래 ID 후보 순서는 같은 메뉴의 환경 공통 설정에서 직접 항목 ID로 지정하고 API별 명시 재정의만 허용한다. 출처는 HTTP Header, JSON Body, XML Body, 고정길이 Body, 구분자 Body, 일반 TEXT의 등록된 제한 패턴, 검증된 인증 정보 중 선택한다. 동일 ID의 형식별 selector 후보를 방향·Body 형식·인코딩·우선순위로 관리하고 하나의 유효 scalar를 확정한다. JSON은 객체 키/배열 인덱스, XML은 네임스페이스가 명시된 단일값 경로(외부 엔티티/DTD/외부 자원 금지), 고정길이는 시작 위치·길이·바이트/문자 단위, 구분자는 구분자·필드 순번·escape/quote 규칙, TEXT는 실행 비용이 제한된 단일 캡처 패턴. 형식별 등록값을 사전 검증하고 크기·파싱 깊이·시간·결과 길이를 제한한다. 동일 ID에 중복·충돌값이 존재하면 모호성 오류, 선언한 우선순위는 명시적 fallback에만 적용. 인증 필수값 추출 불가 시 송신 전 차단. Header/Body 선택·변경·샘플 시험→후보 저장→인스턴스 동기화, 활성 revision에서만 반영. SRC/API/로그/검증/라우팅은 동일 항목 ID와 추출 컨텍스트를 재사용한다. 불투명 암호문·파일·무제한 streaming은 내부 파싱 불가이며 Header/메타데이터로 대체한다. 이 요구는 HTTP/HTTPS 내 Body 해석이며 TCP/FEP 또는 범용 매핑 엔진을 추가하지 않는다. 명시 값 삽입은 기존 Header/JSON 승인 범위를 유지한다. 값 출처는 등록 항목 ID/revision 또는 보호된 고정값이며, 기존 거래 추적 예제의 대표 거래 ID·내부 UID는 엔진에서 확정한 읽기 전용 값으로 직접 선택한다(02 UI-12-02/03 §6.4). 값이 필요 없는 동작에는 출처를 지정하지 않는다. 이 두 추적값은 임의 Header/Body selector나 신규 추출 항목으로 등록하지 않으며, 인가 조건의 신뢰 근거를 대체하지 않는다. 예제(가상): CHANNEL_CODE 하나를 Header X-Channel-Code=WEB, JSON $.header.channelCode=WEB, XML /msg/header/channelCode=WEB, 고정길이 시작 1·길이 3 문자=WEB, 구분자 전문 1번째 필드=WEB로 설정한다(서로 다른 API 형식별 적용). SRC 수신 허용값 WEB,MOBILE, API의 인증된 CLI-SHOP-001·ord.write·CHANNEL_CODE=WEB 조건을 함께 검사한다. WEB 허용, MOBILE은 SRC 허용/API 불허, 미등록값은 SRC 차단, 누락·중복·타입 오류는 필수값 오류. 거래 ID 후보도 같은 방식으로 설정하며 로그 표시/검색은 기록 당시 저장 정책과 권한을 따른다. 샘플 시험은 외부 송신하지 않는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "VAL-002.P0231",
-          "paragraph_1based": 231,
+          "paragraph_1based": 328,
           "sha256": "3aa54a7d17f8ea1bc9222e4593e7625917e91a4a6376b497c644bd7921ab2118",
           "expected": "수용 기준  형식별 Header/Body 추출과 동일 논리 ID의 SRC·API·로그 재사용, 미지원/누락/중복/충돌·용량 제한·운영 적용 전후·권한 위조를 검증한다. 원본 업무 바이트는 추출만으로 변경하지 않는다.",
           "state": "UNVERIFIED"
@@ -1011,14 +1011,14 @@
       "conditions": [
         {
           "id": "VAL-003.P0233",
-          "paragraph_1based": 233,
+          "paragraph_1based": 330,
           "sha256": "fc48dc253acc3ff53599139f4913e28023ec9d3ba82f9196b82e6e1de492e70c",
           "expected": "요청/응답의 순서 있는 Boolean CEL 규칙과 오류 코드를 관리한다. headers(소문자 이름→값 배열), 등록된 scalar 항목 values, method/path/status, 신뢰 인증 컨텍스트만 읽기 전용 제공. raw Body·파일·DB·네트워크·reflection·임의 함수 호출 금지. 누락/중복/타입 오류와 비용 제한을 명확히 정의한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "VAL-003.P0234",
-          "paragraph_1based": 234,
+          "paragraph_1based": 331,
           "sha256": "3e42156b3f9b29c23606f730de6055469a11654c26e4844aad3978e538e46ec0",
           "expected": "수용 기준  누락·다중값·대소문자·길이·정규식·복합 조건·오류/비 Boolean을 시험한다.",
           "state": "UNVERIFIED"
@@ -1043,14 +1043,14 @@
       "conditions": [
         {
           "id": "VAL-004.P0236",
-          "paragraph_1based": 236,
+          "paragraph_1based": 333,
           "sha256": "e2b2b9996905875b4b8db780820fd8aec425e23cd57b2b8e19b27a49be65638b",
           "expected": "문법 강조·자동완성·템플릿·조건 생성 UI, 등록된 추출 항목 검색/선택, 가상 Header/Body 입력, 규칙별 추출 결과·실패 위치·시간·버전 비교. 등록 시 타입/비용/안전 검사, 적용 시 사전 컴파일, 요청마다 재컴파일 금지.",
           "state": "UNVERIFIED"
         },
         {
           "id": "VAL-004.P0237",
-          "paragraph_1based": 237,
+          "paragraph_1based": 334,
           "sha256": "5fc3119e8f87bd979774f7d5a2f427dd1d6667991c8cb4c07924579d60410f8e",
           "expected": "수용 기준  잘못된 스크립트 배포를 거절하고 동시 실행 안전성 및 자원 제한을 검증한다.",
           "state": "UNVERIFIED"
@@ -1075,14 +1075,14 @@
       "conditions": [
         {
           "id": "VAL-005.P0239",
-          "paragraph_1based": 239,
+          "paragraph_1based": 336,
           "sha256": "f7cdc798ce494e65d45b1ecc46dd94e913ae54fdb3adafa3f4036fdd14a08570",
           "expected": "요청 Header/Body 추출은 필요한 경우 인증/인가 전에 제한된 읽기 전용 처리한다. AUTH_CONTEXT는 호출자 인증 성공 후에만 검증된 값을 확정하고, 인증 전 Header·Body에 기재된 주장값으로 대체하지 않는다. 인증 및 API별 허용 조합과 요청 CEL 검증을 송신 전 수행한다. 응답 추출·검증은 원본 응답 기준, 클라이언트 응답 commit 전 수행한다. 명시 삽입은 검증 후 전달 정책에서 적용한다. 응답 항목은 요청 권한에 사용할 수 없다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "VAL-005.P0240",
-          "paragraph_1based": 240,
+          "paragraph_1based": 337,
           "sha256": "ff23aea3ef4bd646fd5c38136e7b90fbd8f69d01e33a1558c3d3cb62369d0768",
           "expected": "수용 기준  요청 실패 시 대상 미호출; 응답 실패 시 원본 대상 실행 결과와 구분하여 오류 기록한다.",
           "state": "UNVERIFIED"
@@ -1107,14 +1107,14 @@
       "conditions": [
         {
           "id": "VAL-006.P0242",
-          "paragraph_1based": 242,
+          "paragraph_1based": 339,
           "sha256": "9fe3703fa0b9a80523b01919ca0d23ddf700b6bb39d656bc9dfe319424bd83dd",
           "expected": "대상 업무는 이미 실행되었을 수 있다. JAG 오류를 반환하되 실제 대상 HTTP 상태와 거래 결과를 보존하고 재시도 자동 유발 금지. 파일·무제한 스트리밍은 Header·상태 등 commit 전 확인 가능한 등록 항목만 검증한다. Body 내부 추출 또는 전체 Body 검증을 요구하는 설정은 승인/적용 전 차단한다. 일반 제한 Body는 지원 범위 내 검증 후 commit한다. 스트리밍 중 오류는 기존 부분전송/종료 계약을 적용하며 전체 버퍼링 금지.",
           "state": "UNVERIFIED"
         },
         {
           "id": "VAL-006.P0243",
-          "paragraph_1based": 243,
+          "paragraph_1based": 340,
           "sha256": "6b92ffda8d2ee7e0ee9eb7e5caf45c2d06485f2001fed01779d953f360ba5e1e",
           "expected": "수용 기준  대상 성공/검증 실패 조합에서 자동 재처리하지 않고 원인 조회 가능하다.",
           "state": "UNVERIFIED"
@@ -1139,14 +1139,14 @@
       "conditions": [
         {
           "id": "ERR-001.P0246",
-          "paragraph_1based": 246,
+          "paragraph_1based": 343,
           "sha256": "a5fc501d5345bf7470c3263eafd93d0fd555ee2aea70598e582b3336c7ea4f31",
           "expected": "표준 상태 코드와 내부 오류 코드·안전한 메시지·추적 ID·응답 헤더를 기본 제공한다. Gateway 자체 오류는 UTF-8 JSON, 대상 업무 Body는 원본 전달 기본값이다. HTTP 의미 및 필수 헤더(Allow, WWW-Authenticate, Retry-After 등)를 준수한다. 통제 시 JAG-ERR-004에 따라 송신 여부와 재시도 안전성을 나타내는 자체 오류를 생성한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "ERR-001.P0247",
-          "paragraph_1based": 247,
+          "paragraph_1based": 344,
           "sha256": "8421b12e9311430472ece759984f63c5ab49e7f431d9f3301c9c102713cff086",
           "expected": "수용 기준  404/405/401/403/400/413/415/429/502/503/504의 계약과 로그를 검증한다.",
           "state": "UNVERIFIED"
@@ -1171,14 +1171,14 @@
       "conditions": [
         {
           "id": "ERR-002.P0249",
-          "paragraph_1based": 249,
+          "paragraph_1based": 346,
           "sha256": "6d7ef8a182b208dac1c88b578e403a0ee693308fd30b20a7655b3a068d935e53",
           "expected": "TGT Adapter+API별 개별 매핑 → API 공통 적용 매핑 → Adapter 정책 → 공통 기본 정책 → 원본 전달. 원본 HTTP 상태와 실제 선택된 TGT 기준으로 단일 규칙을 선택한다. 선택 규칙 내 코드·오류 메시지·응답 헤더의 미설정 항목은 원본 유지한다. Gateway 자체 오류와 TGT 원본 매핑은 구분한다. 인증·보안 오류를 성공 코드로 숨기거나 금지 헤더/HTTP 의미를 위반하는 매핑은 거절한다. 오류 Body 교체는 명시된 4xx/5xx 오류에만 허용하며 정상·파일·streaming·HEAD·1xx·204·304 본문은 변환하지 않는다. 응답 commit 후 교체 금지. 세부 계약은 4.23.",
           "state": "UNVERIFIED"
         },
         {
           "id": "ERR-002.P0250",
-          "paragraph_1based": 250,
+          "paragraph_1based": 347,
           "sha256": "cc6836a65be29d5a7fe86cf31ab61832ed2f350f8a2ac360d3b3612209a55910",
           "expected": "수용 기준  정책 충돌·HTTP 의미 위반·보안 오류 은폐 거절, 201→200 원본 Body 보존, 500→502 오류 메시지·헤더 선택 교체, 미설정 원본 유지, 다중 TGT 분기, 파일/HEAD/commit 경계, 원본·최종 상태 및 정책 버전 기록을 검증한다.",
           "state": "UNVERIFIED"
@@ -1203,14 +1203,14 @@
       "conditions": [
         {
           "id": "OAU-001.P0253",
-          "paragraph_1based": 253,
+          "paragraph_1based": 350,
           "sha256": "95af95d2f8b09386026f00813eac07cd8e7cbe816d3374367478f4fb7a72ee35",
           "expected": "Client Credentials를 현재 승인 경로로 제공하며 Authorization Code + PKCE(S256), Refresh Token Grant는 OAU-002 승인 조건부 계약으로 보존한다. 1차 자체 OAuth의 현재 등록·수정·복사·엑셀·이관·시험·활성화·공개 발급 경로에는 Confidential Client Credentials만 허용한다. Public/Authorization Code+PKCE/Refresh/업무 IdP는 기존 조건부 계약으로 보존하되 선택·저장·활성화 및 프로토콜 요청은 거절한다. 외부 TGT OAuth의 승인된 외부 서버 계약과 자체 발급 Grant 제한은 구별한다. Authorization/Token/Revocation/Introspection/JWKS/메타데이터를 문서화한다. Implicit/Password Grant 금지. 관리자 로그인 세션은 업무 OAuth와 분리한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OAU-001.P0254",
-          "paragraph_1based": 254,
+          "paragraph_1based": 351,
           "sha256": "32eb588a161eabb1326afd61d40ebbd9066dc3b4707e83c68181e6edb738ca11",
           "expected": "수용 기준  RFC 6749/6750/9700 기준 현재 CC 정상·실패 및 미승인 grant 거절; redirect·PKCE·재사용 시험은 OAU-002 승인 이후 수행한다.",
           "state": "UNVERIFIED"
@@ -1235,14 +1235,14 @@
       "conditions": [
         {
           "id": "OAU-002.P0256",
-          "paragraph_1based": 256,
+          "paragraph_1based": 353,
           "sha256": "317d3a45f50fcd09c18213b0b9524aed25f0c232fc630aa6d7f37080fdee7dae",
           "expected": "기존 Authorization Code + PKCE에는 관리자와 독립된 업무 사용자 인증 및 동의가 필요하다. 기존 업무 OIDC IdP 연동은 승인 조건이며 Client Credentials에는 IdP가 필요 없다. 독립 업무 사용자 관리 메뉴는 제공하지 않는다. 기존 Code+PKCE 인가 기능의 승인된 사용자 인증 주체를 참조하며 승인된 (issuer, subject) 식별과 세션·redirect/state/nonce/PKCE/Scope/동의·폐기 계약을 보존한다. 업무 사용자 인증 주체의 선택은 기존 승인 조건을 따른다. 자체 Client Credentials 경로는 독립 실행한다. 1차 자체 OAuth의 현재 등록·수정·복사·엑셀·이관·시험·활성화·공개 발급 경로에는 Confidential Client Credentials만 허용한다. Public/Authorization Code+PKCE/Refresh/업무 IdP는 기존 조건부 계약으로 보존하되 선택·저장·활성화 및 프로토콜 요청은 거절한다. 외부 TGT OAuth의 승인된 외부 서버 계약과 자체 발급 Grant 제한은 구별한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OAU-002.P0257",
-          "paragraph_1based": 257,
+          "paragraph_1based": 354,
           "sha256": "9a8a5dfd82eeba45f41035636891a7ade4b23039e05874be9450e4a2a3c50a0b",
           "expected": "수용 기준  1차: 자체 CC 독립 실행·미승인 Grant/IdP 선택·저장·복사·Excel·이관·시험·활성화·발급 거절·권한 회수·노드 전환. 후속 승인 시에만 IdP 로그인·동의·거부·코드 교환·issuer/nonce/state/redirect/PKCE·IdP 장애·세션 분리 시험.",
           "state": "UNVERIFIED"
@@ -1267,14 +1267,14 @@
       "conditions": [
         {
           "id": "OAU-003.P0259",
-          "paragraph_1based": 259,
+          "paragraph_1based": 356,
           "sha256": "d1ceccf2e27d95e8088e33500c0d59aeef67fe42fed18c407565a4804d1039e6",
           "expected": "Client ID·Secret 발급/회전/만료/폐기, public/confidential 구분, 정확 redirect URI 허용 목록, Grant·Scope·Audience·IP·API 연결·토큰 형식·TTL·인증 방식 관리. Secret은 발급 시 1회 노출; 검증용 해시/HMAC 사용. Client의 권위 연결은 인증 서버·호출 시스템코드·허용 채널/IP·Grant·Scope이며 SRC 참조를 등록 필수값으로 사용하지 않는다. Client Scope는 발급 허용 범위, API 호출 허용 조건은 실제 API 인가이며 두 조건을 모두 만족해야 한다. 자체 인증 서버 참조와 토큰 정책 참조를 먼저 검증한다. 토큰 정책 화면의 한 업무 ID는 ACCESS_POLICY와 선택적 REFRESH_POLICY를 묶어 표시한다. 두 기존 유형의 독립 revision 참조를 유지하며 기본 쌍은 config_reference로 연결한다. 서버·Client는 허용 범위 내 실효 Access/Refresh 참조를 검증하고 Client Credentials 단독에서는 Refresh 참조를 저장하지 않는다. Client Credentials의 Confidential Client는 허용된 Client 인증으로 발급하며 Redirect/Refresh 입력은 받지 않는다. Code+PKCE는 기존 승인 업무 인증 주체가 확정된 경우만 활성화하고 정확 Redirect URI와 S256을 강제한다. 발급 Scope와 API 인가 조건은 별도로 검사한다. Scope 업무 ID는 같은 환경·불변 인증 서버 object_id 내 고유(대소문자 구별, 기존 1~64자·공백 금지). 서버/issuer가 다르면 같은 코드 허용. 표시·검색·Excel은 서버 업무 ID와 Scope 업무 ID 쌍, 내부 참조는 scope_object_id + scope_version_id 및 server_object_id를 사용한다. 토큰 scope 문자열은 인증된 issuer/server 및 환경에서만 해석하고 실제 활성 Scope·Client·grant·API 허용 집합을 모두 대조한다. 다른 issuer의 동일 코드로 대체 금지.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OAU-003.P0260",
-          "paragraph_1based": 260,
+          "paragraph_1based": 357,
           "sha256": "9125b57b9da067b937c0e6e7dea736947f17c506df792cd8b6bdcb4d171bf4e7",
           "expected": "수용 기준  권한 외 Scope/Grant, 잘못된 Secret, 만료/차단 Client를 거절한다.",
           "state": "UNVERIFIED"
@@ -1299,14 +1299,14 @@
       "conditions": [
         {
           "id": "OAU-004.P0262",
-          "paragraph_1based": 262,
+          "paragraph_1based": 359,
           "sha256": "431925a50f72a16d8b8f5dadd06e076db7039b4cff00d91732c1fc60b782d5ac",
           "expected": "서명 JWT 또는 Opaque 토큰; issuer/audience/exp/nbf/scope/서명/알고리즘 허용 목록을 검사하고 토큰 원문을 로그에 남기지 않는다. Opaque 검증값만 저장. JWT는 만료 및 폐기 정책(분산 revocation)을 적용한다. Scope 문자열은 인증된 환경·issuer/server에 속하는 활성 Scope 객체로만 해석한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OAU-004.P0263",
-          "paragraph_1based": 263,
+          "paragraph_1based": 360,
           "sha256": "fb3ac09f4ba7dd8c19783b93fc721bab54b476ee5c3a0b608a8d1d00b0849990",
           "expected": "수용 기준  변조·만료·키 교체·권한 변경·폐기·노드 간 검증 일관성 시험.",
           "state": "UNVERIFIED"
@@ -1331,14 +1331,14 @@
       "conditions": [
         {
           "id": "OAU-005.P0265",
-          "paragraph_1based": 265,
+          "paragraph_1based": 362,
           "sha256": "7628ae80d4cba3186f458520ec54e3e3413045c1b1c6e31df12b0b7dd86678ae",
           "expected": "OAU-002 승인 후에만 Authorization Code에서 정책에 따라 발급, 만료·회전·토큰 패밀리·재사용 탐지·강제 폐기, 동시 갱신 원자성. Client Credentials는 Refresh Token 없이 새 Access Token 발급을 원칙으로 한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OAU-005.P0266",
-          "paragraph_1based": 266,
+          "paragraph_1based": 363,
           "sha256": "73836e46fe1fc71187c3f8d3191c9571968e2b77826995fe536955194141d443",
           "expected": "수용 기준  동시 refresh 단일 성공, 재사용 감지 후 패밀리 폐기 및 감사 기록.",
           "state": "UNVERIFIED"
@@ -1363,14 +1363,14 @@
       "conditions": [
         {
           "id": "OAU-006.P0268",
-          "paragraph_1based": 268,
+          "paragraph_1based": 365,
           "sha256": "f0ce8dcc8ae56ea29064052fed699b62758f4e74741241e4e3a7c0f12d8e06f4",
           "expected": "외부 TGT OAuth는 자체 OAuth 발급·검증과 독립된 OAuth Client 기능이다. 송신 인증은 부모 TGT의 선택 방식에 해당하는 필드만 저장한다. 없음: 인증 필드 없음; 원본 전달: 승인 Header·목적지(토큰은 신뢰 issuer/audience 포함); API Key: 이름·보호값; Basic: 사용자명·보호 비밀번호; 외부 OAuth: HTTPS token endpoint·Client ID·허용 인증 방식/자격증명·발급/갱신 제한·timeout·신뢰 정책, Scope/Audience는 외부 계약에 따라 입력; mTLS: 용도 검증된 Client 인증서/보호 키 참조. HTTPS 서버 신뢰 검증은 방식과 독립하여 강제한다. 방식 변경은 확인 전 부모 후보만 편집하고 취소 시 원복; 새 방식에 해당하지 않는 필드는 새 revision에 저장하지 않으며 과거 활성/보호 참조는 기존 보존·폐기 규칙을 적용한다. 인증 시험은 안전하게 확인 가능한 인증 단계만 실행하고 업무 API 호출 없음; 없음은 미수행(N/A), 해당 버튼 숨김. 원본 전달·API Key·Basic은 별도 승인된 인증 전용 시험 경로가 없으면 설정 검증만 하며 업무 호출로 대체하지 않는다. TGT 등록/수정 → 송신 인증=외부 OAuth → 설정 팝업: 등록된 HTTPS token endpoint, Client ID, 허용 인증 방식 및 보호 Secret/키 참조, Scope, Audience(대상 계약 필요 시), 신뢰 CA/TLS, 발급·갱신 제한 및 timeout. 시스템 간 호출 기본 구현은 client_credentials; 허용된 외부 서버 계약의 갱신 토큰이 있는 경우에만 회전/갱신 처리, 아니면 새 Access Token을 발급받는다. 승인되지 않은 사용자 위임 grant를 자동 추가하지 않는다. 자격증명과 외부 토큰은 JCK 보호, 토큰 원문 관리 화면/로그/내보내기 금지. 토큰 캐시 키는 환경·외부 issuer/token URL·Client·Scope·Audience·인증 방식·revision으로 격리하고 유효 만료시간/안전 여유를 기준으로 재사용한다. 노드 간 single-flight lease/fence와 제한 backoff; 업무 요청마다 토큰 발급 금지. 캐시 미스/만료 시 제한된 인증 풀에서 취득, 실패 시 TGT 업무 미송신 및 안전 오류/인증 이력. TGT 응답 401 이후 토큰 무효화와 다음 요청 갱신을 지원하되 이미 송신한 업무를 자동 재실행하지 않는다. 원본 토큰 릴레이는 신뢰 issuer/audience/목적지가 명시적으로 승인된 경우만 허용. HTTPS 서버 인증서 검증 유지. 인증 시험은 승인된 token endpoint에서 발급 가능 여부만 확인(업무 API 호출 없음); 성공은 대상 업무 인가 성공을 뜻하지 않는다. 외부 캐시 상태/갱신 이력은 기존 송신 인증 상세 및 인증 이력에서 조회한다. 현재 활성 외부 OAuth 캐시 강제 갱신/무효화는 A.04 AUTH-07의 대상·권한·사유·재인증·확인 및 기존 작업 조회를 적용한다. 보호값 신규 입력과 기존 교체는 AUTH-06/09, 복사·엑셀은 보호값 제외 및 공통 UI-48 실패 경계에 따른다. 부모 ADP-16/17 및 엑셀도 변경 인증 필드의 전용 권한·검증을 우회할 수 없다. 활성과 후보 및 캐시 결과를 구분한다. RFC 6749 §4.4 및 RFC 9700, RFC 7009/7662의 보안 경계 적용.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OAU-006.P0269",
-          "paragraph_1based": 269,
+          "paragraph_1based": 366,
           "sha256": "8d90553f40876d98269e5c73d1b2f43574f7ff050a340e5c1fba519c2c346ae8",
           "expected": "수용 기준  자체 OAuth와 외부 TGT Client 분리, 캐시 최초/재사용/만료/동시 갱신/키 변경, 잘못된 Scope·신뢰 검증·토큰 발급 실패·TGT 401, 송신 여부·업무 재실행 금지 및 비밀 미기록을 검증한다.",
           "state": "UNVERIFIED"
@@ -1395,14 +1395,14 @@
       "conditions": [
         {
           "id": "OAU-007.P0271",
-          "paragraph_1based": 271,
+          "paragraph_1based": 368,
           "sha256": "a27bc8e7cd87ddee58c30f53a46ef76e500211ce3bb4a30fbffd9e34829cf508",
           "expected": "JCK 기반 암호화 키와 OAuth 서명 키 용도 분리, key ID/버전·교체·기존 검증 키 겹침 기간·JWKS 게시·만료 알림·폐기·백업. Private key와 외부 Secret은 보호된 저장소 또는 JCK 암호문으로 관리. 업무 키 ID는 환경별 KEY_ASSET의 불변 object_code(1~64자)이고 내부 자산 UUID와 구분한다. 이름·설명은 기존 설정 revision의 표시 메타데이터이며 별칭은 키 ID와 동일한 조회 표기일 뿐 별도 입력·저장하지 않는다. TLS 자산과 OAuth 서명 자산은 동일 환경 내 키 ID 고유 범위를 공유하고 용도는 불변이다. OAuth kid는 발급 서버의 공개 키 식별자로 별도 관리하며 암호화용 crypto_key_ref.key_id와 혼용하지 않는다. TLS는 공개 X.509 체인 필수, OAuth 서명은 승인된 공개키(인증서가 있으면 해당 공개키)와 보호 키 참조/암호문을 검증한다. 보호 개인키 입력과 외부 참조 중 정확히 하나; 원문 응답·로그·복사·내보내기 금지. 인증서 만료는 인증서에서 파생하며 인증서 없는 서명 키는 승인된 활성·검증 종료 정책을 표시한다. 상세 저장 모델은 03 §6.3, 등록·복사·교체·폐기는 02 A.08을 따른다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OAU-007.P0272",
-          "paragraph_1based": 272,
+          "paragraph_1based": 369,
           "sha256": "032b799315e2d83e2ac6d0a83b85a7ccad0fcf6cf946b03dae84ee87a93070a5",
           "expected": "수용 기준  동일 환경 중복 ID 거절·다른 환경 동코드 분리, ID/UUID/kid 구별, 이름 수정과 키 교체 분리, 용도 불일치·보호 입력 충돌 거절, 키 회전 중 이전 토큰 검증, 폐기 키 거부, 권한 없는 다운로드 금지.",
           "state": "UNVERIFIED"
@@ -1427,14 +1427,14 @@
       "conditions": [
         {
           "id": "SEC-001.P0275",
-          "paragraph_1based": 275,
+          "paragraph_1based": 372,
           "sha256": "b654801570db1169fd13e214bb29c695111dadba5cb797c83537ea4838b207e8",
           "expected": "관리자 이름·사번·이메일·전화·개인 식별 조직 정보는 JCK AEAD로 암호화한다. 로그인 ID의 평문 저장은 개인정보와 분리된 내부 계정 코드에만 허용한다. 이메일·사번 등 개인정보 자체를 로그인 ID로 쓰는 방식은 보호 설계 승인 전 제공하지 않는다(담당 설계안, 착수 전 확인). 복호화 필요 시스템 인증정보는 별도 보안 저장, 비밀번호·자체 토큰은 단방향 검증값. 중계되는 업무 Header/Body의 암호화·복호화 금지. 별도 DB 로그 복사본의 선택적 보호는 JAG-LOG-003을 적용한다. AEAD 고유 nonce, key ID, AAD, 실패 시 평문 fallback 금지. JPK 제외. T06 안전 기본 설계: 내부 login_id는 사람 이름·사번·이메일·전화와 분리된 조직 내 임의 계정 코드로만 사용하며 계정 UUID는 내부 FK로 분리한다. T06 확정 비개인 영문·숫자 ID의 정규화/고유성/수정 제한을 적용하고 개인정보 로그인 옵션은 비활성화한다. PII는 기존 AEAD/HMAC 정확 검색·권한·마스킹·키 회전 계약 유지. 구체 ID 형식/정규화 및 사용자 범위 변경은 승인 전 확정하지 않는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "SEC-001.P0276",
-          "paragraph_1based": 276,
+          "paragraph_1based": 373,
           "sha256": "c8dca9553afbaebf8491b63018f3e0de1df78e2f6e811b8eabdbb17a93d378ed",
           "expected": "DB 덤프·파일 로그·백업·오류에 운영자 개인정보·인증 비밀 평문이 없고 변조 암호문 복호화 실패. 요청·응답 데이터은 원본 그대로 중계하며 선택 로그는 정책에 따라 미수집/일반 저장/암호화 저장하며, 중계 원본은 변경하지 않는다.",
           "state": "UNVERIFIED"
@@ -1459,14 +1459,14 @@
       "conditions": [
         {
           "id": "SEC-002.P0278",
-          "paragraph_1based": 278,
+          "paragraph_1based": 375,
           "sha256": "4d075397af8108a836f1ef7180c9866e7a6a2cf05a4e373fceae2496c11f07f5",
           "expected": "T06 확정 비개인 영문·숫자 계정 ID에 한해서 정규화 평문 유일성 및 정확/부분 검색, 암호화된 사번·이름·연락처·개인 식별 조직 정보는 별도 키 HMAC 정확 검색만 허용한다. 평문 보조 컬럼 금지. 비밀번호 Argon2id, 자체 Secret/토큰 검증값 단방향. 관리자 목록·검색·등록/수정의 사용자 입력 식별자는 로그인 ID이며 물리 user_id UUID와 구분한다. 이름/조직/연락처는 권한에 따른 보호 출력만 제공하고 마스킹 문자열을 수정 입력·저장 값으로 사용하지 않는다. 미변경 필드는 OMIT, 명시 삭제는 허용 nullable에 한해 CLEAR. 정확한 정규화와 이관은 P10 계약을 적용한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "SEC-002.P0279",
-          "paragraph_1based": 279,
+          "paragraph_1based": 376,
           "sha256": "dff0757ecba09d2e0ad7361b40ec2fb2ba457288a5e632f85103ede41d149ebb",
           "expected": "수용 기준  중복 계정/조직 정확 검색·키 회전 검색·복구·해시 업그레이드·무차별 대입 방어 시험.",
           "state": "UNVERIFIED"
@@ -1491,14 +1491,14 @@
       "conditions": [
         {
           "id": "SEC-003.P0281",
-          "paragraph_1based": 281,
+          "paragraph_1based": 378,
           "sha256": "485c2f0a122743547980bf2095554883c50a7d0d0f42f83cc41287fe0eaefe45",
           "expected": "마스터 키는 DB와 분리한 외부 보호 경로/환경 비밀 설정, 파일 권한·프로세스 접근 제한. 데이터 키 회전, 단계적 재암호화·검증·롤백·이전 키 보존/폐기, 복구 키 백업. JCK 실제 API·알고리즘·버전·라이선스 검증 후 고정. 요청·응답 데이터 로그 키는 운영자 개인정보/인증정보·OAuth 서명 키와 용도 분리. 키 버전별 참조 기록 및 보존 hold가 남아 있으면 폐기 금지. 이전 평문 기록의 일괄 암호화나 복호화는 자동 수행하지 않는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "SEC-003.P0282",
-          "paragraph_1based": 282,
+          "paragraph_1based": 379,
           "sha256": "905fe945be3d2307247e5ae2dbeac9bd4ea1af201bcd08fd9419b4559ecfd48c",
           "expected": "수용 기준  키 유실/오류 시 기동 또는 복호화 fail-closed, 정상 키 복구 및 회전 시험.",
           "state": "UNVERIFIED"
@@ -1523,14 +1523,14 @@
       "conditions": [
         {
           "id": "SEC-004.P0284",
-          "paragraph_1based": 284,
+          "paragraph_1based": 381,
           "sha256": "985e41cc2c5ba4c59d6bef6aac7e74faa0b7d1d668d5186c5b6ebe747d8045e9",
           "expected": "관리자 계정 별도 인증, 안전한 비밀번호 해시, MFA/CSRF/세션·잠금/초기화. 최근 로그인·비밀번호 변경·만료 예정일. 기본 90일 정책(설정 가능), 최초/만료 변경 전 업무 접근 금지. 모든 인증된 관리자 화면 상단에 현재 계정·역할과 내 계정/비밀번호 변경/로그아웃 진입 제공(02 §4.32). 로그아웃은 본인 세션에서 재인증 없이 실행하며 서버 세션 폐기 성공 여부를 구분한다. 본인은 이름·이메일·전화만 수정, 재인증 후 보호 저장; 계정 ID·사번·조직·권한·상태 변경 금지. 비밀번호 변경 성공 시 hash/시각/epoch 원자 갱신, 기존 세션 전부 폐기 후 재로그인. 현재 접속 로그아웃은 권위 세션 폐기 및 모든 탭 보호 캐시 제거. 본인 다른 세션 종료와 MFA 등록/교체는 별도 재인증/감사. 02 §4.32 및 03 admin_user/admin_session/admin_mfa 참조.",
           "state": "UNVERIFIED"
         },
         {
           "id": "SEC-004.P0285",
-          "paragraph_1based": 285,
+          "paragraph_1based": 382,
           "sha256": "4a152aebb7a0907473cd591ff3202b8a43f77a3cd256d8644532763eba5dd716",
           "expected": "수용 기준  로그인·실패/잠금·MFA 재사용·비밀번호 90일 경계·최초/초기화·본인 정보 수정 및 타인/권한 필드 위변조·비밀번호 변경 전 세션 재사용 차단·로그아웃 후 뒤로 가기/늦은 응답·세션 폐기·권한 회수 다중 노드 검증.",
           "state": "UNVERIFIED"
@@ -1555,14 +1555,14 @@
       "conditions": [
         {
           "id": "SEC-005.P0287",
-          "paragraph_1based": 287,
-          "sha256": "09c7183e1a1a4c1bf453941b273ead8a0fdb8561c9a8ac509e943992a3c788d9",
-          "expected": "시스템 관리자, API 등록자, 승인자, 운영자, 감사자, 조회자 및 사용자 정의 역할/메뉴·행위·환경/시스템 범위. 서버 측 API 권한 검증, 작성-승인 분리(승인 권한 관리자 자체 승인 예외), 민감 데이터 조회 별도 권한·사유·감사. 마지막 관리자 삭제 방지. 메뉴, 행위, 환경/시스템 범위를 분리하며 다운로드 권한도 서버에서 검증한다. 그룹 편집 권한만으로 행위·범위 변경 또는 계정 부여를 허용하지 않는다. 그룹의 실효권한 미리보기에서 계정을 선택할 때는 계정 조회 권한과 범위를 별도 검사한다. 관리자 계정·권한 그룹의 보안 상태 및 권한 변경은 업무 설정 release 동기화와 분리한다. 검증·확인·인가 후 기존 권위 계정/그룹/권한 데이터에서 commit하고, 영향을 받는 인증 epoch 및 세션 fence를 원자 처리한다. 회수된 권한은 즉시 차단하며 노드의 보안 상태가 미확인이면 접근을 허용하지 않는다. 권한 부여도 동일한 최신 권위 검증을 거친다. 적용 결과는 노드별 실제 상태로 표시한다. 기존 보호 객체·마지막 관리자·자기 권한 상승·감사 조건 및 승인 대상 API 계약은 유지한다.",
+          "paragraph_1based": 384,
+          "sha256": "88d3e642332846d1ef70b3a088c1664fe57c2f3ddf416262a300ccde2c965434",
+          "expected": "기본 그룹 시스템 관리자·운영자·개발자(04 U64) 및 사용자 정의 역할/메뉴·행위·환경/시스템 범위. 서버 측 API 권한 검증, 작성-승인 분리(승인 권한 관리자 자체 승인 예외), 민감 데이터 조회 별도 권한·사유·감사. 마지막 관리자 삭제 방지. 메뉴, 행위, 환경/시스템 범위를 분리하며 다운로드 권한도 서버에서 검증한다. 그룹 편집 권한만으로 행위·범위 변경 또는 계정 부여를 허용하지 않는다. 요청자의 실효 권한보다 넓은 권한을 가진 그룹의 부여와 그런 계정의 조치는 서버가 거절한다. 그룹의 실효권한 미리보기에서 계정을 선택할 때는 계정 조회 권한과 범위를 별도 검사한다. 관리자 계정·권한 그룹의 보안 상태 및 권한 변경은 업무 설정 release 동기화와 분리한다. 검증·확인·인가 후 기존 권위 계정/그룹/권한 데이터에서 commit하고, 영향을 받는 인증 epoch 및 세션 fence를 원자 처리한다. 회수된 권한은 즉시 차단하며 노드의 보안 상태가 미확인이면 접근을 허용하지 않는다. 권한 부여도 동일한 최신 권위 검증을 거친다. 적용 결과는 노드별 실제 상태로 표시한다. 기존 보호 객체·마지막 관리자·자기 권한 상승·감사 조건 및 승인 대상 API 계약은 유지한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "SEC-005.P0288",
-          "paragraph_1based": 288,
+          "paragraph_1based": 385,
           "sha256": "afb165a842653dbc755371b8b1638dd4fa6ecb5ef3e79ddb3b560c9d8322ed98",
           "expected": "수용 기준  UI 숨김 우회, 직접 관리 API 호출, 관리자 자체 승인 허용/그 외 거절, 역할 변경 즉시 반영 시험.",
           "state": "UNVERIFIED"
@@ -1587,14 +1587,14 @@
       "conditions": [
         {
           "id": "SEC-006.P0290",
-          "paragraph_1based": 290,
+          "paragraph_1based": 387,
           "sha256": "342dd77e8d0a8e26f69718f7bb321760efab84d66cac0eb2778180edbbfff4fb",
           "expected": "신뢰 프록시 허용 목록, Forwarded/X-Forwarded-* 위조 제거, Host/URI 정규화, request smuggling, CRLF, SSRF, open redirect, 순환 호출, CORS, 보안 헤더, TLS 검증, 관리/업무 경로 분리. CORS는 7.6.1의 API 단위 승인 정책으로 관리하며 기본 교차 출처 차단. UI-07-12에서 preflight와 실제 요청의 실효 정책을 시험한다.  상세 계약 C182: 모든 외부 입력은 신뢰하지 않는다. XML 추출 시 DTD·외부 엔티티·외부 schema 접근을 차단하고 JSON/파일/압축의 크기·깊이·개수·파싱 비용을 제한한다. CEL/정규식은 승인된 함수·타입·실행 비용 한도만 허용하며 임의 코드·파일·네트워크 접근을 금지한다. 실제 승인 목적지 및 연결 주소 검증은 TGT·OAuth/JWKS·Callback·알림·Health/실호출 시험 모두에 적용한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "SEC-006.P0291",
-          "paragraph_1based": 291,
+          "paragraph_1based": 388,
           "sha256": "764c385535641a017e9bd6c55e9b4d45d9dfd24346ce565599f90852f3210ad0",
           "expected": "수용 기준  모호 Content-Length/Transfer-Encoding, 헤더 삽입, 내부 주소 탐색, 비인가 Origin/Method/Header, credentials+wildcard, preflight 우회와 CORS 응답 중복을 거부한다. 추가 수용 조건: 관리/업무 경로의 직접 호출, 필드 위변조, 입력 파서/출력 렌더링 및 자원 상한 초과, 승인 목적지 우회, 비밀 보호 실패를 실제 실행 시험한다. 거부된 요청은 외부 송신·권위 변경 없이 안전 오류를 반환한다(이미 접수/송신된 경우 기존 UNKNOWN/부분 적용 계약 우선).",
           "state": "UNVERIFIED"
@@ -1619,14 +1619,14 @@
       "conditions": [
         {
           "id": "ASY-001.P0294",
-          "paragraph_1based": 294,
+          "paragraph_1based": 391,
           "sha256": "d3a7355a739354e45dc44f3bc72041d4c988eb1a07db87ebb600f0eca9fbb761",
           "expected": "비동기 API는 인증·헤더 검증 후 제한 크기 원본 Body를 변형 없이 DB 작업 및 거래 ID와 원자적으로 저장하고 202와 내부 거래 식별자 반환(Polling 사용 시에만 상태 조회 URI 포함). DB 미저장 시 접수 성공 금지. 일반 동기 경로 큐 의존성 금지.",
           "state": "UNVERIFIED"
         },
         {
           "id": "ASY-001.P0295",
-          "paragraph_1based": 295,
+          "paragraph_1based": 392,
           "sha256": "08f489820cbd241e413a00902ffd34d92c4554e07d21f4fead685b7f91535b42",
           "expected": "수용 기준  접수 전후 장애, 중복 접수·재기동 복구와 Body 무변경 시험.",
           "state": "UNVERIFIED"
@@ -1651,21 +1651,21 @@
       "conditions": [
         {
           "id": "ASY-002.P0297",
-          "paragraph_1based": 297,
+          "paragraph_1based": 394,
           "sha256": "4c18775d8cbf5f61bda359305ac1cfaf078d017f2c794099cf1946a621e0c4b6",
           "expected": "API별 접수 응답, 상태 조회 계약, Callback 대상·URI·인증, 작업 TTL·재시도/백오프·큐/Body 상한·멱등 키 규칙·결과 보존 기간을 관리한다. Callback 목적지는 등록된 Adapter만 허용하고 수신 요청에서 URL을 받지 않는다. 신규 API 기본값은 SYNC; ASYNC 선택 시 등록·승인된 정책 revision을 선택한다. 최초 202 응답은 접수 성공이지 업무 성공이 아니다. Callback은 최초 HTTP 연결과 별개의 송신 요청이며 Polling 또는 Callback 중 최소 하나를 구성한다. 작업 TTL(job_ttl_ms)·결과 보존(result_ttl_ms)·백오프는 정수 ms로 통일한다. 큐/동시 작업은 건수, Body는 byte. 재시도 0회는 허용하며 재시도 미사용 시 백오프 미적용. 업무 실행과 Callback 전달의 한도·기한은 구분한다. 결과/최초 전달 ID/멱등 기록은 허용된 재시도·조회 기간 중 먼저 삭제되지 않도록 검증하며 실제 상한·기간은 P10 확정 전 적용하지 않는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "ASY-002.P0298",
-          "paragraph_1based": 298,
+          "paragraph_1based": 395,
           "sha256": "eadce02d219ee26c15410820fe3cf9144954f05b6c2ac1a0ede11d259a1523bb",
           "expected": "처리 방식 Select: 동기(SYNC, 신규 기본)/비동기(ASYNC). 비동기 선택 시 같은 API 등록·수정/신청 양식에서 정책 선택, 결과 조회(Polling) 사용 여부, Callback 사용 여부를 표시한다. 두 방식 중 적어도 하나 필수, 기존 계약상 둘 다 사용 가능. Polling은 원 호출자 권한과 내부 거래 식별자로 상태/완료 결과 조회, Callback은 등록 TGT Adapter·상대 URI·인증·전달 정책 필수. 동기 복귀 시 비동기 전용 참조 제거 확인, 파일 API 비동기 불가. 내구성 접수 성공 후 202와 거래 식별자/상태 조회 안내 → 업무 처리 → 결과 보존 → Polling/Callback. Callback 실패는 업무 결과와 분리해 재전달하고 업무를 자동 재처리하지 않는다. 상세는 비동기인 경우에만 설정을 읽기 전용 표시.",
           "state": "UNVERIFIED"
         },
         {
           "id": "ASY-002.P0299",
-          "paragraph_1based": 299,
+          "paragraph_1based": 396,
           "sha256": "5267f5ea9716dde078b5ac212d045fcfa99b01e595f21e0f4fd5be4c1afc01f3",
           "expected": "수용 기준  Callback 사용 시 등록 목적지·URI·인증 누락, 결과 조회와 Callback 모두 미설정, 비동기 파일·크기 초과·정책 참조 누락을 승인 전 차단한다.",
           "state": "UNVERIFIED"
@@ -1690,14 +1690,14 @@
       "conditions": [
         {
           "id": "ASY-003.P0301",
-          "paragraph_1based": 301,
+          "paragraph_1based": 398,
           "sha256": "cd70c911ae0cfe93c32c2e9ffed9a65e86f033f3fcfa0cc467652e7f934b3b0c",
           "expected": "DB 기반 지속 작업 큐(외부 브로커 불필요), 작업 선점/lease/heartbeat/fencing, 최대 동시/대기·만료·우선순위·다음 실행시각, 제한 재시도, dead-letter 상태. 다중 인스턴스가 동일 작업을 동시에 처리하지 않도록 한다. fencing은 DB 상태 갱신만 보호하므로 외부 실행 exactly-once를 보장하지 않는다. 송신 의도 기록 뒤 장애는 UNKNOWN으로 보수 판정.",
           "state": "UNVERIFIED"
         },
         {
           "id": "ASY-003.P0302",
-          "paragraph_1based": 302,
+          "paragraph_1based": 399,
           "sha256": "6c6d2c4502f02d1b5379e34e38ed9cd6c41ac53b3e6eda2c11029e3128905777",
           "expected": "수용 기준  동시 선점, lease 만료, 프로세스 종료 및 재선점; 결과 불명 자동 중복 금지.",
           "state": "UNVERIFIED"
@@ -1722,14 +1722,14 @@
       "conditions": [
         {
           "id": "ASY-004.P0304",
-          "paragraph_1based": 304,
+          "paragraph_1based": 401,
           "sha256": "d895f727c163526621127879c82847c03b70646d1268c8709afb3da1ab1e674e",
           "expected": "접수·대기·처리·완료·실패·결과 불명·취소 상태, Polling, 승인된 Callback URL 결과 전달(인증·제한 재시도·이력). 원 거래 Client 권한 확인. 완료 Body는 원본 그대로 보존 기간 동안 제한 저장 후 삭제.",
           "state": "UNVERIFIED"
         },
         {
           "id": "ASY-004.P0305",
-          "paragraph_1based": 305,
+          "paragraph_1based": 402,
           "sha256": "04196c03e406ca0617e2d5e61a1c1dc9af11c1d1d784ce94fbf4efd15df19108",
           "expected": "수용 기준  권한 없는 상태 조회 거절, callback 중복 처리 식별, 전달 실패가 업무 실행 실패와 구분된다.",
           "state": "UNVERIFIED"
@@ -1754,14 +1754,14 @@
       "conditions": [
         {
           "id": "ASY-005.P0307",
-          "paragraph_1based": 307,
+          "paragraph_1based": 404,
           "sha256": "22715984cc767f3c5d1592affaa62b052eca9e77b38fe2da1aaf665428653bc3",
           "expected": "Idempotency Key의 Client/API 범위·요청 digest·유효기간, 동일 key 다른 Body 거절, 동일 요청 결과/상태 재사용. 대상이 멱등 계약을 제공하지 않으면 exactly-once를 보장하지 않는다. 결과 불명은 자동 업무 재처리 금지. 운영 UI는 거래 로그 상세에서 상태/원인 조회를 제공하며 독립 비동기 작업 관리 메뉴는 없다. 기존 취소·결과 불명 확인·승인형 안전 재처리·Callback 재전송은 거래 상세의 처리 단계에서 허용 상태에 한해 제공한다. 별도 작업 관리 메뉴는 제공하지 않는다. 공유 Source 멱등 그룹은 HA-002 별도 namespace 및 독립 조회 권한 적용. 로그 OFF라도 기존 비동기 업무의 필수 권위 상태 조회·안전 조치 경로는 제공해야 한다. 일반 거래 로그 목록/검색/내보내기에는 OFF 행이 보이지 않으며 원문 Header·Body, 토큰/비밀은 운영 경로에서 노출하지 않는다. 확정 진입은 거래 로그의 제한 운영 상태 탭(기존 API 상세에서 인가된 이동, 새 메뉴 없음): 환경/API/Client/내부 거래 UID, 접수·실행·전달 상태 및 시각, 안전 실패 코드, 최초 전달 ID와 재전송 job, 허용 조치만 표시. 현재 대상 권위 범위와 조치별 기존 권한·사유·감사·멱등·revision을 재검증하고 일반 log.read만으로 접근시키지 않는다. Callback 재전송은 동일 전달 ID/새 전달 job이며 원업무 재실행 금지. 진입 위치·별도 인가 정책은 T01 확정. 정확 전용 권한은 P10에서 고정하며 미부여 시 차단한다. 조회 DTO는 현재 권위 환경·API 범위로 먼저 제한하고 내부 tx_id·Client 식별자·접수/실행/전달 상태 및 시각·안전 오류 코드·최초 전달 ID·현재 job ID만 허용한다. 원천은 transaction_trace/async_job 및 필요한 attempt·승인 참조이며 async_payload와 일반 로그 상세는 조회하지 않는다. 조회·건수·페이징·직접 ID 접근 모두 동일 범위, 결과 만료는 만료 상태만 표시한다. 허용 조치는 LOG-08~11의 기존 상태/증거/전용 행위 권한을 재사용하되 OFF 진입 권한은 정확 권한 고정 전 미부여한다. 일반 로그 조회로 우회하거나 OFF 행을 다시 일반 로그로 승격하지 않는다. 관리 재전송은 최초 전달 ID 및 불변 결과 snapshot의 유효한 참조를 고정한다. 현재 전달 실패 및 만료 전 결과 보존, 승인된 목적지·인증, 수신자 멱등 증거, 횟수 상한, 권한·revision·사유를 확인한 후 새 전달 job을 원자 생성하고 감사한다. 동일 요청 키는 기존 job 결과만 조회하며 진행 중 중복 전달은 차단한다. 409/응답 유실 시 현재 권위 job을 재조회하며 새 키로 자동 실행하지 않는다. 원 업무 상태는 변경하지 않는다. 만료·권한 회수·미확인 전달은 조치를 숨기고 허용 범위 내 사유만 표시한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "ASY-005.P0308",
-          "paragraph_1based": 308,
+          "paragraph_1based": 405,
           "sha256": "68a87791bd7867539ee4858760596a46204519c6a9d238326777f29d4ccc071a",
           "expected": "수용 기준  송신 직후 장애, 중복 키 경합, UNKNOWN 자동 재호출 차단, 안전한 상태·Callback 조회를 검증한다. 수동 조치는 전용 권한·감사·증거·대상 중복 방지 시험을 필수 수행한다.",
           "state": "UNVERIFIED"
@@ -1786,14 +1786,14 @@
       "conditions": [
         {
           "id": "LOG-001.P0311",
-          "paragraph_1based": 311,
+          "paragraph_1based": 408,
           "sha256": "71d9bb25dbc528407f581905b9aa604989fe2a984f561ecb6c3382338d6efa84",
           "expected": "모든 요청에 내부 UID 생성, 대표 거래 ID는 공통/개별 추출 우선순위에 따라 외부 ID 또는 UID. 글로벌/트랜잭션 ID 및 출처·실패 상태 별도. 동일 외부 ID의 복수 거래·재시도·Callback을 연결하되 내부 UID로 행 유일성 보장. API ID·당시 API 이름/URL/format·SRC/TGT·실제 주소·노드·revision·수신/응답 시각·상태·오류를 저장 정책 내 기록한다. 거래 상태 표시는 최종 HTTP 코드와 독립한다. 업무 실행 권위 상태와 비동기 전달 상태를 동일 조회 모델에서 투영한다. 송신 후 업무 결과 불명(UNKNOWN)은 HTTP 504라도 결과 불명으로 표시·검색하고, 확정 실패(FAILED)와 구분한다. 202는 접수 응답일 뿐 업무 정상 완료가 아니며 업무 상태 및 전달 상태를 각각 표시한다. 목록·상세·필터·내려받기는 같은 권위 상태를 사용하고 내부 코드와 표시명을 구별한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "LOG-001.P0312",
-          "paragraph_1based": 312,
+          "paragraph_1based": 409,
           "sha256": "5918eeac4a9758df647b3b5f1d2749b955fcfc8461acd17268b2e8ad9c019de9",
           "expected": "수용 기준  저장 허용 시 동기·비동기·Callback·재시도·오류를 동일 추적 화면에서 조회한다. OFF에서는 일반 거래 이력을 생성하지 않으며 필수 권위 상태와 구분한다.",
           "state": "UNVERIFIED"
@@ -1818,14 +1818,14 @@
       "conditions": [
         {
           "id": "LOG-002.P0314",
-          "paragraph_1based": 314,
-          "sha256": "7f78753ffd72d434c9a3e5d165c6f7c98a876ee64282ac2c63d452ecc0273e19",
-          "expected": "로그 설정 단일 업무 메뉴에서 유형 [DB 로그/파일 로그]를 선택한다. 유형별 공통 기본 정책은 1개씩, 등록 객체는 자동 상속하며 예외 대상만 선택하여 재정의한다. DB는 OFF/PLAIN(기본)/ENCRYPTED 및 기존 방향별 수집·보호·보존 계약, 파일은 환경/인스턴스/Adapter 범위의 INHERIT/TRACE/DEBUG/INFO/WARN/ERROR/OFF(환경 기본 INFO, INHERIT 불가), 일자 롤링·압축·보존/용량. 로그 수준은 환경→인스턴스→Adapter(해당 로그 종류의 허용 범위) 순으로 구체 설정 우선; 실효값/출처 표시. 임시 레벨·만료·자동 원복 및 타이머는 폐기. 인스턴스·Adapter 상세의 로그 수준 버튼은 같은 정책 원천을 편집한다. 유형별 관련 필드만 노출/저장하고 혼합 입력 거부. 저장 후 선택 정책 동기화 및 노드 ACK 표시. 기본 INFO에서 정상 거래·정상 probe마다 출력하지 않는다. 필수 감사·보안 증거는 일반 로그 레벨과 독립한다.",
+          "paragraph_1based": 411,
+          "sha256": "9a9fcbac0ee6771f002909bf9ecf9d4c41e79a869ee8000e23d8664010d0b1fd",
+          "expected": "로그 설정 관리 단일 업무 메뉴에서 유형 [DB 로그/파일 로그]를 선택한다. 유형별 공통 기본 정책은 1개씩, 등록 객체는 자동 상속하며 예외 대상만 선택하여 재정의한다. DB는 OFF/PLAIN(기본)/ENCRYPTED 및 기존 방향별 수집·보호·보존 계약, 파일은 환경/인스턴스/Adapter 범위의 INHERIT/TRACE/DEBUG/INFO/WARN/ERROR/OFF(환경 기본 INFO, INHERIT 불가), 일자 롤링·압축·보존/용량. 로그 수준은 환경→인스턴스→Adapter(해당 로그 종류의 허용 범위) 순으로 구체 설정 우선; 실효값/출처 표시. 임시 레벨·만료·자동 원복 및 타이머는 폐기. 인스턴스·Adapter 상세의 로그 수준 버튼은 같은 정책 원천을 편집한다. 유형별 관련 필드만 노출/저장하고 혼합 입력 거부. 저장 후 선택 정책 동기화 및 노드 ACK 표시. 기본 INFO에서 정상 거래·정상 probe마다 출력하지 않는다. 필수 감사·보안 증거는 일반 로그 레벨과 독립한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "LOG-002.P0315",
-          "paragraph_1based": 315,
+          "paragraph_1based": 412,
           "sha256": "0bed4c3ae3595b7d7914bcaaadbcc5323402f979c49e64bfa7abe417c1dc19f1",
           "expected": "수용 기준  INFO 정상 거래 N건에서 거래별 파일 로그 0건, 연결 상태 전환·복구/오류 요약 기록, 유형별 설정 검증, 환경/인스턴스/Adapter별 실효 레벨, 노드 ACK·OFF와 필수 기록 독립, 자동 정리 시각/실패 확인.",
           "state": "UNVERIFIED"
@@ -1850,21 +1850,21 @@
       "conditions": [
         {
           "id": "LOG-003.P0317",
-          "paragraph_1based": 317,
-          "sha256": "9cfaabdf199cc766d1e58f3b1122a48bddde4182cd23780d29f6420685fb80a8",
-          "expected": "저장 모드: 환경 공통 OFF / PLAIN(기본) / ENCRYPTED. OFF는 일반 거래 이력 행과 모든 선택 DB 로그(Header·Body·추출값·단계 진단·기타 상세/JSON)의 신규 수집·저장 큐·spool·재시도를 중지한다. 하위 정책으로 OFF를 우회할 수 없다. 공통 ENCRYPTED는 허용된 상세의 평문 저장을 금지하며, 방향별 OFF는 유지한다. 공통 PLAIN에서는 요청/응답별 OFF/PLAIN/ENCRYPTED를 적용한다. 기본값 PLAIN은 기존 수집 허용 범위를 확장하지 않는다. Header/Body 범위·크기·보존은 로그 설정의 적용 대상별 허용 정책에서 결정한다(API 편집의 독립 입력 없음). 환경 공통·예외·파일 로그는 로그 설정 메뉴의 AP01 실효 정책에 따라 검증·후보 저장·수동/시스템 승인 결정·동기화한다. Adapter/API는 실효값만 조회한다.\n보호 범위: 거래·단계·송신 시도·Callback, 관리자 감사 사유/변경 전후, 인증 이력, 운영 이벤트, 시험/적용/이관/작업의 로그성 상세 전체. JSON/JSONB·XML·TEXT 등 형식과 무관하다. 사전 정의된 안전 ID·시각·노드·유형·상태·안전 오류 코드·상관/승인 참조만 분리한다. 허용 Header/Body 기록본은 실효 ENCRYPTED일 때 수집 구간(수신·송신·TGT 원본 응답·최종 응답) 및 해당 송신 시도별 JCK AEAD 봉투, PLAIN일 때 일반 기록본으로 저장하며 민감 추출값 평문 복제 금지. 인증 헤더·쿠키·토큰·비밀번호·Secret 원문, 인증 endpoint·파일 본문은 수집하지 않는다. 보호 가능성이 확인되지 않은 불투명 Header·Body는 업무 담당자 승인 및 안전 수집 범위가 없으면 미수집. 수신 암호문 내부 복호화·검색 금지. 파일 로그에 본문·임의 헤더값·예외 원문 금지.\n필수 상태: 감사 증거·송신 의도·멱등성·비동기 실행/복구의 최소 권위 데이터와 설정 JSON·토큰/권한 권위 상태는 일반 로그가 아니다. OFF에서도 기존 보안·보존 계약 유지, 필수 로그 상세의 직전 유효 보호 방식(PLAIN/ENCRYPTED) 유지. transaction_trace가 권위 상태와 조회 기록을 겸할 경우 OFF 행에는 최소 권위값만 저장하고 일반 거래 조회/COUNT/내보내기에서 제외한다. 개인정보 의무 암호화는 모드와 독립한다.\n조회: 각 기록의 실제 mode·policy revision·key/envelope version을 기준으로 기존 평문·암호문을 같은 목록/상세/건수/페이징/내보내기에 표시한다. OFF 기간은 신규 일반 기록 미생성으로 안내하고 가상 행을 만들지 않는다. 내용 LIKE는 PLAIN만, 허용 안전 메타데이터 검색은 양쪽 모두, 민감 정확 검색은 승인된 보호 인덱스만. 권한 내 현재 페이지/상세만 복호화하며 키 누락·변조·오류는 해당 행에 표시하고 다른 행은 유지한다. 이전 키 보존, 평문 fallback·정책 변경에 따른 기존 기록 자동 재암호화 금지.",
+          "paragraph_1based": 414,
+          "sha256": "3f328e7559ef11602ebc6d5e42a67d20d175dac14026c39677a5c15fd54a4d86",
+          "expected": "저장 모드: 환경 공통 OFF / PLAIN(기본) / ENCRYPTED. OFF는 일반 거래 이력 행과 모든 선택 DB 로그(Header·Body·추출값·단계 진단·기타 상세/JSON)의 신규 수집·저장 큐·spool·재시도를 중지한다. 하위 정책으로 OFF를 우회할 수 없다. 공통 ENCRYPTED는 허용된 상세의 평문 저장을 금지하며, 방향별 OFF는 유지한다. 공통 PLAIN에서는 요청/응답별 OFF/PLAIN/ENCRYPTED를 적용한다. 기본값 PLAIN은 기존 수집 허용 범위를 확장하지 않는다. Header/Body 범위·크기·보존은 로그 설정 관리의 적용 대상별 허용 정책에서 결정한다(API 편집의 독립 입력 없음). 환경 공통·예외·파일 로그는 로그 설정 관리 메뉴의 AP01 실효 정책에 따라 검증·후보 저장·수동/시스템 승인 결정·동기화한다. Adapter/API는 실효값만 조회한다.\n보호 범위: 거래·단계·송신 시도·Callback, 관리자 감사 사유/변경 전후, 인증 이력, 운영 이벤트, 시험/적용/이관/작업의 로그성 상세 전체. JSON/JSONB·XML·TEXT 등 형식과 무관하다. 사전 정의된 안전 ID·시각·노드·유형·상태·안전 오류 코드·상관/승인 참조만 분리한다. 허용 Header/Body 기록본은 실효 ENCRYPTED일 때 수집 구간(수신·송신·TGT 원본 응답·최종 응답) 및 해당 송신 시도별 JCK AEAD 봉투, PLAIN일 때 일반 기록본으로 저장하며 민감 추출값 평문 복제 금지. 인증 헤더·쿠키·토큰·비밀번호·Secret 원문, 인증 endpoint·파일 본문은 수집하지 않는다. 보호 가능성이 확인되지 않은 불투명 Header·Body는 업무 담당자 승인 및 안전 수집 범위가 없으면 미수집. 수신 암호문 내부 복호화·검색 금지. 파일 로그에 본문·임의 헤더값·예외 원문 금지.\n필수 상태: 감사 증거·송신 의도·멱등성·비동기 실행/복구의 최소 권위 데이터와 설정 JSON·토큰/권한 권위 상태는 일반 로그가 아니다. OFF에서도 기존 보안·보존 계약 유지, 필수 로그 상세의 직전 유효 보호 방식(PLAIN/ENCRYPTED) 유지. transaction_trace가 권위 상태와 조회 기록을 겸할 경우 OFF 행에는 최소 권위값만 저장하고 일반 거래 조회/COUNT/내보내기에서 제외한다. 개인정보 의무 암호화는 모드와 독립한다.\n조회: 각 기록의 실제 mode·policy revision·key/envelope version을 기준으로 기존 평문·암호문을 같은 목록/상세/건수/페이징/내보내기에 표시한다. OFF 기간은 신규 일반 기록 미생성으로 안내하고 가상 행을 만들지 않는다. 내용 LIKE는 PLAIN만, 허용 안전 메타데이터 검색은 양쪽 모두, 민감 정확 검색은 승인된 보호 인덱스만. 권한 내 현재 페이지/상세만 복호화하며 키 누락·변조·오류는 해당 행에 표시하고 다른 행은 유지한다. 이전 키 보존, 평문 fallback·정책 변경에 따른 기존 기록 자동 재암호화 금지.",
           "state": "UNVERIFIED"
         },
         {
           "id": "LOG-003.P0318",
-          "paragraph_1based": 318,
+          "paragraph_1based": 415,
           "sha256": "708eade93869eea4629c3d88cb325d0a46acdbfd218d161a6670c4b071999731",
           "expected": "보존 기간 만료 정리는 자동 실행하며 수동 삭제 업무 메뉴를 추가하지 않는다. 로그 유형별 공통 정리 시간(HH:mm, 운영 시간대, 설계 기본안 03:00 Asia/Seoul)을 설정; 파일 일자 롤링(자정)과 정리 배치 시간은 분리한다. DB는 operation_job 고유 실행 키+lease/fence로 환경별 1회, 파일은 노드별 1회; 적용 중/실패/재시도·최근/다음 실행 표시. 보존 예외·활성 참조 재검사, 파티션 정리 또는 bounded 분할 삭제, 업무 풀 격리·부하 시 연기, 실패 알림·감사. 일자 롤링의 내장 자동 만료 삭제가 지정 배치 시간을 우회하지 않도록 구현한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "LOG-003.P0319",
-          "paragraph_1based": 319,
+          "paragraph_1based": 416,
           "sha256": "1875f3dd821add4af08789283d6e66f700786b972ab5c797d0df3568097e7586",
           "expected": "수용 기준  OFF/PLAIN/ENCRYPTED × 요청/응답 × 수집 허용 여부의 모든 조합 검증. 신규 기본 PLAIN, 공통 OFF/ENCRYPTED 우회 금지, 기존 기록 및 필수 증거 유지, 실제 운영 적용 전 현재 적용 설정 불변. JSON 객체/배열/문자열·TEXT·XML·Header·Body 및 기타 DB 로그에 동일 적용. 혼합 목록·상세의 표시값/JSON 구조/메타데이터 정렬/페이징/총건수 일치, 메타데이터 검색 양쪽 매칭, 내용 LIKE는 PLAIN만 매칭. 미저장·키 누락·변조·복호화 오류를 정상/빈 값으로 위장하지 않고 해당 행만 격리. 키 회전·구키 조회·권한/사유/감사·금지 비밀 미기록·평문 fallback 금지를 검증한다. 상세 저장 및 조회 계약은 6장과 UI-30-03 참조.",
           "state": "UNVERIFIED"
@@ -1889,14 +1889,14 @@
       "conditions": [
         {
           "id": "LOG-004.P0321",
-          "paragraph_1based": 321,
+          "paragraph_1based": 418,
           "sha256": "db7927f72b9b47559f84d7d07f224f026c1e4b132943a64c2ebf4de71790518f",
           "expected": "최소 거래 기록은 내구성 저장 경로, 별도 큐·풀·배치, 상한·backpressure·장애 알림. DB 장애 시 종료 이벤트의 안전 메타데이터만 제한 로컬 spool에 기록·fsync·재적재; 허용 용량/내구성 초과 시 신규 거래 fail-closed. 비동기 접수 DB 필수. 선택 Header·Body 암호화 실패 시 본문 미저장 및 안전 실패 상태/경보 기록; 평문 fallback·평문 spool 금지. 최소 거래 기록은 보존하고 기존 내구성 실패 시 차단 기준 유지. 암호화 오류만으로 업무 재호출 금지.\n기타 DB 로그 상세 암호화 실패 시 평문 fallback·평문 spool 금지. 필수 증거의 보존이 불가능한 경우 기존 감사 commit/내구성 차단·안전 복구 규칙을 적용하며 성공으로 표시하지 않는다. 선택 상세만 실패한 경우 안전 실패 상태/경보 및 최소 기록 유지. 키 교체 후 이전 기록 조회 가능하도록 참조가 남은 키 보존. 기존 운영 기록과 이력의 자동 재암호화·복호화 없음.\n공통 OFF 시 선택 상세 저장·큐·spool·재시도는 생성하지 않는다. 필수 기록과 업무 내구성 경로는 그대로 유지하며 정책 변경 자체를 감사한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "LOG-004.P0322",
-          "paragraph_1based": 322,
+          "paragraph_1based": 419,
           "sha256": "28ab08517383c140058542a670cfe27c1f32ec8a5c57559a684b0281b3c4c9d7",
           "expected": "수용 기준  DB 중단·디스크 부족·중복 재적재·프로세스 종료에서 누락/중복·정합성을 시험한다.",
           "state": "UNVERIFIED"
@@ -1921,14 +1921,14 @@
       "conditions": [
         {
           "id": "LOG-005.P0324",
-          "paragraph_1based": 324,
+          "paragraph_1based": 421,
           "sha256": "efb4cc26a73b3c66fa7f98f4ee4cddd80e193d290f2b55bbedc384ea22804945",
           "expected": "애플리케이션에 도달한 모든 요청은 인증·URI·Header 검증 실패도 포함해 내부 추적 ID를 생성한다. 파일 로그 레벨과 DB 로그 저장 모드는 독립이다. DB 일반 거래 이력은 LOG-003의 실효 저장 모드가 PLAIN/ENCRYPTED일 때만 생성하며, OFF에서는 일반 이력·선택 상세·해당 저장 큐를 생성하지 않는다. 필수 감사 및 업무 내구성 상태는 LOG-003/004의 별도 계약을 따른다. Tomcat/L4에서 진입 전에 거절한 요청은 접근 로그와 연계하되 JAG DB 추적을 보장하지 않는다. 외부 ID·URI/query·예외의 민감값 보호를 적용한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "LOG-005.P0325",
-          "paragraph_1based": 325,
+          "paragraph_1based": 422,
           "sha256": "98f094aa365f16df0d95464a99178140714383157fa1f63a1bea9ae60ee67922",
           "expected": "수용 기준  Tomcat 거절과 JAG 거절을 구분하고 query/외부 ID·예외에 포함된 비밀이 평문 노출되지 않는다.",
           "state": "UNVERIFIED"
@@ -1953,21 +1953,21 @@
       "conditions": [
         {
           "id": "LOG-006.P0327",
-          "paragraph_1based": 327,
+          "paragraph_1based": 424,
           "sha256": "7be15b70fccfadbcebcd591323a0b1833c60f4e3a968914dcdc489f7a13d3397",
           "expected": "조회: 날짜·거래 ID·시스템·API·상태·노드·오류 필터, 단계 타임라인, 연결 거래, 원본/최종 상태, 처리시간 및 설정 버전. 권한 범위의 Excel/CSV 내보내기. 보존 기간·파티션·아카이브·자동 삭제·법적 보존 예외·삭제 이력. PLAIN/ENCRYPTED 혼합 조회, OFF 기간의 일반 이력 미생성은 LOG-003을 적용한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "LOG-006.P0328",
-          "paragraph_1based": 328,
+          "paragraph_1based": 425,
           "sha256": "91f3a07022511427b85f6b84ba2ad70c45a92d71c264a8ac53d51da55e042a27",
           "expected": "거래 로그 인스턴스 ID는 수신 당시 불변 node ID의 업무 표시 코드이며 검색·정렬·다운로드·상세에 동일 값 사용. 비동기/Callback/재시도는 단계별 실제 node ID 별도 기록; 현재 이름이나 임의 서버로 과거 값을 대체 금지. 기본 표시 컬럼과 순서는 02 §4.13.",
           "state": "UNVERIFIED"
         },
         {
           "id": "LOG-006.P0329",
-          "paragraph_1based": 329,
+          "paragraph_1based": 426,
           "sha256": "35db7859f1513922df5da06af734a0cc4723467add08e6f36c06241504fb4669",
           "expected": "수용 기준  대용량 검색·페이지네이션·기간 제한·삭제 경합 및 안전한 내보내기 시험.",
           "state": "UNVERIFIED"
@@ -1992,28 +1992,28 @@
       "conditions": [
         {
           "id": "OPS-001.P0332",
-          "paragraph_1based": 332,
+          "paragraph_1based": 429,
           "sha256": "2274965e9acb851e407896ab1e8c4ba43926e7fc6c6a207a5ca307d1ef722c8e",
           "expected": "수신 대상: 그룹 ID·이름·담당자/팀 표시명·사용 여부 및 하나 이상의 Slack/Mattermost 전달 채널. 채널은 HTTPS Webhook, 채널명, 필요한 인증정보로 설정한다. 담당자 표시명은 업무 식별 정보이며 실제 통보는 채널로 발송한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OPS-001.P0333",
-          "paragraph_1based": 333,
+          "paragraph_1based": 430,
           "sha256": "934ad48483b8bf5bcb5304213f6da7e14ba64ae67fdcaa2b52d6b3859b35a3ef",
           "expected": "발송 규칙: 적용 범위·이벤트·이벤트별 발생/복구 조건·중복 억제·수신 그룹·메시지·사용 여부. 저장 후 선택 동기화로 현재 적용 설정에 반영한다. 연결 장애, 인스턴스 장애, 설정 동기화 실패, DB 로그 저장·정리 실패 및 기존 인증·자원 관측 이벤트를 재사용한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OPS-001.P0334",
-          "paragraph_1based": 334,
+          "paragraph_1based": 431,
           "sha256": "6e6fb5469b423fb389f43519f25e6c6942f425f78fae26b9767ef52d1c69a279",
           "expected": "발송·보호: 최초 장애 즉시, 중복 억제, 지속 반복 기본 OFF(주기 선택), 복구 ON. 상태 전이 시 별도 제한 큐에 전달한다. 동일 사건·채널·전이의 중복 발송을 억제하며 알림 실패를 업무 실패로 바꾸지 않는다. 조건 시험은 미발송, 시험 발송은 권한 있는 실제 선택 채널에만 수행한다. URL·인증정보는 JCK로 보호하고 원문 재표시 금지. 신규 이메일/SMS 및 별도 발송 이력 메뉴는 추가하지 않는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OPS-001.P0335",
-          "paragraph_1based": 335,
+          "paragraph_1based": 432,
           "sha256": "4ed5112a07bd48dcb8859f6738744aab4323537b7262230ae97d415aaefaf13e",
           "expected": "수용 기준  Slack/Mattermost 주소 설정과 시험/실발송, 실패·복구·중복 억제·민감값 미노출·SSRF 방어 검증. 별도 발송 이력 메뉴 없이 안전한 실패 진단 가능.",
           "state": "UNVERIFIED"
@@ -2038,14 +2038,14 @@
       "conditions": [
         {
           "id": "OPS-002.P0337",
-          "paragraph_1based": 337,
-          "sha256": "8723c06900f40fff2b44d219cab01ddff8b8f9c8a5ef129446b1597d18f0ddf1",
-          "expected": "메모리 기반 최근 관측창의 대시보드는 좌측 TGT Adapter별 TPS 및 종결 처리건수 선형 차트, 우측 CPU·시스템 메모리·JVM Heap·디스크 선형 차트, 하단 Adapter별 서비스 상태(장애 우선, 최대 20건, 영역 내 스크롤)으로 구성한다. SRC TPS·전체 평균·별도 비동기/우선순위 카드는 기본 화면에 두지 않는다. TGT별 TPS는 송신 시도, 종결 건수는 종결 시점 기준 별도 계수. 관측 기간과 차트용 TGT 선택을 구분한다. 하단은 권한 내 SRC/TGT 전체에서 장애 우선 최대 20건을 표시하고, 행은 해당 Adapter 상세로, 전체 보기 버튼은 Adapter 목록으로 이동한다. TGT 차트는 Adapter 운영 상태, 서버 자원 차트는 인스턴스 상세로 연결한다. 미관측·부분 관측은 N/A 및 관측률을 표시한다. 기존 bounded ring 및 공유 수집값 활용; DB 원천 로그는 거래 조회에서 제한 조회한다. 과거 통계 전용 테이블·집계·리포트는 2차. 검색 가능한 체크박스 다중 선택, 전체 선택/전체 해제(검색어와 무관하게 권한 내 전체 TGT; 검색 결과만 선택은 별도 명시), 적용/취소. 최초 선택은 ID 순 최대 3개(시안은 사용자가 ORD/ERP/PAY를 선택한 예); 적용 0개는 빈 차트 안내. 최대 6개 선/범례씩 ID 순 그룹 이동(1~6, 7~12 등); 선택 전체 유지, 두 차트 동일 그룹·색/선형, 범례 페이지/선택 건수 표시, ID와 이름 툴팁. 선택/그룹 변경은 캐시 조회만; 노드 자원 차트의 노드가 많을 때도 별도 범례 그룹 이동. Endpoint는 Adapter 한 선으로 합산하고 실제 주소별 값은 Adapter 운영 상태 상세. 하단은 권한 내 전체 SRC/TGT의 장애 우선 20건(스크롤), 차트 기간·선택과 독립. 최근 오류 건수는 고정 최근 5분 완료 구간: SRC는 수신 거래의 실패·거절·결과 불명 종결을 내부 UID당 1회, TGT는 송신 시도의 실패·결과 불명(연결 실패 포함)을 attempt당 1회 집계; 성공 종결·대기·정상 업무 HTTP 응답 및 Health probe/시험/Callback은 제외, 오류 정책에 따른 실패 응답은 포함. 두 종류의 건수를 합산하지 않으며 0과 N/A 및 부분 관측을 구분. 차트/상태 각각 자동 갱신 OFF 기본(ON 30초 후보), 수동 새로고침·마지막 성공 시각·stale/실패 표시 분리. 한쪽 갱신은 다른 쪽 필터·시각·선택을 바꾸지 않음. 동일 권한·공유 캐시 재사용, 중복 요청 합류, 탭 비활성 시 중지. 오류 건수 툴팁에 범위/기준/coverage 표시, 권한 있는 원천 로그만 기간·대상·오류 필터 연결(OFF/지연·누락 차이 안내). 기존 거래 조회의 관측 오류 진입은 SRC 업무 종결 또는 TGT 실제 송신 시도 완료 시각 기준이며 기본 수신 기간과 구별한다. 같은 거래의 복수 시도는 목록 1행으로 표시하고 관측 건수와 거래 수는 일치 강제하지 않는다. 기록 당시 일반 로그 미생성·보존 만료·권한 밖 제외, 조회 상한 유지.\n관측 기간 Select: 1·3·5분, 기본 5분. 기존 5초 ring의 12/36/60개 완료 구간만 읽고 추가 적재하지 않는다. 범례는 선택 전체를 유지한 채 6개씩 두 차트 공통 표시한다. 노드 자원 범례는 별도 6개 그룹. 제목·범례·축을 독립 영역에 배치한다.",
+          "paragraph_1based": 434,
+          "sha256": "0edd76d1ef8c779a08ec4f104b1b23ccd9bae21a4f9398198d6005f5a32fef44",
+          "expected": "메모리 기반 최근 관측창의 대시보드는 좌측 TGT Adapter별 TPS 및 종결 처리건수 선형 차트, 우측 CPU·시스템 메모리·JVM Heap·디스크 선형 차트, 하단 Adapter별 서비스 상태(장애 우선, 최대 20건, 영역 내 스크롤)으로 구성한다. SRC TPS·전체 평균·별도 비동기/우선순위 카드는 기본 화면에 두지 않는다. TGT별 TPS는 송신 시도, 종결 건수는 종결 시점 기준 별도 계수. 관측 기간과 차트용 TGT 선택을 구분한다. 하단은 권한 내 SRC/TGT 전체에서 장애 우선 최대 20건을 표시하고, 행은 해당 Adapter 상세로, 전체 보기 버튼은 Adapter 목록으로 이동한다. TGT 차트는 Adapter 운영 상태, 서버 자원 차트는 인스턴스 상세로 연결한다. 미관측·부분 관측은 N/A 및 관측률을 표시한다. 기존 bounded ring 및 공유 수집값 활용; DB 원천 로그는 거래 조회에서 제한 조회한다. 과거 통계 전용 테이블·집계·리포트는 2차. 검색 가능한 체크박스 다중 선택, 전체 선택/전체 해제(검색어와 무관하게 권한 내 전체 TGT; 검색 결과만 선택은 별도 명시), 적용/취소. 최초 선택은 ID 순 최대 3개(시안은 사용자가 ORD/ERP/PAY를 선택한 예); 적용 0개는 빈 차트 안내. 최대 6개 선/범례씩 ID 순 그룹 이동(1~6, 7~12 등); 선택 전체 유지, 두 차트 동일 그룹·색/선형, 범례 페이지/선택 건수 표시, ID와 이름 툴팁. 선택/그룹 변경은 캐시 조회만; 노드 자원 차트의 노드가 많을 때도 별도 범례 그룹 이동. Endpoint는 Adapter 한 선으로 합산하고 실제 주소별 값은 Adapter 운영 상태 상세. 하단은 권한 내 전체 SRC/TGT의 장애 우선 20건(스크롤), 차트 기간·선택과 독립. 최근 오류 건수는 고정 최근 5분 완료 구간: SRC는 수신 거래의 실패·거절·결과 불명 종결을 내부 UID당 1회, TGT는 송신 시도의 실패·결과 불명(연결 실패 포함)을 attempt당 1회 집계; 성공 종결·대기·정상 업무 HTTP 응답 및 Health probe/시험/Callback은 제외, 오류 정책에 따른 실패 응답은 포함. 두 종류의 건수를 합산하지 않으며 0과 N/A 및 부분 관측을 구분. 차트/상태 각각 자동 갱신 OFF 기본(ON 30초 후보), 수동 새로고침·마지막 성공 시각·stale/실패 표시 분리. 한쪽 갱신은 다른 쪽 필터·시각·선택을 바꾸지 않음. 동일 권한·공유 캐시 재사용, 중복 요청 합류, 탭 비활성 시 중지. 오류 건수 툴팁에 범위/기준/coverage 표시, 권한 있는 원천 로그만 기간·대상·오류 필터 연결(OFF/지연·누락 차이 안내). 기존 거래 조회의 관측 오류 진입은 SRC 업무 종결 또는 TGT 실제 송신 시도 완료 시각 기준이며 기본 수신 기간과 구별한다. 같은 거래의 복수 시도는 목록 1행으로 표시하고 관측 건수와 거래 수는 일치 강제하지 않는다. 기록 당시 일반 로그 미생성·보존 만료·권한 밖 제외, 조회 상한 유지.\n관측 기간 Select: 1·3·5분, 기본 5분. 기존 5초 ring의 12/36/60개 완료 구간만 읽고 추가 적재하지 않는다. 범례는 선택 전체를 유지한 채 6개씩 두 차트 공통 표시한다. 노드 자원 범례는 별도 6개 그룹. 제목·범례·축을 독립 영역에 배치한다. 단, API 사용 통계(시간·일·월·연)는 1차에 포함한다(01 §2.5.1).",
           "state": "UNVERIFIED"
         },
         {
           "id": "OPS-002.P0338",
-          "paragraph_1based": 338,
+          "paragraph_1based": 435,
           "sha256": "4344eb33c0479798eec33d17eaff533453273e86e195796b5275552c9a1a81de",
           "expected": "수용 기준  1/2/3/12/N대, 증설·축소·고립·재편입, 600 Adapter/1,200 Endpoint/2,400 API 가상 시나리오 및 승인 운영 규모에서 동일 창 합·부분 관측·N/A·권한·페이징·드릴다운 검증. 수집 자원 상한, 업무 성능 영향, 통계 SQL 0 검증.",
           "state": "UNVERIFIED"
@@ -2070,14 +2070,14 @@
       "conditions": [
         {
           "id": "OPS-003.P0340",
-          "paragraph_1based": 340,
+          "paragraph_1based": 437,
           "sha256": "202aadeb1d49f5895c3b40786d3ca7a4ae5f6cb1d314115e21695e8b206bd8c9",
           "expected": "검증 저장 또는 API 신청 승인 후 [동기화]를 별도로 실행한다. 관련 설정 목록/상세에서 단건·복수 선택·메뉴 전체를 대상 모든 노드에 적용; 인스턴스 관리에서 시스템 전체/설정 영역별 적용과 선택 노드의 현재 활성 설정 재적재를 구분한다. 활성 manifest에 선택한 적용 자격 충족 후보와 필수 의존성만 합성하고, 미선택 미승인·미검증 후보는 배제한다. 영향 미리보기와 권한·revision/digest·generation CAS·prepare→activate→ACK는 공통. 의존 후보가 추가 필요하면 사전 표시·확인, 무권한·충돌 시 적용 중지. 기존 노드 ACK/안전 fence 유지. 적용 대기/적용 중/적용 완료/일부 적용/실패·미확인을 구분하며 실패 노드만 재적재한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OPS-003.P0341",
-          "paragraph_1based": 341,
+          "paragraph_1based": 438,
           "sha256": "ee05e4177eb8cefd2bd2ccd8963a2de8926cd90fe8ef63461cd2eecf5d5a81fc",
           "expected": "수용 기준  1/2/3/N대, 증설/축소, NOTIFY 유실/재접속, 부분 적용/실패/재시도, 롤백, isolated node, 토큰 폐기·전역 제한·큐 일관성.",
           "state": "UNVERIFIED"
@@ -2103,14 +2103,14 @@
       "conditions": [
         {
           "id": "OPS-004.P0343",
-          "paragraph_1based": 343,
+          "paragraph_1based": 440,
           "sha256": "2737cbff78ac5e5c6118dc3e7ffeffe18d1648a190ae98f6adaafac7a318f99e",
           "expected": "JVM/메모리/스레드/DB 풀/HTTP 풀/큐/디스크/노드 상태, liveness/readiness/Health endpoint, 점검 모드, 안전한 캐시 재동기화, 진단 번들(비밀 제거). 전체 서버 OS 제어는 제공하지 않는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OPS-004.P0344",
-          "paragraph_1based": 344,
+          "paragraph_1based": 441,
           "sha256": "1c85b12bae9b509e96608c630536206123093bdcfeb30465177c2b0212fe266b",
           "expected": "수용 기준  과부하/DB 장애/비정상 설정 시 올바른 상태와 알림 표시.",
           "state": "UNVERIFIED"
@@ -2139,14 +2139,14 @@
       "conditions": [
         {
           "id": "OPS-005.P0346",
-          "paragraph_1based": 346,
+          "paragraph_1based": 443,
           "sha256": "a89232b9917cb8e33c235b2a1f557188cb1ef3dd3493e929c7defd02df7371cf",
           "expected": "WAR 배포, 외부 설정, DB 초기화(버전 관리 마이그레이션, 스키마 권한 분리), 초기 관리자, 연결 테스트, 이전 버전 백업/복구, 업그레이드 검증 및 롤백 조건 제공. DB/설정/키 백업은 각각 분리·암호화하고 복구 순서를 문서화한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OPS-005.P0347",
-          "paragraph_1based": 347,
+          "paragraph_1based": 444,
           "sha256": "842d099834906be06ec54f37c5361e196c8e55ec26bee0a6bf287a41af1aed5c",
           "expected": "수용 기준  신규 설치, 1/2/3 이상 노드 업그레이드, 백업→복구, 잘못된 키/버전, 중간 실패를 실제 시험.",
           "state": "UNVERIFIED"
@@ -2171,14 +2171,14 @@
       "conditions": [
         {
           "id": "OPS-006.P0349",
-          "paragraph_1based": 349,
+          "paragraph_1based": 446,
           "sha256": "db8864473e7ac4cde3ea87ac68888482be5a771271a7eccbd462878680509119",
           "expected": "한국어 기본, 메뉴별 업무에 맞는 기본 검색·필터·상태·정렬·페이징·권한 기반 행위·Excel/CSV 내보내기·작업 상태·오류 안내·키보드 접근성. 코드/ID/날짜/시간 가운데, 수치·소요시간 오른쪽, 명칭·URL·설명 왼쪽. 일반 표 내부 세로 스크롤 금지, 가용 폭 맞춤 및 필요한 가로 스크롤·컬럼 조절·말줄임·툴팁·개인별 설정. 복수 관계는 목록에서 대표 이름 외 N개, 컬럼 설정에서 전체 줄바꿈 표시, 상세와 편집에서는 축약 없이 전체 표시한다. 복수 선택은 검색형 좌우 이동 팝업, 적용·취소와 전체 선택 항목 확인. 검색은 전체 관계, XLSX는 전체 값과 1:N 상세 시트로 제공한다. 상세 조회와 등록/수정 페이지 분리. 일반 관리자 설정은 검증 저장; API 신청(관리자 포함) 및 기존 승인형 계획 점검·재처리·롤백만 해당 승인 계약 적용. 등록자·등록일시·수정자·수정일시 독립 표시.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OPS-006.P0350",
-          "paragraph_1based": 350,
+          "paragraph_1based": 447,
           "sha256": "a4fb1646d3a27c7ae83f6a4f33e0fb6190bb5b35c00f014e0b4fff6b2526afa3",
           "expected": "수용 기준  관리자·개발자 각각 API 등록→정책 연결→시험→임시저장→신청→별도 승인→운영 적용→거래 추적을 시험한다. 일반 관리자 설정은 검증 저장 후 적용한다. 메뉴/버튼/참조 선택·취소·오류 복귀·다운로드 범위 및 반응형 테이블을 확인한다.",
           "state": "UNVERIFIED"
@@ -2204,14 +2204,14 @@
       "conditions": [
         {
           "id": "API-011.P0353",
-          "paragraph_1based": 353,
+          "paragraph_1based": 450,
           "sha256": "50cf4a757db440db98504058671c41ec2704adeb5948183f67f942cb5923ae31",
           "expected": "SRC Adapter는 수신 listener이며 TGT Adapter는 송신 client이다. SRC에는 선택적 요청 허용 조건을 두고, API별 호출자 시스템·채널·Client/issuer/Scope/IP 허용 조합은 API 이용권한에서 별도로 관리한다. 두 조건 모두 충족해야 한다. TGT에는 송신 인증·전달·응답·트래픽 기본을 연결하고 API에서 상속/재정의한다. 수신 listener의 TLS·bind 설정과 API 인증/인가는 분리한다. API 직접 호출량 정책은 선택이다. 미지정(NULL)은 승인된 실제 TGT 및 환경 공통 제한을 상속하며, 명시 지정도 적용되는 공유/환경·Client 등의 강제 상한을 완화하지 못한다. 실효 제한과 출처를 읽기 전용 표시한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "API-011.P0354",
-          "paragraph_1based": 354,
+          "paragraph_1based": 451,
           "sha256": "77a164b4f401eb0dea04da3e346f7c2ac82d7b1234e2e8806f27eb66eb1f991e",
           "expected": "수용 기준  동일 API에 두 Source/두 Target을 연결해 정책 해석·미승인 참조·상속 변경 영향·보안 완화 거절을 검증한다.",
           "state": "UNVERIFIED"
@@ -2236,14 +2236,14 @@
       "conditions": [
         {
           "id": "VAL-007.P0357",
-          "paragraph_1based": 357,
+          "paragraph_1based": 454,
           "sha256": "119d92a8755f4b7b671e4c75d10461adafc4f2563b6ff3e9aa3e94f4f4cc537a",
           "expected": "독립 값 추출 항목과 요청/응답 CEL, 값 설정, 응답, 트래픽, 비동기 정책을 해당 메뉴에서 버전 관리한다. 그룹 등록·선택은 없다. Target별 선택, API별 재정의, 연결 API 역조회, 실효값 및 출처 미리보기, 변경 영향·승인 스냅샷을 제공한다. 조건 분기로 가능한 모든 Target에 대해 설정된 방향의 실효 CEL revision과 참조 항목을 검증한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "VAL-007.P0358",
-          "paragraph_1based": 358,
+          "paragraph_1based": 455,
           "sha256": "0f9faac1c042c5b4f4858aadc83711b388b5109ee60c2c0eebcbac734d99c7b3",
           "expected": "수용 기준  가능한 모든 경로에서 설정한 방향의 유효 CEL revision 필수; 미설정 방향에 CEL 강제 금지. 유효하지 않은 참조는 배포 차단; 단순 전달도 필수 보안 유지.",
           "state": "UNVERIFIED"
@@ -2268,14 +2268,14 @@
       "conditions": [
         {
           "id": "OAU-008.P0361",
-          "paragraph_1based": 361,
+          "paragraph_1based": 458,
           "sha256": "9936b1ab844cfc4cfef0af4f407936e3203ffb3a5a4da9e6ce22e09e2ef56456",
           "expected": "자체 인증 서버 issuer/공개 endpoint/허용 grant/서명/기본 TTL/인증 실패 제한을 관리한다. Scope 코드·설명·상태·Client/API 연결·사용처 및 변경 영향 관리. Source 수신 인증과 Target 송신 인증은 별도 정책이다. 서버/Access/Refresh 설정 유형은 동일 메뉴의 다른 양식이다. 외부 검증/송신 프로필은 해당 원천 설정에서만 관리한다. Scope의 API 연결은 허용 가능 범위, Client의 Scope 선택은 발급 가능 범위, 실제 호출 권한은 API 허용 조건에서 관리한다. Scope의 사용처는 실제 참조에서 조회하고 별도 권한을 암묵 부여하지 않는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OAU-008.P0362",
-          "paragraph_1based": 362,
+          "paragraph_1based": 459,
           "sha256": "b169c4afa95585fcc0d570ea80176d13f6abee9db04ecddcec4c1117d0fb45ed",
           "expected": "수용 기준  issuer 변경, Scope 회수, Source와 Target의 토큰 혼용, 허용되지 않은 grant 차단을 시험한다.",
           "state": "UNVERIFIED"
@@ -2300,14 +2300,14 @@
       "conditions": [
         {
           "id": "OAU-009.P0364",
-          "paragraph_1based": 364,
+          "paragraph_1based": 461,
           "sha256": "2157a110a299d38f4ad6100a1c932283cc823c952ae8c11c4fc2e5ef08c2be9b",
           "expected": "Access JWT/Opaque, TTL, audience, 허용 알고리즘, clock skew, 폐기; Refresh 절대/유휴 만료, 회전, 재사용 탐지, 패밀리 폐기 및 갱신 제한을 각각 공통 정책으로 등록하고 Client 연결·상속·실효값 확인. public Client는 Secret 금지, S256 필수.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OAU-009.P0365",
-          "paragraph_1based": 365,
+          "paragraph_1based": 462,
           "sha256": "61f8c228d2a77b92ffd932b3d1e65edd9fa893b9907e56e2f9f67dfe3a2df2eb",
           "expected": "수용 기준  1/2/3 이상 노드 동시 갱신·폐기·만료·정책 변경 후 기존 토큰의 명시적 처리 검증.",
           "state": "UNVERIFIED"
@@ -2332,14 +2332,14 @@
       "conditions": [
         {
           "id": "OAU-010.P0367",
-          "paragraph_1based": 367,
+          "paragraph_1based": 464,
           "sha256": "f441d5802e2f213785ac3bef7c3ca6c3ba10a96b3e732b3fc6f92142d958881d",
           "expected": "OAuth 발급/갱신/검증/폐기 및 API 인가 메타데이터와 인증 실패 코드/지연/issuer/Client/노드 원천 이력. 기록 허용된 개별 인증 사건은 사건 ID별 불변 이력으로 관리하고 장애 알림의 중복 억제·incident 합산을 적용하지 않는다. 같은 사건 저장 재시도만 동일 ID로 멱등 처리한다. 현재 경량 지표와 장애 알림; 외부 토큰 획득/갱신/캐시/연결 시험. 당시 사건과 현재 캐시·분산 상태를 구별하며 원천별 현재 권한을 재검증한다. 일반 거래 링크는 기록 당시 생성·보존된 일반 거래 로그에 한한다. 현재 OFF 전환은 과거 보존 기록의 권한 내 조회를 차단하지 않는다. 보호 상세 내려받기는 기존 민감 조회·내보내기 권한과 재인증·사유·감사를 적용하고 token/secret/hash 원문은 제외한다. 기록 당시 저장 모드와 화면 민감도는 별개다. 현재 행위·환경·객체 범위를 먼저 인가하고 안전 메타 및 허용된 비민감 필드만 반환한다. 암호화된 비민감 값은 허용된 현 페이지 또는 단건만 복호화하여 동일하게 표시한다. 민감 필드는 기본 마스킹하고 기존 sensitive.read·대상 고정·사유·재인증·필수 감사 commit 후에만 일회 공개한다. 비밀·토큰 원문·검증 hash는 공개하지 않는다. 권한 회수·이탈 시 보호 결과와 늦은 응답을 폐기한다. 보호 모드/키 오류는 해당 기록에 안전 오류로 표시하고 다른 기록은 유지한다. 보호 검색·정렬·건수는 인가된 안전 메타/승인 인덱스에 한하며 내용 LIKE는 허용된 PLAIN 상세만 대상으로 하고 ENCRYPTED 제외 안내를 표시한다. 민감 검색 조건도 허용 범위·민감 권한을 검사하며 검색 건수로 보호값을 추론하도록 허용하지 않는다. 과거 통계 집계는 2차.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OAU-010.P0368",
-          "paragraph_1based": 368,
+          "paragraph_1based": 465,
           "sha256": "67797e51bde272ae0cfae7da227355fddc9bc5ec71c327a8757c1445d76a727e",
           "expected": "수용 기준  원문 미노출, 발급·갱신·폐기 상태/다중 노드 반영, 오류 추적·외부 장애 및 만료 경쟁.",
           "state": "UNVERIFIED"
@@ -2365,14 +2365,14 @@
       "conditions": [
         {
           "id": "OPS-007.P0371",
-          "paragraph_1based": 371,
+          "paragraph_1based": 468,
           "sha256": "33f50a7253ba0a5dd7d507e75081142fbec4b3e92e94bbbacf744126aaafc89e",
           "expected": "서비스 통제는 전체 Gateway 또는 SRC/TGT/Endpoint/API 범위를 유지한다. 전체는 대상 선택 없음, 나머지는 권한 내 유형별 검색형 복수 선택, 영향·중첩 미리보기. 응답 방식 [기본값 상속/직접 설정]의 기본은 시스템 표준 오류(점검·중단 503). 직접 설정은 이 등록·수정 화면에서 최종 HTTP 상태 코드(허용 4xx/5xx 및 통제 사유의 의미 검사), 응답 Content-Type/Encoding 및 메시지/Body을 입력한다. 별도 메시지 객체 선등록/참조 필수 아님. 기본값은 입력 숨김 및 후보의 실효 응답 미리보기; 사용자 입력은 실행 코드/민감값 금지, 크기·형식 검증, HEAD 등 Body 금지 규약 유지. 실제 차단 응답이며 알림 발송 메시지와 구분. 계획 점검은 임시저장 → 메뉴 정책별 OPERATION 수동/시스템 승인 → 예약 실행이며 미승인 후보는 실행 금지. 긴급 통제는 별도 직접 권한과 안전 fence를 유지한다. 동일 작업 대상 집합의 권위 DB 변경은 원자 저장; 노드별 실행은 실제 ACK·미확인·격리로 판정; 중첩 해제 시 다른 통제 유지. 기존 분 단위 시작/종료, 작업명·사유·우회/차단, 영향 API·승인·예약·변경·취소·종료·이력 계약을 유지한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OPS-007.P0372",
-          "paragraph_1based": 372,
+          "paragraph_1based": 469,
           "sha256": "5211900f4df8da88fb0ad90db5996046176de00dc8abd2569531f2b26b426015",
           "expected": "수용 기준  1/2/3 이상 노드에서 경계 시각·중첩·취소·장애 복귀·긴급 차단 보존 및 신규 거래 차단을 시험한다.",
           "state": "UNVERIFIED"
@@ -2401,14 +2401,14 @@
       "conditions": [
         {
           "id": "ERR-003.P0375",
-          "paragraph_1based": 375,
+          "paragraph_1based": 472,
           "sha256": "27827b828e3fac0c2530af3cbf330243fc43e469d5066092a225bab5b8a77898",
           "expected": "메시지 코드·언어·안전한 템플릿·상태·허용 변수·버전·연결 정책 관리. 오류/작업/알림에서 승인 버전 선택. 업무 Body는 변경하지 않고 자체 오류/안내에만 사용.",
           "state": "UNVERIFIED"
         },
         {
           "id": "ERR-003.P0376",
-          "paragraph_1based": 376,
+          "paragraph_1based": 473,
           "sha256": "a72b99c8b5605e8b59e9062207701e3a921c41208cb2efbc6334f1e940e8c729",
           "expected": "수용 기준  정책별 미리보기, 미등록 변수·비밀 삽입·사용 중 폐기·HTTP 의미 위반 차단.",
           "state": "UNVERIFIED"
@@ -2433,14 +2433,14 @@
       "conditions": [
         {
           "id": "LOG-007.P0379",
-          "paragraph_1based": 379,
+          "paragraph_1based": 476,
           "sha256": "de469011e7efa866bac5982a2a6a59901b88a7f1c86d1738644a878b13779898",
           "expected": "목록 행 선택 시 별도 상세 페이지(단일 스크롤)로 이동하고 목록 검색/정렬/페이지를 보존한다. 거래 기본 컬럼: 거래일자 → 요청시간 → 응답시간 → 소요시간 → 거래 ID → 인스턴스 ID → API 이름 → 최종 응답 코드 → 상태 코드 → SRC Adapter → TGT Adapter. 수신 원본 요청과 호출자 최종 응답의 Header·Body는 기본 표시, TGT 송신 요청·원본 응답 및 단계 정보는 같은 페이지에서 확장한다. API 당시 Body 형식으로 자동 포맷팅·원본 보기·검색·복사. 거래-인증-감사-설정-노드 상호 이동. Excel/CSV는 02 §3.4의 제한된 직접 내려받기 계약을 적용한다. 기본 11개 컬럼의 순서와 검색/표시 구분은 02 A.13 단일 필드 사전을 적용하며 추가 검색 항목을 기본 컬럼으로 자동 추가하지 않는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "LOG-007.P0380",
-          "paragraph_1based": 380,
+          "paragraph_1based": 477,
           "sha256": "25a8dc2fa2e661eac13439f6dbb9a7e4f005f11012a27c629f2bc9542a00d85a",
           "expected": "수용 기준  대용량, CSV 수식 주입, 권한 회수 시 제공 차단, 기간/필터 일치, 원문 비밀 제외 검증.",
           "state": "UNVERIFIED"
@@ -2465,14 +2465,14 @@
       "conditions": [
         {
           "id": "OPS-008.P0383",
-          "paragraph_1based": 383,
+          "paragraph_1based": 480,
           "sha256": "5dc4ad3b74dcefd396a61b3851deefd505d95ea8d56e3769d507683577e27f06",
           "expected": "기존 4개 대메뉴·최대 3Depth·기본 28개 업무 메뉴(DB/파일 로그를 구분한 29개 업무 영역) 및 Adapter 내부 설정 2종·통합 운영 상태(별도 메뉴 없음). 헤더 관련 구분 제목은 탐색용 표지이며 route 없음. 독립 업무는 서브메뉴, 동일 객체 설정은 상세·편집 영역. 고정 route/action 및 환경·객체 범위 권한을 서버에서 검증한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OPS-008.P0384",
-          "paragraph_1based": 384,
+          "paragraph_1based": 481,
           "sha256": "94176a5a9e3dd7b88db549390cf9af47e2f72e3aef1bdd02aa82b4302f0833ee",
           "expected": "수용 기준  로그인→Adapter→정책→API→시험→승인/배포→동기화→거래→다운로드 E2E 및 메뉴/버튼/데이터 우회 차단.",
           "state": "UNVERIFIED"
@@ -2498,14 +2498,14 @@
       "conditions": [
         {
           "id": "TGT-007.P0387",
-          "paragraph_1based": 387,
+          "paragraph_1based": 484,
           "sha256": "506600d7f98d399cc203da3275d1f8fe784af5440a234a7f63fa98ca3ed609fe",
           "expected": "Target 연결 시험은 선택된 등록 endpoint·노드·환경·revision 및 사유·권한을 확인하고 DNS/IP 정책→TCP→HTTPS TLS/인증서→설정된 HTTP Health만 수행하고 단계별 결과/지연/오류 및 미실행 N/A를 표시한다. OAuth 인증 시험과 업무 API 시험은 각각 별도 행위이며 연결 시험 결과로 대체하지 않는다. Source 수신 상태 확인은 등록 listener의 bind/Port/TLS/readiness 검사만 수행한다. Client/issuer/Scope/IP/토큰 검증은 API 상세의 별도 인증·인가 시험에서 수행한다. 운영 실호출은 권한·사유·확인 및 테스트 표시.",
           "state": "UNVERIFIED"
         },
         {
           "id": "TGT-007.P0388",
-          "paragraph_1based": 388,
+          "paragraph_1based": 485,
           "sha256": "fc3aa5a311858efca21a4a8be82db6bd44d5a3d5b1ba9acac914269cc5d0e403",
           "expected": "수용 기준  연결 시험의 DNS/TCP/TLS/Health 실패와 별도 인증·업무 시험 실패를 구별한다. 연결 시험의 경로/Method는 등록 Health 값 읽기 전용(GET/HEAD), 미설정은 N/A. 운영 Health/CB·업무 카운터를 덮어쓰지 않는다. 시험 job·권한·실패 복귀는 02 A.02~04/B.9. 연결 시험에서 업무 호출·OAuth 발급·CEL 실행 금지; 미등록 주소 및 시험 권한 우회 금지.",
           "state": "UNVERIFIED"
@@ -2530,14 +2530,14 @@
       "conditions": [
         {
           "id": "HA-001.P0391",
-          "paragraph_1based": 391,
+          "paragraph_1based": 488,
           "sha256": "59aaebcedab9c58d377aaf7adceb9a9dd1c90aaed5a34ebda1869510e52ce671",
           "expected": "SRC listener와 외부 호출자 신원은 분리한다. Client와 등록된 신뢰 IP/CIDR, 동적 시스템/채널 값의 조합을 API별 허용 조건으로 검증한다. 인증된 issuer+client는 환경 내 등록된 신원에 연결하며 다수 API 또는 listener 사용을 허용한다. 공용 Client로 물리 서버 식별이 불가능하면 UNKNOWN으로 표시한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HA-001.P0392",
-          "paragraph_1based": 392,
+          "paragraph_1based": 489,
           "sha256": "55bb61f753f952730656aba90caeae012d180d0f2e4276fd0ad9abb07eda4809",
           "expected": "수용 기준  공용/개별 Client, 동일 NAT, 위조 프록시 헤더, IPv6, Client 중복·만료·회수 시험; 비인증 서버 ID를 신뢰하지 않음.",
           "state": "UNVERIFIED"
@@ -2562,14 +2562,14 @@
       "conditions": [
         {
           "id": "HA-002.P0394",
-          "paragraph_1based": 394,
+          "paragraph_1based": 491,
           "sha256": "38e6953bb10dc549ab875de57daa8ac11b2dc130eefac919cfb50ade81168aaf",
           "expected": "기존 Client/API 범위 멱등 키는 기본 유지. 승인된 Source/API 내 명시적 공유 그룹만 서버별 Client 사이 중복 방지를 지원한다. 다른 Client의 결과 조회는 별도 권한이 필요하다. Callback은 등록 Target Adapter 버전과 고정 경로만 사용한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HA-002.P0395",
-          "paragraph_1based": 395,
+          "paragraph_1based": 492,
           "sha256": "253876e8143e15ef29477562c871597d65541b6ddebec5880013b81c5d08aa2b",
           "expected": "수용 기준  공용 Client·서버별 Client 교차 재호출, 동일 키 다른 digest, 권한 없는 조회, Callback VIP/그룹 장애 시험.",
           "state": "UNVERIFIED"
@@ -2594,14 +2594,14 @@
       "conditions": [
         {
           "id": "HA-003.P0397",
-          "paragraph_1based": 397,
+          "paragraph_1based": 494,
           "sha256": "f7bbb636df9682b4c689c192bb187e8ddf5ff9470207255aecde77fe2347989e",
           "expected": "JAG는 1/N대 공통 코드로 동작. node_id와 boot_id, node lease, snapshot/generation 및 admission fence를 검증한다. DB 확인 실패·세대 불일치 시 신규 요청과 신규 작업 선점 차단. 처리 시작 버전 보존. 종료·재시작·증설은 readiness를 통과한 후 합류한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HA-003.P0398",
-          "paragraph_1based": 398,
+          "paragraph_1based": 495,
           "sha256": "83ee9501ce61def43c2811bfe7aa59a91c90c1173aa8439487e3eaaa672a9631",
           "expected": "수용 기준  1/2/3 이상 노드, NOTIFY 누락·재접속·동시 배포·롤백·고립 노드·Drain 시험.",
           "state": "UNVERIFIED"
@@ -2626,14 +2626,14 @@
       "conditions": [
         {
           "id": "HA-004.P0400",
-          "paragraph_1based": 400,
+          "paragraph_1based": 497,
           "sha256": "560404e4067aec8c3623a533ac2f1c104f642a62e5236c9bd91fc401b1581846",
           "expected": "단일 primary 쓰기 및 외부 HA 관리 경계. 단일 DB/VIP/multi-host 설정을 지원하며 읽기 replica를 권위 판단에 사용하지 않는다. 연결 끊김/커밋 불명 후 성공 단정 또는 무조건 재시도 금지. 이전 primary 차단과 복제 상태·복구 epoch 확인 전 안전 재개 금지.",
           "state": "PRESERVED_UNIT_PASS"
         },
         {
           "id": "HA-004.P0401",
-          "paragraph_1based": 401,
+          "paragraph_1based": 498,
           "sha256": "ee901053e838dd8a8cfd93c0881ac08036659c57905343fa84463c2dd6a42f12",
           "expected": "수용 기준  실제 primary 전환, 이전 primary fencing, 연결 재생성, commit 응답 유실, replica 지연, 복구 epoch 검증.",
           "state": "PRESERVED_UNIT_PASS"
@@ -2658,14 +2658,14 @@
       "conditions": [
         {
           "id": "HA-005.P0403",
-          "paragraph_1based": 403,
+          "paragraph_1based": 500,
           "sha256": "b117ece56ab515548d556510e18be252ea022ea3b4fedeb22e226545d3cc2f84",
           "expected": "관리 세션·인가 상태·OAuth code/refresh/token 폐기·외부 갱신 lock 및 MFA 재사용 방지 상태는 공유 DB 권위로 처리한다. JCK 복호화 키/검색 키/서명 키는 동일 버전 검증 후 노드 준비. 권한 회수와 세션 종료는 모든 노드의 신규 접근에 적용.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HA-005.P0404",
-          "paragraph_1based": 404,
+          "paragraph_1based": 501,
           "sha256": "605a2a9eb1337b8a58beefcb9aceafc766366eba16e1cd960ead0bcaef665504",
           "expected": "수용 기준  다른 노드 로그인 후 세션 사용·CSRF·MFA, refresh 경쟁, 키 회전·구키 누락·폐기, DB 장애 시 우회 금지.",
           "state": "UNVERIFIED"
@@ -2690,14 +2690,14 @@
       "conditions": [
         {
           "id": "HA-006.P0406",
-          "paragraph_1based": 406,
+          "paragraph_1based": 503,
           "sha256": "228b7d2c48e8c9657b80923633a11308ee20224b2d88e26a2dfb2c1f4f3395c8",
           "expected": "전역 카운터·lease는 DB 원자 연산, 노드별 자원·메모리 예산. 예약/알림 unique key+fence. 화면별 직접 내려받기는 제한된 관리 자원에서 요청 단위 처리하며 영속 다운로드 job을 만들지 않는다. 메모리 기반 실시간 관측과 업무 제어 분리. 별도 통계 집계 작업 없음.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HA-006.P0407",
-          "paragraph_1based": 407,
+          "paragraph_1based": 504,
           "sha256": "4ef1028926b37b1b0cfc0abd43e0e85094574f6f053b7be2449b903ec12ea2e7",
           "expected": "수용 기준  3대 이상 quota/rolling 경합·worker kill·예약 중복·pool 상한·노드 증설/축소 및 실시간 관측 합성.",
           "state": "UNVERIFIED"
@@ -2726,14 +2726,14 @@
       "conditions": [
         {
           "id": "HA-007.P0409",
-          "paragraph_1based": 409,
+          "paragraph_1based": 506,
           "sha256": "398e19b2a1324b94f1c6b92273838eaea83cdba36edbd9acd4d0a781fa03ad23",
           "expected": "시스템 파일 로그는 서버 운영자가 직접 확인하며 UI 파일 로그 수집 메뉴·엔진 제외. 거래 원천·감사/사건 DB 조회와 보호된 Excel/CSV 직접 내려받기는 유지한다. 노드 ID/boot ID 연결 및 파일 반환 전 최신 권한 확인. 영속 파일 공유/재다운로드 없음.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HA-007.P0410",
-          "paragraph_1based": 410,
+          "paragraph_1based": 507,
           "sha256": "88a809fc3d8f7ca1de0c2bbbb0f8ad8c58c202fe2d7e80fed6dafbf8f0ff89b6",
           "expected": "수용 기준  노드별 시스템 로그와 DB trace 연계, 각 노드에서 동일 권한·필터의 직접 내려받기, 권한 회수/취소/용량/비밀 보호 및 요청 종료 시 정리.",
           "state": "UNVERIFIED"
@@ -2758,14 +2758,14 @@
       "conditions": [
         {
           "id": "HA-008.P0412",
-          "paragraph_1based": 412,
+          "paragraph_1based": 509,
           "sha256": "ac9b51070094ad4bae71c1d786f2f937877b8cdd96977259086eb1356e4c51aa",
           "expected": "노드별 외부 설정·동일 cluster/env/키 참조·고유 node ID, DB pool 상한 및 공유 스키마 호환을 확인한다. 외부 VIP readiness 기반 배제, 순차 Drain/upgrade/복귀, 복구·경보·진단 및 운영 증거를 제공한다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HA-008.P0413",
-          "paragraph_1based": 413,
+          "paragraph_1based": 510,
           "sha256": "6da0f032c5c9a2b72a503ff4827e756b2741058babba8eec6d78d54bcaa3adbe",
           "expected": "수용 기준  증설/축소, 재시작, 혼합 버전 허용/거부, RTO/RPO 측정, 노드 로그/알림/트랜잭션 연결 및 1대 운영 회귀.",
           "state": "UNVERIFIED"
@@ -2790,7 +2790,7 @@
       "conditions": [
         {
           "id": "SCP-006.P0416",
-          "paragraph_1based": 416,
+          "paragraph_1based": 513,
           "sha256": "0803b2f851f7c3290bbc9df44e3f95ece42264e9595c97573369e8dca1fc4285",
           "expected": "업무 중계의 1차 필수 범위는 HTTP/HTTPS, Apache Kafka, RabbitMQ의 모든 9개 조합이다(C255~256). TCP 업무 중계·framing은 후속 승인 대상이고 기존 TCP Health는 유지한다. 메시징 상세 수용 조건은 다음 MSG-01~11의 하위 계약을 적용한다. 기존 96개 기능 ID 및 모든 HTTP 계약을 보존하며, 새로운 제품 범위는 SCP-006에 종속된 별도 필수 검수 단위로 추적한다.",
           "state": "CURRENT_UNIT_PASS",
@@ -2799,7 +2799,7 @@
         },
         {
           "id": "SCP-006.P0417",
-          "paragraph_1based": 417,
+          "paragraph_1based": 514,
           "sha256": "e5d2f46b54063c74c55133c00750a389ed8eb1f94e45a0fbc75315ba413ec86f",
           "expected": "수용 기준  HTTP 회귀, 실제 Kafka/RabbitMQ 9개 조합, 연결·실패·유실/중복·순서·다중 노드·자원 격리, 미지원 설정 거절. 현재는 설계 계약/React 검토만, 실제 브로커 및 TCP 대역 시험은 개발 단계의 해당 범위에 적용한다.",
           "state": "CURRENT_UNIT_PASS",
@@ -2827,14 +2827,14 @@
       "conditions": [
         {
           "id": "TGT-008.P0431",
-          "paragraph_1based": 431,
-          "sha256": "0701c30230661773d119e19b20257abce30b2d2beee9ad47d7ddcc211c7ae4ca",
-          "expected": "타임아웃 항목마다 API 명시값 > 실제 선택된 TGT Adapter 명시값 > 시스템 기본값. NULL/상속만 하위 출처로 이어지며 0은 상속이 아니다. 풀 임대·연결·TLS·응답 헤더·읽기/쓰기 유휴·전체·큐 대기·응답 종료 예산·취소 정리 예산별 단위·범위·실효값·출처 표시. 시스템 기본값은 필수. API 전체 monotonic deadline은 수신 기준이며 모든 시도·단계에 적용, 재시도로 연장 금지. Target timeout 시 응답 가능한 경우 504와 즉시 exchange 취소 및 자원 정리; commit 이후 새 응답 금지. 설정 변경은 기존 snapshot 거래에 소급하지 않는다. API 목록의 SRC/TGT Adapter 검색 및 API 상세에서 조건 분기 포함 상속/명시 비교, 출처 확인, 권한에 따른 API 수정과 전체 내보내기를 제공한다. Adapter에는 별도 API 목록 또는 조회 버튼을 두지 않는다.\n수용 예시(ms): 시스템 전체 30000 / 연결 3000 / 읽기 15000; ORD-001 전체 8000 / 연결 1000 / 읽기 상속; API-ORD-0001 전체 3000 / 연결 상속 / 읽기 2000 → 3000(API),1000(TGT),2000(API). API-ORD-0002 모두 상속 → 8000(TGT),1000(TGT),15000(시스템; 실행 시 남은 예산으로 제한). Adapter 전체를 9000으로 바꾸면 API-ORD-0001은 3000 유지, API-ORD-0002·0003은 각각 9000. 시스템 타임아웃을 30000→31000으로 변경하면 공통 예제의 시스템 상속 API 24건만 31000이 되며 ORD 3건과 PAY 3건은 기존 실효값을 유지한다. API-ORD-0001 전체를 상속 복원하면 9000. 필수 시스템 기본값 미설정, 0/음수/overflow, 잘못된 예산은 저장/적용 거절. 분기 TGT별 결과와 활성/편집 값 비교 및 취소 복귀를 시험한다. 전체 deadline은 수신 시작의 monotonic tick을 기준으로 계산한다. 분기 TGT가 미확정인 수신/추출/인증 단계는 등록된 수신·Body 크기/시간 상한과 API 명시 전체 제한(없으면 등록 후보 TGT들의 최대 유한 전체 제한)을 적용한다. 실제 TGT 결정 즉시 수신 시작 + 해당 실효 전체 제한으로 확정하고 이미 소진되었으면 송신하지 않는다. 재시도/대체 TGT는 확정 deadline을 늘리지 않는다. 응답 종료 예약과 취소 정리는 각각 response_close_ms, cleanup_ms로 구분하며 기존 03의 100/250ms는 가상 예제이다. 정리는 응답 후 별도 상한 안에서 실행하고 응답 성공을 보장하는 근거로 사용하지 않는다.",
+          "paragraph_1based": 528,
+          "sha256": "9c4f940a4c2852f3ead6449d5811f4ab3d4f8f172f0215aa45a96e4b4d02411e",
+          "expected": "타임아웃 항목마다 API 명시값 > 실제 선택된 TGT Adapter 명시값 > 시스템 기본값. NULL/상속만 하위 출처로 이어지며 0은 상속이 아니다. 풀 임대·연결·TLS·응답 헤더·읽기/쓰기 유휴·전체·큐 대기·응답 종료 예산·취소 정리 예산별 단위·범위·실효값·출처 표시. 시스템 기본값은 필수. API 전체 monotonic deadline은 수신 기준이며 모든 시도·단계에 적용, 재시도로 연장 금지. Target timeout 시 응답 가능한 경우 504와 즉시 exchange 취소 및 자원 정리; commit 이후 새 응답 금지. 설정 변경은 기존 snapshot 거래에 소급하지 않는다. API 목록의 SRC/TGT Adapter 검색 및 API 상세에서 조건 분기 포함 상속/명시 비교, 출처 확인, 권한에 따른 API 수정과 전체 내보내기를 제공한다. Adapter에는 별도 API 목록 또는 조회 버튼을 두지 않는다.\n수용 예시(ms): 시스템 전체 30000 / 연결 3000 / 읽기 15000; TAH-ORD-001 전체 8000 / 연결 1000 / 읽기 상속; API-ORD-0001 전체 3000 / 연결 상속 / 읽기 2000 → 3000(API),1000(TGT),2000(API). API-ORD-0002 모두 상속 → 8000(TGT),1000(TGT),15000(시스템; 실행 시 남은 예산으로 제한). Adapter 전체를 9000으로 바꾸면 API-ORD-0001은 3000 유지, API-ORD-0002·0003은 각각 9000. 시스템 타임아웃을 30000→31000으로 변경하면 공통 예제의 시스템 상속 API 24건만 31000이 되며 ORD 3건과 PAY 3건은 기존 실효값을 유지한다. API-ORD-0001 전체를 상속 복원하면 9000. 필수 시스템 기본값 미설정, 0/음수/overflow, 잘못된 예산은 저장/적용 거절. 분기 TGT별 결과와 활성/편집 값 비교 및 취소 복귀를 시험한다. 전체 deadline은 수신 시작의 monotonic tick을 기준으로 계산한다. 분기 TGT가 미확정인 수신/추출/인증 단계는 등록된 수신·Body 크기/시간 상한과 API 명시 전체 제한(없으면 등록 후보 TGT들의 최대 유한 전체 제한)을 적용한다. 실제 TGT 결정 즉시 수신 시작 + 해당 실효 전체 제한으로 확정하고 이미 소진되었으면 송신하지 않는다. 재시도/대체 TGT는 확정 deadline을 늘리지 않는다. 응답 종료 예약과 취소 정리는 각각 response_close_ms, cleanup_ms로 구분하며 기존 03의 100/250ms는 가상 예제이다. 정리는 응답 후 별도 상한 안에서 실행하고 응답 성공을 보장하는 근거로 사용하지 않는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "TGT-008.P0432",
-          "paragraph_1based": 432,
+          "paragraph_1based": 529,
           "sha256": "c1e0b17b314dfc9b54a8877476302c1e8543f99d8ad344a42e133fb593db3c35",
           "expected": "수용 기준  세 계층 각각 상속/override, 조건부 Target, 지연·취소·스트리밍·결과 불명 시험.",
           "state": "UNVERIFIED"
@@ -2859,14 +2859,14 @@
       "conditions": [
         {
           "id": "MTR-001.P0434",
-          "paragraph_1based": 434,
+          "paragraph_1based": 531,
           "sha256": "f4c661614d6d039d811bc0093bad669009b95c95e2ccc5e03a313e4a6753b0f2",
           "expected": "수신·인증거절·제어거절·허용·attempt·완료·미완료·사용량을 독립 단위로 기록. API/Source/Client/검증된 사용자/Target/그룹/노드별 제어 및 원천 필드. 실시간 지표는 bounded 메모리 집계; 기간별 DB 통계 집계는 2차.",
           "state": "UNVERIFIED"
         },
         {
           "id": "MTR-001.P0435",
-          "paragraph_1based": 435,
+          "paragraph_1based": 532,
           "sha256": "d131807b1ee8619e769d915c08c2087b0c77b5b24d13cdbdb5191d96f6e580ce",
           "expected": "수용 기준  원천 trace·attempt·제어 event·Quota 정합성, 1/2/3노드 현재 지표 및 누락 표시. 1차에 통계 DB 집계 없음.",
           "state": "UNVERIFIED"
@@ -2891,14 +2891,14 @@
       "conditions": [
         {
           "id": "MTR-002.P0437",
-          "paragraph_1based": 437,
-          "sha256": "303a84a4f3aac51951f97faae224cdc41a9edeb195ec7ca8216a4b31b39f3364",
-          "expected": "초당/분당 제한, token bucket Burst, 일/월 Quota, Source·Client·사용자(검증된 경우)·API·Target Adapter·공유 그룹·JAG 전역 범위. 모든 강제 한도의 교집합, 일/월 경계 및 정책 버전·비용 단위 관리. Source/Client의 요청 rate는 지속 rate+burst, Target/공유 그룹의 강제 최대 TPS는 rolling 1초 dispatch 허가 상한(별도 설정 시 rolling 60초)을 실제 송신 시도별로 적용한다(C246 확정). 2.2 미터링 및 UI-14-07 참조.  상세 계약",
+          "paragraph_1based": 534,
+          "sha256": "5c4e928135a7574ae94a596c754b8e8dd0580d79ef0f603e2b668eb5ddaa61ff",
+          "expected": "초당/분당 제한, token bucket Burst, 일/월 Quota, Source·Client·사용자(검증된 경우)·API·Target Adapter·공유 그룹·JAG 전역 범위. 모든 강제 한도의 교집합, 일/월 경계 및 정책 버전·비용 단위 관리. Source/Client의 요청 rate는 지속 rate+burst, Target/공유 그룹의 강제 최대 TPS는 rolling 1초 dispatch 허가 상한(별도 설정 시 rolling 60초)을 실제 송신 시도별로 적용한다(C246 확정). 2.2 미터링 및 UI-14-07 참조.  상세 계약 인스턴스별 호출량은 Bucket4j, 엄격한 전역 구간·quota는 PostgreSQL이 맡는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "MTR-002.P0438",
-          "paragraph_1based": 438,
+          "paragraph_1based": 535,
           "sha256": "c50d3a3ec525381002638444b98b5fbc1e85919b983767b38de69eac7ebe1024",
           "expected": "수용 기준  3노드 경합, 임의 1초/60초 구간 상한, 경계 폭주, DB 시각 차이·역행, quota 경계·정책 갱신·재시도 이중 차감 방지 및 실제 측정/허가 건수 대조.",
           "state": "UNVERIFIED"
@@ -2923,14 +2923,14 @@
       "conditions": [
         {
           "id": "MTR-003.P0440",
-          "paragraph_1based": 440,
+          "paragraph_1based": 537,
           "sha256": "b9eef54e3b71d561477fabe52ff2303fa739b6201390ee371c4fdc0d3caecd5e",
           "expected": "공유 Target 그룹 ID별 합산 TPS·동시 실행·대기열을 제어. Adapter/API/Source 각 제한과 전역 상한 동시 적용. 유한 WAIT, REJECT, 안전 FAILOVER, 승인된 PRIORITY, 기존 비동기 계약의 접수 처리. Bulkhead·Circuit Breaker·동시성·연결풀 격리. 용량 허가는 rate/quota, 대기, 실행, 풀, 공유 그룹 및 노드 자원 간 일관된 admission/dispatch 계약으로 구현한다. UNKNOWN 용량 격리 및 물리 종료 확인은 2.4 종료~7.27. UNKNOWN 복구는 노드/attempt/lease/fence/대상 및 관측 시각을 확인하고 안전한 종료 증거(미송신 CAS 또는 검증된 원격 종료 확인)와 사유를 권위 원천에 연결한다. 기존 권한·승인형 결과 확인 절차 및 최신 fence를 재검증한 동일 트랜잭션에서 permit을 1회 반환한다. 로컬 소켓/worker 정리는 별도이며 업무 결과 성공/실패는 독립 증거로만 확정한다. 종료 증거 없으면 계속 UNKNOWN 점유·경보·해당 범위 격리, 신규 호출량 제한; 수동 강제 반환/자동 재송신 금지. 강제 예외는 승인 전 제공하지 않는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "MTR-003.P0441",
-          "paragraph_1based": 441,
+          "paragraph_1based": 538,
           "sha256": "64334f33eec60c8036f4e5ea65d2e16357ccecd9dc5e95e80f867b49e0a2a784",
           "expected": "수용 기준  같은 그룹 A+B 합산 상한, 다른 그룹 격리, 대기 초과·장애·노드 종료·lease 복구.",
           "state": "UNVERIFIED"
@@ -2959,14 +2959,14 @@
       "conditions": [
         {
           "id": "MTR-004.P0443",
-          "paragraph_1based": 443,
+          "paragraph_1based": 540,
           "sha256": "74082bf06b4c04da26f2275e71f82a818732654636f3ea93f342b1df060e1a25",
           "expected": "TPS·p95/p99·동시성·대기열·풀·오류율·timeout·CPU/heap 및 선택적 Target 지표로 NORMAL/WARN/LIMIT/OPEN/RECOVERING의 공유 보호 상태를 결정한다. 공유 OPEN과 노드별 CB OPEN은 서로 다른 상태이며 별도로 관리한다. 데이터 누락·stale 구분, hysteresis, minimum dwell, 자동 복구와 수동 통제 우선. 정교한 adaptive 최적화는 후속. Health/CB/자동 제한/수동 통제는 독립 상태로 보관하고 공통 실효 판정으로 합성한다. 각 관측의 fresh/minimum sample, 경보·회복·노드 경로 장애는 2.4 Health·CB~7.30.",
           "state": "UNVERIFIED"
         },
         {
           "id": "MTR-004.P0444",
-          "paragraph_1based": 444,
+          "paragraph_1based": 541,
           "sha256": "26c749862095713cbb1908891b972f127f8d6b6c34eb9c39528a008293e8237d",
           "expected": "수용 기준  지표 누락, 임계치 경합, 회복 반복, 수동 차단 보존 및 감사.",
           "state": "UNVERIFIED"
@@ -2996,14 +2996,14 @@
       "conditions": [
         {
           "id": "ERR-004.P0446",
-          "paragraph_1based": 446,
+          "paragraph_1based": 543,
           "sha256": "99cc81cb17174848028eb79b9c085bdaece30b996f10f47114eacb2743dcd819",
           "expected": "부하 통제 엔진과 응답 생성 분리. 미전송 429/503, 전송 후 결과 불명 504, 응답 수신 후 검증 실패 502를 구분한다. retryable, Retry-After, 메시지 코드, trace ID를 승인된 자체 오류 응답으로 전달. 정상 원본 Body는 기본 보존; 등록된 제한 JSON 값 삽입 외 범용 변환 금지, 응답 commit 후 연결 종료 및 부분전송 기록. 타임아웃 오류의 정확한 reasonCode, dispatchState, responseState, cleanupState, retrySafety 및 확인 경로는 7.25. Source 응답 완료를 Target 업무 취소로 간주하지 않는다.",
           "state": "UNVERIFIED"
         },
         {
           "id": "ERR-004.P0447",
-          "paragraph_1based": 447,
+          "paragraph_1based": 544,
           "sha256": "29c87db4effd2d67612b54dc4f7ad97301cc4005be67ac6db85d1dc1b119199a",
           "expected": "수용 기준  미전송/UNKNOWN/응답 실패/commit 이후 오류 및 Source 정책 테스트.",
           "state": "UNVERIFIED"
@@ -3032,16 +3032,16 @@
       "conditions": [
         {
           "id": "OPS-009.P0449",
-          "paragraph_1based": 449,
+          "paragraph_1based": 546,
           "sha256": "794a372a56e199af477e42a5d6bcf789caeb2616a37e47ab55ef7b99915efd09",
           "expected": "1차: 대시보드의 현재 상태/최근 관측창을 원천 거래·사건·노드 상세 필터에 연결; 관측 집계와 늦게 기록된 로그의 차이를 명시. 과거 그룹/집계 snapshot 일치·다단 그룹·기간별 리포트는 2차 요구사항으로 이관.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OPS-009.P0450",
-          "paragraph_1based": 450,
-          "sha256": "ed5364568cd93c1e892292055b9af610af84e66292da745305cc1d78fc676403",
-          "expected": "수용 기준  1차: 동일 filter·시간·권한, 늦은 원천 기록과 stale 표시, 역이동. 2차 통계 QA 제외.",
+          "paragraph_1based": 547,
+          "sha256": "729b4eaab54338cd493d73afa311185d981593ba5a3949d89fc4a13fcc72eee7",
+          "expected": "수용 기준  1차: 동일 filter·시간·권한, 늦은 원천 기록과 stale 표시, 역이동. 2차 통계 QA 제외. 단, API 사용 통계(시간·일·월·연)는 1차에 포함한다(01 §2.5.1).",
           "state": "UNVERIFIED"
         }
       ],
@@ -3064,14 +3064,14 @@
       "conditions": [
         {
           "id": "OPS-010.P0452",
-          "paragraph_1based": 452,
+          "paragraph_1based": 549,
           "sha256": "e4c917db834345f219a851e8a0ad334582d47eab9df7d539cc7d76e71a759931",
           "expected": "모든 목록/폼/툴팁/상세는 긴 URI·명칭·ID·오류·정책·다국어·빈값을 가독성/보안 규칙으로 표시한다. 개발·시험 시드 데이터와 화면 시안의 원천을 일치시키고 운영 자동 입력 금지. 모든 메뉴는 정상/경계/긴 값/빈 값/권한/상태·오류에 대한 실제형 deterministic seed를 개발/검증에서 생성한다. 원본 데이터와 조회 조건 일치 및 UI→runtime 연결은 5·8장 연계~8장 QA을 적용.",
           "state": "UNVERIFIED"
         },
         {
           "id": "OPS-010.P0453",
-          "paragraph_1based": 453,
+          "paragraph_1based": 550,
           "sha256": "36717bcba891d87c5e06a7e1fe4c5609732585d8605c8f347e43b9360ec6a6a9",
           "expected": "수용 기준  브라우저 길이·좁은 화면·키보드·복사·정렬·샘플 집계·운영 시드 금지 시험.",
           "state": "UNVERIFIED"
@@ -3096,14 +3096,14 @@
       "conditions": [
         {
           "id": "ARC-001.P0455",
-          "paragraph_1based": 455,
+          "paragraph_1based": 552,
           "sha256": "a61a187a9e36b0d9fa83b7251651abdfe300bb5117d8dde2e155b3e828eca824",
           "expected": "Adapter/API/OAuth/정책/권한/작업 시간표는 immutable snapshot 메모리 실행. 거래별 설정 DB 조회 금지. DB는 영속화 및 필수 원자 공유 상태.",
           "state": "PRESERVED_UNIT_PASS"
         },
         {
           "id": "ARC-001.P0456",
-          "paragraph_1based": 456,
+          "paragraph_1based": 553,
           "sha256": "9cf15ac9b2fefd339b2e58e3f5e6cc7953220040352a99b28832c46961961fcc",
           "expected": "수용 기준  SQL tracing에서 설정 lookup 0, 기동/배포/복구만 허용. 부하·DB 장애·heap 상한 검증.",
           "state": "PRESERVED_UNIT_PASS"
@@ -3128,14 +3128,14 @@
       "conditions": [
         {
           "id": "ARC-002.P0458",
-          "paragraph_1based": 458,
+          "paragraph_1based": 555,
           "sha256": "c9e0cd20e881fe3f029aee5e34bc2dcb15afee08f75873fcc9fe0839680d3b4e",
           "expected": "동기화: 앞서 정의한 선택·영역·전체 동기화 및 노드 재적재 공통 계약을 동일 적용한다.",
           "state": "PRESERVED_UNIT_PASS"
         },
         {
           "id": "ARC-002.P0459",
-          "paragraph_1based": 459,
+          "paragraph_1based": 556,
           "sha256": "25dc1bd8471a27c1c3c0ec03e113d40bc04f3e038974d911713ad4af266a6eaa",
           "expected": "수용 기준  3대 이상에서 부분 변경, 의존 변경, 중복/유실/역순, 실패/미확인, 권한·활성 버전 보호.",
           "state": "PRESERVED_UNIT_PASS"
@@ -3160,14 +3160,14 @@
       "conditions": [
         {
           "id": "UI-001.P0461",
-          "paragraph_1based": 461,
+          "paragraph_1based": 558,
           "sha256": "15b7745c5f30bb8153cc1365e445f66c24109489083887533894be40de19454b",
           "expected": "최대 3Depth 메뉴 트리, 불변 제품 route/action 카탈로그 및 권한 그룹 통합. 관리자 메뉴 관리에서 탐색 그룹과 미배치 제품 화면 배치 등록·표시명·상위·순서·표시 여부를 관리한다. 제품 기능/URL/action 직접 추가·수정 금지, 보호 메뉴 변경 금지. 메뉴 숨김은 접근 권한 회수가 아니며 서버는 route/action·scope를 독립 검증한다. 계정 목록 최근 로그인/비밀번호 변경 이력 제공.",
           "state": "UNVERIFIED"
         },
         {
           "id": "UI-001.P0462",
-          "paragraph_1based": 462,
+          "paragraph_1based": 559,
           "sha256": "b475ac4aba074a82cbc4ad121b1b7408589f6ab67af181f8eb30b3379260aa46",
           "expected": "수용 기준  28개 업무 메뉴(DB/파일 로그를 구분한 29개 업무 영역) 및 Adapter 내부 설정 2종·통합 운영 상태(별도 메뉴 없음) route·상세·편집·공통 확인, 권한 matrix UI/API 직접 접근, 보호 메뉴·자가 승인·마지막 관리자 보호 시험. 헤더 그룹 표지는 route/권한 노드가 아니다. 메뉴 등록/중복/순환/보호/숨김·권한 독립/동시 변경 검증(02 §4.33).",
           "state": "UNVERIFIED"
@@ -3192,14 +3192,14 @@
       "conditions": [
         {
           "id": "DB-001.P0464",
-          "paragraph_1based": 464,
+          "paragraph_1based": 561,
           "sha256": "00d2cf14e52df4947f812378aff842bc63abfb22af742afe70c92c6179911bfb",
           "expected": "유형·상태·사유·권한·범위·이벤트·버전 코드를 고정 catalog/enum으로 관리, 표시명 분리. FK/UQ/CHECK/index/보존·암호화 명시.",
           "state": "UNVERIFIED"
         },
         {
           "id": "DB-001.P0465",
-          "paragraph_1based": 465,
+          "paragraph_1based": 562,
           "sha256": "bf4ded4d0414a442f6b40c5c72905d80dd49b82de609dc266198c96c97a43213",
           "expected": "수용 기준  DB constraint 부정 시험, schema migration, code round-trip, 다중 노드 조회 및 rollback.",
           "state": "UNVERIFIED"
@@ -3224,16 +3224,16 @@
       "conditions": [
         {
           "id": "SCP-007.P0467",
-          "paragraph_1based": 467,
-          "sha256": "d84145093851e89ec80064a295d57117160f87a4e98bad650bd049e3a4c09767",
-          "expected": "별도 통계 전용 테이블, periodic aggregation, 과거 통계 메뉴·보고서·다단 그룹 집계는 2차. 원천 거래 및 제어 기록 확보.",
+          "paragraph_1based": 564,
+          "sha256": "21520ba4dfd285a30cccab74a53b6e9e324c34d0a1f873f771d944c3666dcb9a",
+          "expected": "별도 통계 전용 테이블, periodic aggregation, 과거 통계 메뉴·보고서·다단 그룹 집계는 2차. 원천 거래 및 제어 기록 확보. 단, API 사용 통계(시간·일·월·연)는 1차에 포함한다(01 §2.5.1).",
           "state": "PRESERVED_UNIT_PASS"
         },
         {
           "id": "SCP-007.P0468",
-          "paragraph_1based": 468,
-          "sha256": "d37931e0526895890e00264cda89f34b6a3fecb7929a6b3cf139d243d8759660",
-          "expected": "수용 기준  1차 WAR·DDL·UI에 통계 전용 모듈/테이블/메뉴 없음. 대시보드 반복 원본 집계 SQL 없음.",
+          "paragraph_1based": 565,
+          "sha256": "31edc3806fc3b79cae6b9c7737ce2657346be55e986b5319d8f79810ce847d15",
+          "expected": "수용 기준  1차 WAR·DDL·UI에 통계 전용 모듈/테이블/메뉴 없음. 대시보드 반복 원본 집계 SQL 없음. 단, API 사용 통계(시간·일·월·연)는 1차에 포함한다(01 §2.5.1).",
           "state": "PRESERVED_UNIT_PASS"
         }
       ],
@@ -3257,7 +3257,7 @@
       "conditions": [
         {
           "id": "MSG-01.P0418",
-          "paragraph_1based": 418,
+          "paragraph_1based": 515,
           "sha256": "054c360e046a1ef071575699eb6cdd368c4935a4162dee95a7ad30eb52d51977",
           "expected": "MSG-01 범위·역할 — 1차 필수 HTTP/HTTPS·Apache Kafka·RabbitMQ(AMQP 0-9-1), SRC/TGT 각각 선택. 3×3 9개 연계 조합 및 동일/별개 broker/cluster·Queue/Topic 간 연계. IBM MQ·ActiveMQ Artemis 및 기타 메시징 제품은 기술/라이선스/설계/개발 제외. TCP 업무 중계는 후속. 외부 broker는 연계 대상이며 내부 DB 큐 대체 금지. broker 미사용 설치와 HTTP 기능 정상 운영 필수.",
           "state": "CURRENT_UNIT_PASS",
@@ -3285,7 +3285,7 @@
       "conditions": [
         {
           "id": "MSG-02.P0419",
-          "paragraph_1based": 419,
+          "paragraph_1based": 516,
           "sha256": "3c76be9758b1f7654c832f43d61077298c57c26fa839037ca1c296b5f46973de",
           "expected": "MSG-02 공통 실행 — 불변 실행 계획, 검증된 SRC/대상 참조, 거래 UID, 정책·라우팅·허가·기록·종료 하나를 사용. HTTP listener/HTTP 송신과 Kafka poll/produce, RabbitMQ push-consume/publish의 연결·프레이밍·수신 완료/오류 의미만 Adapter에서 담당. 사용 중지·미사용은 신규 연결/consumer/pool을 만들지 않음. 명시된 데이터 변경 외 payload bytes 보존.",
           "state": "UNVERIFIED"
@@ -3311,7 +3311,7 @@
       "conditions": [
         {
           "id": "MSG-03.P0420",
-          "paragraph_1based": 420,
+          "paragraph_1based": 517,
           "sha256": "09923d1ba12bd3f165249582253a517de81ae9feaa40d43894e88fe0e8816318",
           "expected": "MSG-03 수신 — Kafka: bootstrap servers(동일 cluster), topic 목록/정확 일치, group ID, offset 초기화 정책(기본 none: 미확정 위치 자동 건너뛰기 금지), read_committed, 수동 commit, partition별 순서·contiguous 완료 위치, poll owner thread, rebalance fence, pause/resume. RabbitMQ: 동일 cluster endpoint, virtual host, queue, consumer 수, 유한 prefetch, manual ack/nack, channel별 delivery tag, consumer cancel/reconnect, broker push 기본. 메시지 수신을 HTTP 접속 수와 혼용 금지.",
           "state": "UNVERIFIED"
@@ -3337,7 +3337,7 @@
       "conditions": [
         {
           "id": "MSG-04.P0421",
-          "paragraph_1based": 421,
+          "paragraph_1based": 518,
           "sha256": "e7a03319bac432aede2bb52f69e4b4ae322318a58a6e3e4076c2f0157deea07e",
           "expected": "MSG-04 송신 — Kafka topic/key/headers, acks=all·enable.idempotence=true 권장 안전 기본, 유한 buffer/max in-flight/timeout, broker metadata/offset 확인. RabbitMQ exchange/routing key/properties, persistent delivery·durable topology 검증·mandatory return 및 publisher confirm 상관 처리. NACK·RETURNED와 UNKNOWN 구분. 발행 확인은 broker 수용이지 대상 업무 완료가 아니다. 실제 topology 생성/삭제는 broker 운영자 책임; JAG는 명시 자산에 대해 권한 내 검증.",
           "state": "UNVERIFIED"
@@ -3363,7 +3363,7 @@
       "conditions": [
         {
           "id": "MSG-05.P0422",
-          "paragraph_1based": 422,
+          "paragraph_1based": 519,
           "sha256": "1408bc5059b3edf7ab6c5676daa68c56471f1170da0a079dc65801bb9aacffe9",
           "expected": "MSG-05 경로·정책 — API에 SRC/TGT 유형별 입력·대상 route. HTTP 기존 Method/URI, 메시징 SRC는 Adapter+정확 Topic/Queue와 승인된 header/key/property 조건(경로 충돌 거절), TGT는 등록 broker 참조+등록 Topic 또는 Exchange/routing key. 데이터로 임의 broker/destination 선택 금지. payload는 기존 Body 추출/CEL/값 설정, 명시 Header/Property/Key 변환은 타입·크기·보호 필드 검증. HTTP 원본 응답이 없는 broker 결과는 응답 payload로 위조하지 않는다. 브로커 접속 자격을 업무 Client 신원으로 간주하지 않으며 검증된 업무 주체/명시 메시징 API 인가 정책만 허용.",
           "state": "UNVERIFIED"
@@ -3389,7 +3389,7 @@
       "conditions": [
         {
           "id": "MSG-06.P0423",
-          "paragraph_1based": 423,
+          "paragraph_1based": 520,
           "sha256": "ea806f5205cb69d041eddf18be67c2385e1f5f293e55aa0b1ef036fd69cbc188",
           "expected": "MSG-06 완료·정합성 — 공통 결과 NOT_SENT/CONFIRMED/FAILED/UNKNOWN; 실제 완료 의미는 대상 유형별 표시. HTTP→broker SYNC는 확인 이후 승인된 응답, ASYNC는 기존 내구성 202만. broker→HTTP는 승인 성공 응답 확인, broker→broker는 대상 확인 및 필수 기록 이후 원천 ACK/offset commit. 실패·응답 유실·DB 단절 시 원천을 조기 완료하지 않는다. Kafka offset은 완료된 연속 범위만 commit; Rabbit ACK는 현재 channel epoch의 정확 delivery만. 결과 불명은 자동 재전송/성공 위장 금지. rollback은 source 미확정/transaction abort 범위이며 외부 HTTP 효과를 되돌리지 못함. 시스템 간 exactly-once 보장 금지; 원천 재전달 가능성과 중복 억제 명시.",
           "state": "UNVERIFIED"
@@ -3415,7 +3415,7 @@
       "conditions": [
         {
           "id": "MSG-07.P0424",
-          "paragraph_1based": 424,
+          "paragraph_1based": 521,
           "sha256": "0085581dd2753a5a9920bdf584ee00947adfa28903579cb3ec3e37deaedbb3b2",
           "expected": "MSG-07 멱등·재처리 — Kafka stable cluster/topic identity+partition+offset 및 원천 Adapter 범위; Rabbit 안정 message_id+승인 source namespace(가변 delivery tag 금지). 멱등 키와 payload digest 충돌은 거절/격리, 동일 완료는 원천 완료만 재시도, 진행·UNKNOWN은 재송신 금지. Rabbit 안정 ID 없는 메시지는 엄격 멱등 경로에서 실패 격리 또는 소비 중지(자동 폐기 금지). 유한 재시도는 확정 미송신/명시 멱등 계약에 한해 적용. DLQ/DLT 대상 확인·보호된 실패 증거 후 원천 완료. 실패 보관/조회/재처리는 기존 거래 상세 및 승인/권한, 원본 UID·digest·새 attempt/새 UID 연결, UNKNOWN은 외부 종료/미처리 증거와 승인 전 실행 금지. 자동 무한 requeue 금지.",
           "state": "UNVERIFIED"
@@ -3441,7 +3441,7 @@
       "conditions": [
         {
           "id": "MSG-08.P0425",
-          "paragraph_1based": 425,
+          "paragraph_1based": 522,
           "sha256": "acd7759bd0e15d8a1ecb16c79208136d5c9f9260c6ab85561009416f9500e879",
           "expected": "MSG-08 한도·순서 — 노드/군/Adapter/API/공유 외부 한도의 교집합과 source 수신·대기·in-flight·target dispatch·broker confirm을 구분. Kafka partition별 serial 또는 제한 병렬+연속 commit, 명시 key/partition ordering 범위; Rabbit 순서 필요 시 단일 active consumer/직렬 처리와 broker topology 검증, 복수 소비/재전달 간 전체 순서 보장 금지. Batch는 제한 건수/byte/time, 각 메시지 추적과 독립 결과. backpressure는 Kafka pause(heartbeat/poll 지속), Rabbit prefetch/consumer 취소·drain으로 제어. 다른 업무·관리/HTTP 실행 풀과 논리 격리, 총 node 예산 적용.",
           "state": "UNVERIFIED"
@@ -3467,7 +3467,7 @@
       "conditions": [
         {
           "id": "MSG-09.P0426",
-          "paragraph_1based": 426,
+          "paragraph_1based": 523,
           "sha256": "690f85c202eb7c8d5358f66cbe4f682ad92d839e3f592402088fb924f9c032d9",
           "expected": "MSG-09 HA·수명주기 — N노드 group/competing consumers, partition 소유 generation/channel epoch fence, 동시성/queue/group 수용량 산정. 구성 세대 변경은 검증·준비→신규 유입 중지/drain→확정 완료만 ACK/commit→원자적 계획 적용→새 연결 준비→node ACK/readiness, 실패 시 안전 이전 세대 또는 제한 상태; offset/ACK 미확정과 원격 실행 UNKNOWN 보존. 증설·축소·노드 장애·재합류·비밀 교체 시 무중단 목표, source identity/group/queue 변경은 영향·offset/미확정 계획 확인, broker 무관 장애 시 HTTP 정상 유지. 실제 외부 broker 장애 시 처리 중단/복구 표시.",
           "state": "UNVERIFIED"
@@ -3493,7 +3493,7 @@
       "conditions": [
         {
           "id": "MSG-10.P0427",
-          "paragraph_1based": 427,
+          "paragraph_1based": 524,
           "sha256": "4aeccd2c0b4f1c1bbd9094f1957b1b9db378b2a1322112487ede6e7e9041ca7f",
           "expected": "MSG-10 운영·보안 — 기존 Adapter 상세/운영 상태: 연결, Consumer/Producer, 실제 partition assignment·lag(Kafka)/ready·unacked depth(RabbitMQ), 수신/발행/ACK/commit/재시도/실패/미확정/대기, 시각·coverage·N/A. 수집 캐시/권한, 모니터링 접근권한이 없으면 미관측. 노드별 안전 시작·중지·재시작/점검(HTTP 포트 의미와 구분), 설정 수명주기/로그/알림 공통. TLS hostname/trust·SASL 또는 broker 인증, 비밀 보호 자산 참조/회전/감사; 접속 시험은 원칙상 업무 발행/ACK/commit 금지. 인증 비밀·보호 Header 미표출.",
           "state": "UNVERIFIED"
@@ -3519,9 +3519,9 @@
       "conditions": [
         {
           "id": "MSG-11.P0428",
-          "paragraph_1based": 428,
-          "sha256": "8ab30fa970141a4b0821aa44c1869d973848a280118d7fa9edb41c28fb697f40",
-          "expected": "MSG-11 기술·인수 — 공식 org.apache.kafka:kafka-clients 및 com.rabbitmq:amqp-client 우선; JDK/기존 WAR 조립 및 공통 lifecycle 사용. 라이선스 Apache-2.0 사용 경로·전이 의존/NOTICE/SBOM·Java25 및 broker 버전 조합은 P01/P02에서 실제 검증 후 lock. 내부 broker/별도 필수 Redis/MQ/JMS/stream framework 도입 금지. 실제 PoC 및 제품 시험: 9조합/두 cluster/서로 다른 Queue/Topic·모든 확인/미확인 crash window·재전달/순서/HA·보호·포화·장애 격리·HTTP 회귀·broker 없는 설치.",
+          "paragraph_1based": 525,
+          "sha256": "d3b88cf7e81f74e1a26b2744749795cf8e520470fb013f92bef3e85b0e2c3030",
+          "expected": "MSG-11 기술·인수 — 공식 org.apache.kafka:kafka-clients 및 com.rabbitmq:amqp-client 우선; JDK/기존 WAR 조립 및 공통 lifecycle 사용. 라이선스 Apache-2.0 사용 경로·전이 의존/NOTICE/SBOM·Java25 및 broker 버전 조합은 P01/P02에서 실제 검증 후 lock. 내부 broker/별도 필수 Redis/MQ/JMS/stream framework 도입 금지. 실제 PoC 및 제품 시험: 9조합/두 cluster/서로 다른 Queue/Topic·모든 확인/미확인 crash window·재전달/순서/HA·보호·포화·장애 격리·HTTP 회귀·broker 없는 설치. Spring for Apache Kafka와 Spring AMQP의 listener container를 쓴다.",
           "state": "PRESERVED_UNIT_PASS"
         }
       ],

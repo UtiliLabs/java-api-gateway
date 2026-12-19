@@ -39,6 +39,7 @@ const both = new Set([
 /** 시스템 생성 기록 또는 전용 등록 흐름이 있는 설정: 목록 내려받기만. */
 const downloadOnly = new Set([
   'transaction-logs',
+  'statistics',
   'auth-history',
   'admin-audit',
   'deployment-history',

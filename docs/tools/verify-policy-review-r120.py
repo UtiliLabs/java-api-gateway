@@ -1,4 +1,5 @@
 """Stage A policy design UI only. Browser test of candidate/active separation and representative input conditions."""
+import os
 from pathlib import Path
 import json
 from playwright.sync_api import sync_playwright
@@ -13,7 +14,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':1440,'height':1000});page.set_default_timeout(5000)
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content((ROOT/'admin-ui/preview.html').read_text())
-    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill('!1q2w3e4r');page.locator('.login-button').click();page.locator('.nav-item').first.wait_for()
+    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.login-button').click();page.locator('.nav-item').first.wait_for()
     w=page.locator('.rv-workspace'); editor=w.locator('[aria-label="정책 편집 시안"]')
     def nav(name):
         page.locator('.nav-item').get_by_text(name,exact=True).click()

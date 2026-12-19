@@ -18,12 +18,20 @@ export interface RecordResult {
   /** 대상이 목록에서 사라지는 조치(삭제·폐기). 상세가 닫히므로 결과 문구를 목록 상단 안내로 넘긴다. */
   removed?: boolean;
 }
+/** 저장에 이어 처리할 승인 단계(04 U54). */
+export type SaveFollowUp = 'request' | 'instant';
 export interface RecordPort {
   /** 참조 선택지 원천(다른 메뉴 목록). 권한 범위 안의 행만 제공한다. */
   lists(): Promise<Lists>;
   ids(screen: string): Promise<readonly string[]>;
   read(screen: string, id: string): Promise<RecordValues>;
-  save(screen: string, previous: string | null, values: Values, revision: number): Promise<RecordResult>;
+  /**
+   * 저장. 승인 대상 메뉴는 변경 후보 저장이며, followUp을 주면 같은 요청 안에서 이어서 처리한다(04 U54).
+   * - 'request': 저장 후 바로 검증·승인 신청(승인 생략 메뉴는 시스템 승인 기록).
+   * - 'instant': 저장 후 즉시 승인. 시스템 관리자 자격 + 대상 메뉴 승인 권한이 있을 때만 허용하며 이력은 '즉시 승인'으로 남는다.
+   * 운영 반영은 어느 경우든 별도 [동기화]다.
+   */
+  save(screen: string, previous: string | null, values: Values, revision: number, followUp?: SaveFollowUp): Promise<RecordResult>;
   act(screen: string, id: string, action: string, input: Values, reason: string, password: string): Promise<RecordResult>;
 }
 export class RecordPortError extends Error {

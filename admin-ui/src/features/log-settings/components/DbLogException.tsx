@@ -1,4 +1,5 @@
 import * as React from 'react';
+import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {RecordHeader} from '../../../shared/ui/pages/RecordHeader';
 import {CandidateActions} from '../../../shared/ui/forms/CandidateActions';
@@ -230,8 +231,7 @@ export class DbLogException extends React.Component<Props, State> {
                         disabled={mode === 'edit'}
                         onChange={e => this.change({kind: e.target.value as ExceptionValues['kind'], targetId: ''})}
                       >
-                        <option>Adapter</option>
-                        <option>API</option>
+                        <CodeOptions group="LOG_SCOPE" by="name" only={['ADAPTER', 'API']} />
                       </select>
                     </label>
                     <label>

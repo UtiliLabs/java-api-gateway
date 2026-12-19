@@ -2,7 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
-const ts = require('typescript');
+const ts = require(require.resolve('typescript', {paths: [require('path').resolve(__dirname, '../../admin-ui')]}));
 const root = path.resolve(__dirname, '../../admin-ui');
 const src = path.join(root, 'src');
 const shared = path.join(src, 'shared/ui');

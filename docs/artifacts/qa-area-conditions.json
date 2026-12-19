@@ -1,7 +1,7 @@
 {
   "source_sha256": {
     "docs/reference/catalog-ui-design-r106.docx": "94e8a8d5eb031c2cc5914b64ee2fd2aad05d96138d70bcb990fc48346e178210",
-    "JAG-02-Admin-UI-Manual.docx": "f771b6a77d2186879d2ea7ad467536fc461e2c85ac020ddf66105e0f09216df2"
+    "JAG-02-Admin-UI-Manual.docx": "76fc3bfd7b726f3b4049861fb6c986e21d578f00b6d6fcc368d96dc2b8e82869"
   },
   "legacy_actions": 437,
   "additional_qa_count": 38,
@@ -17,7 +17,7 @@
         {
           "id": "MON-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 215,
+          "table": 412,
           "row": 2,
           "cells_sha256": "4a8c62aaacf95a79fb36373e8c92e225308436b62312c2475e55af5bc20fc1f0",
           "location": "MON-01 / 목록",
@@ -29,19 +29,19 @@
         {
           "id": "MON-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 215,
+          "table": 412,
           "row": 3,
-          "cells_sha256": "78c06d46ea462ef3e7f9ff6a0870ec645468b98a7c9dc72c7f26fdbff0873bf4",
+          "cells_sha256": "c732d5ee6a370cb7b90a3dc49385b907950eb3700cf838fff5ec61232e467179",
           "location": "MON-02 / 목록",
-          "action": "Adapter 목록 / 차트·상태 행 / 자원 차트",
+          "action": "SRC·TGT Adapter 관리 / 차트·상태 행 / 자원 차트",
           "authority": "Adapter 이동: mon.read + adp.read; 인스턴스 이동: mon.read + node.read",
-          "expected": "대상 환경·객체 조회권한을 서버에서 확인. 차트 범례/선의 접근 가능한 대상 버튼과 하단 ID·오류 링크로 이동한다(키보드 Enter 포함). TGT 차트 → 해당 Adapter 운영 상태(기간/대상 전달), 하단 행 → SRC/TGT 상세, 전체 보기 → Adapter 목록, 자원 차트 → 인스턴스 상세. 원래 필터/선택/그룹/스크롤 복귀. 권한 없는 이동은 링크 미표시 및 직접 API 차단. 조회 권한이 있는 원래 차트 값은 유지.",
+          "expected": "대상 환경·객체 조회권한을 서버에서 확인. 차트 범례/선의 접근 가능한 대상 버튼과 하단 ID·오류 링크로 이동한다(키보드 Enter 포함). TGT 차트 → 해당 Adapter 운영 상태(기간/대상 전달), 하단 행 → SRC/TGT 상세, 전체 보기 → SRC·TGT Adapter 관리, 자원 차트 → 인스턴스 상세. 원래 필터/선택/그룹/스크롤 복귀. 권한 없는 이동은 링크 미표시 및 직접 API 차단. 조회 권한이 있는 원래 차트 값은 유지.",
           "state": "UNVERIFIED"
         },
         {
           "id": "MON-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 215,
+          "table": 412,
           "row": 4,
           "cells_sha256": "bc1c49036687a6c72129aacfec942a739aceda2f9198f4324ad398b8cec2bfea",
           "location": "MON-03 / 목록",
@@ -152,7 +152,7 @@
         {
           "id": "ADP-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 2,
           "cells_sha256": "ec24c094f3e8653b96407100ac3f04d308f4d8a846004b80ff0ff7420b5dca83",
           "location": "ADP-01 / 목록\nADP-02 / 목록\nADP-04 / 상세\nADP-18 / 편집",
@@ -164,7 +164,7 @@
         {
           "id": "ADP-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 2,
           "cells_sha256": "ec24c094f3e8653b96407100ac3f04d308f4d8a846004b80ff0ff7420b5dca83",
           "location": "ADP-01 / 목록\nADP-02 / 목록\nADP-04 / 상세\nADP-18 / 편집",
@@ -176,7 +176,7 @@
         {
           "id": "ADP-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 2,
           "cells_sha256": "ec24c094f3e8653b96407100ac3f04d308f4d8a846004b80ff0ff7420b5dca83",
           "location": "ADP-01 / 목록\nADP-02 / 목록\nADP-04 / 상세\nADP-18 / 편집",
@@ -188,7 +188,7 @@
         {
           "id": "ADP-18",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 2,
           "cells_sha256": "ec24c094f3e8653b96407100ac3f04d308f4d8a846004b80ff0ff7420b5dca83",
           "location": "ADP-01 / 목록\nADP-02 / 목록\nADP-04 / 상세\nADP-18 / 편집",
@@ -200,7 +200,7 @@
         {
           "id": "ADP-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 3,
           "cells_sha256": "5fd9a9e801033b7afe4c293d9bd3ca7bbec0b30d67c85d9379cf6cb4f042295b",
           "location": "ADP-03 / 목록",
@@ -212,7 +212,7 @@
         {
           "id": "ADP-XLSX",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 4,
           "cells_sha256": "a7b56d68c8cf2650a53c80f96dca0a4d7815b74d5886c7f473e3295b0b71b430",
           "location": "ADP-XLSX / 목록",
@@ -224,7 +224,7 @@
         {
           "id": "ADP-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 5,
           "cells_sha256": "041422d0dde7531f0e98b65bac15fd10a849e884e884c7e407ec180d9fd85bd5",
           "location": "ADP-05 / SRC 상세",
@@ -236,7 +236,7 @@
         {
           "id": "ADP-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 6,
           "cells_sha256": "41bacdda2c8920ff56ddc2f096317f1616c71ea1841a5bb80cc72eddb87eb2b8",
           "location": "ADP-06 / TGT 설정",
@@ -248,7 +248,7 @@
         {
           "id": "ADP-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 7,
           "cells_sha256": "47ede64a5d37d0ca63aa04210a5a425f66b998f66bd48a36d2acf99b598f529f",
           "location": "ADP-07 / TGT 설정",
@@ -260,31 +260,31 @@
         {
           "id": "ADP-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 8,
-          "cells_sha256": "f9148bd79cf233d3806b3a70e115756e7fa51cb7bf97ec0164e96a7f600585e6",
+          "cells_sha256": "e8e11715fa6711b6962266de471d32be1f7c72314ec2fb9337703e2d8f0610b3",
           "location": "ADP-08 / ADP-09 (추적용)",
           "action": "별도 버튼 없음",
-          "authority": "api.read (API 목록)",
-          "expected": "API 목록의 SRC/TGT Adapter 필터에서 기본 및 분기 참조 조회. Adapter의 폐기 검증에서는 충돌 여부만 확인하고 검색 방법을 안내.",
+          "authority": "api.read (API 등록 관리)",
+          "expected": "API 등록 관리의 SRC/TGT Adapter 필터에서 기본 및 분기 참조 조회. Adapter의 폐기 검증에서는 충돌 여부만 확인하고 검색 방법을 안내.",
           "state": "UNVERIFIED"
         },
         {
           "id": "ADP-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 8,
-          "cells_sha256": "f9148bd79cf233d3806b3a70e115756e7fa51cb7bf97ec0164e96a7f600585e6",
+          "cells_sha256": "e8e11715fa6711b6962266de471d32be1f7c72314ec2fb9337703e2d8f0610b3",
           "location": "ADP-08 / ADP-09 (추적용)",
           "action": "별도 버튼 없음",
-          "authority": "api.read (API 목록)",
-          "expected": "API 목록의 SRC/TGT Adapter 필터에서 기본 및 분기 참조 조회. Adapter의 폐기 검증에서는 충돌 여부만 확인하고 검색 방법을 안내.",
+          "authority": "api.read (API 등록 관리)",
+          "expected": "API 등록 관리의 SRC/TGT Adapter 필터에서 기본 및 분기 참조 조회. Adapter의 폐기 검증에서는 충돌 여부만 확인하고 검색 방법을 안내.",
           "state": "UNVERIFIED"
         },
         {
           "id": "ADP-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 9,
           "cells_sha256": "230826db34828a3a7fdad087abd9f9bc714b19a1ca0565e289b2fc2411380500",
           "location": "ADP-10 / 상세",
@@ -296,7 +296,7 @@
         {
           "id": "ADP-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 10,
           "cells_sha256": "96e1c30cd3ede288dde156d2f2dfd8cb3733d30091df3dd71772000c4c2614e7",
           "location": "ADP-11 / 목록",
@@ -308,7 +308,7 @@
         {
           "id": "ADP-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 11,
           "cells_sha256": "d1629f10aeb57fea6ca21d79715e4c1cc39aedeefec3ef3428c87839ac6056b6",
           "location": "ADP-12 / 상세",
@@ -320,7 +320,7 @@
         {
           "id": "ADP-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 12,
           "cells_sha256": "74fa5b036a1658d4c5115ff89c2842c3b24bc795ffd3481d3d62babf764d6d7e",
           "location": "ADP-13 / 상세",
@@ -332,7 +332,7 @@
         {
           "id": "ADP-14",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 13,
           "cells_sha256": "9f402e6febc0951afd7e281ccc38eeffa4f5a247d68c5aabe28d0b94a505bdb1",
           "location": "ADP-14 / 상세",
@@ -344,7 +344,7 @@
         {
           "id": "ADP-15",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 14,
           "cells_sha256": "597c7aa5a4fc017ff6fe6b7c0146df4d0cc3af54078579b5ee19a03b0d5e34be",
           "location": "ADP-15 / 상세",
@@ -356,7 +356,7 @@
         {
           "id": "ADP-16",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 15,
           "cells_sha256": "eefe2020c6a4425b7e0ff847012b837cf0b93eac2ebd2ab1893d9812ad197599",
           "location": "ADP-16 / 편집",
@@ -368,7 +368,7 @@
         {
           "id": "ADP-17",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 16,
           "cells_sha256": "d49767f80d5b200f6587463c3ec069f839df41a81065e728b7ffced87553788e",
           "location": "ADP-17 / 편집",
@@ -380,7 +380,7 @@
         {
           "id": "ADP-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 17,
           "cells_sha256": "9f6ed16f83b182bb4c9d34e6e9acdc6e36893f3a912c582ab0e2564e6e2ac0d2",
           "location": "ADP-COPY / 상세",
@@ -392,7 +392,7 @@
         {
           "id": "ADP-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 223,
+          "table": 420,
           "row": 18,
           "cells_sha256": "29a0682ac5f58d4479cf21249377cb3f05064121ac18fd46893610f1eee8b849",
           "location": "ADP-ENABLE / 상세",
@@ -404,7 +404,7 @@
         {
           "id": "END-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 2,
           "cells_sha256": "80172c1717b99ff413b60ec1a5222bc05881f6e1ced456bbcbce4ea9f9dd9749",
           "location": "END-01 / 목록\nEND-02 / 목록\nEND-04 / 상세\nEND-13 / 편집",
@@ -416,7 +416,7 @@
         {
           "id": "END-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 2,
           "cells_sha256": "80172c1717b99ff413b60ec1a5222bc05881f6e1ced456bbcbce4ea9f9dd9749",
           "location": "END-01 / 목록\nEND-02 / 목록\nEND-04 / 상세\nEND-13 / 편집",
@@ -428,7 +428,7 @@
         {
           "id": "END-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 2,
           "cells_sha256": "80172c1717b99ff413b60ec1a5222bc05881f6e1ced456bbcbce4ea9f9dd9749",
           "location": "END-01 / 목록\nEND-02 / 목록\nEND-04 / 상세\nEND-13 / 편집",
@@ -440,7 +440,7 @@
         {
           "id": "END-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 2,
           "cells_sha256": "80172c1717b99ff413b60ec1a5222bc05881f6e1ced456bbcbce4ea9f9dd9749",
           "location": "END-01 / 목록\nEND-02 / 목록\nEND-04 / 상세\nEND-13 / 편집",
@@ -452,7 +452,7 @@
         {
           "id": "END-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 3,
           "cells_sha256": "6d5fb51572d492859fda78b6f68e5ad548977abdcf1bc45f31c57715c17de031",
           "location": "END-03 / 목록",
@@ -464,7 +464,7 @@
         {
           "id": "END-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 4,
           "cells_sha256": "7e9723360fe883ed74b314d18a19c2a480d54b093e6da11be53f3f29282c0a9f",
           "location": "END-05 / 상세",
@@ -476,7 +476,7 @@
         {
           "id": "END-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 5,
           "cells_sha256": "c27d1214563f24b3e4605f86a6c5bfa53d43a65944012a2195de92fcb20e2913",
           "location": "END-06 / 상세",
@@ -488,7 +488,7 @@
         {
           "id": "END-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 6,
           "cells_sha256": "6e5ce8a14f4950773745ed7cc8a27fba9581f9dde481acf25a1b5ce06e05c94a",
           "location": "END-07 / TGT 편집",
@@ -500,7 +500,7 @@
         {
           "id": "END-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 7,
           "cells_sha256": "9b1817b1547ecf2751e3d20e280e7e006937f41ec8384dda2f6c7757ba833a68",
           "location": "END-08 / TGT 편집",
@@ -512,7 +512,7 @@
         {
           "id": "END-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 8,
           "cells_sha256": "e3b9ea58da06b29d5f1069e2f80ac8ad653bc4fd97162ba0b89f296a976e378f",
           "location": "END-09 / 상세",
@@ -524,7 +524,7 @@
         {
           "id": "END-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 9,
           "cells_sha256": "5c484cc8edb2e7b32ba27460a9c2137528f1d3aed419984f231262394ece9810",
           "location": "END-10 / TGT 편집",
@@ -536,7 +536,7 @@
         {
           "id": "END-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 10,
           "cells_sha256": "27b6f50fe45b7997145bc4f66d42423eade9f6dc93262d4bef19e8f1f815ffbc",
           "location": "END-11 / 편집",
@@ -548,7 +548,7 @@
         {
           "id": "END-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 234,
+          "table": 431,
           "row": 11,
           "cells_sha256": "c8718c00d3b1c1c5bd19804a6406804d74abb661a6449b977bc034a38d11a6fc",
           "location": "END-12 / TGT 편집",
@@ -560,7 +560,7 @@
         {
           "id": "AUTH-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 2,
           "cells_sha256": "4f2bbbcf1c3c68b626e554f660f03644b717eed83cb83b3ebbbb1449be5ef899",
           "location": "AUTH-01 / 목록\nAUTH-02 / 목록\nAUTH-04 / 상세\nAUTH-15 / 편집",
@@ -572,7 +572,7 @@
         {
           "id": "AUTH-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 2,
           "cells_sha256": "4f2bbbcf1c3c68b626e554f660f03644b717eed83cb83b3ebbbb1449be5ef899",
           "location": "AUTH-01 / 목록\nAUTH-02 / 목록\nAUTH-04 / 상세\nAUTH-15 / 편집",
@@ -584,7 +584,7 @@
         {
           "id": "AUTH-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 2,
           "cells_sha256": "4f2bbbcf1c3c68b626e554f660f03644b717eed83cb83b3ebbbb1449be5ef899",
           "location": "AUTH-01 / 목록\nAUTH-02 / 목록\nAUTH-04 / 상세\nAUTH-15 / 편집",
@@ -596,7 +596,7 @@
         {
           "id": "AUTH-15",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 2,
           "cells_sha256": "4f2bbbcf1c3c68b626e554f660f03644b717eed83cb83b3ebbbb1449be5ef899",
           "location": "AUTH-01 / 목록\nAUTH-02 / 목록\nAUTH-04 / 상세\nAUTH-15 / 편집",
@@ -608,7 +608,7 @@
         {
           "id": "AUTH-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 3,
           "cells_sha256": "2c197d7f84957c1b9601d06a18cfc8e442afaf270cf7a2f86e78262070ff3f12",
           "location": "AUTH-03 / 목록",
@@ -620,7 +620,7 @@
         {
           "id": "AUTH-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 4,
           "cells_sha256": "5758dd45a5c487020c211b7725554c27002cca10e7db2be534b034b80a045a09",
           "location": "AUTH-05 / 상세",
@@ -632,7 +632,7 @@
         {
           "id": "AUTH-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 5,
           "cells_sha256": "c1dca526d976ccab4e4b4207fce0d57c0e3647437b08bfba7e543b7efc4424b2",
           "location": "AUTH-06 / 인증 설정",
@@ -644,7 +644,7 @@
         {
           "id": "AUTH-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 6,
           "cells_sha256": "5ab72ec91630f618e1dbc4491a90f4517b92c8264876037fc3997994c239dae3",
           "location": "AUTH-07 / 인증 설정",
@@ -656,7 +656,7 @@
         {
           "id": "AUTH-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 7,
           "cells_sha256": "b3c12da117493f91e92deb86d6929d38d2412235e4819a6529e8f7d4ed7976f2",
           "location": "AUTH-08 / 상세",
@@ -668,7 +668,7 @@
         {
           "id": "AUTH-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 8,
           "cells_sha256": "41d6e0c22f55ca5dfbfaa1b73f5ec2002f0719002d45d485a61c18c2f2bcbe0b",
           "location": "AUTH-09 / TGT 편집",
@@ -680,7 +680,7 @@
         {
           "id": "AUTH-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 9,
           "cells_sha256": "94a16628abfa296c4a62d0f25a6bd1d5a5a2475477d06ae96702f3067a66a49e",
           "location": "AUTH-10 / TGT 편집",
@@ -692,7 +692,7 @@
         {
           "id": "AUTH-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 10,
           "cells_sha256": "2179428eb15cff2b8896a0bbf027c9f7d0439f11a7f0fc15788294299e9ed433",
           "location": "AUTH-11 / 상세",
@@ -704,7 +704,7 @@
         {
           "id": "AUTH-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 11,
           "cells_sha256": "8efdfeb4d134d5807f0e4adacc03b4e1bfca9ec0d62013181e2d4d9912758fa4",
           "location": "AUTH-12 / TGT 편집",
@@ -716,7 +716,7 @@
         {
           "id": "AUTH-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 12,
           "cells_sha256": "6759fe80f90cc19fd6e2889c611aeda0adcba6cb1a7499bfa8adac0cf6c2b997",
           "location": "AUTH-13 / 편집",
@@ -728,7 +728,7 @@
         {
           "id": "AUTH-14",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 240,
+          "table": 437,
           "row": 13,
           "cells_sha256": "9a4979140ea18355c85d848a554dbbe86f9ee6bde9fad31e9c6ae54df777bd9c",
           "location": "AUTH-14 / TGT 편집",
@@ -740,7 +740,7 @@
         {
           "id": "SVC-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 300,
+          "table": 497,
           "row": 2,
           "cells_sha256": "0b07f0da66f5c7bbd480f476efc6d0d58c79bd39825d6374ceda7427493be0eb",
           "location": "SVC-01 / 목록\nSVC-02 / 목록\nSVC-04 / 상세",
@@ -752,7 +752,7 @@
         {
           "id": "SVC-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 300,
+          "table": 497,
           "row": 2,
           "cells_sha256": "0b07f0da66f5c7bbd480f476efc6d0d58c79bd39825d6374ceda7427493be0eb",
           "location": "SVC-01 / 목록\nSVC-02 / 목록\nSVC-04 / 상세",
@@ -764,7 +764,7 @@
         {
           "id": "SVC-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 300,
+          "table": 497,
           "row": 2,
           "cells_sha256": "0b07f0da66f5c7bbd480f476efc6d0d58c79bd39825d6374ceda7427493be0eb",
           "location": "SVC-01 / 목록\nSVC-02 / 목록\nSVC-04 / 상세",
@@ -776,7 +776,7 @@
         {
           "id": "SVC-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 300,
+          "table": 497,
           "row": 3,
           "cells_sha256": "1dd7b4e8e05baae09c1085bf05b12729e078142c358a371174da870c3e6b25e8",
           "location": "SVC-03 / 목록",
@@ -788,7 +788,7 @@
         {
           "id": "SVC-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 300,
+          "table": 497,
           "row": 4,
           "cells_sha256": "41024c61909e34ddea9949ecede0304d670958b5c844bf75f6e38d03d9fc329a",
           "location": "SVC-06 / 상세",
@@ -800,7 +800,7 @@
         {
           "id": "SVC-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 300,
+          "table": 497,
           "row": 5,
           "cells_sha256": "ef43ca3891cd9d12cd1bf99ae08c625e2a1c71180e8642ad5ee0e9ea11d8ae9f",
           "location": "SVC-07 / 상세",
@@ -812,7 +812,7 @@
         {
           "id": "SVC-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 300,
+          "table": 497,
           "row": 6,
           "cells_sha256": "253a868e78d0a1dde42135d16aea7fb45ec8015d3ef44cff242b0dc21daac00b",
           "location": "SVC-08 / 상세",
@@ -964,7 +964,7 @@
         {
           "id": "API-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 2,
           "cells_sha256": "56b756014e2620476167b7f239749f8a6b9dc67d179ddea1f509c28926fa1454",
           "location": "API-01 / 목록\nAPI-02 / 목록\nAPI-04 / 상세\nAPI-19 / 편집",
@@ -976,7 +976,7 @@
         {
           "id": "API-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 2,
           "cells_sha256": "56b756014e2620476167b7f239749f8a6b9dc67d179ddea1f509c28926fa1454",
           "location": "API-01 / 목록\nAPI-02 / 목록\nAPI-04 / 상세\nAPI-19 / 편집",
@@ -988,7 +988,7 @@
         {
           "id": "API-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 2,
           "cells_sha256": "56b756014e2620476167b7f239749f8a6b9dc67d179ddea1f509c28926fa1454",
           "location": "API-01 / 목록\nAPI-02 / 목록\nAPI-04 / 상세\nAPI-19 / 편집",
@@ -1000,7 +1000,7 @@
         {
           "id": "API-19",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 2,
           "cells_sha256": "56b756014e2620476167b7f239749f8a6b9dc67d179ddea1f509c28926fa1454",
           "location": "API-01 / 목록\nAPI-02 / 목록\nAPI-04 / 상세\nAPI-19 / 편집",
@@ -1012,7 +1012,7 @@
         {
           "id": "API-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 3,
           "cells_sha256": "25ed23de75d60d1046b09d8af00ae88779ce8dfb2284004f34cdb59bbad95dc7",
           "location": "API-03 / 목록",
@@ -1024,7 +1024,7 @@
         {
           "id": "API-XLSX",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 4,
           "cells_sha256": "6db6e37284c3fbfdb95320cd317de56a569c53089f33f3fd6d74550c2ccdf4e9",
           "location": "API-XLSX / 목록",
@@ -1036,7 +1036,7 @@
         {
           "id": "API-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 5,
           "cells_sha256": "ce894b75a671a76857cde0e040fcc21b3d8f508129380bd86274b8111f079db3",
           "location": "API-05 / 응답 처리",
@@ -1048,7 +1048,7 @@
         {
           "id": "API-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 6,
           "cells_sha256": "de1db32751c50faf9ca6abce639c705af5d60b30d7f3703ed4376c2a95eec840",
           "location": "API-06 / 사용 권한",
@@ -1060,7 +1060,7 @@
         {
           "id": "API-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 7,
           "cells_sha256": "6784a72f8b18cdf3a110fd83e388f10da0d11e91ac06a8856ec56ccb1de994c4",
           "location": "API-07 / 시험·이력",
@@ -1072,7 +1072,7 @@
         {
           "id": "API-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 8,
           "cells_sha256": "f502f66421d0abb50c0b7aaaca402dff9fee1e0e434f40ff5212d7e5f697e984",
           "location": "API-08 / 시험·이력",
@@ -1084,7 +1084,7 @@
         {
           "id": "API-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 9,
           "cells_sha256": "41740dd7c092f57743811428f59a18fdc11cb2744777902fc9a38f0a37f55957",
           "location": "API-09 / 시험 결과",
@@ -1096,7 +1096,7 @@
         {
           "id": "API-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 10,
           "cells_sha256": "263f416b886a7c2742dd17eb2c5d6638dec86be247e6cf573b1d2f7a593dae77",
           "location": "API-10 / 기본·라우팅",
@@ -1108,7 +1108,7 @@
         {
           "id": "API-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 11,
           "cells_sha256": "7a31a3035d675d31c194bc2885226e6807c9d43c780509dcca20a7c129eea8da",
           "location": "API-11 / 상세",
@@ -1120,7 +1120,7 @@
         {
           "id": "API-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 12,
           "cells_sha256": "42b651b76a7880700cfd5dc3a2138fe02e6d0154d3c96a19253b7ca0c4d18c1f",
           "location": "API-12 / 목록",
@@ -1132,7 +1132,7 @@
         {
           "id": "API-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 13,
           "cells_sha256": "1116bad68466f829765a78e8a0e0331b7a1b7cb370d16c00fc56446f858429d0",
           "location": "API-13 / 상세",
@@ -1144,7 +1144,7 @@
         {
           "id": "API-14",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 14,
           "cells_sha256": "bf53d0397cc3e4db33adde6b096bc9b400debf2e8a5fe9286e1855ed5e653f46",
           "location": "API-14 / 상세",
@@ -1156,7 +1156,7 @@
         {
           "id": "API-15",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 15,
           "cells_sha256": "d51e40d96d773a6824f0603d0911bef96bc8af0e271941dacfcb10e269352b68",
           "location": "API-15 / 상세",
@@ -1168,7 +1168,7 @@
         {
           "id": "API-16",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 16,
           "cells_sha256": "5aa6e90d36e4a0c1a8f0d17039512928c8bfac0b183a6a0dd71f14ad1fb5a29f",
           "location": "API-16 / 상세",
@@ -1180,7 +1180,7 @@
         {
           "id": "API-17",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 17,
           "cells_sha256": "4b6c1daca7be0b0b95f6b743c6e856d6aae65f0a6a04e79da26e29ee59192a8f",
           "location": "API-17 / 편집",
@@ -1192,7 +1192,7 @@
         {
           "id": "API-18",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 18,
           "cells_sha256": "a0a1da2378d16db481874b60c2af8c22c898a19a33b70e3dae0ed3e76f8f613a",
           "location": "API-18 / 편집",
@@ -1204,7 +1204,7 @@
         {
           "id": "API-20",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 19,
           "cells_sha256": "24ac7bcfce718f4750ed73d3762fedd3b0899e67fa92c4cc52f484ee58199115",
           "location": "API-20 / 편집",
@@ -1216,7 +1216,7 @@
         {
           "id": "API-21",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 20,
           "cells_sha256": "b7d5683548d3e24f3ca572302ce6575ce9862e5d2a1cd649c5dde5c31854be15",
           "location": "API-21 / 시험·이력",
@@ -1228,7 +1228,7 @@
         {
           "id": "API-22",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 21,
           "cells_sha256": "d9a4504f0971ce0a859decbd2404d9d8f7e9ab8a1c148cda0171852fe6d56a65",
           "location": "API-22 / 시험·이력",
@@ -1240,7 +1240,7 @@
         {
           "id": "API-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 22,
           "cells_sha256": "91689d7177da75ce10a3f5b036668f5197a691d753dfdbe4a597f498e9d107a8",
           "location": "API-COPY / 상세",
@@ -1252,7 +1252,7 @@
         {
           "id": "API-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 244,
+          "table": 441,
           "row": 23,
           "cells_sha256": "cb10796299764d1e369fb34e1daf96c74704700358f02e82412d686b4e98de67",
           "location": "API-ENABLE / 상세",
@@ -1392,7 +1392,7 @@
         {
           "id": "REQ-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 2,
           "cells_sha256": "d3be367dd210fe3b64698ccf484e0c9a720d3091ddea96b7ae08a8b5a5655cd9",
           "location": "REQ-01 / 목록\nREQ-02 / 목록\nREQ-04 / 상세\nREQ-12 / 편집",
@@ -1404,7 +1404,7 @@
         {
           "id": "REQ-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 2,
           "cells_sha256": "d3be367dd210fe3b64698ccf484e0c9a720d3091ddea96b7ae08a8b5a5655cd9",
           "location": "REQ-01 / 목록\nREQ-02 / 목록\nREQ-04 / 상세\nREQ-12 / 편집",
@@ -1416,7 +1416,7 @@
         {
           "id": "REQ-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 2,
           "cells_sha256": "d3be367dd210fe3b64698ccf484e0c9a720d3091ddea96b7ae08a8b5a5655cd9",
           "location": "REQ-01 / 목록\nREQ-02 / 목록\nREQ-04 / 상세\nREQ-12 / 편집",
@@ -1428,7 +1428,7 @@
         {
           "id": "REQ-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 2,
           "cells_sha256": "d3be367dd210fe3b64698ccf484e0c9a720d3091ddea96b7ae08a8b5a5655cd9",
           "location": "REQ-01 / 목록\nREQ-02 / 목록\nREQ-04 / 상세\nREQ-12 / 편집",
@@ -1440,7 +1440,7 @@
         {
           "id": "REQ-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 3,
           "cells_sha256": "de575ca2a92813c071c31a342eb5d58245f7ccfbc2073d7335ef2b5e92b1f140",
           "location": "REQ-03 / 목록",
@@ -1452,19 +1452,19 @@
         {
           "id": "REQ-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 4,
-          "cells_sha256": "b59c2fc3cb1d0707f1046d6be11948ad75df49e8192438d41680b1efe47f5cac",
+          "cells_sha256": "854ec3b3c69854ad222d7de5cbd03d1becb44dff2be86a0b8f53c64783103f12",
           "location": "REQ-05 / 목록",
-          "action": "API 목록으로 이동",
+          "action": "API 등록 관리로 이동",
           "authority": "api.read",
-          "expected": "등록/변경/사용/해지 신청은 API 목록에서 시작한다. 신청 내역은 본인 초안 이어쓰기와 상태 관리.",
+          "expected": "등록/변경/사용/해지 신청은 API 등록 관리에서 시작한다. 신청 내역은 본인 초안 이어쓰기와 상태 관리.",
           "state": "UNVERIFIED"
         },
         {
           "id": "REQ-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 5,
           "cells_sha256": "a2be8c5cfe233e34ac913d5e70efc31a47061a918a0946e77728a94760afe64c",
           "location": "REQ-06 / 상세",
@@ -1476,7 +1476,7 @@
         {
           "id": "REQ-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 6,
           "cells_sha256": "7254c2eb7d9dd1e5177fa10345e919b58538637d7533e4d6391209b05d261e5f",
           "location": "REQ-07 / 상세",
@@ -1488,7 +1488,7 @@
         {
           "id": "REQ-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 7,
           "cells_sha256": "9730f2e33b3edffdb1e15c4941ee76c3ae3a82f4993cd80dcc5c455411b5f146",
           "location": "REQ-08 / 상세",
@@ -1500,7 +1500,7 @@
         {
           "id": "REQ-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 8,
           "cells_sha256": "3f4a60aa3c1fa61e4de3d1463640b1ba61fb8178995446798a7e0c4f5987b41b",
           "location": "REQ-09 / 상세",
@@ -1512,7 +1512,7 @@
         {
           "id": "REQ-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 9,
           "cells_sha256": "c605e56552845939d942a2c83ebdabe9c07249d14843f60824fa2a585d17d4b5",
           "location": "REQ-10 / 편집",
@@ -1524,7 +1524,7 @@
         {
           "id": "REQ-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 10,
           "cells_sha256": "a44e036782be2652594b71b16e6ae66864f0add13049c5cb00a84b66334cb8fd",
           "location": "REQ-11 / 편집",
@@ -1536,7 +1536,7 @@
         {
           "id": "REQ-DELETE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 260,
+          "table": 457,
           "row": 11,
           "cells_sha256": "24a3e56d3557397802d7c1e71f30ea55064300ad27c544e570a684ab9cb00fbc",
           "location": "REQ-DELETE / 본인 초안 상세",
@@ -1639,7 +1639,7 @@
         {
           "id": "OAP-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 2,
           "cells_sha256": "e9b042f63fe0a0c3f5980644d956606b1537befa5970e98501a4e2d50d851a38",
           "location": "OAP-01 / 목록\nOAP-02 / 목록\nOAP-04 / 상세\nOAP-14 / 편집",
@@ -1651,7 +1651,7 @@
         {
           "id": "OAP-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 2,
           "cells_sha256": "e9b042f63fe0a0c3f5980644d956606b1537befa5970e98501a4e2d50d851a38",
           "location": "OAP-01 / 목록\nOAP-02 / 목록\nOAP-04 / 상세\nOAP-14 / 편집",
@@ -1663,7 +1663,7 @@
         {
           "id": "OAP-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 2,
           "cells_sha256": "e9b042f63fe0a0c3f5980644d956606b1537befa5970e98501a4e2d50d851a38",
           "location": "OAP-01 / 목록\nOAP-02 / 목록\nOAP-04 / 상세\nOAP-14 / 편집",
@@ -1675,7 +1675,7 @@
         {
           "id": "OAP-14",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 2,
           "cells_sha256": "e9b042f63fe0a0c3f5980644d956606b1537befa5970e98501a4e2d50d851a38",
           "location": "OAP-01 / 목록\nOAP-02 / 목록\nOAP-04 / 상세\nOAP-14 / 편집",
@@ -1687,7 +1687,7 @@
         {
           "id": "OAP-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 3,
           "cells_sha256": "336e845a8c18ac0d579caf3c8fa1b61384be557f327ead6fadd7ca72ad409ea9",
           "location": "OAP-03 / 목록",
@@ -1699,7 +1699,7 @@
         {
           "id": "OAP-XLSX",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 4,
           "cells_sha256": "6e9ae198397bf563190bd1bc38ade3713e2ed629adc8b0c572475f500240d90f",
           "location": "OAP-XLSX / 목록",
@@ -1711,7 +1711,7 @@
         {
           "id": "OAP-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 5,
           "cells_sha256": "9717cc685e7fc087a3587c0c12a6eb916637cb87fb2d7075928aed947efd1e26",
           "location": "OAP-05 / 자체 인증 서버",
@@ -1723,7 +1723,7 @@
         {
           "id": "OAP-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 6,
           "cells_sha256": "13e632ab9fac51476d0682eb7ee9ce8da2f68483a128008a9358ffd14ee03c7a",
           "location": "OAP-06 / 토큰 정책",
@@ -1735,7 +1735,7 @@
         {
           "id": "OAP-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 7,
           "cells_sha256": "287f82bc02362b784fc0e17de206735038108a202d8ab03b21233f87fe0cc7a2",
           "location": "OAP-07 / 연결 관계",
@@ -1747,7 +1747,7 @@
         {
           "id": "OAP-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 8,
           "cells_sha256": "77463df2784a4ecf55506ac572274e8d3ac4a4338183697c069d63db54b3866a",
           "location": "OAP-08 / 목록",
@@ -1759,7 +1759,7 @@
         {
           "id": "OAP-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 9,
           "cells_sha256": "d4c7fc232c53ed86d2223f47bb536d962ed65090780ceece9ac2ef721ad7bc1e",
           "location": "OAP-09 / 상세",
@@ -1771,7 +1771,7 @@
         {
           "id": "OAP-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 10,
           "cells_sha256": "15f7921e36422567935c34c772d13e7c821eba2419588d8a8de3b14a1fa147e4",
           "location": "OAP-10 / 상세",
@@ -1783,7 +1783,7 @@
         {
           "id": "OAP-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 11,
           "cells_sha256": "fac75f75803f9c6eec2b1d27060e0711fd6fbc70ba7c808c1423f123b79b0c17",
           "location": "OAP-11 / 상세",
@@ -1795,7 +1795,7 @@
         {
           "id": "OAP-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 12,
           "cells_sha256": "87e164327bdf53012c23db1273949952ae8256a3a6386797204a5a3b3a59d900",
           "location": "OAP-12 / 편집",
@@ -1807,7 +1807,7 @@
         {
           "id": "OAP-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 13,
           "cells_sha256": "f3fcb062a0bc857d1eb0a5fc8c90306b5c07caf7df6cedfe6671a8b48baf9985",
           "location": "OAP-13 / 편집",
@@ -1819,7 +1819,7 @@
         {
           "id": "OAP-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 14,
           "cells_sha256": "a7e3e4e413fc6fb1f1e5fbe3d5c80cff99bad6d82a7763589024fd6ec70bb113",
           "location": "OAP-COPY / 상세",
@@ -1831,7 +1831,7 @@
         {
           "id": "OAP-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 264,
+          "table": 461,
           "row": 15,
           "cells_sha256": "7cece7e1323e480fccf307ff65b6a21bad65285915bbb1b053a76c0e1bd88e66",
           "location": "OAP-ENABLE / 상세",
@@ -1934,7 +1934,7 @@
         {
           "id": "KEY-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 2,
           "cells_sha256": "afc7f47349884db464decdcc8a66eb52fcb8ea7d78956995b7b66b120186a8d9",
           "location": "KEY-01 / 목록\nKEY-02 / 목록\nKEY-04 / 상세\nKEY-13 / 편집",
@@ -1946,7 +1946,7 @@
         {
           "id": "KEY-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 2,
           "cells_sha256": "afc7f47349884db464decdcc8a66eb52fcb8ea7d78956995b7b66b120186a8d9",
           "location": "KEY-01 / 목록\nKEY-02 / 목록\nKEY-04 / 상세\nKEY-13 / 편집",
@@ -1958,7 +1958,7 @@
         {
           "id": "KEY-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 2,
           "cells_sha256": "afc7f47349884db464decdcc8a66eb52fcb8ea7d78956995b7b66b120186a8d9",
           "location": "KEY-01 / 목록\nKEY-02 / 목록\nKEY-04 / 상세\nKEY-13 / 편집",
@@ -1970,7 +1970,7 @@
         {
           "id": "KEY-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 2,
           "cells_sha256": "afc7f47349884db464decdcc8a66eb52fcb8ea7d78956995b7b66b120186a8d9",
           "location": "KEY-01 / 목록\nKEY-02 / 목록\nKEY-04 / 상세\nKEY-13 / 편집",
@@ -1982,7 +1982,7 @@
         {
           "id": "KEY-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 3,
           "cells_sha256": "adba0336d984aeeef5e3862e42034024cc62d4a6a27fe2d92006b705bb8f9151",
           "location": "KEY-03 / 목록",
@@ -1994,7 +1994,7 @@
         {
           "id": "KEY-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 4,
           "cells_sha256": "326a26a08194ecfda313b344428ff7f29dce493523e17774b84b9b4a94c76667",
           "location": "KEY-05 / 상세",
@@ -2006,7 +2006,7 @@
         {
           "id": "KEY-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 5,
           "cells_sha256": "88c3ee5d14b8fc3e0cc4b6a19e72ff92bdda32b25fb924cc812999af008a7ca0",
           "location": "KEY-06 / 상세",
@@ -2018,7 +2018,7 @@
         {
           "id": "KEY-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 6,
           "cells_sha256": "eb24b07ccb8c0c8f886048145ca5b1f85eb6a023d613d76b3e3f6f0d670fbc43",
           "location": "KEY-07 / 키·인증서",
@@ -2030,7 +2030,7 @@
         {
           "id": "KEY-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 7,
           "cells_sha256": "a8d78786916e02e50780ea7077258194c1b6d8b32ac7027908a1772a460fb3f5",
           "location": "KEY-08 / 목록",
@@ -2042,7 +2042,7 @@
         {
           "id": "KEY-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 8,
           "cells_sha256": "bb56a3c47278a2f3738da78d8c4b4daf21e579f748238209bef3f3401ec48202",
           "location": "KEY-09 / 상세",
@@ -2054,7 +2054,7 @@
         {
           "id": "KEY-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 9,
           "cells_sha256": "a7c0c2275911eeee79d5a75d1d83e8b69f52d55cbf6bf19a2e3d298f4f00cc86",
           "location": "KEY-10 / 상세",
@@ -2066,7 +2066,7 @@
         {
           "id": "KEY-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 10,
           "cells_sha256": "148200881685ecaaf0d90f07845aa5524b30e87444b942f72eee1db4b80e778d",
           "location": "KEY-11 / 편집",
@@ -2078,7 +2078,7 @@
         {
           "id": "KEY-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 11,
           "cells_sha256": "cba706ef59dd6746402b90d5276358abcceb9236f3086eab6cf5ecb6c5ec64ab",
           "location": "KEY-12 / 편집",
@@ -2090,7 +2090,7 @@
         {
           "id": "KEY-EDIT",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 12,
           "cells_sha256": "691e2a681426ac30db0fed5b1ff70eaef89a0b584f4e304a02727a9250356ff9",
           "location": "KEY-EDIT / 상세",
@@ -2102,7 +2102,7 @@
         {
           "id": "KEY-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 272,
+          "table": 469,
           "row": 13,
           "cells_sha256": "7b142e5a8a903d5db8c3eb15045c3a960af695f9f2434dca42e3c5ef7e024e08",
           "location": "KEY-COPY / 상세",
@@ -2205,7 +2205,7 @@
         {
           "id": "CLI-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 2,
           "cells_sha256": "057d46882cd2c2d31eb8441a2effa9bdac17b5391fb6d2462f6a0d71001e6b9f",
           "location": "CLI-01 / 목록\nCLI-02 / 목록\nCLI-04 / 상세\nCLI-14 / 편집",
@@ -2217,7 +2217,7 @@
         {
           "id": "CLI-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 2,
           "cells_sha256": "057d46882cd2c2d31eb8441a2effa9bdac17b5391fb6d2462f6a0d71001e6b9f",
           "location": "CLI-01 / 목록\nCLI-02 / 목록\nCLI-04 / 상세\nCLI-14 / 편집",
@@ -2229,7 +2229,7 @@
         {
           "id": "CLI-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 2,
           "cells_sha256": "057d46882cd2c2d31eb8441a2effa9bdac17b5391fb6d2462f6a0d71001e6b9f",
           "location": "CLI-01 / 목록\nCLI-02 / 목록\nCLI-04 / 상세\nCLI-14 / 편집",
@@ -2241,7 +2241,7 @@
         {
           "id": "CLI-14",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 2,
           "cells_sha256": "057d46882cd2c2d31eb8441a2effa9bdac17b5391fb6d2462f6a0d71001e6b9f",
           "location": "CLI-01 / 목록\nCLI-02 / 목록\nCLI-04 / 상세\nCLI-14 / 편집",
@@ -2253,7 +2253,7 @@
         {
           "id": "CLI-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 3,
           "cells_sha256": "900308b762d0c6612d0a9f08246cad50e4601d4f2ee361d244f8e41385e7b147",
           "location": "CLI-03 / 목록",
@@ -2265,7 +2265,7 @@
         {
           "id": "CLI-XLSX",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 4,
           "cells_sha256": "d40d03aab00f59e89dad623d5bda95f8af7f8c44babcb0be0ade37cae09a2f30",
           "location": "CLI-XLSX / 목록",
@@ -2277,7 +2277,7 @@
         {
           "id": "CLI-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 5,
           "cells_sha256": "4d3922f2eb4d2de8fcf55c7e25dbda256f060db5ffdd5b72e45f1e187a892fa5",
           "location": "CLI-05 / 상세",
@@ -2289,7 +2289,7 @@
         {
           "id": "CLI-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 6,
           "cells_sha256": "5426cb85844450cf4430e5bdf2b10acbf7d5873a06ac4e7074c1c73c36af70ba",
           "location": "CLI-06 / 상세",
@@ -2301,7 +2301,7 @@
         {
           "id": "CLI-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 7,
           "cells_sha256": "0921b58c86d5bf9a07bb2b4db45064fa251115de9fd522f81d989d06378cd41b",
           "location": "CLI-07 / 상세",
@@ -2313,7 +2313,7 @@
         {
           "id": "CLI-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 8,
           "cells_sha256": "ce1d9c9989b07d314956082c346db05795fb2167816b60638dc0163abe1ba6fa",
           "location": "CLI-08 / 목록",
@@ -2325,7 +2325,7 @@
         {
           "id": "CLI-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 9,
           "cells_sha256": "6b5768f3400f3026c6e7708175cbc93aaff6eee38f4216be4c3dad71b0cffd9a",
           "location": "CLI-09 / 상세",
@@ -2337,7 +2337,7 @@
         {
           "id": "CLI-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 10,
           "cells_sha256": "8dfb44a39d0153988b36af652a2dfa7197ba35f22931c281b21fed7a7c0d62b3",
           "location": "CLI-10 / 상세",
@@ -2349,7 +2349,7 @@
         {
           "id": "CLI-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 11,
           "cells_sha256": "5a1ae30448657c42f5b3ea481855f95c6e2092efb009cdacce64c0c8b276fe08",
           "location": "CLI-11 / 상세",
@@ -2361,7 +2361,7 @@
         {
           "id": "CLI-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 12,
           "cells_sha256": "406ad3dcf758ca6372212b3ddf69b6ef67751d5053480271b40d6e1b7266de63",
           "location": "CLI-12 / 편집",
@@ -2373,7 +2373,7 @@
         {
           "id": "CLI-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 13,
           "cells_sha256": "9b279e82886055395e346312db5377ea936d513e87156e651a0a926fd858ba0d",
           "location": "CLI-13 / 편집",
@@ -2385,7 +2385,7 @@
         {
           "id": "CLI-15",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 14,
           "cells_sha256": "48d9835c2c66e15e5548c03caf5f23dcbc25492dca3920a063192698cdbe52bf",
           "location": "CLI-15 / 상세",
@@ -2397,7 +2397,7 @@
         {
           "id": "CLI-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 15,
           "cells_sha256": "6838f79503365e3313a0f9e3315d5d02f4fba4a8e7084f17074dc426a9a4b519",
           "location": "CLI-COPY / 상세",
@@ -2409,7 +2409,7 @@
         {
           "id": "CLI-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 275,
+          "table": 472,
           "row": 16,
           "cells_sha256": "b15b8c511ea56208d3a631d476375ea026d7bf44a827b9ccceb18ed658f9fe77",
           "location": "CLI-ENABLE / 상세",
@@ -2519,7 +2519,7 @@
         {
           "id": "SCP-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 2,
           "cells_sha256": "8674d0e31e9f7bde9ef297b542b963647725dfcfce71a0747e67f565fb7e2c06",
           "location": "SCP-01 / 목록\nSCP-02 / 목록\nSCP-04 / 상세\nSCP-12 / 편집",
@@ -2531,7 +2531,7 @@
         {
           "id": "SCP-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 2,
           "cells_sha256": "8674d0e31e9f7bde9ef297b542b963647725dfcfce71a0747e67f565fb7e2c06",
           "location": "SCP-01 / 목록\nSCP-02 / 목록\nSCP-04 / 상세\nSCP-12 / 편집",
@@ -2543,7 +2543,7 @@
         {
           "id": "SCP-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 2,
           "cells_sha256": "8674d0e31e9f7bde9ef297b542b963647725dfcfce71a0747e67f565fb7e2c06",
           "location": "SCP-01 / 목록\nSCP-02 / 목록\nSCP-04 / 상세\nSCP-12 / 편집",
@@ -2555,7 +2555,7 @@
         {
           "id": "SCP-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 2,
           "cells_sha256": "8674d0e31e9f7bde9ef297b542b963647725dfcfce71a0747e67f565fb7e2c06",
           "location": "SCP-01 / 목록\nSCP-02 / 목록\nSCP-04 / 상세\nSCP-12 / 편집",
@@ -2567,7 +2567,7 @@
         {
           "id": "SCP-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 3,
           "cells_sha256": "ba97682d7be44cf004d2262ebdb7a86d3b3be8b1f05ce87139fee9f170239dc6",
           "location": "SCP-03 / 목록",
@@ -2579,7 +2579,7 @@
         {
           "id": "SCP-XLSX",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 4,
           "cells_sha256": "53d04f32d88258ec6f07d3fc4c51e245deab7fcbe4d3218715dff0a0bbd8a30e",
           "location": "SCP-XLSX / 목록",
@@ -2591,7 +2591,7 @@
         {
           "id": "SCP-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 5,
           "cells_sha256": "579fafe6dae6a575daf2d241d06f68ee41297ee8bb5bd59bcc4f95b8c5f39d56",
           "location": "SCP-05 / 상세",
@@ -2603,7 +2603,7 @@
         {
           "id": "SCP-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 6,
           "cells_sha256": "0c3efc6ec7ac6f63a9a98ea4daaf5f4c84c634eec6c844efaae7ad157a792a02",
           "location": "SCP-06 / 목록",
@@ -2615,7 +2615,7 @@
         {
           "id": "SCP-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 7,
           "cells_sha256": "b17cbb89bbbb2db420734f59a7bebfa86c6859679f83148886634d590ed53055",
           "location": "SCP-07 / 상세",
@@ -2627,19 +2627,19 @@
         {
           "id": "SCP-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 8,
-          "cells_sha256": "ec3ffd5601c2a9f7d381a566bd1a83616afb1158fc7ac678214090e2412cc3cc",
+          "cells_sha256": "dda6a9e086348cd749b27a866d890c73638a66f2566d4f7dbbc280e0cb819d12",
           "location": "SCP-08 / 상세",
           "action": "동기화",
           "authority": "auth.read + deploy.read + deploy.execute",
-          "expected": "§3.4 동기화 공통. 미적용 후보가 있을 때만 표시; 활성과 후보 동일/권한 없음은 숨김. UI-39 대상·영향 확인 후 현재 후보 및 영향 API의 승인 closure·revision·권한 재검증; 승인 미충족은 버튼 숨김 및 안전 사유. 활성화 전 기존값 유지. 적용 결과/노드 ACK는 A.15/A.30, 실패·미확인 별도. 신규 빈 Scope 적용 후 권한 있는 [API 목록](API-01)으로 이동 가능.",
+          "expected": "§3.4 동기화 공통. 미적용 후보가 있을 때만 표시; 활성과 후보 동일/권한 없음은 숨김. UI-39 대상·영향 확인 후 현재 후보 및 영향 API의 승인 closure·revision·권한 재검증; 승인 미충족은 버튼 숨김 및 안전 사유. 활성화 전 기존값 유지. 적용 결과/노드 ACK는 A.15/A.30, 실패·미확인 별도. 신규 빈 Scope 적용 후 권한 있는 [API 등록 관리](API-01)으로 이동 가능.",
           "state": "UNVERIFIED"
         },
         {
           "id": "SCP-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 9,
           "cells_sha256": "823cde95ce33f6397b4b0bf5486426f216fd9213c6fd773d2fc6eebe5c74c2d6",
           "location": "SCP-09 / 상세",
@@ -2651,7 +2651,7 @@
         {
           "id": "SCP-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 10,
           "cells_sha256": "2fe079b2bbe66e52b6ce8f5589a5d0d98aeb6fe24b770b4a7b21a7c00aad0c0d",
           "location": "SCP-10 / 편집",
@@ -2663,7 +2663,7 @@
         {
           "id": "SCP-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 11,
           "cells_sha256": "3ed6f86b9b8f03c9e329c4b5b8d492220b77915fca44961609c2bbfd0422dc34",
           "location": "SCP-11 / 편집",
@@ -2675,7 +2675,7 @@
         {
           "id": "SCP-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 12,
           "cells_sha256": "419a33fe6dbeab14eb9be21c4c45547077781eb8c7ff4b380e2381412e3b03a7",
           "location": "SCP-COPY / 상세",
@@ -2687,7 +2687,7 @@
         {
           "id": "SCP-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 279,
+          "table": 476,
           "row": 13,
           "cells_sha256": "d51531b9ce1a444a9c86f22ee13c47ef4e5cd462c96086e3e85303e662fe1d29",
           "location": "SCP-ENABLE / 상세",
@@ -2790,7 +2790,7 @@
         {
           "id": "TOK-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 283,
+          "table": 480,
           "row": 2,
           "cells_sha256": "318b3a93996a65f4589db94828995bcc70d7e75536fb7e0989e20d429b75f7e3",
           "location": "TOK-01 / 목록\nTOK-02 / 목록\nTOK-04 / 상세",
@@ -2802,7 +2802,7 @@
         {
           "id": "TOK-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 283,
+          "table": 480,
           "row": 2,
           "cells_sha256": "318b3a93996a65f4589db94828995bcc70d7e75536fb7e0989e20d429b75f7e3",
           "location": "TOK-01 / 목록\nTOK-02 / 목록\nTOK-04 / 상세",
@@ -2814,7 +2814,7 @@
         {
           "id": "TOK-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 283,
+          "table": 480,
           "row": 2,
           "cells_sha256": "318b3a93996a65f4589db94828995bcc70d7e75536fb7e0989e20d429b75f7e3",
           "location": "TOK-01 / 목록\nTOK-02 / 목록\nTOK-04 / 상세",
@@ -2826,7 +2826,7 @@
         {
           "id": "TOK-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 283,
+          "table": 480,
           "row": 3,
           "cells_sha256": "83c96d8c8a7c5c901956bf28e87e2afefe90e1d7c1aa2e748b3c1cbeae063792",
           "location": "TOK-03 / 목록",
@@ -2838,7 +2838,7 @@
         {
           "id": "TOK-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 283,
+          "table": 480,
           "row": 4,
           "cells_sha256": "3ed6638ef336e6783a662212984134dc503f215d7714fdaa4bb6d2e302585079",
           "location": "TOK-05 / 상세",
@@ -2850,7 +2850,7 @@
         {
           "id": "TOK-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 283,
+          "table": 480,
           "row": 5,
           "cells_sha256": "3966cc5a55c9b8eed0005cb60784330012ff40ae3c1e4bd8ca132dd64c7c7a34",
           "location": "TOK-06 / 상세",
@@ -2862,7 +2862,7 @@
         {
           "id": "TOK-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 283,
+          "table": 480,
           "row": 6,
           "cells_sha256": "537704187fc8876d5f8119d8c7526d06b73c43f296d989f0ef1b021e2ef06e4e",
           "location": "TOK-07 / 상세",
@@ -2874,7 +2874,7 @@
         {
           "id": "TOK-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 283,
+          "table": 480,
           "row": 7,
           "cells_sha256": "5082ddcb1bf3b56f70bd4dd19a1297ffea3f6e437f80f2c85a3ad7dfc2d71d33",
           "location": "TOK-08 / 상세",
@@ -2886,7 +2886,7 @@
         {
           "id": "TOK-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 283,
+          "table": 480,
           "row": 8,
           "cells_sha256": "a9e13f2bb82df151c35e615fa5c4151c6ffdd170e3a20c2207a6abd18532d926",
           "location": "TOK-09 / 상세",
@@ -2989,7 +2989,7 @@
         {
           "id": "AHI-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 287,
+          "table": 484,
           "row": 2,
           "cells_sha256": "f18ed33f663a559100615204200fa9b852619ed837a16abb59de18d19bba974f",
           "location": "AHI-01 / 목록\nAHI-02 / 목록\nAHI-04 / 상세",
@@ -3001,7 +3001,7 @@
         {
           "id": "AHI-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 287,
+          "table": 484,
           "row": 2,
           "cells_sha256": "f18ed33f663a559100615204200fa9b852619ed837a16abb59de18d19bba974f",
           "location": "AHI-01 / 목록\nAHI-02 / 목록\nAHI-04 / 상세",
@@ -3013,7 +3013,7 @@
         {
           "id": "AHI-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 287,
+          "table": 484,
           "row": 2,
           "cells_sha256": "f18ed33f663a559100615204200fa9b852619ed837a16abb59de18d19bba974f",
           "location": "AHI-01 / 목록\nAHI-02 / 목록\nAHI-04 / 상세",
@@ -3025,7 +3025,7 @@
         {
           "id": "AHI-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 287,
+          "table": 484,
           "row": 3,
           "cells_sha256": "2560e12a273d1b881113fb79e4087557d530dc49ef2daa8189d263506c8f14a6",
           "location": "AHI-03 / 목록",
@@ -3037,7 +3037,7 @@
         {
           "id": "AHI-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 287,
+          "table": 484,
           "row": 4,
           "cells_sha256": "60fbbf127f040c631d7766a12ff394c55bcfcd16661313a5c87fde3d0560f23c",
           "location": "AHI-05 / 상세",
@@ -3049,7 +3049,7 @@
         {
           "id": "AHI-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 287,
+          "table": 484,
           "row": 5,
           "cells_sha256": "64ce716c66c0fd574c02eb3e193dc6d6b3ca0bb2439aa29b3473f6fd4e744017",
           "location": "AHI-06 / 상세",
@@ -3061,7 +3061,7 @@
         {
           "id": "AHI-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 287,
+          "table": 484,
           "row": 6,
           "cells_sha256": "56e6a5620720b894c7d26477f63ff5812058d73d5c00228d6a546623f1206183",
           "location": "AHI-07 / 상세",
@@ -3164,7 +3164,7 @@
         {
           "id": "LOG-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 291,
+          "table": 488,
           "row": 2,
           "cells_sha256": "66c60c888c8c49f6e82d039572f1e81f0a594c65ae89c169b7596a3d748803c7",
           "location": "LOG-01 / 목록\nLOG-02 / 목록\nLOG-04 / 상세",
@@ -3176,7 +3176,7 @@
         {
           "id": "LOG-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 291,
+          "table": 488,
           "row": 2,
           "cells_sha256": "66c60c888c8c49f6e82d039572f1e81f0a594c65ae89c169b7596a3d748803c7",
           "location": "LOG-01 / 목록\nLOG-02 / 목록\nLOG-04 / 상세",
@@ -3188,7 +3188,7 @@
         {
           "id": "LOG-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 291,
+          "table": 488,
           "row": 2,
           "cells_sha256": "66c60c888c8c49f6e82d039572f1e81f0a594c65ae89c169b7596a3d748803c7",
           "location": "LOG-01 / 목록\nLOG-02 / 목록\nLOG-04 / 상세",
@@ -3200,7 +3200,7 @@
         {
           "id": "LOG-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 291,
+          "table": 488,
           "row": 3,
           "cells_sha256": "b02235dba1ceca5014891e473a1ce8b49a19e7dadaa02a30e6b21ba2342b6480",
           "location": "LOG-03 / 목록",
@@ -3212,7 +3212,7 @@
         {
           "id": "LOG-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 291,
+          "table": 488,
           "row": 4,
           "cells_sha256": "eefc9536023a8a02bc63d5f93f52443dc7bbbf171a3504f184c7bb8f0e9f2d90",
           "location": "LOG-05 / 응답 정보",
@@ -3224,7 +3224,7 @@
         {
           "id": "LOG-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 291,
+          "table": 488,
           "row": 5,
           "cells_sha256": "d55e5e446b087d9ba360ed24176a8bf06e3a1ee0ca19d983b86cae2cac0cdd35",
           "location": "LOG-06 / 처리 단계",
@@ -3236,7 +3236,7 @@
         {
           "id": "LOG-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 291,
+          "table": 488,
           "row": 6,
           "cells_sha256": "edd4227ddb43a95978e5dc7b6c5e66d42f3a87e8bd4eefcaa087f9094d2cd67f",
           "location": "LOG-07 / 상세",
@@ -3248,7 +3248,7 @@
         {
           "id": "LOG-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 291,
+          "table": 488,
           "row": 7,
           "cells_sha256": "69bdc0915935c4c369208f855f7746ea01d56aa09589dcf9a7b9ccae1175ad65",
           "location": "LOG-08 / 처리 단계",
@@ -3260,7 +3260,7 @@
         {
           "id": "LOG-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 291,
+          "table": 488,
           "row": 8,
           "cells_sha256": "cd7bc12ace54c7386c5ebe0ae4671bec48e8c6f4ad45d0c33aa396e743bfdf33",
           "location": "LOG-09 / 처리 단계",
@@ -3272,7 +3272,7 @@
         {
           "id": "LOG-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 291,
+          "table": 488,
           "row": 9,
           "cells_sha256": "ae4394a2e0c7818f26b6289a81e7dfd3b91699e6cb9adacc66138645744ec8ed",
           "location": "LOG-10 / 처리 단계",
@@ -3284,7 +3284,7 @@
         {
           "id": "LOG-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 291,
+          "table": 488,
           "row": 10,
           "cells_sha256": "958d79df89058321035cc5af531c64ff5b4c29b2095125e3b87ca35048fdf2ab",
           "location": "LOG-11 / 처리 단계",
@@ -3387,7 +3387,7 @@
         {
           "id": "INS-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 303,
+          "table": 500,
           "row": 2,
           "cells_sha256": "0b3ae45135a01a2159472376d1359b965d196a21037b50a62ad22c10af7b299d",
           "location": "INS-01 / 목록\nINS-02 / 목록\nINS-04 / 상세",
@@ -3399,7 +3399,7 @@
         {
           "id": "INS-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 303,
+          "table": 500,
           "row": 2,
           "cells_sha256": "0b3ae45135a01a2159472376d1359b965d196a21037b50a62ad22c10af7b299d",
           "location": "INS-01 / 목록\nINS-02 / 목록\nINS-04 / 상세",
@@ -3411,7 +3411,7 @@
         {
           "id": "INS-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 303,
+          "table": 500,
           "row": 2,
           "cells_sha256": "0b3ae45135a01a2159472376d1359b965d196a21037b50a62ad22c10af7b299d",
           "location": "INS-01 / 목록\nINS-02 / 목록\nINS-04 / 상세",
@@ -3423,7 +3423,7 @@
         {
           "id": "INS-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 303,
+          "table": 500,
           "row": 3,
           "cells_sha256": "208f105bc7fe79508bc97686aca7a4a6a46db2413bb1cb540dabc1cecc99e5bf",
           "location": "INS-03 / 목록",
@@ -3435,7 +3435,7 @@
         {
           "id": "INS-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 303,
+          "table": 500,
           "row": 4,
           "cells_sha256": "cfd2dc199bd1a37f4041d1cae1a2f53e34c593c9107d52a6f0811635142caf3d",
           "location": "INS-05 / 목록",
@@ -3447,7 +3447,7 @@
         {
           "id": "INS-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 303,
+          "table": 500,
           "row": 5,
           "cells_sha256": "49647b23992d4ca890afc32802d4a5c23e91d4ebef2f5a0bb9573915630a22b6",
           "location": "INS-06 / 설정 적용",
@@ -3459,7 +3459,7 @@
         {
           "id": "INS-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 303,
+          "table": 500,
           "row": 6,
           "cells_sha256": "e83a1d816d972cd7a4bac475aff6b042ce95aec8d41d42b16826da9a818c7ad6",
           "location": "INS-07 / 상세",
@@ -3471,7 +3471,7 @@
         {
           "id": "INS-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 303,
+          "table": 500,
           "row": 7,
           "cells_sha256": "5227b851b11cced4c15138092320db0dd57c8c865bd08be8c74db87332573ead",
           "location": "INS-08 / 상세",
@@ -3483,7 +3483,7 @@
         {
           "id": "INS-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 303,
+          "table": 500,
           "row": 8,
           "cells_sha256": "0a53a9d44c57206fae9ed49f84397587acd56ac95b245c4c85f76b201667af55",
           "location": "INS-09 / 상세",
@@ -3495,7 +3495,7 @@
         {
           "id": "INS-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 303,
+          "table": 500,
           "row": 9,
           "cells_sha256": "3ac1a382f9016f80a2acd622fac2c24b7fb12f2d20c0bdf3d58e972a382e36d2",
           "location": "INS-10 / 상세",
@@ -3507,7 +3507,7 @@
         {
           "id": "INS-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 303,
+          "table": 500,
           "row": 10,
           "cells_sha256": "2af74e69c72d5af00eed478b65fe4762af39ab4412da438e8db38ae02248800a",
           "location": "INS-11 / 목록",
@@ -3519,7 +3519,7 @@
         {
           "id": "INS-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 303,
+          "table": 500,
           "row": 11,
           "cells_sha256": "90316cea9c26331ccde7bec445cf66ac846dcdd73907bc89b6bd46ef2df800f1",
           "location": "INS-12 / 자원 정보",
@@ -3622,7 +3622,7 @@
         {
           "id": "CTRL-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 2,
           "cells_sha256": "fd06d12663b7224fff4e5c9cc441e1b0d7e64e9a63119185c546689cda07cad3",
           "location": "CTRL-01 / 목록\nCTRL-02 / 목록\nCTRL-04 / 상세\nCTRL-12 / 편집",
@@ -3634,7 +3634,7 @@
         {
           "id": "CTRL-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 2,
           "cells_sha256": "fd06d12663b7224fff4e5c9cc441e1b0d7e64e9a63119185c546689cda07cad3",
           "location": "CTRL-01 / 목록\nCTRL-02 / 목록\nCTRL-04 / 상세\nCTRL-12 / 편집",
@@ -3646,7 +3646,7 @@
         {
           "id": "CTRL-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 2,
           "cells_sha256": "fd06d12663b7224fff4e5c9cc441e1b0d7e64e9a63119185c546689cda07cad3",
           "location": "CTRL-01 / 목록\nCTRL-02 / 목록\nCTRL-04 / 상세\nCTRL-12 / 편집",
@@ -3658,7 +3658,7 @@
         {
           "id": "CTRL-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 2,
           "cells_sha256": "fd06d12663b7224fff4e5c9cc441e1b0d7e64e9a63119185c546689cda07cad3",
           "location": "CTRL-01 / 목록\nCTRL-02 / 목록\nCTRL-04 / 상세\nCTRL-12 / 편집",
@@ -3670,7 +3670,7 @@
         {
           "id": "CTRL-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 3,
           "cells_sha256": "3d75678d03479af2713a416cfa382cae316886ced5e179f70b0bb50bdb96b34a",
           "location": "CTRL-03 / 목록",
@@ -3682,7 +3682,7 @@
         {
           "id": "CTRL-XLSX",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 4,
           "cells_sha256": "ddcc4e508b0dba4fe4473d3061968a5f6152648d1b4d68cca4382c071f3c4301",
           "location": "CTRL-XLSX / 목록",
@@ -3694,7 +3694,7 @@
         {
           "id": "CTRL-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 5,
           "cells_sha256": "0bc9162fc03eca0c7b2203fbd0d18bc756dc626275bd400a84dd764dafc6959f",
           "location": "CTRL-05 / 목록",
@@ -3706,7 +3706,7 @@
         {
           "id": "CTRL-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 6,
           "cells_sha256": "591b4d80555026017dadeb851240ffd111732ffcd49c132ea2189679c2c77733",
           "location": "CTRL-06 / 상세",
@@ -3718,7 +3718,7 @@
         {
           "id": "CTRL-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 7,
           "cells_sha256": "483e5c13e78030d9ec45fd762153e83b648839a63790a0f174fdb34ef523b9c5",
           "location": "CTRL-07 / 상세",
@@ -3730,7 +3730,7 @@
         {
           "id": "CTRL-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 8,
           "cells_sha256": "2c3bbd67e6b33143d61ecf6c2e8dfb0f467b313071cfe685a18a93326565d1c8",
           "location": "CTRL-08 / 상세",
@@ -3742,7 +3742,7 @@
         {
           "id": "CTRL-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 9,
           "cells_sha256": "0f68e905db59d9162b2c20c8c378faa47e3953b1435c2d63988abfac9a4980a1",
           "location": "CTRL-09 / 상세",
@@ -3754,7 +3754,7 @@
         {
           "id": "CTRL-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 10,
           "cells_sha256": "b5afcc7ebc5a50777b02226ef7be840d37c1b92b0438143b567472fbef671c5a",
           "location": "CTRL-10 / 편집",
@@ -3766,7 +3766,7 @@
         {
           "id": "CTRL-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 11,
           "cells_sha256": "cbe8e0c01d5bbfc5fa3faf2ec897df731d6a79694e54d206496c9ebd58618d77",
           "location": "CTRL-11 / 편집",
@@ -3778,7 +3778,7 @@
         {
           "id": "CTRL-SUBMIT",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 12,
           "cells_sha256": "ba1a1d8f3e523d6a0ec94dc677d8227559540716196ed27bb8eba24127d27213",
           "location": "CTRL-SUBMIT / 편집",
@@ -3790,7 +3790,7 @@
         {
           "id": "CTRL-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 13,
           "cells_sha256": "b6bb8ea0308f0c3ce8e7338954ccc9fecc8893cc8282db2f50b0bf0c4e60e332",
           "location": "CTRL-13 / 목록",
@@ -3802,7 +3802,7 @@
         {
           "id": "CTRL-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 14,
           "cells_sha256": "9bd63fcc42ed6a97c837a67b44488bd665eab6bb82e6d85dc178590bb00ec231",
           "location": "CTRL-COPY / 상세",
@@ -3814,7 +3814,7 @@
         {
           "id": "CTRL-DELETE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 310,
+          "table": 507,
           "row": 15,
           "cells_sha256": "82e57a39de2c8b08ab630e1040ef100819a0c43febf1f04a332b8abf7e304e60",
           "location": "CTRL-DELETE / 초안 상세",
@@ -3924,7 +3924,7 @@
         {
           "id": "LGC-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 2,
           "cells_sha256": "e38ab9f09364e39c84d343328119e2a61cdd53915eaa7ead3d6cabf547f1aeba",
           "location": "LGC-01 / 목록\nLGC-02 / 목록\nLGC-04 / 상세\nLGC-12 / 편집",
@@ -3936,7 +3936,7 @@
         {
           "id": "LGC-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 2,
           "cells_sha256": "e38ab9f09364e39c84d343328119e2a61cdd53915eaa7ead3d6cabf547f1aeba",
           "location": "LGC-01 / 목록\nLGC-02 / 목록\nLGC-04 / 상세\nLGC-12 / 편집",
@@ -3948,7 +3948,7 @@
         {
           "id": "LGC-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 2,
           "cells_sha256": "e38ab9f09364e39c84d343328119e2a61cdd53915eaa7ead3d6cabf547f1aeba",
           "location": "LGC-01 / 목록\nLGC-02 / 목록\nLGC-04 / 상세\nLGC-12 / 편집",
@@ -3960,7 +3960,7 @@
         {
           "id": "LGC-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 2,
           "cells_sha256": "e38ab9f09364e39c84d343328119e2a61cdd53915eaa7ead3d6cabf547f1aeba",
           "location": "LGC-01 / 목록\nLGC-02 / 목록\nLGC-04 / 상세\nLGC-12 / 편집",
@@ -3972,7 +3972,7 @@
         {
           "id": "LGC-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 3,
           "cells_sha256": "d3c3a90910cda3d7f33718cb6c320e4584b2e48e0647741a2ed16e4c52722835",
           "location": "LGC-03 / 목록",
@@ -3984,7 +3984,7 @@
         {
           "id": "LGC-XLSX",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 4,
           "cells_sha256": "a57041195c069b2f9bfb0613fc1cc6be33b755e6c7246e9423c46e54d7bfaa73",
           "location": "LGC-XLSX / 목록",
@@ -3996,7 +3996,7 @@
         {
           "id": "LGC-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 5,
           "cells_sha256": "437705774c3b79c61d160349ec14f29abd1dd2af692c3cc4df9af11c99e4d123",
           "location": "LGC-05 / 상세",
@@ -4008,7 +4008,7 @@
         {
           "id": "LGC-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 6,
           "cells_sha256": "752d84073c74d9323dd769f5a5241cc08920e9f9efb1f3f134b311649118c706",
           "location": "LGC-06 / 목록",
@@ -4020,7 +4020,7 @@
         {
           "id": "LGC-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 7,
           "cells_sha256": "aae4263d4a8f6fc130d5788cf95ed8cf4e6662b5a5e925c7880a4a83a279a393",
           "location": "LGC-07 / 상세",
@@ -4032,7 +4032,7 @@
         {
           "id": "LGC-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 8,
           "cells_sha256": "c78840f41d0edd766a0c4d0945f8c2de13478b4ded113933644e8c104edbc472",
           "location": "LGC-08 / 상세",
@@ -4044,7 +4044,7 @@
         {
           "id": "LGC-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 9,
           "cells_sha256": "572038cf7cc2c1c1cb6e1fff540231856fda6394da9f1f3796c97f88c9c28c35",
           "location": "LGC-09 / 상세",
@@ -4056,7 +4056,7 @@
         {
           "id": "LGC-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 10,
           "cells_sha256": "0c915847ba5ee2058194e886f327328ba1b573349d3af7cb3717c758683817dc",
           "location": "LGC-10 / 편집",
@@ -4068,7 +4068,7 @@
         {
           "id": "LGC-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 11,
           "cells_sha256": "f160156e563a65e81ef8c1a3394b75cff0e639050e38ac2e4fef6b016bfaff7a",
           "location": "LGC-11 / 편집",
@@ -4080,7 +4080,7 @@
         {
           "id": "LGC-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 316,
+          "table": 513,
           "row": 12,
           "cells_sha256": "6cc46ce055bfc960afcf875401fb1263514d2e38b3783d7d0935235cac5a4e76",
           "location": "LGC-COPY / 상세",
@@ -4196,7 +4196,7 @@
         {
           "id": "FLC-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 2,
           "cells_sha256": "d16e171364850e09a0ddfc66c48454aaf6f7a75a0eb4d86482a233022f83aaf7",
           "location": "FLC-01 / 목록\nFLC-02 / 목록\nFLC-04 / 상세\nFLC-12 / 편집",
@@ -4208,7 +4208,7 @@
         {
           "id": "FLC-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 2,
           "cells_sha256": "d16e171364850e09a0ddfc66c48454aaf6f7a75a0eb4d86482a233022f83aaf7",
           "location": "FLC-01 / 목록\nFLC-02 / 목록\nFLC-04 / 상세\nFLC-12 / 편집",
@@ -4220,7 +4220,7 @@
         {
           "id": "FLC-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 2,
           "cells_sha256": "d16e171364850e09a0ddfc66c48454aaf6f7a75a0eb4d86482a233022f83aaf7",
           "location": "FLC-01 / 목록\nFLC-02 / 목록\nFLC-04 / 상세\nFLC-12 / 편집",
@@ -4232,7 +4232,7 @@
         {
           "id": "FLC-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 2,
           "cells_sha256": "d16e171364850e09a0ddfc66c48454aaf6f7a75a0eb4d86482a233022f83aaf7",
           "location": "FLC-01 / 목록\nFLC-02 / 목록\nFLC-04 / 상세\nFLC-12 / 편집",
@@ -4244,7 +4244,7 @@
         {
           "id": "FLC-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 3,
           "cells_sha256": "338a879148cc2ce8fe4782703987f25236a0c5e875123795776df782bbcb0e88",
           "location": "FLC-03 / 목록",
@@ -4256,7 +4256,7 @@
         {
           "id": "FLC-XLSX",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 4,
           "cells_sha256": "a3b754a2e6a728bca0df80bb07cf40c3e519e28c7de9403cc106e1af5d9c2ce4",
           "location": "FLC-XLSX / 목록",
@@ -4268,7 +4268,7 @@
         {
           "id": "FLC-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 5,
           "cells_sha256": "98d3b5b3377ef6ac8abe4fd3aaed8feafe69b98b3afe29215faf22d727059c1e",
           "location": "FLC-05 / 레벨 설정",
@@ -4280,7 +4280,7 @@
         {
           "id": "FLC-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 6,
           "cells_sha256": "c221d8137dbf5e99f9290f5cf9e804435d905923151af746dd1c388b610c7cc4",
           "location": "FLC-06 / 목록",
@@ -4292,7 +4292,7 @@
         {
           "id": "FLC-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 7,
           "cells_sha256": "6bd8404c5b1f60ebd13830520137b8b317b9de40556844b4777819ccf8ec803f",
           "location": "FLC-07 / 레벨 설정",
@@ -4304,7 +4304,7 @@
         {
           "id": "FLC-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 8,
           "cells_sha256": "e788e56c82936f6ef87221c222ea5a0a1f16f08ec5feff92a38ba47960274bcc",
           "location": "FLC-08 / 상세",
@@ -4316,7 +4316,7 @@
         {
           "id": "FLC-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 9,
           "cells_sha256": "4f4863d9b911c254d84e1078cd49598c547b89cf49708d43889d5416f8493ed9",
           "location": "FLC-09 / 상세",
@@ -4328,7 +4328,7 @@
         {
           "id": "FLC-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 10,
           "cells_sha256": "4c469f3b43c1995e94f088b8289aa3ea3447962d0752f558ed429f57d2021328",
           "location": "FLC-10 / 편집",
@@ -4340,7 +4340,7 @@
         {
           "id": "FLC-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 11,
           "cells_sha256": "45d181c700a2f33107cb038d190c8512776118b75b4331a4df05c32dffc8e4f8",
           "location": "FLC-11 / 편집",
@@ -4352,7 +4352,7 @@
         {
           "id": "FLC-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 12,
           "cells_sha256": "09bb0b44ae78b063bf0598d8a346a9585debc2286f301d2f30a8992212e8105b",
           "location": "FLC-COPY / 상세",
@@ -4364,7 +4364,7 @@
         {
           "id": "FLC-DELETE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 319,
+          "table": 516,
           "row": 13,
           "cells_sha256": "6c39612f476ad6c3994818a5917690fcfca3e072035b2b89d2eed6f7fa197513",
           "location": "FLC-DELETE / 예외 상세",
@@ -4467,7 +4467,7 @@
         {
           "id": "ALT-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 2,
           "cells_sha256": "3b95d46b12ec71e90a92b57500c043f74b6b9902d970d1914fb8fe10b292a3bf",
           "location": "ALT-01 / 목록\nALT-02 / 목록\nALT-04 / 상세\nALT-13 / 편집",
@@ -4479,7 +4479,7 @@
         {
           "id": "ALT-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 2,
           "cells_sha256": "3b95d46b12ec71e90a92b57500c043f74b6b9902d970d1914fb8fe10b292a3bf",
           "location": "ALT-01 / 목록\nALT-02 / 목록\nALT-04 / 상세\nALT-13 / 편집",
@@ -4491,7 +4491,7 @@
         {
           "id": "ALT-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 2,
           "cells_sha256": "3b95d46b12ec71e90a92b57500c043f74b6b9902d970d1914fb8fe10b292a3bf",
           "location": "ALT-01 / 목록\nALT-02 / 목록\nALT-04 / 상세\nALT-13 / 편집",
@@ -4503,7 +4503,7 @@
         {
           "id": "ALT-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 2,
           "cells_sha256": "3b95d46b12ec71e90a92b57500c043f74b6b9902d970d1914fb8fe10b292a3bf",
           "location": "ALT-01 / 목록\nALT-02 / 목록\nALT-04 / 상세\nALT-13 / 편집",
@@ -4515,7 +4515,7 @@
         {
           "id": "ALT-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 3,
           "cells_sha256": "703cf158857e63a7e3de0bc58b596d157e60d307261b58cba3c010dbc87dd3dd",
           "location": "ALT-03 / 목록",
@@ -4527,7 +4527,7 @@
         {
           "id": "ALT-XLSX",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 4,
           "cells_sha256": "bea2b89ef54f40fb2328d702f36e57748271e7b79dd09c6262043aee54054cbb",
           "location": "ALT-XLSX / 목록",
@@ -4539,7 +4539,7 @@
         {
           "id": "ALT-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 5,
           "cells_sha256": "38bc66b5e1d4da2e100d2ce7126809a21d54f21c53e1d469779cf913fca2fe86",
           "location": "ALT-05 / 시험·상태",
@@ -4551,7 +4551,7 @@
         {
           "id": "ALT-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 6,
           "cells_sha256": "85b028460eb6679f08204eeba124381f6e873eb468dab3c651402b5f85e8b326",
           "location": "ALT-06 / 발송 조건",
@@ -4563,7 +4563,7 @@
         {
           "id": "ALT-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 7,
           "cells_sha256": "f3846806c8c1fe7a0a4044cfbde258555598bccd5dcfeb9fb88520e09a79af5a",
           "location": "ALT-07 / 목록",
@@ -4575,7 +4575,7 @@
         {
           "id": "ALT-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 8,
           "cells_sha256": "7ce9b5fe9d780fb72c87e40109a9fcd6fca598bdc70662d9ac1e3cc5c520b4d7",
           "location": "ALT-08 / 상세",
@@ -4587,7 +4587,7 @@
         {
           "id": "ALT-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 9,
           "cells_sha256": "8d509d454ff5c1c233254c50809200e255a1d616f54b94b633bb6c5b3e079a20",
           "location": "ALT-09 / 상세",
@@ -4599,7 +4599,7 @@
         {
           "id": "ALT-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 10,
           "cells_sha256": "d96074f0f731e88852d3758ffd52060b66b84fbe52676cbcc1967073befc9d4c",
           "location": "ALT-10 / 상세",
@@ -4611,7 +4611,7 @@
         {
           "id": "ALT-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 11,
           "cells_sha256": "cd2c2434ce335f789b7bd7b670d4eb186f16b53523549fac419ea09fbfd665bd",
           "location": "ALT-11 / 편집",
@@ -4623,7 +4623,7 @@
         {
           "id": "ALT-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 12,
           "cells_sha256": "618c13a7d2eab872485c93eb4d9153cd1c75438ae636568740f296b94aeaf5b5",
           "location": "ALT-12 / 편집",
@@ -4635,7 +4635,7 @@
         {
           "id": "ALT-14",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 13,
           "cells_sha256": "ed7e9c413564a166a13947b2af741b8fa4aa2e7079830eb20e8dff555925f02e",
           "location": "ALT-14 / 시험·상태",
@@ -4647,7 +4647,7 @@
         {
           "id": "ALT-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 14,
           "cells_sha256": "387e5b078b799408f8d9f8f3ee747c6cfed3b13fdaf9c12fdbfb28919788b5b6",
           "location": "ALT-COPY / 상세",
@@ -4659,7 +4659,7 @@
         {
           "id": "ALT-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 322,
+          "table": 519,
           "row": 15,
           "cells_sha256": "f4bc1f3264d7a326916f5681a066cad1b5533835ba1c0e3f04b596318f089217",
           "location": "ALT-ENABLE / 상세",
@@ -4762,7 +4762,7 @@
         {
           "id": "HDR-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 2,
           "cells_sha256": "07d6a5fdcaf79b5fff8f885909128ed54a05b40713e18923768b6eeb24da9557",
           "location": "HDR-01 / 목록\nHDR-02 / 목록\nHDR-04 / 상세\nHDR-13 / 편집",
@@ -4774,7 +4774,7 @@
         {
           "id": "HDR-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 2,
           "cells_sha256": "07d6a5fdcaf79b5fff8f885909128ed54a05b40713e18923768b6eeb24da9557",
           "location": "HDR-01 / 목록\nHDR-02 / 목록\nHDR-04 / 상세\nHDR-13 / 편집",
@@ -4786,7 +4786,7 @@
         {
           "id": "HDR-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 2,
           "cells_sha256": "07d6a5fdcaf79b5fff8f885909128ed54a05b40713e18923768b6eeb24da9557",
           "location": "HDR-01 / 목록\nHDR-02 / 목록\nHDR-04 / 상세\nHDR-13 / 편집",
@@ -4798,7 +4798,7 @@
         {
           "id": "HDR-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 2,
           "cells_sha256": "07d6a5fdcaf79b5fff8f885909128ed54a05b40713e18923768b6eeb24da9557",
           "location": "HDR-01 / 목록\nHDR-02 / 목록\nHDR-04 / 상세\nHDR-13 / 편집",
@@ -4810,7 +4810,7 @@
         {
           "id": "HDR-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 3,
           "cells_sha256": "bf36497075ba8b63c636016d12095342375456f790e2163adda08f83d6cb666f",
           "location": "HDR-03 / 목록",
@@ -4822,7 +4822,7 @@
         {
           "id": "HDR-UPLOAD",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 4,
           "cells_sha256": "e980d7cdde31680c8bd4a3127e122a2b91a12c3cc810ad2ddf91ec72675942cf",
           "location": "HDR-UPLOAD / 목록",
@@ -4834,7 +4834,7 @@
         {
           "id": "HDR-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 5,
           "cells_sha256": "0b13355ac953c83aa42dd5ab71d9bd8077010b8fc3eb9bab240189f0553a63f9",
           "location": "HDR-05 / 상세",
@@ -4846,7 +4846,7 @@
         {
           "id": "HDR-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 6,
           "cells_sha256": "4f2094a6502904628581139b4995d8a60299f66b0a6593e32b5a553c23f628c7",
           "location": "HDR-06 / 목록",
@@ -4858,7 +4858,7 @@
         {
           "id": "HDR-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 7,
           "cells_sha256": "0713953301a3e5930325c612880172d2423850fec80b05c1ba5df47af4da074b",
           "location": "HDR-07 / 상세",
@@ -4870,7 +4870,7 @@
         {
           "id": "HDR-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 8,
           "cells_sha256": "8573df0f6e1bbc1bca70a87ee15e731cb83ca65e05bc4a94043ba92d7c8931a4",
           "location": "HDR-08 / 상세",
@@ -4882,7 +4882,7 @@
         {
           "id": "HDR-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 9,
           "cells_sha256": "23c25a22076b9d00e0544f7ecdf73d43c2c34e538416c5bdb90d2b75794f9cea",
           "location": "HDR-09 / 상세",
@@ -4894,7 +4894,7 @@
         {
           "id": "HDR-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 10,
           "cells_sha256": "5c4a56890227227900858dc61a4cfc2a1638268b8522605c187868c3386039d9",
           "location": "HDR-10 / 상세",
@@ -4906,7 +4906,7 @@
         {
           "id": "HDR-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 11,
           "cells_sha256": "b24bccb3f1e1c70712b8c5034872a373a82daac43a6e6332788de4e29ee5e528",
           "location": "HDR-11 / 편집",
@@ -4918,7 +4918,7 @@
         {
           "id": "HDR-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 12,
           "cells_sha256": "d5650b75f7a2a801182546f81bf1917fb53243f3ae8241e3d2d1404d955fd0f7",
           "location": "HDR-12 / 편집",
@@ -4930,7 +4930,7 @@
         {
           "id": "HDR-14",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 13,
           "cells_sha256": "4622bef385379775b70a42cdd697677389acaf09c36dc3ba4bf623a5bbcc5e32",
           "location": "HDR-14 / 편집",
@@ -4942,7 +4942,7 @@
         {
           "id": "HDR-15",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 14,
           "cells_sha256": "93fd4ea7818c6a30664c31cd46fe0ff07cf9ecd9ebf0cf379db643e58345bdd0",
           "location": "HDR-15 / 상세",
@@ -4954,7 +4954,7 @@
         {
           "id": "HDR-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 15,
           "cells_sha256": "3af9c3f1311c5a009ac351c622d8ebecf9c01ebda13c6f97c03ad8d2265284cc",
           "location": "HDR-COPY / 상세",
@@ -4966,7 +4966,7 @@
         {
           "id": "HDR-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 328,
+          "table": 525,
           "row": 16,
           "cells_sha256": "9b37e9abdcdc594e3c4d6d17ef7c8e55f9cae3109dc71d3bb79a9d1970516a4e",
           "location": "HDR-ENABLE / 상세",
@@ -5082,7 +5082,7 @@
         {
           "id": "VAL-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 2,
           "cells_sha256": "4fc1c954fd87b191216516e897353afc6c018470437e006f5b2cfa31af9b2ca1",
           "location": "VAL-01 / 목록\nVAL-02 / 목록\nVAL-04 / 상세\nVAL-15 / 편집",
@@ -5094,7 +5094,7 @@
         {
           "id": "VAL-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 2,
           "cells_sha256": "4fc1c954fd87b191216516e897353afc6c018470437e006f5b2cfa31af9b2ca1",
           "location": "VAL-01 / 목록\nVAL-02 / 목록\nVAL-04 / 상세\nVAL-15 / 편집",
@@ -5106,7 +5106,7 @@
         {
           "id": "VAL-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 2,
           "cells_sha256": "4fc1c954fd87b191216516e897353afc6c018470437e006f5b2cfa31af9b2ca1",
           "location": "VAL-01 / 목록\nVAL-02 / 목록\nVAL-04 / 상세\nVAL-15 / 편집",
@@ -5118,7 +5118,7 @@
         {
           "id": "VAL-15",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 2,
           "cells_sha256": "4fc1c954fd87b191216516e897353afc6c018470437e006f5b2cfa31af9b2ca1",
           "location": "VAL-01 / 목록\nVAL-02 / 목록\nVAL-04 / 상세\nVAL-15 / 편집",
@@ -5130,7 +5130,7 @@
         {
           "id": "VAL-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 3,
           "cells_sha256": "2ec8389e5bb3308f275dcb10836ca361663b8c2508deedf1c27e855306228368",
           "location": "VAL-03 / 목록",
@@ -5142,7 +5142,7 @@
         {
           "id": "VAL-UPLOAD",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 4,
           "cells_sha256": "d5a670d6d88dc31c7df29dad6e44d7f29499593ac7df2a0e52b64cc4cbbf534e",
           "location": "VAL-UPLOAD / 목록",
@@ -5154,7 +5154,7 @@
         {
           "id": "VAL-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 5,
           "cells_sha256": "9d398c5b8c51d100cbcb3e3248503cea99eb35f91a04af2278ec58ccf25a180e",
           "location": "VAL-05 / 상세",
@@ -5166,7 +5166,7 @@
         {
           "id": "VAL-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 6,
           "cells_sha256": "1d89ee08316ae86f5dd4fe215484b194d7a2c99765d413ddbf94d3e4b0cb1943",
           "location": "VAL-06 / 상세",
@@ -5178,7 +5178,7 @@
         {
           "id": "VAL-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 7,
           "cells_sha256": "e669d1add0ca000c63f8a804fe47687a04b29a12541581e6487a7a8258aa0877",
           "location": "VAL-07 / 상세",
@@ -5190,7 +5190,7 @@
         {
           "id": "VAL-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 8,
           "cells_sha256": "9034349510b1b919ec7a7590f1bc5f51c20dee25a05845b436f393042b2b4580",
           "location": "VAL-08 / 목록",
@@ -5202,7 +5202,7 @@
         {
           "id": "VAL-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 9,
           "cells_sha256": "84cee5ab7c2c163cea491110ca84aa6dd6b1076be32bb126a903b6d068efea50",
           "location": "VAL-09 / 상세",
@@ -5214,7 +5214,7 @@
         {
           "id": "VAL-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 10,
           "cells_sha256": "9f2ec029de2e607de5f2da6632bc21e2281e3d5aec8067dda09fa35459ac9d71",
           "location": "VAL-10 / 상세",
@@ -5226,7 +5226,7 @@
         {
           "id": "VAL-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 11,
           "cells_sha256": "c22de28aaba46bd630a510df27e1d8f4b3ee3ba203a75bd3879ce69113481db5",
           "location": "VAL-11 / 상세",
@@ -5238,7 +5238,7 @@
         {
           "id": "VAL-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 12,
           "cells_sha256": "4aafbd7e111f59d586208e5447e0c0cfcc70e3a587f7caba8e85d9c10b231d0f",
           "location": "VAL-12 / 상세",
@@ -5250,7 +5250,7 @@
         {
           "id": "VAL-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 13,
           "cells_sha256": "58cc5d15ffa9279959b1fdfa6c452799fc916ee2a1404e28bab568fe324f14bc",
           "location": "VAL-13 / 편집",
@@ -5262,7 +5262,7 @@
         {
           "id": "VAL-14",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 14,
           "cells_sha256": "d6302c529cf6511d771e4c85c6268dc73d1d3e508666e3f7af062552008855e5",
           "location": "VAL-14 / 편집",
@@ -5274,7 +5274,7 @@
         {
           "id": "VAL-16",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 15,
           "cells_sha256": "128e6b7d5108fbddcfa878b5927d090c30ce9696d343720ec9add1950c91fbbe",
           "location": "VAL-16 / 편집",
@@ -5286,7 +5286,7 @@
         {
           "id": "VAL-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 16,
           "cells_sha256": "db72fdf94d2b4d7f63dec631c48f9460d39547e922a5b214c349acaac06e25c9",
           "location": "VAL-COPY / 상세",
@@ -5298,7 +5298,7 @@
         {
           "id": "VAL-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 333,
+          "table": 530,
           "row": 17,
           "cells_sha256": "a233d48893a8ec1cd6fda5f0f9e3cb860d1a4c6d364b0ff6f34bfc536af7b81e",
           "location": "VAL-ENABLE / 상세",
@@ -5414,55 +5414,55 @@
         {
           "id": "HDP-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 2,
-          "cells_sha256": "887edb05be9528c14cbf53cfac99d6c374fe0c82f3fa9c178d9f3b02517359e7",
+          "cells_sha256": "43b50a76b97dd016bf76835c717465ab7f0f27f7d150084823492dfab9cfe23f",
           "location": "HDP-01 / 목록\nHDP-02 / 목록\nHDP-04 / 상세\nHDP-13 / 편집",
           "action": "조회 · 컬럼 설정 · 목록 · 취소",
           "authority": "hdr.read",
-          "expected": "3.4 조회·복귀 공통. HDP-04 상세의 사용처/도움말은 기존 읽기 계약으로 제공; API 사용처 이동은 api.read 및 대상 범위 확인 후 기존 API 목록 검색으로 연결.",
+          "expected": "3.4 조회·복귀 공통. HDP-04 상세의 사용처/도움말은 기존 읽기 계약으로 제공; API 사용처 이동은 api.read 및 대상 범위 확인 후 기존 API 등록 관리 검색으로 연결.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HDP-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 2,
-          "cells_sha256": "887edb05be9528c14cbf53cfac99d6c374fe0c82f3fa9c178d9f3b02517359e7",
+          "cells_sha256": "43b50a76b97dd016bf76835c717465ab7f0f27f7d150084823492dfab9cfe23f",
           "location": "HDP-01 / 목록\nHDP-02 / 목록\nHDP-04 / 상세\nHDP-13 / 편집",
           "action": "조회 · 컬럼 설정 · 목록 · 취소",
           "authority": "hdr.read",
-          "expected": "3.4 조회·복귀 공통. HDP-04 상세의 사용처/도움말은 기존 읽기 계약으로 제공; API 사용처 이동은 api.read 및 대상 범위 확인 후 기존 API 목록 검색으로 연결.",
+          "expected": "3.4 조회·복귀 공통. HDP-04 상세의 사용처/도움말은 기존 읽기 계약으로 제공; API 사용처 이동은 api.read 및 대상 범위 확인 후 기존 API 등록 관리 검색으로 연결.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HDP-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 2,
-          "cells_sha256": "887edb05be9528c14cbf53cfac99d6c374fe0c82f3fa9c178d9f3b02517359e7",
+          "cells_sha256": "43b50a76b97dd016bf76835c717465ab7f0f27f7d150084823492dfab9cfe23f",
           "location": "HDP-01 / 목록\nHDP-02 / 목록\nHDP-04 / 상세\nHDP-13 / 편집",
           "action": "조회 · 컬럼 설정 · 목록 · 취소",
           "authority": "hdr.read",
-          "expected": "3.4 조회·복귀 공통. HDP-04 상세의 사용처/도움말은 기존 읽기 계약으로 제공; API 사용처 이동은 api.read 및 대상 범위 확인 후 기존 API 목록 검색으로 연결.",
+          "expected": "3.4 조회·복귀 공통. HDP-04 상세의 사용처/도움말은 기존 읽기 계약으로 제공; API 사용처 이동은 api.read 및 대상 범위 확인 후 기존 API 등록 관리 검색으로 연결.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HDP-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 2,
-          "cells_sha256": "887edb05be9528c14cbf53cfac99d6c374fe0c82f3fa9c178d9f3b02517359e7",
+          "cells_sha256": "43b50a76b97dd016bf76835c717465ab7f0f27f7d150084823492dfab9cfe23f",
           "location": "HDP-01 / 목록\nHDP-02 / 목록\nHDP-04 / 상세\nHDP-13 / 편집",
           "action": "조회 · 컬럼 설정 · 목록 · 취소",
           "authority": "hdr.read",
-          "expected": "3.4 조회·복귀 공통. HDP-04 상세의 사용처/도움말은 기존 읽기 계약으로 제공; API 사용처 이동은 api.read 및 대상 범위 확인 후 기존 API 목록 검색으로 연결.",
+          "expected": "3.4 조회·복귀 공통. HDP-04 상세의 사용처/도움말은 기존 읽기 계약으로 제공; API 사용처 이동은 api.read 및 대상 범위 확인 후 기존 API 등록 관리 검색으로 연결.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HDP-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 3,
           "cells_sha256": "e273d1854d0c30b8eeb659ef1306cd99caf9a00e5dc5e0e63c627627327d237b",
           "location": "HDP-03 / 목록",
@@ -5474,7 +5474,7 @@
         {
           "id": "HDP-UPLOAD",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 4,
           "cells_sha256": "0735f272bea02abc6796a33474f4abb2abc754fc85f4b86469ac065c4cafa42f",
           "location": "HDP-UPLOAD / 목록",
@@ -5486,7 +5486,7 @@
         {
           "id": "HDP-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 5,
           "cells_sha256": "34d214ba0e2cf16b233c0882573010f697502735bb203308db33c7f6673ec7e9",
           "location": "HDP-05 / 상세",
@@ -5498,7 +5498,7 @@
         {
           "id": "HDP-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 6,
           "cells_sha256": "9141b424fa8309d7f7c907a9ba2838273e760fadbe9e5640103f6debb7108576",
           "location": "HDP-06 / 목록",
@@ -5510,7 +5510,7 @@
         {
           "id": "HDP-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 7,
           "cells_sha256": "c9b1986fa85afceed20074277e1970127c02eb7448872f8e3245f0dca1e5b62d",
           "location": "HDP-07 / 상세",
@@ -5522,7 +5522,7 @@
         {
           "id": "HDP-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 8,
           "cells_sha256": "dde28ff382018a6dd407c04d3c5e94268e0f71f0490c593977657f86a18390bf",
           "location": "HDP-08 / 상세",
@@ -5534,7 +5534,7 @@
         {
           "id": "HDP-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 9,
           "cells_sha256": "95874663fff2123e11b836087bf87653eacf95cd72e213ca6c321a7f970c5676",
           "location": "HDP-09 / 상세",
@@ -5546,7 +5546,7 @@
         {
           "id": "HDP-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 10,
           "cells_sha256": "04d5cdcb51f3736160492acdded9d999232b2167da32234f7964774d91866045",
           "location": "HDP-10 / 상세",
@@ -5558,7 +5558,7 @@
         {
           "id": "HDP-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 11,
           "cells_sha256": "739b2e44df168d046a427452dbd2847820bc97fc5cbe5d149dbb3506316a4c04",
           "location": "HDP-11 / 편집",
@@ -5570,7 +5570,7 @@
         {
           "id": "HDP-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 12,
           "cells_sha256": "9c5846445c0fd7cedefd1791adde888c939652738cf99c5d36170b0e708560fa",
           "location": "HDP-12 / 편집",
@@ -5582,19 +5582,19 @@
         {
           "id": "HDP-14",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 13,
-          "cells_sha256": "7015853efa56a497b5b5e6292fad4a752592beac6f04283f0a28929e8b0ba440",
+          "cells_sha256": "1e87f2f8c75adab242c1c62fa9261eab46edbe03c73577401ee2d8590232b19c",
           "location": "HDP-14 / 편집",
           "action": "값 설정 규칙 추가",
           "authority": "hdr.read + (신규: hdr.create / 수정: hdr.edit)",
-          "expected": "요청·응답 값 설정 초안 → 순서·조건·행위 입력 행 추가; 편집 버퍼만 변경, 검증 근거 무효화. 별도 활성 변경 없음.",
+          "expected": "값 설정 관리 초안 → 순서·조건·행위 입력 행 추가; 편집 버퍼만 변경, 검증 근거 무효화. 별도 활성 변경 없음.",
           "state": "UNVERIFIED"
         },
         {
           "id": "HDP-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 14,
           "cells_sha256": "4bb402a915811abfdb9316c67e53034eeabc2d2fdbbcc6ce0b416dbcd07fa338",
           "location": "HDP-COPY / 상세",
@@ -5606,7 +5606,7 @@
         {
           "id": "HDP-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 339,
+          "table": 536,
           "row": 15,
           "cells_sha256": "ca28177ab2f207400782493241e4fcccd64e9673080e9bf034eaa96dd62629ef",
           "location": "HDP-ENABLE / 상세",
@@ -5722,7 +5722,7 @@
         {
           "id": "ERR-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 2,
           "cells_sha256": "448e53002560965fb58a4d292f0b4807dc0938b05729098de22563d30c3e3f55",
           "location": "ERR-01 / 목록\nERR-02 / 목록\nERR-04 / 상세\nERR-14 / 편집",
@@ -5734,7 +5734,7 @@
         {
           "id": "ERR-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 2,
           "cells_sha256": "448e53002560965fb58a4d292f0b4807dc0938b05729098de22563d30c3e3f55",
           "location": "ERR-01 / 목록\nERR-02 / 목록\nERR-04 / 상세\nERR-14 / 편집",
@@ -5746,7 +5746,7 @@
         {
           "id": "ERR-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 2,
           "cells_sha256": "448e53002560965fb58a4d292f0b4807dc0938b05729098de22563d30c3e3f55",
           "location": "ERR-01 / 목록\nERR-02 / 목록\nERR-04 / 상세\nERR-14 / 편집",
@@ -5758,7 +5758,7 @@
         {
           "id": "ERR-14",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 2,
           "cells_sha256": "448e53002560965fb58a4d292f0b4807dc0938b05729098de22563d30c3e3f55",
           "location": "ERR-01 / 목록\nERR-02 / 목록\nERR-04 / 상세\nERR-14 / 편집",
@@ -5770,7 +5770,7 @@
         {
           "id": "ERR-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 3,
           "cells_sha256": "25f74e588253c382bc73ebdac7a1cc76046837204fe29f976555b6ce5657fd08",
           "location": "ERR-03 / 목록",
@@ -5782,7 +5782,7 @@
         {
           "id": "ERR-UPLOAD",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 4,
           "cells_sha256": "733ab8e5622b69e2120d56e826810844da64f3a2a750e5e70acffd5c47721e83",
           "location": "ERR-UPLOAD / 목록",
@@ -5794,7 +5794,7 @@
         {
           "id": "ERR-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 5,
           "cells_sha256": "be177fac30475d2a82bec607c7163649bef2b55a5fa7c134e7511bd3193071c7",
           "location": "ERR-05 / 상세",
@@ -5806,7 +5806,7 @@
         {
           "id": "ERR-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 6,
           "cells_sha256": "e1c00ead0c181335b47705afae37488d46a071ced647e8b77db952f6560efecd",
           "location": "ERR-06 / 상세",
@@ -5818,7 +5818,7 @@
         {
           "id": "ERR-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 7,
           "cells_sha256": "da8c503270f924e4b6ee0823ea90975307ff3053c8dce89eded0d521805cd972",
           "location": "ERR-07 / 목록",
@@ -5830,7 +5830,7 @@
         {
           "id": "ERR-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 8,
           "cells_sha256": "e480d20d3fd9f2677f985073cc3c786832eaecd2f294b4e162de6d9a529aa995",
           "location": "ERR-08 / 상세",
@@ -5842,7 +5842,7 @@
         {
           "id": "ERR-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 9,
           "cells_sha256": "6b321a4c7f6112b3c44df428a15a759d58b12727ecdee22060b6ddc72a301a0b",
           "location": "ERR-09 / 상세",
@@ -5854,7 +5854,7 @@
         {
           "id": "ERR-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 10,
           "cells_sha256": "133beee25a84048403038fe0db6610f72a4679304394ab6fa4fb19ab57e78a17",
           "location": "ERR-10 / 상세",
@@ -5866,7 +5866,7 @@
         {
           "id": "ERR-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 11,
           "cells_sha256": "bed23c248b216e559f6c8946f3b7047b4f62288423cc7d92a235ae97404d2070",
           "location": "ERR-11 / 상세",
@@ -5878,7 +5878,7 @@
         {
           "id": "ERR-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 12,
           "cells_sha256": "e4ddd8c24ab4c3f78c0cf7e8fbad22c9c3aa4f8b5b0c40e690631575c604caf4",
           "location": "ERR-12 / 편집",
@@ -5890,7 +5890,7 @@
         {
           "id": "ERR-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 13,
           "cells_sha256": "1e4d7b97ddf126ffc3451b49c30621e0278f0027662bd2aa51498adc5f0dd9d7",
           "location": "ERR-13 / 편집",
@@ -5902,7 +5902,7 @@
         {
           "id": "ERR-15",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 14,
           "cells_sha256": "cfe8405b5513362c726fdc15d5027fc6acc02d1c81e718b253b15000cef144be",
           "location": "ERR-15 / 편집",
@@ -5914,7 +5914,7 @@
         {
           "id": "ERR-16",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 15,
           "cells_sha256": "ddf433b7f4067e0762c8a13fb2a96d35675ac2a78844aab5ab1b1ad5fda2b467",
           "location": "ERR-16 / 오류 메시지 상세",
@@ -5926,7 +5926,7 @@
         {
           "id": "ERR-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 16,
           "cells_sha256": "6c732d99fc8d87d950739b89f4570a3b5a563683eebb71150c155a0c24560619",
           "location": "ERR-COPY / 상세",
@@ -5938,7 +5938,7 @@
         {
           "id": "ERR-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 342,
+          "table": 539,
           "row": 17,
           "cells_sha256": "4876b6cb9f080094cfd50c719eb9cdcbc13badd1a15a7126f34fc83af7a63b5d",
           "location": "ERR-ENABLE / 상세",
@@ -6048,7 +6048,7 @@
         {
           "id": "MTR-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 2,
           "cells_sha256": "d76e048a1c8731897ccecd60fa24962018a59f13e48ee918126a780f0b05225b",
           "location": "MTR-01 / 목록\nMTR-02 / 목록\nMTR-04 / 상세\nMTR-13 / 편집",
@@ -6060,7 +6060,7 @@
         {
           "id": "MTR-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 2,
           "cells_sha256": "d76e048a1c8731897ccecd60fa24962018a59f13e48ee918126a780f0b05225b",
           "location": "MTR-01 / 목록\nMTR-02 / 목록\nMTR-04 / 상세\nMTR-13 / 편집",
@@ -6072,7 +6072,7 @@
         {
           "id": "MTR-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 2,
           "cells_sha256": "d76e048a1c8731897ccecd60fa24962018a59f13e48ee918126a780f0b05225b",
           "location": "MTR-01 / 목록\nMTR-02 / 목록\nMTR-04 / 상세\nMTR-13 / 편집",
@@ -6084,7 +6084,7 @@
         {
           "id": "MTR-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 2,
           "cells_sha256": "d76e048a1c8731897ccecd60fa24962018a59f13e48ee918126a780f0b05225b",
           "location": "MTR-01 / 목록\nMTR-02 / 목록\nMTR-04 / 상세\nMTR-13 / 편집",
@@ -6096,7 +6096,7 @@
         {
           "id": "MTR-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 3,
           "cells_sha256": "999c5fd100b8b659ed2ba088e63b6fb1c1ef97d7d145205c223d6341823c5254",
           "location": "MTR-03 / 목록",
@@ -6108,7 +6108,7 @@
         {
           "id": "MTR-UPLOAD",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 4,
           "cells_sha256": "c55e0fd77ec6509fa7e6cd966116d0b735b4612edc8480ac4352a0ffc78c276e",
           "location": "MTR-UPLOAD / 목록",
@@ -6120,7 +6120,7 @@
         {
           "id": "MTR-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 5,
           "cells_sha256": "e044354a5473e899cb5c17c036ca758a6df35d763b3d02ce702a4ed1e509f947",
           "location": "MTR-05 / 상세",
@@ -6132,7 +6132,7 @@
         {
           "id": "MTR-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 6,
           "cells_sha256": "6d31321522bfd4a59c69461e6ab74c007cd1bdbd27b66ece9486b0218b96f5a7",
           "location": "MTR-06 / 목록",
@@ -6144,7 +6144,7 @@
         {
           "id": "MTR-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 7,
           "cells_sha256": "a8ef81f967c64f7400e61dfdb5646f09680efc6c2c233b136546db995b6e6681",
           "location": "MTR-07 / 상세",
@@ -6156,7 +6156,7 @@
         {
           "id": "MTR-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 8,
           "cells_sha256": "f2d72f5cc0e496c69a3fd31edb7dec9afa709c52caf5c5ff68ada1547ccda1c7",
           "location": "MTR-08 / 상세",
@@ -6168,7 +6168,7 @@
         {
           "id": "MTR-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 9,
           "cells_sha256": "f65cbf4aa90e870acc2765ed7303727dc185cc561a7778d28f3e5212574d8d4a",
           "location": "MTR-09 / 상세",
@@ -6180,7 +6180,7 @@
         {
           "id": "MTR-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 10,
           "cells_sha256": "d856897359c2349acc99295ca089ea4190d0c83599d498f7d9893819afadcfa1",
           "location": "MTR-10 / 상세",
@@ -6192,7 +6192,7 @@
         {
           "id": "MTR-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 11,
           "cells_sha256": "f3a850c018509e8b8260f0fc3cc655ba08bf8ab0b1e7fd7700797c9c7336d77b",
           "location": "MTR-11 / 편집",
@@ -6204,7 +6204,7 @@
         {
           "id": "MTR-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 12,
           "cells_sha256": "12b17aa85de4b00e4771259b342c6b765d90d8a82f0de08ef92b87ebf158ac2f",
           "location": "MTR-12 / 편집",
@@ -6216,7 +6216,7 @@
         {
           "id": "MTR-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 13,
           "cells_sha256": "44804acc4d76f852bbb9743e927ff989a16173a578b6ae57dac53a2ad2876142",
           "location": "MTR-COPY / 상세",
@@ -6228,7 +6228,7 @@
         {
           "id": "MTR-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 350,
+          "table": 547,
           "row": 14,
           "cells_sha256": "6ac722b376b65b529590c268f496e75adc3680b5a872a9f60facc96fd42fc3f5",
           "location": "MTR-ENABLE / 상세",
@@ -6344,7 +6344,7 @@
         {
           "id": "PRC-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 2,
           "cells_sha256": "6b881008a27db6b5817dd3a181490ddc4fcd8c389d9c3e07ee72c71f17f3bc28",
           "location": "PRC-01 / 목록\nPRC-02 / 목록\nPRC-04 / 상세\nPRC-14 / 편집",
@@ -6356,7 +6356,7 @@
         {
           "id": "PRC-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 2,
           "cells_sha256": "6b881008a27db6b5817dd3a181490ddc4fcd8c389d9c3e07ee72c71f17f3bc28",
           "location": "PRC-01 / 목록\nPRC-02 / 목록\nPRC-04 / 상세\nPRC-14 / 편집",
@@ -6368,7 +6368,7 @@
         {
           "id": "PRC-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 2,
           "cells_sha256": "6b881008a27db6b5817dd3a181490ddc4fcd8c389d9c3e07ee72c71f17f3bc28",
           "location": "PRC-01 / 목록\nPRC-02 / 목록\nPRC-04 / 상세\nPRC-14 / 편집",
@@ -6380,7 +6380,7 @@
         {
           "id": "PRC-14",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 2,
           "cells_sha256": "6b881008a27db6b5817dd3a181490ddc4fcd8c389d9c3e07ee72c71f17f3bc28",
           "location": "PRC-01 / 목록\nPRC-02 / 목록\nPRC-04 / 상세\nPRC-14 / 편집",
@@ -6392,7 +6392,7 @@
         {
           "id": "PRC-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 3,
           "cells_sha256": "7f2743f08a66723fc8fb1ed5eb55ee32215c596f6aeab9f6e0d93fa686a31224",
           "location": "PRC-03 / 목록",
@@ -6404,7 +6404,7 @@
         {
           "id": "PRC-UPLOAD",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 4,
           "cells_sha256": "f8c7c9c81608faa4036496046d986a9a82651222ea2f02b45d17c1649efff44d",
           "location": "PRC-UPLOAD / 목록",
@@ -6416,7 +6416,7 @@
         {
           "id": "PRC-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 5,
           "cells_sha256": "1cbbcd805f252f39a6527e670d09d2e59689aa719e42d349e4731dde7e46e77e",
           "location": "PRC-05 / 상세",
@@ -6428,7 +6428,7 @@
         {
           "id": "PRC-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 6,
           "cells_sha256": "13afee5e52872454b186fd0dac31235b8092ef8415471b86a3fda5eac2e39181",
           "location": "PRC-06 / 상세",
@@ -6440,7 +6440,7 @@
         {
           "id": "PRC-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 7,
           "cells_sha256": "30ec6bfe5e8e9a857d747fd847bef63412c539ed78fb5099eccfbd41b624ed6b",
           "location": "PRC-07 / 목록",
@@ -6452,7 +6452,7 @@
         {
           "id": "PRC-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 8,
           "cells_sha256": "a061dd43287a9890552cf96e7f812f4cd04ed19522526ed4032372d2ac35d174",
           "location": "PRC-08 / 상세",
@@ -6464,7 +6464,7 @@
         {
           "id": "PRC-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 9,
           "cells_sha256": "fd69d0a432984577b9a1602f84feb2feba90861d98fe2a6ad198fe78e69649d6",
           "location": "PRC-09 / 상세",
@@ -6476,7 +6476,7 @@
         {
           "id": "PRC-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 10,
           "cells_sha256": "03d7a682a2b9516849c4023ede9d1d6fc0ac028aa34f9c2efa74bf5f96678dc7",
           "location": "PRC-10 / 상세",
@@ -6488,7 +6488,7 @@
         {
           "id": "PRC-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 11,
           "cells_sha256": "7c2e4123eed42d4ce2309578846c590c72d02659e7c9d8bcca9e82b42f5c6b40",
           "location": "PRC-11 / 상세",
@@ -6500,7 +6500,7 @@
         {
           "id": "PRC-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 12,
           "cells_sha256": "b89c7ce39365866f495916a53a00773f788a5b7a0d323deb09d614329656d349",
           "location": "PRC-12 / 편집",
@@ -6512,7 +6512,7 @@
         {
           "id": "PRC-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 13,
           "cells_sha256": "08659a7df0c35e9bb058a2e1d3b70f1662a9525afb889078f98b2c6f368165a1",
           "location": "PRC-13 / 편집",
@@ -6524,7 +6524,7 @@
         {
           "id": "PRC-15",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 14,
           "cells_sha256": "94e35224b2ec70ab5527e2dccc2a2d73ff5f8766d9f4227fb7db2b1779fb5419",
           "location": "PRC-15 / 비동기·Callback",
@@ -6536,7 +6536,7 @@
         {
           "id": "PRC-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 15,
           "cells_sha256": "0c7bdb28542ec3f92c12780ef8c4e50ac70026ff068e1bce777c54fa758684ab",
           "location": "PRC-COPY / 상세",
@@ -6548,7 +6548,7 @@
         {
           "id": "PRC-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 357,
+          "table": 554,
           "row": 16,
           "cells_sha256": "24b052d9cb09259b0afd85b264bc6166fc76b6c28cd50ae3669659f0c6aa0fe6",
           "location": "PRC-ENABLE / 상세",
@@ -6658,7 +6658,7 @@
         {
           "id": "ADM-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 2,
           "cells_sha256": "575ad63382f6beeb54d0ab5a92cc338a796c9625d99fe2e3a7d1202543b6e0a4",
           "location": "ADM-01 / 목록\nADM-02 / 목록\nADM-04 / 상세\nADM-15 / 편집",
@@ -6670,7 +6670,7 @@
         {
           "id": "ADM-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 2,
           "cells_sha256": "575ad63382f6beeb54d0ab5a92cc338a796c9625d99fe2e3a7d1202543b6e0a4",
           "location": "ADM-01 / 목록\nADM-02 / 목록\nADM-04 / 상세\nADM-15 / 편집",
@@ -6682,7 +6682,7 @@
         {
           "id": "ADM-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 2,
           "cells_sha256": "575ad63382f6beeb54d0ab5a92cc338a796c9625d99fe2e3a7d1202543b6e0a4",
           "location": "ADM-01 / 목록\nADM-02 / 목록\nADM-04 / 상세\nADM-15 / 편집",
@@ -6694,7 +6694,7 @@
         {
           "id": "ADM-15",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 2,
           "cells_sha256": "575ad63382f6beeb54d0ab5a92cc338a796c9625d99fe2e3a7d1202543b6e0a4",
           "location": "ADM-01 / 목록\nADM-02 / 목록\nADM-04 / 상세\nADM-15 / 편집",
@@ -6706,7 +6706,7 @@
         {
           "id": "ADM-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 3,
           "cells_sha256": "487917a8b62cc4069cc4750c58d310b18d351d7b0f7a31311e0543c0bb7b1340",
           "location": "ADM-03 / 목록",
@@ -6718,7 +6718,7 @@
         {
           "id": "ADM-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 4,
           "cells_sha256": "b85f0bc5b0cbfa653251f157d3476cd8dae3b38d5d36410ba1dfceac6c5e623b",
           "location": "ADM-05 / 상세",
@@ -6730,7 +6730,7 @@
         {
           "id": "ADM-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 5,
           "cells_sha256": "8ad20ca1f050fb77ea8baa1a47323956645f668df2b2b53f8a78d2c2bcf70f37",
           "location": "ADM-06 / 상세",
@@ -6742,7 +6742,7 @@
         {
           "id": "ADM-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 6,
           "cells_sha256": "65bb66c5402cb2936b2c88f5d91d23cf769fb66b20417be1792a6a8d4ed5f38f",
           "location": "ADM-07 / 상세",
@@ -6754,7 +6754,7 @@
         {
           "id": "ADM-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 7,
           "cells_sha256": "6fca205746507652367f9dd4f9cfa32e4a59a552211d68960e7bd74f95152513",
           "location": "ADM-08 / 상세",
@@ -6766,7 +6766,7 @@
         {
           "id": "ADM-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 8,
           "cells_sha256": "476180468ef25ebd225bf4e6c3cd2f18e056c9981cc95b9d656f17191c6e74e9",
           "location": "ADM-09 / 목록",
@@ -6778,7 +6778,7 @@
         {
           "id": "ADM-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 9,
           "cells_sha256": "64a6a80726e3260233b321a9b836f4b84f9943a2160498491aa6fab92283c608",
           "location": "ADM-10 / 상세",
@@ -6790,7 +6790,7 @@
         {
           "id": "ADM-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 10,
           "cells_sha256": "d112db81f642ba0e43939464290165cbc4e5ebfb58eb1cd89dbec396cb841cff",
           "location": "ADM-11 / 상세",
@@ -6802,7 +6802,7 @@
         {
           "id": "ADM-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 11,
           "cells_sha256": "439c0ab8b4988c357312b9e33a929f9b9863472112a45498c57b5c03411d1baa",
           "location": "ADM-12 / 상세",
@@ -6814,7 +6814,7 @@
         {
           "id": "ADM-13",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 12,
           "cells_sha256": "5412768b65a5592d0bcc3db8f80f66be1727dd5bd7ddf9b8ed208d10087b3137",
           "location": "ADM-13 / 편집",
@@ -6826,7 +6826,7 @@
         {
           "id": "ADM-14",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 13,
           "cells_sha256": "284586c3fb55037ea59545c1e0f2687c5a3e78b76c2b298661b385b451d38c1c",
           "location": "ADM-14 / 편집",
@@ -6838,7 +6838,7 @@
         {
           "id": "ADM-16",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 14,
           "cells_sha256": "11e4bb44309b5aae1ce018cfb192370babddba6a0129ca65fa020dd1d4027518",
           "location": "ADM-16 / 상세",
@@ -6850,7 +6850,7 @@
         {
           "id": "ADM-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 15,
           "cells_sha256": "2e4aad4fd238a0266a02959de1c8b64f442069387c3177c100bdf8f6fb7d0584",
           "location": "ADM-COPY / 상세",
@@ -6862,7 +6862,7 @@
         {
           "id": "ADM-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 364,
+          "table": 561,
           "row": 16,
           "cells_sha256": "d78606fad3711b8a9540f7f3e55f797c6ed35028532cfbae435f373462223637",
           "location": "ADM-ENABLE / 상세",
@@ -6965,7 +6965,7 @@
         {
           "id": "RBAC-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 2,
           "cells_sha256": "f20ac9db46ee40bfaae108a5dc266e4f4938ac84b3937a674b8ebe445f7f153f",
           "location": "RBAC-01 / 목록\nRBAC-02 / 목록\nRBAC-04 / 상세\nRBAC-12 / 편집",
@@ -6977,7 +6977,7 @@
         {
           "id": "RBAC-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 2,
           "cells_sha256": "f20ac9db46ee40bfaae108a5dc266e4f4938ac84b3937a674b8ebe445f7f153f",
           "location": "RBAC-01 / 목록\nRBAC-02 / 목록\nRBAC-04 / 상세\nRBAC-12 / 편집",
@@ -6989,7 +6989,7 @@
         {
           "id": "RBAC-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 2,
           "cells_sha256": "f20ac9db46ee40bfaae108a5dc266e4f4938ac84b3937a674b8ebe445f7f153f",
           "location": "RBAC-01 / 목록\nRBAC-02 / 목록\nRBAC-04 / 상세\nRBAC-12 / 편집",
@@ -7001,7 +7001,7 @@
         {
           "id": "RBAC-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 2,
           "cells_sha256": "f20ac9db46ee40bfaae108a5dc266e4f4938ac84b3937a674b8ebe445f7f153f",
           "location": "RBAC-01 / 목록\nRBAC-02 / 목록\nRBAC-04 / 상세\nRBAC-12 / 편집",
@@ -7013,7 +7013,7 @@
         {
           "id": "RBAC-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 3,
           "cells_sha256": "250e1c515a3ad2f31167affaaec9e3b4cc3a83d2ba37d8e6aab8e012e9323aa0",
           "location": "RBAC-03 / 목록",
@@ -7025,7 +7025,7 @@
         {
           "id": "RBAC-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 4,
           "cells_sha256": "02354deedd76e809a1e1ad5669961310ebbec179d4a45027521cc71c3f6fd32b",
           "location": "RBAC-05 / 상세",
@@ -7037,7 +7037,7 @@
         {
           "id": "RBAC-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 5,
           "cells_sha256": "d8078d6ef9f162e8912ebabfbb98940ae40a74d2049bbc7ec159b3eb8de8b0f0",
           "location": "RBAC-06 / 목록",
@@ -7049,7 +7049,7 @@
         {
           "id": "RBAC-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 6,
           "cells_sha256": "2ec99a4f1d7a24ffae55d38adae80797104db3e30981e854eab1550c12c8d9c3",
           "location": "RBAC-07 / 상세",
@@ -7061,7 +7061,7 @@
         {
           "id": "RBAC-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 7,
           "cells_sha256": "c0a4f3c89713a8143735c02f636a775f7a53962a75172fa9be3885265a11d02a",
           "location": "RBAC-08 / 상세",
@@ -7073,7 +7073,7 @@
         {
           "id": "RBAC-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 8,
           "cells_sha256": "66cc8a5fd1bcb6adbc0c116d8e892bbe0ef390b2abc6611fe98de897cf824a44",
           "location": "RBAC-09 / 상세",
@@ -7085,7 +7085,7 @@
         {
           "id": "RBAC-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 9,
           "cells_sha256": "1ee579c0837622589ec172877851c6bd600ffa3db2db88cfee345a980c81d540",
           "location": "RBAC-10 / 편집",
@@ -7097,7 +7097,7 @@
         {
           "id": "RBAC-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 10,
           "cells_sha256": "846a64991a829095112ec8011991a5dae562d24321b316da475195282aa90eb2",
           "location": "RBAC-11 / 편집",
@@ -7109,7 +7109,7 @@
         {
           "id": "RBAC-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 11,
           "cells_sha256": "d85eefba0bc9263524da4f39c4727807bcd5cca42eafe213e9e037886dc2c346",
           "location": "RBAC-COPY / 상세",
@@ -7121,7 +7121,7 @@
         {
           "id": "RBAC-ENABLE",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 368,
+          "table": 565,
           "row": 12,
           "cells_sha256": "13b7cdc6e7f7273303f8d7c3ab662af89d58f32765553be432536485c92d12b9",
           "location": "RBAC-ENABLE / 상세",
@@ -7224,7 +7224,7 @@
         {
           "id": "AUD-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 372,
+          "table": 569,
           "row": 2,
           "cells_sha256": "a78bd9b12fd596cbe719d4d4136421137a4aa30e179f97badbd0465784ca2d9e",
           "location": "AUD-01 / 목록\nAUD-02 / 목록\nAUD-04 / 상세",
@@ -7236,7 +7236,7 @@
         {
           "id": "AUD-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 372,
+          "table": 569,
           "row": 2,
           "cells_sha256": "a78bd9b12fd596cbe719d4d4136421137a4aa30e179f97badbd0465784ca2d9e",
           "location": "AUD-01 / 목록\nAUD-02 / 목록\nAUD-04 / 상세",
@@ -7248,7 +7248,7 @@
         {
           "id": "AUD-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 372,
+          "table": 569,
           "row": 2,
           "cells_sha256": "a78bd9b12fd596cbe719d4d4136421137a4aa30e179f97badbd0465784ca2d9e",
           "location": "AUD-01 / 목록\nAUD-02 / 목록\nAUD-04 / 상세",
@@ -7260,7 +7260,7 @@
         {
           "id": "AUD-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 372,
+          "table": 569,
           "row": 3,
           "cells_sha256": "b22a47433d2e42bd6fb4332eba54efb675059c6e1127f3d9c04b74c6353440f3",
           "location": "AUD-03 / 목록",
@@ -7272,7 +7272,7 @@
         {
           "id": "AUD-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 372,
+          "table": 569,
           "row": 4,
           "cells_sha256": "aa0ecb673ae5596b2a6814a1ce9abf9b143aeec7827706c4083b0a8b28437fd0",
           "location": "AUD-05 / 상세",
@@ -7375,7 +7375,7 @@
         {
           "id": "APR-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 375,
+          "table": 572,
           "row": 2,
           "cells_sha256": "854b09d17f6bcc0494c9bbfb713617cfcd299e396cfc58845307d217dbcc0885",
           "location": "APR-01 / 목록",
@@ -7387,7 +7387,7 @@
         {
           "id": "APR-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 375,
+          "table": 572,
           "row": 3,
           "cells_sha256": "628efc71b0ced4c89949d4085f0314af5c7b018defc0a46b4cdb6b1e359beffe",
           "location": "APR-02 / 목록",
@@ -7399,7 +7399,7 @@
         {
           "id": "APR-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 375,
+          "table": 572,
           "row": 4,
           "cells_sha256": "3978876e6d1a5a369091d037488dbe046cf3364a183bc0547aaf646b5d574fe3",
           "location": "APR-03 / 목록",
@@ -7411,7 +7411,7 @@
         {
           "id": "APR-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 375,
+          "table": 572,
           "row": 5,
           "cells_sha256": "4ca670acbc1e853a4c214a51b466b0d3cf8372330706965686f952d23b2f5e32",
           "location": "APR-04 / 상세",
@@ -7423,7 +7423,7 @@
         {
           "id": "APR-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 375,
+          "table": 572,
           "row": 6,
           "cells_sha256": "8edc656aa01635a9e02a55135922a782925139cd5d4436f8ad1ad706adbd63c9",
           "location": "APR-05 / 상세",
@@ -7435,7 +7435,7 @@
         {
           "id": "APR-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 375,
+          "table": 572,
           "row": 7,
           "cells_sha256": "e474c9490ffb19e2de9e512e2999cbd37451c4c01843d11e03a8139087e44ee1",
           "location": "APR-06 / 상세",
@@ -7447,7 +7447,7 @@
         {
           "id": "APR-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 375,
+          "table": 572,
           "row": 8,
           "cells_sha256": "3511ae7349086d7da77fd3e5b97efc5e589d80e9e08e716b7f1213548ca77f97",
           "location": "APR-07 / 상세",
@@ -7459,7 +7459,7 @@
         {
           "id": "APR-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 375,
+          "table": 572,
           "row": 9,
           "cells_sha256": "27d2a4752ab42fd82c1cfe119eec50398c458ec5211f4a1a8b9867cc752dee17",
           "location": "APR-08 / 상세",
@@ -7471,7 +7471,7 @@
         {
           "id": "APR-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 375,
+          "table": 572,
           "row": 10,
           "cells_sha256": "7cd5393add0dba33b2238e60b0c045e63a2ae8415b89d1f1d1453fd427c6cccf",
           "location": "APR-09 / 상세",
@@ -7483,7 +7483,7 @@
         {
           "id": "APR-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 375,
+          "table": 572,
           "row": 11,
           "cells_sha256": "36db2016e866ea813aa113d43808b1bd8b7b9789b895ea4aec846421e58599b7",
           "location": "APR-10 / 목록",
@@ -7593,7 +7593,7 @@
         {
           "id": "DEP-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 378,
+          "table": 575,
           "row": 2,
           "cells_sha256": "621f314f23d3412a937ca583b1f7ea65fd1f952312a7a6a978241f41378ddc8f",
           "location": "DEP-01 / 목록\nDEP-02 / 목록\nDEP-04 / 상세",
@@ -7605,7 +7605,7 @@
         {
           "id": "DEP-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 378,
+          "table": 575,
           "row": 2,
           "cells_sha256": "621f314f23d3412a937ca583b1f7ea65fd1f952312a7a6a978241f41378ddc8f",
           "location": "DEP-01 / 목록\nDEP-02 / 목록\nDEP-04 / 상세",
@@ -7617,7 +7617,7 @@
         {
           "id": "DEP-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 378,
+          "table": 575,
           "row": 2,
           "cells_sha256": "621f314f23d3412a937ca583b1f7ea65fd1f952312a7a6a978241f41378ddc8f",
           "location": "DEP-01 / 목록\nDEP-02 / 목록\nDEP-04 / 상세",
@@ -7629,7 +7629,7 @@
         {
           "id": "DEP-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 378,
+          "table": 575,
           "row": 3,
           "cells_sha256": "e6e63ebc608f5a0cfec315635ffc565e71e994710f11168f8a4cfcda48600953",
           "location": "DEP-03 / 목록",
@@ -7641,7 +7641,7 @@
         {
           "id": "DEP-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 378,
+          "table": 575,
           "row": 4,
           "cells_sha256": "dd0eaef834eaa7fe1176d06754c5045fa1f7f52dbcde4c28fbfcb44fe222a2ad",
           "location": "DEP-05 / 상세",
@@ -7653,7 +7653,7 @@
         {
           "id": "DEP-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 378,
+          "table": 575,
           "row": 5,
           "cells_sha256": "608fd42dbd002df59a04b201fab4f273c0a134060cac2c36aedea49e87f2070d",
           "location": "DEP-06 / 상세",
@@ -7665,7 +7665,7 @@
         {
           "id": "DEP-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 378,
+          "table": 575,
           "row": 6,
           "cells_sha256": "6a28f8409c18c64cbfc75ed864b9b080301ba1bc4909df61158131e34bce147a",
           "location": "DEP-07 / 상세",
@@ -7768,7 +7768,7 @@
         {
           "id": "IMP-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 382,
+          "table": 579,
           "row": 2,
           "cells_sha256": "93d82eebef54f3e0d3ac396e8c3a507db60af8223d8f2e5fa9f2616150d4f0fd",
           "location": "IMP-01 / 목록\nIMP-02 / 목록\nIMP-04 / 상세\nIMP-11 / 편집",
@@ -7780,7 +7780,7 @@
         {
           "id": "IMP-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 382,
+          "table": 579,
           "row": 2,
           "cells_sha256": "93d82eebef54f3e0d3ac396e8c3a507db60af8223d8f2e5fa9f2616150d4f0fd",
           "location": "IMP-01 / 목록\nIMP-02 / 목록\nIMP-04 / 상세\nIMP-11 / 편집",
@@ -7792,7 +7792,7 @@
         {
           "id": "IMP-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 382,
+          "table": 579,
           "row": 2,
           "cells_sha256": "93d82eebef54f3e0d3ac396e8c3a507db60af8223d8f2e5fa9f2616150d4f0fd",
           "location": "IMP-01 / 목록\nIMP-02 / 목록\nIMP-04 / 상세\nIMP-11 / 편집",
@@ -7804,7 +7804,7 @@
         {
           "id": "IMP-11",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 382,
+          "table": 579,
           "row": 2,
           "cells_sha256": "93d82eebef54f3e0d3ac396e8c3a507db60af8223d8f2e5fa9f2616150d4f0fd",
           "location": "IMP-01 / 목록\nIMP-02 / 목록\nIMP-04 / 상세\nIMP-11 / 편집",
@@ -7816,7 +7816,7 @@
         {
           "id": "IMP-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 382,
+          "table": 579,
           "row": 3,
           "cells_sha256": "d1943483cbfec244bc1e4dd9f55670015b685edf008df1d024558370720a80ab",
           "location": "IMP-03 / 목록",
@@ -7828,7 +7828,7 @@
         {
           "id": "IMP-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 382,
+          "table": 579,
           "row": 4,
           "cells_sha256": "5ea9d7961eaa18262e6e733a23f6baf10733e3e0c29ba759d3c803446d04afa8",
           "location": "IMP-05 / 목록",
@@ -7840,7 +7840,7 @@
         {
           "id": "IMP-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 382,
+          "table": 579,
           "row": 5,
           "cells_sha256": "479eecf2e0276ee30a019d443f46f111b4707ce50b799f326406370ca5bbf821",
           "location": "IMP-06 / 목록",
@@ -7852,7 +7852,7 @@
         {
           "id": "IMP-07",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 382,
+          "table": 579,
           "row": 6,
           "cells_sha256": "7a8c0db5066946aba3b8e29948c2ad59ff41b41ba3ba854fa8248029e50a9dc9",
           "location": "IMP-07 / 상세",
@@ -7864,7 +7864,7 @@
         {
           "id": "IMP-08",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 382,
+          "table": 579,
           "row": 7,
           "cells_sha256": "51b81fd3212876514a8d2c5ee6bdfbe656d0a4c39b7c41abcd78968f3e06a5ea",
           "location": "IMP-08 / 상세",
@@ -7876,7 +7876,7 @@
         {
           "id": "IMP-09",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 382,
+          "table": 579,
           "row": 8,
           "cells_sha256": "ef528b4d8c2387b68bf36f7f7b99d7138d7fbde3893c824f318ca878e9feca19",
           "location": "IMP-09 / 편집",
@@ -7888,7 +7888,7 @@
         {
           "id": "IMP-10",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 382,
+          "table": 579,
           "row": 9,
           "cells_sha256": "6f9be20e7f3916366f1940c26656dcea7076f9042c0c60354c619de7d83247cb",
           "location": "IMP-10 / 편집",
@@ -7900,7 +7900,7 @@
         {
           "id": "IMP-12",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 382,
+          "table": 579,
           "row": 10,
           "cells_sha256": "6e20cf138d2942d5468ac7e28224998cbf43ecf92f504c4cfcb72ef182679b0f",
           "location": "IMP-12 / 상세",
@@ -8003,7 +8003,7 @@
         {
           "id": "MENU-01",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 503,
+          "paragraph_1based": 1522,
           "sha256": "8ea95170bda1af87343418d0c1c20f2e81c82459cfa04777c6f71eb0a1661829",
           "expected": "행위/관리 API: MENU-01 조회 GET /admin/api/v1/menus (menu.read), MENU-02 등록 POST /admin/api/v1/menus (menu.read + menu.create; 그룹 신규 생성 또는 미배치 화면의 기존 행 배치/revision CAS), MENU-03 수정 PATCH /admin/api/v1/menus/{id} (menu.read + menu.edit + revision), MENU-04 표시 변경 POST /admin/api/v1/menus/{id}/visibility (menu.read + menu.edit + revision), MENU-05 빈 그룹 삭제 DELETE /admin/api/v1/menus/{id} (menu.read + menu.delete + revision), MENU-06 검증/미리보기 POST /admin/api/v1/menus/validate (menu.read + 해당 등록/수정 권한). 모든 변경은 대상·영향 확인 및 감사. 권한 그룹 조회는 기존 역할 조회 권한 별도 검사. 메뉴 관리/권한 그룹/관리자 계정 및 상위 경로는 숨김·이동·삭제 금지. 등록/수정 성공 시 서버 트리 재조회; 409이면 새 revision 확인, 422 필드 오류, 403 권한 거절. 저장 실패·취소 시 이전 트리 유지. 현재 트리 미리보기는 MENU-01의 읽기 전용 결과, 편집 후보 미리보기는 MENU-06으로 분리. 확인 후 서버는 트리 잠금·현재 revision·권한·보호 경로·순환·형제 중복 및 권한 참조를 재검사하고 감사와 원자 저장. 응답 유실은 공통 동일 작업 결과 조회, 무조건 재호출 금지. 저장 성공과 브라우저 메뉴 새로고침 실패를 구별하고 최신 권위 조회만 다시 시도한다.",
           "state": "UNVERIFIED",
@@ -8012,7 +8012,7 @@
         {
           "id": "MENU-02",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 503,
+          "paragraph_1based": 1522,
           "sha256": "8ea95170bda1af87343418d0c1c20f2e81c82459cfa04777c6f71eb0a1661829",
           "expected": "행위/관리 API: MENU-01 조회 GET /admin/api/v1/menus (menu.read), MENU-02 등록 POST /admin/api/v1/menus (menu.read + menu.create; 그룹 신규 생성 또는 미배치 화면의 기존 행 배치/revision CAS), MENU-03 수정 PATCH /admin/api/v1/menus/{id} (menu.read + menu.edit + revision), MENU-04 표시 변경 POST /admin/api/v1/menus/{id}/visibility (menu.read + menu.edit + revision), MENU-05 빈 그룹 삭제 DELETE /admin/api/v1/menus/{id} (menu.read + menu.delete + revision), MENU-06 검증/미리보기 POST /admin/api/v1/menus/validate (menu.read + 해당 등록/수정 권한). 모든 변경은 대상·영향 확인 및 감사. 권한 그룹 조회는 기존 역할 조회 권한 별도 검사. 메뉴 관리/권한 그룹/관리자 계정 및 상위 경로는 숨김·이동·삭제 금지. 등록/수정 성공 시 서버 트리 재조회; 409이면 새 revision 확인, 422 필드 오류, 403 권한 거절. 저장 실패·취소 시 이전 트리 유지. 현재 트리 미리보기는 MENU-01의 읽기 전용 결과, 편집 후보 미리보기는 MENU-06으로 분리. 확인 후 서버는 트리 잠금·현재 revision·권한·보호 경로·순환·형제 중복 및 권한 참조를 재검사하고 감사와 원자 저장. 응답 유실은 공통 동일 작업 결과 조회, 무조건 재호출 금지. 저장 성공과 브라우저 메뉴 새로고침 실패를 구별하고 최신 권위 조회만 다시 시도한다.",
           "state": "UNVERIFIED",
@@ -8021,7 +8021,7 @@
         {
           "id": "MENU-03",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 503,
+          "paragraph_1based": 1522,
           "sha256": "8ea95170bda1af87343418d0c1c20f2e81c82459cfa04777c6f71eb0a1661829",
           "expected": "행위/관리 API: MENU-01 조회 GET /admin/api/v1/menus (menu.read), MENU-02 등록 POST /admin/api/v1/menus (menu.read + menu.create; 그룹 신규 생성 또는 미배치 화면의 기존 행 배치/revision CAS), MENU-03 수정 PATCH /admin/api/v1/menus/{id} (menu.read + menu.edit + revision), MENU-04 표시 변경 POST /admin/api/v1/menus/{id}/visibility (menu.read + menu.edit + revision), MENU-05 빈 그룹 삭제 DELETE /admin/api/v1/menus/{id} (menu.read + menu.delete + revision), MENU-06 검증/미리보기 POST /admin/api/v1/menus/validate (menu.read + 해당 등록/수정 권한). 모든 변경은 대상·영향 확인 및 감사. 권한 그룹 조회는 기존 역할 조회 권한 별도 검사. 메뉴 관리/권한 그룹/관리자 계정 및 상위 경로는 숨김·이동·삭제 금지. 등록/수정 성공 시 서버 트리 재조회; 409이면 새 revision 확인, 422 필드 오류, 403 권한 거절. 저장 실패·취소 시 이전 트리 유지. 현재 트리 미리보기는 MENU-01의 읽기 전용 결과, 편집 후보 미리보기는 MENU-06으로 분리. 확인 후 서버는 트리 잠금·현재 revision·권한·보호 경로·순환·형제 중복 및 권한 참조를 재검사하고 감사와 원자 저장. 응답 유실은 공통 동일 작업 결과 조회, 무조건 재호출 금지. 저장 성공과 브라우저 메뉴 새로고침 실패를 구별하고 최신 권위 조회만 다시 시도한다.",
           "state": "UNVERIFIED",
@@ -8030,7 +8030,7 @@
         {
           "id": "MENU-04",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 503,
+          "paragraph_1based": 1522,
           "sha256": "8ea95170bda1af87343418d0c1c20f2e81c82459cfa04777c6f71eb0a1661829",
           "expected": "행위/관리 API: MENU-01 조회 GET /admin/api/v1/menus (menu.read), MENU-02 등록 POST /admin/api/v1/menus (menu.read + menu.create; 그룹 신규 생성 또는 미배치 화면의 기존 행 배치/revision CAS), MENU-03 수정 PATCH /admin/api/v1/menus/{id} (menu.read + menu.edit + revision), MENU-04 표시 변경 POST /admin/api/v1/menus/{id}/visibility (menu.read + menu.edit + revision), MENU-05 빈 그룹 삭제 DELETE /admin/api/v1/menus/{id} (menu.read + menu.delete + revision), MENU-06 검증/미리보기 POST /admin/api/v1/menus/validate (menu.read + 해당 등록/수정 권한). 모든 변경은 대상·영향 확인 및 감사. 권한 그룹 조회는 기존 역할 조회 권한 별도 검사. 메뉴 관리/권한 그룹/관리자 계정 및 상위 경로는 숨김·이동·삭제 금지. 등록/수정 성공 시 서버 트리 재조회; 409이면 새 revision 확인, 422 필드 오류, 403 권한 거절. 저장 실패·취소 시 이전 트리 유지. 현재 트리 미리보기는 MENU-01의 읽기 전용 결과, 편집 후보 미리보기는 MENU-06으로 분리. 확인 후 서버는 트리 잠금·현재 revision·권한·보호 경로·순환·형제 중복 및 권한 참조를 재검사하고 감사와 원자 저장. 응답 유실은 공통 동일 작업 결과 조회, 무조건 재호출 금지. 저장 성공과 브라우저 메뉴 새로고침 실패를 구별하고 최신 권위 조회만 다시 시도한다.",
           "state": "UNVERIFIED",
@@ -8039,7 +8039,7 @@
         {
           "id": "MENU-05",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 503,
+          "paragraph_1based": 1522,
           "sha256": "8ea95170bda1af87343418d0c1c20f2e81c82459cfa04777c6f71eb0a1661829",
           "expected": "행위/관리 API: MENU-01 조회 GET /admin/api/v1/menus (menu.read), MENU-02 등록 POST /admin/api/v1/menus (menu.read + menu.create; 그룹 신규 생성 또는 미배치 화면의 기존 행 배치/revision CAS), MENU-03 수정 PATCH /admin/api/v1/menus/{id} (menu.read + menu.edit + revision), MENU-04 표시 변경 POST /admin/api/v1/menus/{id}/visibility (menu.read + menu.edit + revision), MENU-05 빈 그룹 삭제 DELETE /admin/api/v1/menus/{id} (menu.read + menu.delete + revision), MENU-06 검증/미리보기 POST /admin/api/v1/menus/validate (menu.read + 해당 등록/수정 권한). 모든 변경은 대상·영향 확인 및 감사. 권한 그룹 조회는 기존 역할 조회 권한 별도 검사. 메뉴 관리/권한 그룹/관리자 계정 및 상위 경로는 숨김·이동·삭제 금지. 등록/수정 성공 시 서버 트리 재조회; 409이면 새 revision 확인, 422 필드 오류, 403 권한 거절. 저장 실패·취소 시 이전 트리 유지. 현재 트리 미리보기는 MENU-01의 읽기 전용 결과, 편집 후보 미리보기는 MENU-06으로 분리. 확인 후 서버는 트리 잠금·현재 revision·권한·보호 경로·순환·형제 중복 및 권한 참조를 재검사하고 감사와 원자 저장. 응답 유실은 공통 동일 작업 결과 조회, 무조건 재호출 금지. 저장 성공과 브라우저 메뉴 새로고침 실패를 구별하고 최신 권위 조회만 다시 시도한다.",
           "state": "UNVERIFIED",
@@ -8048,7 +8048,7 @@
         {
           "id": "MENU-06",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 503,
+          "paragraph_1based": 1522,
           "sha256": "8ea95170bda1af87343418d0c1c20f2e81c82459cfa04777c6f71eb0a1661829",
           "expected": "행위/관리 API: MENU-01 조회 GET /admin/api/v1/menus (menu.read), MENU-02 등록 POST /admin/api/v1/menus (menu.read + menu.create; 그룹 신규 생성 또는 미배치 화면의 기존 행 배치/revision CAS), MENU-03 수정 PATCH /admin/api/v1/menus/{id} (menu.read + menu.edit + revision), MENU-04 표시 변경 POST /admin/api/v1/menus/{id}/visibility (menu.read + menu.edit + revision), MENU-05 빈 그룹 삭제 DELETE /admin/api/v1/menus/{id} (menu.read + menu.delete + revision), MENU-06 검증/미리보기 POST /admin/api/v1/menus/validate (menu.read + 해당 등록/수정 권한). 모든 변경은 대상·영향 확인 및 감사. 권한 그룹 조회는 기존 역할 조회 권한 별도 검사. 메뉴 관리/권한 그룹/관리자 계정 및 상위 경로는 숨김·이동·삭제 금지. 등록/수정 성공 시 서버 트리 재조회; 409이면 새 revision 확인, 422 필드 오류, 403 권한 거절. 저장 실패·취소 시 이전 트리 유지. 현재 트리 미리보기는 MENU-01의 읽기 전용 결과, 편집 후보 미리보기는 MENU-06으로 분리. 확인 후 서버는 트리 잠금·현재 revision·권한·보호 경로·순환·형제 중복 및 권한 참조를 재검사하고 감사와 원자 저장. 응답 유실은 공통 동일 작업 결과 조회, 무조건 재호출 금지. 저장 성공과 브라우저 메뉴 새로고침 실패를 구별하고 최신 권위 조회만 다시 시도한다.",
           "state": "UNVERIFIED",
@@ -8057,7 +8057,7 @@
         {
           "id": "MENU-COPY",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 504,
+          "paragraph_1based": 1523,
           "sha256": "ba995be73003fa0791234f6c3c9344357d4c048241bf041ed2be4602fbfedfec",
           "expected": "공통 적용 예외: 메뉴는 트리 구조이며 표준 엑셀 업로드/다운로드를 제공하지 않는다(중복 경로·권한 혼선 방지). MENU-COPY: 사용자 등록 탐색 그룹 상세에서 [복사등록] (menu.read + menu.create). 신규 그룹 양식에 허용 표시 설정만 채우고 ID·이름·순서는 신규 입력, 상위 그룹은 재검증한다. 하위 메뉴·route/action·권한·보호 루트는 복사하지 않는다. 업무 화면은 미배치 기존 기능 등록만 허용하며 복사 불가. 취소는 원본 상세 복귀, 저장은 MENU-02 신규 그룹 등록을 재사용한다. 메뉴 숨김은 권한 회수가 아니며 업무 snapshot·동기화·승인 대상이 아니다. 사용자 탐색 그룹의 자식과 권한 참조가 0이고 보호 대상이 아닐 때만 삭제한다. 숨김/복원은 MENU-04, 수정 양식의 표시 변경도 동일 검사를 적용한다. 숨겨진 부모 아래 복원은 부모 표시 상태를 별도로 보여 주며 권한을 부여하지 않는다. 조회·검증·복사·저장·숨김/복원·삭제·거절과 복귀는 B.18 S29-01~03 참조.",
           "state": "UNVERIFIED",
@@ -8162,7 +8162,7 @@
         {
           "id": "QA-SHELL-T177-R2",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 177,
+          "table": 374,
           "row": 2,
           "cells_sha256": "e1f25c806b9d80c45852bbf0c92206b5dec3c26276cdb0a45380b9a1a5b79f77",
           "action": "로그인\nA01",
@@ -8174,7 +8174,7 @@
         {
           "id": "QA-SHELL-T183-R2",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 183,
+          "table": 380,
           "row": 2,
           "cells_sha256": "47eb0c0cdffd50c45a2fb39ae2f06a0f208c0f0d846fb2b8332afdba1037d98c",
           "action": "정보 수정\nA01",
@@ -8186,7 +8186,7 @@
         {
           "id": "QA-SHELL-T183-R3",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 183,
+          "table": 380,
           "row": 3,
           "cells_sha256": "c19e906b79fab8f6e24c53e44ba8587144a5bc3098f93f089bc72534e409dbf1",
           "action": "비밀번호 변경\nA02",
@@ -8198,7 +8198,7 @@
         {
           "id": "QA-SHELL-T183-R4",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 183,
+          "table": 380,
           "row": 4,
           "cells_sha256": "fbb4809d3e6f409a2de150bd4efe6f08f9e41e0643412a1f7cc7068267bf5fab",
           "action": "MFA 설정\nA03",
@@ -8210,7 +8210,7 @@
         {
           "id": "QA-SHELL-T183-R5",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 183,
+          "table": 380,
           "row": 5,
           "cells_sha256": "02f01e227165242e65045c65a7c02b1ab539b4f7da1f7e18b7bbf0c0510a18cb",
           "action": "세션 조회\nA04",
@@ -8222,7 +8222,7 @@
         {
           "id": "QA-SHELL-T183-R6",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "table": 183,
+          "table": 380,
           "row": 6,
           "cells_sha256": "81b3d5bdb37e45577b477bcdd80b765af2331ca3a76d41bedc7da73c181b6b1f",
           "action": "로그아웃\nA05",
@@ -8234,7 +8234,7 @@
         {
           "id": "QA-SHELL-P385",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 385,
+          "paragraph_1based": 1398,
           "sha256": "f28bb99cfcb01a78c29b7db74a1164860c3f7d5d4fa961d3480966368d2cd588",
           "expected": "공통 상단 계정: 로그인·내 계정·비밀번호 변경·로그아웃. 내 계정 안에서 정보 수정·MFA·세션 관리. 공통 확인·오류와 동일하게 독립 업무 메뉴를 추가하지 않는다.",
           "state": "UNVERIFIED",
@@ -8243,7 +8243,7 @@
         {
           "id": "QA-SHELL-P386",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 386,
+          "paragraph_1based": 1399,
           "sha256": "c21a9baed61e11d909b0ba092c211bc979e52435efff1d1af6851fedc87ac702",
           "expected": "다건 관리 변경(엑셀·일괄 등록/수정/삭제/중지·승인·설정 이관·부모/자식 저장)은 한 요청의 확정 대상 전부를 하나의 권위 DB 트랜잭션으로 처리한다. 행별 검증 결과는 표시하되 한 건이라도 권한·revision·참조·검증·저장 오류가 발생하면 전건 롤백하며 일부 저장·일부 성공을 금지한다. 성공은 commit 확인 후에만 표시한다. 응답 유실은 결과 미확인으로 구분하고 같은 멱등 키로 권위 결과를 확인한다. 실패 감사 기록은 업무 변경과 분리한다. 외부 송신·분산 노드 적용처럼 DB 롤백이 불가능한 결과는 실제 상태·격리·복구 계약을 적용하며 원자적 DB 저장과 혼동하지 않는다.",
           "state": "UNVERIFIED",
@@ -8252,7 +8252,7 @@
         {
           "id": "QA-SHELL-P389",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 389,
+          "paragraph_1based": 1402,
           "sha256": "3d8245442f6defdb3017f33f8cdae958a0d866a183a1e0b7444f80541777a345",
           "expected": "대상·환경·실행 행위·영향·사유를 명시하고 [취소]를 기본 선택으로 둔다. 위 가상 시안은 별도 권한이 있는 운영자의 해지 신청 예다. 일반 개발자에게는 해지 버튼을 표시하지 않으며, 직접 API 요청도 거절한다. 사용 중지·삭제·저장·시험·동기화 등은 같은 확인 구성요소를 사용해 실제 행위명과 결과를 표시한다. 권한·상태·revision 변경 시 확인을 무효화한다.",
           "state": "UNVERIFIED",
@@ -8261,7 +8261,7 @@
         {
           "id": "QA-SHELL-P393",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 393,
+          "paragraph_1based": 1406,
           "sha256": "1a3d2887219ee491bdac3b9c72f85b1bb5c1f787e2ae1796c594c27e87dce0fb",
           "expected": "저장/변경 폐기/계속 편집 중 선택; 저장 성공 확인 전 이동 금지, 변경 폐기는 로컬 편집값만 제거.",
           "state": "UNVERIFIED",
@@ -8270,7 +8270,7 @@
         {
           "id": "QA-SHELL-P396",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 396,
+          "paragraph_1based": 1410,
           "sha256": "969a0c51f0787afa074ffc01ff12144d61d8ee53fc642c90ec559f7f2aba5c3d",
           "expected": "필드별 안전 오류·추적 ID, 권한 거절 시 재시도/우회 금지, 닫기 후 적절한 포커스 복귀. 403 시 해당 화면의 보호 데이터를 제거한다.",
           "state": "UNVERIFIED",
@@ -8279,7 +8279,7 @@
         {
           "id": "QA-SHELL-P398",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 398,
+          "paragraph_1based": 1413,
           "sha256": "b7f3255ed17c1a52b910e049d02d25b6aa31e9f40c6d6fb3b92a6cba06abff83",
           "expected": "화면별 직접 내려받기: 확정된 현재 필터 또는 명시 선택 행을 대상으로 권한·기간·건수·용량·동시 실행·시간 상한을 서버에서 검증한다. 제한된 관리 자원에서 완전한 파일을 생성·검증한 뒤 같은 요청에서 반환한다. 생성 실패·상한 초과는 파일을 송신하지 않고 전체 실패 및 조건 축소를 안내한다. 송신 도중 연결이 끊기면 생성 성공과 실제 수신 완료를 구별하고 불완전 파일 사용을 금지한다. 허용되는 재요청은 새 권한·조건 검증 후 처음부터 완전한 파일을 생성한다. 파일은 요청 종료 시 정리하고 영속 다운로드 작업·공유 파일 보관·재다운로드 목록을 만들지 않는다. 업무 거래 우선, 비밀 원문 제외, 민감 조회/내보내기 권한과 감사, 수식 주입 방지, 기존 1:N XLSX 왕복 형식을 유지한다. 상한 수치는 기존 P10 확정 절차를 따른다.",
           "state": "UNVERIFIED",
@@ -8288,7 +8288,7 @@
         {
           "id": "QA-SHELL-P400",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 400,
+          "paragraph_1based": 1415,
           "sha256": "034eae82bad7b50de94a25c699a0a267cdd8f651d3653c31c2a52f819ebedb62",
           "expected": "공통 계정 관리 API: 로그인/MFA/강제 변경은 제한된 인증 단계 전용. 인증 완료 후 GET /admin/api/v1/me, PATCH /admin/api/v1/me (본인 정보), POST /admin/api/v1/me/password, GET /admin/api/v1/me/sessions, POST /admin/api/v1/me/sessions/{id}/revoke, POST /admin/api/v1/logout. 서버가 인증 주체를 결정하며 client 제공 user_id를 신뢰하지 않는다. 기존 self.* 행위/세션·CSRF·MFA·감사 규칙 우선.",
           "state": "UNVERIFIED",
@@ -8297,7 +8297,7 @@
         {
           "id": "QA-SHELL-P401",
           "source_file": "JAG-02-Admin-UI-Manual.docx",
-          "paragraph_1based": 401,
+          "paragraph_1based": 1416,
           "sha256": "8b944e5aa9616118dfe39a8810afe371b65afbc36465f44fb67f41af86990699",
           "expected": "공통 Shell: 내 계정(UI-02)은 모든 인증 후 화면에서 동일 진입점 사용. 로그인 전 및 제한 인증 단계에는 업무용 Shell을 표시하지 않는다. 팝업 활성 상태에서는 부모 조작을 차단한다.",
           "state": "UNVERIFIED",

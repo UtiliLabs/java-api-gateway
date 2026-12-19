@@ -1,6 +1,23 @@
 # 핵심 엔진 설계 및 개발 인수 계약
 
-관리 통합본 r110 · 단계 C 착수 전 설계. 이 문서는 REQUIREMENTS §7.2의 패키지 소유권을 구현 단계의 책임·상태·자원·시험 계약으로 구체화한다. 01 기능/기술, 02 UI, 03 DB와 04 결정이 상위 권위다. 아래 타입 이름은 **내부 설계 예시**이며 신규 외부 API·DB·권한·지원 프로토콜·운영 수치 확정이 아니다. 정확한 상태명·순서·상한은 해당 기능 ID 및 승인 P10 계약으로 고정한다. 미결 조건을 편의상 기본값으로 구현하지 않는다.
+JAG 핵심 엔진의 책임·상태·자원·오류·시험 계약이다. 패키지 소유권은 REQUIREMENTS §7.2, 기능은 01, 화면은 02, 테이블은 03, 결정은 04를 따른다. 본문의 타입 이름은 내부 이름이며 외부 API가 아니다. 구현 골격과 라이브러리 경계는 [런타임 아키텍처](runtime-architecture.md)가 단일 원천이다.
+
+## 0. 설계 최우선 원칙 — 안정성·성능 (04 U58)
+
+게이트웨이는 모든 연계의 단일 경로다. 게이트웨이 한 곳의 잘못된 오류·자원 고갈은 연결된 모든 업무의 장애가 된다. 그래서 기능 편의보다 **죽지 않고, 느려지지 않고, 문제를 그 범위 안에 가두는 것**을 먼저 설계하고 시험한다. 아래는 모든 모듈·기능의 완료 조건이다.
+
+| # | 원칙 | 설계·구현 기준 | 시험(완료 조건) |
+|---|---|---|---|
+| S1 | 실패 격리 | 한 API·Adapter·Client의 문제는 그 범위에서 끝난다. Adapter별 연결 풀·동시성 상한(bulkhead), Circuit Breaker, 남은 deadline 전파, 실패한 대상의 대기 거래가 다른 대상의 스레드를 점유하지 않음 | TGT 1개 지연·단절 시 다른 TGT 처리량·응답시간 유지 |
+| S2 | 유한 자원 | 모든 큐·풀·버퍼·캐시·맵·로그 버퍼에 상한. 초과는 즉시 거절(429/503)·강등. 무한 대기·무제한 생성·OOM 금지 | 상한 초과 부하에서 heap·스레드 고정, 거절 응답·카운터 확인 |
+| S3 | 부가 기능은 거래를 막지 않는다 | 선택 로그·통계·알림·Health·관리 조회는 비동기·유한 버퍼·실패 시 버림/강등. 계약된 필수 기록만 동기 | 로그 DB·통계 저장 실패 중 거래 성공률 불변 |
+| S4 | hot path 금지 목록 | 거래 처리 중 설정 SQL 조회·정규식/CEL 컴파일·전역 lock·인가 외 동기 원격 호출·reflection·무제한 문자열 조립 금지. 불변 스냅샷만 읽는다 | 프로파일링·정적 검사·부하 시험 |
+| S5 | 관리 평면 장애 무영향 | 관리 노드·관리 UI·DB 일시 장애에도 실행 중 노드는 마지막 활성 설정으로 거래를 계속 처리(보안 fence 계약은 우선). 관리 기능이 업무 스레드·DB 풀을 쓰지 않음 | 관리 노드 종료·DB 단절 중 거래 지속 |
+| S6 | 원자적·되돌릴 수 있는 변경 | 설정은 전부 준비 후 원자 교체, 실패 시 기존 유지, 롤백은 이전 release 재활성. 반쯤 바뀐 상태 금지 | 준비 실패·부분 적용·롤백 시험 |
+| S7 | 과부하 우선순위 | 거래 > 필수 기록 > 관측(통계·대시보드) > 관리 조회·다운로드. 관리 조회는 별도 풀·statement_timeout·동시성 상한(개발 표준 §3.4) | 과부하 중 관리 대량 조회가 거래에 영향 없음 |
+| S8 | 조용한 실패 금지 | 거절·강등·버림·누락은 카운터·알림·화면 표시로 남긴다(예: 통계 누락 구간, 로그 버림 건수) | 장애 주입 후 화면·알림 확인 |
+| S9 | 장애 주입 시험 | 기능 시험과 별도로 TGT 지연/단절, DB 단절, NOTIFY 유실, 노드 강제 종료, 과부하, 메모리 압박을 통합 시험 단위로 실행 | 결과를 실제 실행 증거로 인계 |
+| S10 | 판단 규칙 | 기능·편의와 안정성·성능이 충돌하면 안정성을 택하고 사용자에게 근거·대안을 확인받는다(AGENTS §1) | — |
 
 ## 1. 개발 순서 및 조립 원칙
 
@@ -29,6 +46,8 @@ flowchart TD
 
 ### 1.1 실행 역할 분리 — 같은 WAR, 기동 시 조립 범위 선택 (04 U29)
 
+![서버 배치 세 가지](../images/node-roles.svg)
+
 운영 환경에 따라 관리 기능을 별도 WAS로 떼어 업무 처리 인스턴스에 부하를 주지 않게 하거나, 서버를 나눌 수 없으면 한 인스턴스에서 함께 쓴다. 배포물은 그대로 **단일 WAR**이며 `bootstrap`이 기동 설정 `jag.node.roles`에 따라 위 그림의 관리 평면(ADMIN)과 거래 실행 평면(RUN) 중 무엇을 조립할지만 정한다. 별도 제품·별도 빌드·별도 DB를 만들지 않는다.
 
 | 역할 값 | 조립하는 것 | 조립하지 않는 것 | 운영 메모 |
@@ -44,6 +63,8 @@ flowchart TD
 - 시험: 역할별 기동 후 열린 포트·경로(관리 경로 404, 업무 포트 미개방), 스냅샷 적재 여부, 동기화 ACK 대상, Drain 최소 정상 수 계산을 D01/D02/D11 실제 시험으로 확인한다.
 
 ## 2. 핵심 모듈별 구현 계약
+
+![모듈 지도](../images/modules.svg)
 
 ### 2.1 gateway — 공통 거래 실행기 (D03/D04/D06~09)
 
@@ -164,7 +185,7 @@ API 정의와 route matcher/Endpoint 참조, 실제 API grant를 단일 소유�
 
 ### 2.6 policy — 제한된 추출·검증·설정·응답 (D04/D08)
 
-`extraction`은 등록 VALUE_ITEM의 요청/응답 값과 원천/타입/결측 결과, `validation`은 승인 CEL 검증, `assignment`는 명시 변경 계획, `response`는 응답 코드·메시지 규칙, `communication`은 timeout/Health/비동기 설정을 소유한다. 추출은 읽기 전용, 검증은 부작용 없음, 설정은 명시된 대상에만 적용한다. 결측/null/빈 문자열/형 변환 실패를 분리한다. 규칙 컴파일·참조/순서/형/상한 검증은 후보 단계, 거래 중에는 준비 결과 재사용. 원본 전달은 별도 명시 변경 없으면 원본 byte·encoding·중복 Header 의미를 보존한다. 정책 유형 추가 시 소유 evaluator/schema/UI/Excel/이관/검증을 함께 확장하되 gateway를 유형별로 복제하지 않는다. **시험:** Header/JSON 및 정본 허용 원천별 정상/결측/경계, 형·인코딩, 중복/조건 우선순위, CEL 제한/실패, 정책 변경 후 세대 안정, 원본 보존, 응답 처리 실패.
+`extraction`은 등록 VALUE_ITEM의 요청/응답 값과 원천/타입/결측 결과, `validation`은 승인 CEL 검증, `assignment`는 명시 변경 계획, `response`는 응답 코드 관리 규칙, `communication`은 timeout/Health/비동기 설정을 소유한다. 추출은 읽기 전용, 검증은 부작용 없음, 설정은 명시된 대상에만 적용한다. 결측/null/빈 문자열/형 변환 실패를 분리한다. 규칙 컴파일·참조/순서/형/상한 검증은 후보 단계, 거래 중에는 준비 결과 재사용. 원본 전달은 별도 명시 변경 없으면 원본 byte·encoding·중복 Header 의미를 보존한다. 정책 유형 추가 시 소유 evaluator/schema/UI/Excel/이관/검증을 함께 확장하되 gateway를 유형별로 복제하지 않는다. **시험:** Header/JSON 및 정본 허용 원천별 정상/결측/경계, 형·인코딩, 중복/조건 우선순위, CEL 제한/실패, 정책 변경 후 세대 안정, 원본 보존, 응답 처리 실패.
 
 ### 2.7 traffic — 권위 호출량·동시성·대기 (D07)
 
@@ -279,7 +300,7 @@ flowchart LR
 
 #### A05 `adapter` — SRC/TGT 연결·전송·프로토콜 (D03 · P01/P02/P05)
 
-**추천:** Servlet Async I/O 수신과 HttpClient 5 Async 전송을 사용하고 `TransportPort`의 요청/응답 스트림 및 `AttemptEvidence`로 전송 시작/부분 송신/응답 완료를 분리한다. HTTP metadata/codec은 HTTP 구현 내부에 둔다. 승인된 endpoint 선택과 capability, TLS/trust/credential revision에 따른 제한 공유 pool을 사용; endpoint별 무제한 client 생성 금지. connection/stream/업무 처리 예약은 별개; 승인된 전송 환경에서 multiplex를 사용하는 경우에는 개별 stream 취소를 우선하며 물리 연결 종료 조건은 용량 계약을 따른다. 수신 또는 downstream이 느리면 bounded chunk와 backpressure; 전체 Body 파싱/복제는 명시된 기능 범위와 상한에서만 허용. 라이브러리 기본 retry/redirect는 승인 규칙을 우회하지 않게 제어한다. blocking proxy나 자체 HTTP 파서는 기본안에서 제외한다.
+**추천 (04 U59 갱신):** HTTP/HTTPS는 Spring Cloud Gateway Server Web MVC(사용자 `RouterFunction`·`HandlerFilterFunction`) + 가상 스레드 Servlet blocking I/O + HttpClient 5 classic Adapter별 풀로 구현한다([런타임 아키텍처 §3](runtime-architecture.md#3-http-중계--scg-server-web-mvc--가상-스레드)). 아래 문장 중 "Async"는 U59 이전 기준이며, 전송 증거·스트림·풀 책임은 그대로 유지한다. 이전 기준: Servlet Async I/O 수신과 HttpClient 5 Async 전송을 사용하고 `TransportPort`의 요청/응답 스트림 및 `AttemptEvidence`로 전송 시작/부분 송신/응답 완료를 분리한다. HTTP metadata/codec은 HTTP 구현 내부에 둔다. 승인된 endpoint 선택과 capability, TLS/trust/credential revision에 따른 제한 공유 pool을 사용; endpoint별 무제한 client 생성 금지. connection/stream/업무 처리 예약은 별개; 승인된 전송 환경에서 multiplex를 사용하는 경우에는 개별 stream 취소를 우선하며 물리 연결 종료 조건은 용량 계약을 따른다. 수신 또는 downstream이 느리면 bounded chunk와 backpressure; 전체 Body 파싱/복제는 명시된 기능 범위와 상한에서만 허용. 라이브러리 기본 retry/redirect는 승인 규칙을 우회하지 않게 제어한다. blocking proxy나 자체 HTTP 파서는 기본안에서 제외한다.
 
 **확장/검증:** 향후 TCP는 승인 후 codec/transport/capability 추가; 공통 gateway/traffic 재사용. P02에서 실제 Connector·TLS 회전·취소·부분 송신·pool/stream 포화, 기존 HTTP 바이트 회귀. Adapter 등록/시험/운영 상태는 동일 config와 전송 보호를 사용한다.
 
@@ -387,11 +408,11 @@ flowchart LR
 | 결정 | 기본 추천 | 대안의 채택 조건 / 기각 이유 | 독립 비교 증거 |
 |---|---|---|---|
 | 프로세스 구조 | 단일 WAR, 업무별 모듈과 자원 격리 | microservice/별도 server는 배포·장애·운영 비용 증가, 승인 전 제외 | 재배포/기동/장애 격리, 변경 파일 범위 |
-| 업무 I/O | 기존 Servlet Async + HC5 Async | 가상 스레드 blocking 후보는 P02 비교 및 승인 필요; 기존 Servlet/WAR 계약 보존 | 동시 요청, slow stream, heap/FD, 취소, p95/p99 |
+| 업무 I/O | **SCG Server Web MVC + 가상 스레드 + HC5 classic (04 U59)** | Non-blocking은 필수 아님. 자체 송신 handler는 [런타임 아키텍처](runtime-architecture.md) §3.4 반증 조건에서만; Servlet Async+HC5 Async는 가상 스레드 미달 시 재검토 | 동시 요청, slow stream, heap/FD, 취소, p95/p99 |
 | 설정 읽기 | 전체 불변 root + 제한 보조 cache | 도메인별 TTL cache는 혼합 generation 및 DB 부하 위험 | 정상 설정 SQL 0, 세대/메모리/회수 race |
 | 전역 제어 | 짧은 DB 권위 transaction, local fast rejection | 노드 예약 배분은 strict rolling/epoch/UNKNOWN/회수 증명 전 비활성 | 1/2/3/N 경합, DB 비용·초과 0, 장애 복구 |
 | 작업 실행 | 기존 PostgreSQL durable queue + 제한 worker | 별도 MQ/scheduler는 운영 추가, 자동 retry 의미 중복 | claim race·commit/202·kill·중복 원업무 0 |
-| 기록 | 필수 commit + 보호 spool, 선택 bounded batch | 전부 동기 insert는 부하 전파; 전부 비동기는 필수 기록 유실 | crash/failover/spool full, 보호·필수 보존 |
+| 기록 | **Tier A만 DB commit, 필수·선택 기록은 로컬 내구 저널(fsync 그룹 커밋) + 일괄 적재 (04 U59)** | 거래당 DB commit은 부하 전파, 메모리 비동기는 유실 — 저널은 유실 0·지연 허용 ([런타임 아키텍처](runtime-architecture.md) §5) | crash/failover/spool full, 보호·필수 보존 |
 | 정책/관리 | typed schema+소유 compiler/command, 공통 표시 UI | 무타입 workflow/만능 CRUD는 검증 누락·유지보수 폭증 | 새 타입 추가 diff, 기존 타입 회귀, Excel/복사/인가 |
 | 조회/관측 | bounded query와 snapshot 공유 | 모든 원문·실시간 count DB scan 및 브라우저 전수 fetch 배제 | 쿼리 계획, 메모리/cardinality, UI 응답, 누락 구분 |
 
@@ -416,7 +437,7 @@ D01에서 자원 예산표는 기존 승인 수치/PoC 조건에 따라 `노드/
 
 ## 수신·송신 TLS 및 Client 신원 통합 계약 (C260)
 
-1차 필수 지원, 업무별 선택. 기존 HTTP/HTTPS, 송신 mTLS, OAuth 및 기타 인증 정책을 보존한다. Java 25 JSSE/JCA/PKIX와 외부 Tomcat 11, 기존 HttpClient 5 Async, keymaterial 및 Client/권한 엔진을 재사용한다. TLS/CA/PKI 자체 구현 금지. 아래 TLS-01~10은 추가 요구 추적 단위이며 기존 기능 ID를 대체하지 않는다.
+1차 필수 지원, 업무별 선택. 기존 HTTP/HTTPS, 송신 mTLS, OAuth 및 기타 인증 정책을 보존한다. Java 25 JSSE/JCA/PKIX와 외부 Tomcat 11, 송신 HttpClient 5(classic, 가상 스레드), keymaterial 및 Client/권한 엔진을 재사용한다. TLS/CA/PKI 자체 구현 금지. 아래 TLS-01~10은 추가 요구 추적 단위이며 기존 기능 ID를 대체하지 않는다.
 
 ### TLS-01 전송과 업무 인증의 독립성
 
@@ -459,3 +480,97 @@ SSLContext/PKIX 설정과 immutable fingerprint→Client index 재사용, 환경
 A: 일반 HTTPS 미제공 허용, REQUIRED 미제공 handshake 차단, OPTIONAL+필수 API 미제공 차단, HTTP/NONE 구성 거절, 상위 OR, 독립 송신 TLS, mTLS+OAuth 동일/불일치, 모든 chain/usage/revocation/매핑/grant/epoch/프록시 부정 조건, 자산 용도/비밀·회전/유예/기존 연결·노드·로그/자원 계약 및 React 전체 업무/육안, DB/API·Word 정합성. D/P: 실물 Tomcat/JSSE/HttpClient handshake matrix·실제 인증서·CRL/OCSP·TLS resumption/HTTP2/KeepAlive·proxy/header injection·rolling/실패·부하/DB counter·기존 HTTP/HTTPS/OAuth/broker 회귀 및 C259 no bypass. 실제 handshake/실행/보안 우회 성과로 모델을 승격 금지.
 
 공식 참조: https://tomcat.apache.org/tomcat-11.0-doc/config/http.html (SSLHostConfig certificateVerification), https://tomcat.apache.org/tomcat-11.0-doc/ssl-howto.html (SNI/host), https://tomcat.apache.org/tomcat-11.0-doc/api/org/apache/tomcat/util/net/AbstractEndpoint.html (reload), https://tomcat.apache.org/tomcat-11.0-doc/config/valve.html (SSLValve), https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/security/cert/PKIXRevocationChecker.html 및 https://docs.oracle.com/en/java/javase/25/security/java-secure-socket-extension-jsse-reference-guide.html (JSSE/PKIX), https://www.rfc-editor.org/rfc/rfc8705.html (토큰 결박 별도). 문서 확인은 지원 API 존재 근거이며 실제 배포 검증 아님.
+
+## API 사용 통계 수집·집계 (04 U55·U57)
+
+### 목적과 경계 — 같은 값을 두 번 만들지 않는다
+
+| 기능 | 답하는 질문 | 원천·저장 | 범위·갱신 |
+|---|---|---|---|
+| 대시보드 | 지금 무슨 일이 있나 | 노드 메모리 관측(고정 60구간 카운터), **저장 안 함** | 최근 5분~24시간, 5초 |
+| API 사용 통계 | 언제부터·얼마나·어디서·어디로 | 시간·일·월 **집계 테이블** | 일 93일·월 36개월·연 10년, 적재 주기(기본 5초) 지연 |
+| 거래 로그 조회 | 이 거래가 왜 이렇게 됐나 | 거래별 기록·원문(로그 설정·보존 정책) | 최대 24시간 |
+| 외부 모니터링 | 서버 자원이 언제 부족했나 | 표준 JVM·OS 지표(기관 모니터링) | 제품 범위 밖(연동은 별도 승인) |
+
+**채택 항목(운영 활용 기준):** 전체·API(거래)·SRC Adapter(채널, IN)·Client(호출 시스템)·TGT Adapter(대상, OUT)·인스턴스별 거래량, 성공·실패율, 응답시간(평균·P95·최대), 처리 유형(오류 유형)·응답 코드 분포, **차단·제한 건수**(게이트웨이가 TGT 호출 전에 막은 거래). **제외:** 거래별 통계 행(= 거래 로그 중복), 사용자 정의 보고서 빌더, CPU·Heap 이력(외부 모니터링), 통계 화면의 실시간 갱신(대시보드 중복), Client 기준 거래 로그 이동(거래 로그에 Client 검색 조건이 생기면 추가).
+
+### 처리 유형(고정 8종, typed enum)
+
+`OK` 정상 · `TARGET_ERROR` 대상 시스템 오류 · `TIMEOUT` 대상 응답 시간 초과 · `UNKNOWN` 결과 불명 · `AUTH_REJECT` 인증·인가 거절 · `LIMITED` 호출량 제한 · `BLOCKED` 차단(Circuit·서비스 통제·Client 차단) · `INVALID` 요청 검증 실패. 뒤의 4종이 '차단·제한'이다. 유형은 거래 완료 경계(gateway `CompletionGuard`)가 이미 아는 종료 원인을 그대로 쓴다(새 판정 로직 없음).
+
+### 수집 — 저널 적재기가 집계한다 (04 U59로 갱신)
+
+> U59 이전의 메모리 기록기·1분 이중 버퍼·DB 장애 시 10분 후 버림 방식은 **폐기**했다. 통계는 거래 최종 기록(저널 B 등급)에서 파생하므로 별도 기록기가 없고, 유실 없이 정확하며 재적재해도 중복되지 않는다.
+
+1. **원천:** 거래 단회 종료 시 저널에 남기는 최종 trace 레코드(API·SRC·Client·TGT·인스턴스·처리 유형·응답 코드·지연·바이트). 거래 처리 경로에 통계 전용 코드·I/O가 없다.
+2. **집계:** 적재기(`JournalLoader`, 내장 Artemis 저널 소비)가 묶음을 적재하는 **같은 DB transaction**에서, 이번에 **결과 열이 처음 채워진 trace**만 시간·차원별로 묶어 `api_usage_hourly`에 upsert한다(`ON CONFLICT … DO UPDATE SET cnt = cnt + EXCLUDED.cnt`). 상세 행은 `ON CONFLICT (node_id, boot_id, record_seq) DO NOTHING`, trace 결과는 비어 있을 때만 채우므로 재전달·복구 재적재에서도 두 번 세지 않는다([런타임 §5.5](runtime-architecture.md#55-적재기loader)).
+3. **상한(S2):** 묶음당 키 수 상한(기본 20,000). 넘으면 Client·코드를 '기타'로 접고 overflow 카운터 + 시간당 1회 알림. 응답 코드는 API별 상위 8개 외 '기타'.
+4. **DB 장애:** 저널에 누적되고 복구 후 적재와 함께 집계된다(지연만 발생). 저널 손상으로 회수하지 못한 구간만 `api_usage_gap`(=`journal_gap` 투영)에 남겨 화면에 "일부 구간 누락"으로 표시한다.
+5. **반영 지연:** 적재 주기(기본 5초, 로그 설정 관리) 수준. 화면은 집계 기준 시각을 표시한다.
+6. **끄기:** `jag.stats.enabled=false`면 적재기가 통계 upsert를 생략하고 굴림 작업을 예약하지 않는다. 조회 API는 '수집 꺼짐'으로 거절, 메뉴는 숨긴다.
+
+<details><summary>U59 이전 기준(참고·폐기)</summary>
+
+
+1. **기록기 `UsageRecorder`(operations 소유, gateway가 포트로 호출):** 거래 단회 종료 지점에서 `record(key, latencyMs, reqBytes, resBytes)` 한 번. key는 스냅샷 사전의 정수 ID 묶음(API·SRC·Client·TGT·유형·코드 슬롯)이라 문자열 생성이 없다. 값은 현재 분(minute) 맵의 `LongAdder`·고정 12구간 분포 배열에 더한다. 잠금·DB·로그 호출 없음.
+2. **이중 버퍼:** 1분마다 현재 맵을 원자 교체하고, 전용 스레드 1개(낮은 우선순위)가 이전 맵을 **노드당 1회 일괄 upsert**한다(`INSERT … SELECT FROM unnest(…) ON CONFLICT … DO UPDATE SET cnt = cnt + EXCLUDED.cnt`). 키에 `node_id`가 있어 노드 간 행 경합이 없다. 연결은 관리·관측 전용 소형 풀(업무 풀과 분리)을 쓴다.
+3. **상한(S2):** 분당 키 수 상한(기본 20,000). 넘으면 Client·코드를 '기타'로, 그래도 넘으면 API를 '기타'로 접고 overflow 카운터 + 시간당 1회 알림. 응답 코드는 API별 상위 8개 외 '기타'.
+4. **저장 실패(S3·S8):** DB 장애 시 최대 10분 버퍼만 유지하고 가장 오래된 것부터 버린다. 버린 구간은 복구 후 `api_usage_gap`에 기록해 화면에 "일부 구간 누락"으로 표시한다. 거래 경로에서 재시도·대기하지 않는다.
+5. **종료:** Drain 시 마지막 버퍼를 최대 5초 안에 저장 시도 후 종료한다.
+6. **끄기:** `jag.stats.enabled=false`면 기동 시 no-op 기록기를 조립한다(분기 비용 0). 저장·집계 작업을 예약하지 않고 조회 API는 '수집 꺼짐'으로 거절, 메뉴는 숨긴다.
+
+</details>
+
+### 저장 구조와 보존(03 §6.3 api_usage_*)
+
+| 테이블 | 키 | 파티션·보존 | 용도 |
+|---|---|---|---|
+| `api_usage_hourly` | bucket_hour, node_id, api_id, src_adapter_id, client_id, tgt_adapter_id, outcome, status_code | 월 파티션, 35일(파티션 DROP, DELETE 없음) | 적재 transaction upsert 대상, 오늘 값·시간별 조회·시간대별 분포 |
+| `api_usage_daily` | bucket_date + 같은 차원 | 연 파티션, 400일 | 일별 조회(93일 창), 작년 같은 날 비교 |
+| `api_usage_monthly` | bucket_month + 같은 차원 | 10년 | 월별·연별(월 합계) |
+| `api_usage_gap` | node_id, from, to, reason | 400일 | 저널 손상·저장소 유실로 회수 못 한 구간 표시(U59) |
+
+측정 열: `cnt`, `fail_cnt`, `blocked_cnt`, `lat_sum_ms`, `lat_max_ms`, `lat_hist int[12]`(≤10·25·50·100·250·500ms·1·2.5·5·10·30초·초과), `req_bytes`, `res_bytes`. ID 열은 업무 ID(text)를 저장하고 표시 이름은 조회 시 현재 카탈로그에서 붙인다(삭제된 항목은 'ID (삭제됨)'). 미인증 호출의 Client는 '미인증'.
+
+**집계 굴림:** operations 예약 작업이 advisory lock으로 한 노드에서만 00:10(KST)에 전날 hourly → daily, 매월 1일 → monthly. 대상 날짜를 한 트랜잭션에서 지우고 다시 넣어 재실행해도 같은 결과(멱등). 오늘 값은 조회 시 hourly 합계로 보탠다. 파티션 생성·DROP도 같은 작업이 미리 수행한다.
+
+**규모 예:** API 300 × Client 평균 2 × 유형·코드 조합 1.3 × 노드 3 ≈ 시간당 2,300행(실제 거래가 있는 조합만), 행 약 200B → hourly 35일 ≈ 0.4GB, 노드당 분당 upsert 1회(평균 40행). 거래 로그 대비 무시 가능한 쓰기량이다. 실제 수치는 D12 부하 시험으로 확인한다.
+
+### 조회
+
+관리 조회 풀·`statement_timeout`·사용자별 동시 조회 상한(개발 표준 §3.4)을 쓰고 집계 테이블만 읽는다. 결과는 구분별 상위 100행.
+
+| 단위 | 원천 | 서버 상한(UI와 같은 규칙으로 재검증) |
+|---|---|---|
+| 시간별 | `api_usage_hourly` | 최근 35일(보존) 안, 최대 7일(=168칸) |
+| 일별 | `api_usage_daily` + 오늘은 hourly 합계 | 93일 |
+| 월별·연별 | `api_usage_monthly` + 이번 달은 daily·hourly 합계 | 36개월·10년 |
+
+**시간대별 분포(폭주 시간대, 04 U60):** 시간별·일별 조회 기간이 hourly 보존(35일) 안에 있으면 같은 조건으로 `GROUP BY extract(hour from bucket_hour AT TIME ZONE 'Asia/Seoul')` 24행(cnt·fail_cnt 합, 집계된 날 수)을 함께 돌려준다(`UsageResult.hours`). 화면은 하루 평균과 평균 TPS(÷3,600)를 그리며, 순간 최대 TPS는 대시보드 실시간 지표가 맡는다(중복 저장 없음). 35일을 벗어나면 `hours`를 주지 않고 화면이 보존 기간을 안내한다. 별도 테이블·예약 작업을 더하지 않는다. 엑셀 다운로드도 같은 조건으로 서버가 다시 집계해 만든다(브라우저 표 값을 받지 않음).
+
+## 관리 통신·설정 동기화 구조 (04 U57)
+
+### 판정
+
+| 검토 항목 | 판정 | 근거·설계 |
+|---|---|---|
+| 관리 통신을 업무 포트와 분리 | **채택(기존 유지)** | 관리 Connector(기본 9443)와 업무 Connector(기본 8443)를 분리한다. 관리 경로는 업무 Connector에서 404, 게이트웨이 전용 노드는 관리 Connector를 조립하지 않는다(§1.1). |
+| 게이트웨이 노드에 관리 수신 포트를 열고 ADM이 직접 호출(직접 Push) | **제외** | 노드마다 인바운드 관리 공격면·인증서·방화벽 규칙이 늘고, ADM이 N대 팬아웃의 부분 실패·재시도·순서를 직접 관리해야 한다. 꺼져 있던 노드는 어차피 Pull로 따라잡아야 해 경로가 둘이 되며, 관리 노드 장애가 반영 장애가 된다(S5 위반). |
+| 동기화·상태 조회·운영 명령의 공통 관리 채널 | **채택 — DB 중개 단일 채널** | 지시 = DB 행(`active_release`·운영 명령), 신호 = PostgreSQL LISTEN/NOTIFY(식별자만, 데이터 없음), 수행 = 각 노드가 Pull, 결과 = `node_deployment_status`·`node_cache_state`·상태 보고 행. 세 반영 경로(개발 표준 §3.0)가 같은 채널을 쓴다. |
+| Push / Pull / 혼합 | **혼합 채택: 신호 Push + 권위 Pull + 주기 대조** | 신호로 즉시성(통상 1초 이내), 주기 대조(설정 10초·운영 명령 2초)로 신호 유실·재접속·순서 역전을 보정한다. DB가 유일한 기준이므로 중복 신호는 무해하다. |
+| 저장과 적용 분리 | 채택(기존) | 변경 후보 저장 → 승인(즉시 승인 U54 포함) → 동기화. 저장만으로는 실행 설정이 바뀌지 않는다. |
+| 인스턴스별 적용 버전·결과 확인 | 채택(기존)+보완 | desired/applied generation·digest·시각·오류 코드. 인스턴스 상세에 '관리 통신·동기화'(통신 방식·마지막 상태 보고·변경 신호·마지막 대조·최근 적용 결과·운영 명령) 섹션 추가. |
+| 부분 실패·재동기화 | 채택(기존)+보완 | '일부 적용'은 성공이 아니다. 노드는 준비 실패 시 지수 backoff로 최대 3회 자동 재시도 후 '실패'로 고정하고 기존 설정으로 계속 처리한다. 운영자는 원인 해소 후 [재적재](노드)·[동기화](대상). |
+| 롤백 | 채택(기존) | 설정 적용 이력 [롤백] = 이전 release를 새 generation으로 재활성(같은 경로·승인 정책). |
+| 장애 노드 복구 시 최신 반영 | 채택(기존) | readiness 게이트: DB 활성 generation을 적재·검증하기 전에는 신규 거래를 받지 않는다. DB 없이 오래된 로컬 사본으로 서비스 시작은 제외(만료된 보안 설정 위험). |
+| 재기동 없는 반영 | 채택(기존) | 거래 스레드 밖에서 전부 준비 → 원자 교체 → 처리 중 거래는 시작 세대로 종료. |
+| 관리 통신 보안 | 채택 | 게이트웨이 노드의 관리 수신 공격면 0. DB 연결 TLS, 런타임 최소 권한 계정(설정 읽기, ACK·상태·로그·통계 쓰기만), NOTIFY는 식별자만, 스냅샷 digest 검증, 운영 명령 행에 요청자·승인자·사유 기록. |
+| 거래 자원 격리 | 채택 | 동기화 전용 스레드 1 + 전용 DB 연결 2(LISTEN 1, 조회·ACK 1)로 업무 DB 풀과 분리. 스냅샷 준비는 동시 1건, 이전+새 스냅샷 2벌의 메모리 예산을 준비 전에 검사. |
+| LB 상태 확인 위치 | 보완 | 업무 Connector의 전용 경로(메모리 상태만, DB 미조회, UP/DOWN만 응답)로 둔다. 별도 포트로 두면 업무 포트 포화를 감지하지 못한다. |
+
+### 운영 절차·예외
+
+- **신호 유실·DB 재접속:** 다음 주기 대조에서 따라잡는다. 화면의 '마지막 대조'가 30초 이상 오래되면 '대조 지연' 경고.
+- **상태 보고 끊김:** 5초 주기, 15초 무응답이면 '응답 없음'(거래 처리 여부와 별개로 표시), 동기화 완료 판정은 '미확인'으로 둔다.
+- **운영 명령(긴급 차단·Drain·로그 레벨):** 목표 2초 안에 전 노드 수행. 미수행 노드는 명령 상태에 노드별로 남기고 새 명령으로 재실행하지 않는다(같은 명령 ID 재조회).
+- **관리 노드 장애:** 게이트웨이 노드는 영향 없음(S5). 다른 관리 노드 또는 겸용 노드로 접속한다. 설치 점검이 관리 역할 노드 1대 이상을 경고한다.

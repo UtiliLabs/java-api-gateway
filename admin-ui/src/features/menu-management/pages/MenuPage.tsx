@@ -1,6 +1,7 @@
 import type {TablePreferenceContextValue} from '../../../shared/ui/tables/table-preferences';
 import type {MessageMap} from '../../../shared/messages/catalog';
 import * as React from 'react';
+import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {RequiredNote} from '../../../shared/ui/forms/RequiredNote';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {RecordHeader} from '../../../shared/ui/pages/RecordHeader';
@@ -337,9 +338,9 @@ export class MenuPage extends React.Component<Props, State> {
           }}
         >
           <div className="list-region" hidden={!!selected || !!e}>
+            {/* 용도 설명은 [도움말](04 U49). 여기에는 조작 버튼만 오른쪽에 둔다. */}
             <SectionToolbar
-              title="메뉴 구조"
-              description="메뉴 이름·위치·순서·표시 여부를 관리합니다."
+              title={null}
               actions={
                 <span className="toolbar-action-group">
                   {active && can(s, 'menu.create') && (
@@ -455,7 +456,8 @@ export class MenuPage extends React.Component<Props, State> {
                     복사등록
                   </button>
                 )}
-                {active && !row.protected && row.parent && can(s, 'menu.edit') && (
+                {/* 보호되지 않은 최상위 화면(예: API 사용 통계, 04 U55)도 숨김·표시할 수 있다. 이동은 하지 않는다. */}
+                {active && !row.protected && (row.parent || (row.root && row.kind === 'screen')) && can(s, 'menu.edit') && (
                   <button
                     disabled={disabled}
                     onClick={() =>
@@ -578,12 +580,11 @@ export class MenuPage extends React.Component<Props, State> {
                       표시 여부
                       <select
                         aria-label="표시 여부"
-                        value={form.visible ? 'yes' : 'no'}
+                        value={form.visible ? 'SHOW' : 'HIDE'}
                         disabled={disabled || (!!row?.protected && e.kind === 'edit')}
-                        onChange={x => this.field('visible', x.target.value === 'yes')}
+                        onChange={x => this.field('visible', x.target.value === 'SHOW')}
                       >
-                        <option value="yes">표시</option>
-                        <option value="no">숨김</option>
+                        <CodeOptions group="MENU_VISIBILITY" only={['SHOW', 'HIDE']} />
                       </select>
                     </label>
                   </div>

@@ -1,4 +1,5 @@
 """최종 HTML의 예외 등록/검증/수정/복사·취소, 상속 및 목록/상세를 실제 조작한다."""
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json
@@ -8,7 +9,7 @@ def ok(n,v):
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage']);page=b.new_page(viewport={'width':1440,'height':960});page.set_default_timeout(5000)
     page.on('pageerror',lambda e:errors.append(str(e)));page.set_content((root/'admin-ui/preview.html').read_text(),timeout=10000)
-    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill('!1q2w3e4r');page.locator('.login-button').click();page.locator('tbody tr').first.wait_for();page.get_by_role('button',name='로그 설정',exact=True).click();page.get_by_role('button',name='LOG-DEFAULT',exact=True).wait_for()
+    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.login-button').click();page.locator('tbody tr').first.wait_for();page.get_by_role('button',name='로그 설정',exact=True).click();page.get_by_role('button',name='LOG-DEFAULT',exact=True).wait_for()
     ok('원본 공통 1건',page.locator('tbody tr').count()==1);page.get_by_role('button',name='＋ 예외 등록',exact=True).click();f=page.locator('.db-exception');f.locator('fieldset input').first.wait_for();ok('공통 저장 방식/정리 읽기 전용',f.get_by_text('공통 정책 (읽기 전용)').count()==1 and f.locator('input[type=time]').count()==0)
     page.get_by_role('button',name='예외 설정 검증').click();f.locator('[role=alert]').wait_for();ok('빈 정책 ID 거절','정책 ID' in f.locator('[role=alert]').inner_text())
     id=f.locator('fieldset input').first;scope=f.locator('fieldset select').nth(0);target=f.locator('fieldset select').nth(1);req=f.locator('fieldset select').nth(2);ret=f.locator('input[type=number]').first

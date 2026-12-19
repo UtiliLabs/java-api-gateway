@@ -1,4 +1,5 @@
 """Stage A: UI-only reference, capacity and preview safety regressions; no server execution."""
+import os
 from pathlib import Path
 import json
 from playwright.sync_api import sync_playwright
@@ -10,7 +11,7 @@ def ck(name,ok):
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
     p=b.new_page(viewport={'width':1440,'height':1000});p.set_default_timeout(5000);p.on('pageerror',lambda e:errors.append(str(e)))
-    p.set_content((ROOT/'admin-ui/preview.html').read_text());p.locator('[name=username]').fill('admin');p.locator('[name=password]').fill('!1q2w3e4r');p.locator('.login-button').click();p.locator('.nav-item').first.wait_for()
+    p.set_content((ROOT/'admin-ui/preview.html').read_text());p.locator('[name=username]').fill('admin');p.locator('[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);p.locator('.login-button').click();p.locator('.nav-item').first.wait_for()
     w=p.locator('.rv-workspace');ed=w.locator('[aria-label="정책 편집 시안"]')
     def nav(n):
         p.locator('.nav-item').get_by_text(n,exact=True).click()

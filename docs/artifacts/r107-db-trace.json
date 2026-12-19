@@ -1,6 +1,14 @@
 {
   "scope": "03 실제 표 원천의 참조 해석 및 별칭 대조; 열별 의미/실제 DDL은 별도",
-  "physical": 48,
+  "physical": 53,
+  "physical_base": 48,
+  "physical_added": [
+    "api_usage_daily",
+    "api_usage_gap",
+    "api_usage_hourly",
+    "api_usage_monthly",
+    "journal_gap"
+  ],
   "logical": 79,
   "feature_trace_rows": 96,
   "read_trace_rows": 42,

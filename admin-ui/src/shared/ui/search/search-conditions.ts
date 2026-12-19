@@ -1,3 +1,4 @@
+import {codeMatches, type CodeGroupId} from '../../codes/code-book';
 import type {Row} from '../../api/ui-port';
 import {displayTimestamp} from '../timestamp-display';
 
@@ -23,12 +24,24 @@ export interface SearchField {
   readonly kind: SearchFieldKind;
   /** 비교할 표시 열 번호. values 접근자가 있으면 생략할 수 있다. */
   readonly column?: number;
-  /** select/reference 선택지. 생략하면 현재 조회 결과의 고유 값으로 구성한다. */
+  /**
+   * select 선택지의 공통 코드 그룹(04 U61). 선택 상자 값은 이 그룹에서만 온다(하드코딩·조회 결과 표본 금지).
+   */
+  readonly codeGroup?: CodeGroupId;
+  /**
+   * 서버가 등록 목록으로 내려 준 선택지(예: 통계의 API·Adapter·인스턴스 목록). 화면 코드에 값을 적지 않는다.
+   * reference는 생략하면 현재 조회 결과의 값을 입력 제안으로만 쓴다(입력은 자유).
+   */
   readonly options?: readonly string[];
-  /** text/reference를 완전 일치로 비교한다(ID 등). */
-  readonly match?: 'exact';
+  /**
+   * 문자 비교 방식. 기본은 포함 검색(LIKE '%값%'). prefix는 앞부분 일치(LIKE '값%')로, 건수가 큰 이력·거래 테이블의
+   * ID 조건에 쓴다(서버 B-tree `text_pattern_ops` 색인을 타서 24시간 창 안에서도 전체 훑기가 없다). exact는 완전 일치.
+   */
+  readonly match?: 'exact' | 'prefix';
   /** 표시 열에서 비교 대상 부분만 추출한다. idPrefix: `ID · 이름`의 ID, idList: ` / ` 구분 목록, routeTarget: 첫 토큰. */
   readonly projection?: 'idPrefix' | 'idList' | 'routeTarget';
+  /** 입력 안내 문구. 없으면 일치 방식에 따른 기본 문구('포함 검색' 등). */
+  readonly placeholder?: string;
   /** 기본 노출 조건 여부. 화면당 최대 3개. */
   readonly primary?: boolean;
   /** 열 이외의 비교값(참조 값 등)을 제공하는 접근자. */
@@ -57,10 +70,15 @@ export const emptyValue = (kind: SearchFieldKind): SearchValue => (isRangeKind(k
 export const isEmptyValue = (v: SearchValue): boolean =>
   typeof v === 'string' ? !v.trim() : !v.from.trim() && !v.to.trim();
 
-/** 기본 조건 칸. primary 지정이 없으면 앞의 최대 3개를 사용한다. */
-export function defaultSlots(fields: readonly SearchField[]): SearchSlot[] {
+/**
+ * 기본 조건 칸. 사용자가 저장한 항목(labels)이 있으면 그 순서대로, 없으면 화면이 정한 primary를 쓴다.
+ * primary 지정이 없으면 앞의 최대 3개를 사용하되, 다른 패널에 끼워 넣은 경우(explicit)는 지정한 것만 보인다.
+ * 지금 화면에 없는 이름은 버린다(항목 이름 변경·권한 변화에도 안전).
+ */
+export function defaultSlots(fields: readonly SearchField[], labels?: readonly string[], explicit = false): SearchSlot[] {
+  const own = (labels || []).flatMap(l => fields.find(f => f.label === l) ?? []);
   const primary = fields.filter(f => f.primary);
-  const chosen = (primary.length ? primary : fields).slice(0, MAX_PRIMARY_CONDITIONS);
+  const chosen = own.length ? own : (primary.length || explicit ? primary : fields).slice(0, MAX_PRIMARY_CONDITIONS);
   return chosen.map(f => ({field: fieldKey(f), value: emptyValue(f.kind)}));
 }
 
@@ -135,8 +153,13 @@ export function rowMatches(
       });
     }
     const q = v.trim().toLocaleLowerCase();
-    if (f.kind === 'select') return raw.some(x => x === v);
+    if (f.kind === 'select') return raw.some(x => (f.codeGroup ? codeMatches(x, v as string) : x === v));
     if (f.match === 'exact') return raw.some(x => x.toLocaleLowerCase() === q);
+    // 앞부분 일치는 '5xx'처럼 끝의 x를 자릿수 자리표시로 받아 '5'로 찾는다(응답 코드 대역).
+    if (f.match === 'prefix') {
+      const head = q.replace(/x+$/, '');
+      return raw.some(x => x.toLocaleLowerCase().startsWith(head));
+    }
     if (f.kind === 'reference' && f.options?.some(o => o.toLocaleLowerCase() === q))
       return raw.some(x => x.toLocaleLowerCase() === q);
     return raw.some(x => x.toLocaleLowerCase().includes(q));

@@ -1,4 +1,5 @@
 """로컬 브라우저 메모리 렌더링 시험. 파일 탐색 정책 제약 때문에 HTML 직접 열기 시험과 구분한다."""
+import os
 from pathlib import Path
 import json,re
 from playwright.sync_api import sync_playwright
@@ -16,11 +17,11 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox']);page=b.new_page(viewport={'width':1440,'height':960});page.set_default_timeout(2500)
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('console',lambda m:errors.append(m.text) if m.type=='error' else None)
-    page.set_content(html);ok('로그인 안내 및 임시 계정 비노출',all(x not in page.locator('body').inner_text() for x in ['검토 모드','review-only','!1q2w3e4r']));page.screenshot(path=str(screenshots/'login.png'))
+    page.set_content(html);ok('로그인 안내 및 임시 계정 비노출',all(x not in page.locator('body').inner_text() for x in ['검토 모드','review-only',os.environ['JAG_REVIEW_PASSWORD']]));page.screenshot(path=str(screenshots/'login.png'))
     def login(password):
         page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill(password);page.locator('.login-button').click()
     login('wrong');page.locator('[role=alert]').wait_for();ok('잘못된 비밀번호 거부', '일치하지' in page.locator('[role=alert]').inner_text());ok('비밀번호 입력 제거',page.locator('input[name=password]').input_value()=='')
-    login('!1q2w3e4r');page.locator('.nav-item').first.wait_for();page.locator('tbody tr').first.wait_for();ok('로그인 후 검토 안내 비노출',all(x not in page.locator('body').inner_text() for x in ['검토 모드','합성 데이터','검토 표본']));ok('로그인 및 대시보드',page.locator('h1').inner_text()=='대시보드');page.screenshot(path=str(screenshots/'dashboard.png'))
+    login(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.nav-item').first.wait_for();page.locator('tbody tr').first.wait_for();ok('로그인 후 검토 안내 비노출',all(x not in page.locator('body').inner_text() for x in ['검토 모드','합성 데이터','검토 표본']));ok('로그인 및 대시보드',page.locator('h1').inner_text()=='대시보드');page.screenshot(path=str(screenshots/'dashboard.png'))
     def visit(item):
         page.locator('.nav-item').filter(has_text=re.compile('^'+re.escape(item['title'])+'$')).click();page.locator('tbody tr').first.wait_for()
         if item['id']=='notifications':
@@ -43,7 +44,7 @@ with sync_playwright() as p:
         page.get_by_role('button',name='저장 확인',exact=True).click();page.get_by_role('button',name='확인 · 저장',exact=True).click();page.locator('.success-notice').wait_for();page.locator('input[aria-label="통합 검색"]').fill(newid);ok('신규 후보:'+routeid,page.locator('tbody tr').count()==1)
     page.locator('.account').click();page.get_by_role('button',name='내 계정',exact=True).click();ok('내 계정',page.locator('h1').inner_text()=='내 계정');page.locator('.account').click();page.locator('.account-menu').get_by_role('button',name='로그아웃',exact=True).click();page.get_by_role('alertdialog').get_by_role('button',name='취소',exact=True).click();ok('로그아웃 취소 후 세션 유지',page.locator('h1').inner_text()=='내 계정');page.locator('.account').click();page.locator('.account-menu').get_by_role('button',name='로그아웃',exact=True).click();page.get_by_role('alertdialog').get_by_role('button',name='로그아웃',exact=True).click();page.locator('.login-card').wait_for();ok('로그아웃',page.locator('.shell').count()==0)
     for w in [1024,390]:
-        page.set_viewport_size({'width':w,'height':820});page.set_content(html);login('!1q2w3e4r');page.locator('tbody tr').first.wait_for();ok(f'대시보드 가로 넘침 없음:{w}',page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'));page.screenshot(path=str(screenshots/f'dashboard-{w}.png'))
+        page.set_viewport_size({'width':w,'height':820});page.set_content(html);login(os.environ['JAG_REVIEW_PASSWORD']);page.locator('tbody tr').first.wait_for();ok(f'대시보드 가로 넘침 없음:{w}',page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1'));page.screenshot(path=str(screenshots/f'dashboard-{w}.png'))
     ok('브라우저 JS 오류 없음',not errors);b.close()
 result={'mode':'Chromium in-memory, local React 16.0.0 UMD, not React19/AntD6 or file navigation','passed':len(passed),'checks':passed,'errors':errors}
 (Path(__file__).parent/'browser-smoke-result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2));print(json.dumps({'passed':len(passed),'errors':errors},ensure_ascii=False))

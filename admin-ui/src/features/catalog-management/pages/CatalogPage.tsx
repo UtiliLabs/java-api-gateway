@@ -3,6 +3,7 @@ import {ExcelToolbar} from '../../../shared/ui/ExcelToolbar';
 import type {TablePreferenceContextValue} from '../../../shared/ui/tables/table-preferences';
 import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
 import * as React from 'react';
+import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {RequiredNote} from '../../../shared/ui/forms/RequiredNote';
 import {catalogSearchFields, 
   CatalogKind,
@@ -22,7 +23,6 @@ import {RecordsTable} from '../../../shared/ui/tables/RecordsTable';
 import {excelUnavailableReason, type ExcelPort} from '../../../shared/api/excel-port';
 import {excelDownloadHelp} from '../../../shared/config/excel-policy';
 import {RecordHeader} from '../../../shared/ui/pages/RecordHeader';
-import {SectionToolbar} from '../../../shared/ui/pages/SectionToolbar';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {SyncSummary} from '../../../shared/ui/feedback/SyncSummary';
@@ -253,14 +253,7 @@ export class CatalogPage extends React.Component<Props, State> {
     return (
       <div className="component-group catalog-feature">
         <div hidden={s.mode !== 'list' || s.excelOpen}>
-          <SectionToolbar
-            title={title}
-            description={
-              kind === 'code'
-                ? '업무 분류 및 고정 코드의 표시 정보를 관리합니다.'
-                : 'Gateway·관리 API·CLI·관리자 UI의 공통 메시지를 코드별로 관리합니다.'
-            }
-          />
+          {/* 화면 제목은 페이지 머리(h1)가 이미 보여 준다. 용도 설명은 [도움말](04 U49)에 둔다(제목 중복·간격 벌어짐 방지). */}
           {s.notice && <Feedback kind="success">{s.notice}</Feedback>}
           {s.excelFile && (
             <Feedback kind="warning">
@@ -421,11 +414,10 @@ export class CatalogPage extends React.Component<Props, State> {
                       사용 여부
                       <select
                         disabled={e.protected || e.references > 0 || s.busy || !!s.confirm}
-                        value={e.enabled ? '사용' : '미사용'}
-                        onChange={ev => this.change({enabled: ev.target.value === '사용'})}
+                        value={e.enabled ? 'Y' : 'N'}
+                        onChange={ev => this.change({enabled: ev.target.value === 'Y'})}
                       >
-                        <option>사용</option>
-                        <option>미사용</option>
+                        <CodeOptions group="USE_YN" />
                       </select>
                     </label>
                     <label className="catalog-wide">

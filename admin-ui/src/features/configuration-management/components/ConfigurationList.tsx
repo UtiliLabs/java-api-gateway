@@ -1,8 +1,17 @@
 import type {TablePreferenceContextValue} from '../../../shared/ui/tables/table-preferences';
 import * as React from 'react';
+import type {CodeGroupId} from '../../../shared/codes/code-book';
 import {RecordsTable, TableViewState} from '../../../shared/ui/tables/RecordsTable';
 import {ConfigurationListRow, displayRow} from '../model/configuration-list';
-/** 업무 열 뒤에 붙는 공통 상태 열. 가상 응답은 API 목록에서만 표시한다. */
+/** 상태 열 → 공통 코드 그룹(검색 선택 값, 04 U61). */
+const stateGroups: Readonly<Record<string, CodeGroupId>> = {
+  프로토콜: 'PROTOCOL',
+  '사용 상태': 'USE_STATE',
+  '변경 후보': 'CANDIDATE_STAGE',
+  '노드 적용': 'INSTANCE_APPLY',
+  '가상 응답': 'VIRTUAL_STATE'
+};
+/** 업무 열 뒤에 붙는 공통 상태 열. 가상 응답은 API 등록 관리에서만 표시한다. */
 const stateColumns = (virtual: boolean) => [
   '프로토콜',
   '사용 상태',
@@ -65,7 +74,8 @@ export function ConfigurationList({
         ...stateColumns(virtual).map((label, index) => ({
           column: columns.length + index,
           label,
-          kind: 'select' as const
+          kind: 'select' as const,
+          codeGroup: stateGroups[label]
         }))
       ]}
       rows={rows.map(displayRow)}

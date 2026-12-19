@@ -99,6 +99,11 @@ export interface AccountSecurity {
   /** 마지막 시스템 관리자. 중지·삭제·그룹 변경을 막는다. */
   lastAdministrator: boolean;
   revision: number;
+  /**
+   * 대상 계정의 권한이 요청자보다 넓을 때의 안내 문구(아니면 빈 문자열). 이 계정은 조회만 할 수 있다.
+   * 자기보다 높은 계정의 비밀번호·MFA를 초기화해 권한을 얻는 일을 막으며, 서버가 실효 권한 집합을 비교해 정한다(04 U64).
+   */
+  restricted: string;
   /** 화면 표시 권한. 서버는 실행 시 다시 확인한다. */
   permissions: readonly string[];
 }
@@ -122,7 +127,12 @@ export interface RoleGroupOption {
   name: string;
   /** 사용 중지된 그룹은 새로 지정할 수 없다. */
   enabled: boolean;
+  /** 요청자가 줄 수 있는 그룹인지. 그룹의 실효 권한이 요청자의 실효 권한 안에 있을 때만 참이다(서버 판정, 04 U64). */
+  assignable: boolean;
 }
+
+/** 자기 권한보다 넓은 그룹·계정을 다루려 할 때의 안내(버튼 비활성 이유와 서버 거절 문구에 같이 쓴다). */
+export const beyondMyRights = '내 권한보다 넓은 권한을 가진 계정입니다. 시스템 관리자만 바꿀 수 있습니다.';
 
 export interface AccountActionResult {
   message: string;
@@ -193,6 +203,7 @@ export const reasonError = (reason: string) =>
 /** 현재 상태에서 조치 버튼을 사용할 수 있는지와 불가 사유. 불가 버튼은 숨기지 않고 사유를 보여 준다. */
 export function actionBlock(a: AccountAction, s: AccountSecurity): string {
   if (!s.permissions.includes(accountActions[a].permission)) return '권한이 없습니다.';
+  if (s.restricted) return s.restricted;
   switch (a) {
     case 'unlock':
       return s.locked ? '' : '잠긴 계정이 아닙니다.';

@@ -76,9 +76,9 @@ const check = (id, ok, evidence) => {
     );
 
   // F08 메뉴 구성
-  await open('TGT Adapter');
+  await open('TGT Adapter 관리');
   const crumb = await page.textContent('header').catch(() => '');
-  await open('호출량·부하 제어');
+  await open('호출량·부하 관리');
   const crumb2 = await page.textContent('header').catch(() => '');
   check('F08 TGT Adapter 독립 메뉴 · API 정책 관리 그룹', /TGT Adapter/.test(crumb) && /API 연계 관리 \/ API 정책 관리/.test(crumb2), {
     tgt: crumb.slice(0, 80),
@@ -86,7 +86,7 @@ const check = (id, ok, evidence) => {
   });
 
   // F01 다건 등록 → 승인 → 목록 기능별 동기화
-  await open('SRC Adapter');
+  await open('SRC Adapter 관리');
   const flow = [];
   for (const [id, port] of [
     ['SAH-TST-091', '9451'],
@@ -121,7 +121,7 @@ const check = (id, ok, evidence) => {
   );
 
   // F02 다중 SRC API 등록
-  await open('API 목록');
+  await open('API 등록 관리');
   await page.click('main button:text-is("＋ 신규 등록")');
   await page.fill('input[aria-label="API ID"]', 'API-QA-0001');
   await page.fill('input[aria-label="API 이름"]', '검수 다중 수신');
@@ -150,7 +150,7 @@ const check = (id, ok, evidence) => {
 
   // F04 경로 충돌: 기존 API-ORD-0001(POST /v1/orders, SAH-INT-001/SAH-EXT-001)과 같은 Method·경로·SRC
   await press('목록으로');
-  await open('API 목록');
+  await open('API 등록 관리');
   await page.click('main button:text-is("＋ 신규 등록")');
   await page.fill('input[aria-label="API ID"]', 'API-QA-0002');
   await page.fill('input[aria-label="API 이름"]', '검수 충돌');
@@ -203,7 +203,7 @@ const check = (id, ok, evidence) => {
   check('F07 거래 로그 요청/응답 Header·Body', legs.filter(t => /^\d\./.test(t)).length >= 2 && blocks >= 4, {legs, blocks});
 
   // F09 정책 상세 → 수정 → 후보 저장 → 상세 복귀 → 승인 → 상세 동기화
-  await open('요청·응답 값 추출');
+  await open('값 추출 관리');
   await page.click('main tbody tr:has-text("CHANNEL_CODE") .record-identity');
   await page.waitForTimeout(300);
   const detailSelectors = await page.$$eval('main .detail-section', secs => {
@@ -224,7 +224,8 @@ const check = (id, ok, evidence) => {
   const reason = page.locator('main label:has-text("변경 사유") textarea').last();
   if (await reason.count()) await reason.fill('채널 코드 추출 순서 검토');
   await press('입력 검증');
-  await press('후보 저장 확인');
+  // 04 U54: 저장 버튼은 [후보 저장](확인창 제목 '정책 후보 저장 확인')과 역할별 [저장 후 …] 묶음이다.
+  await press('후보 저장');
   const d9 = await confirmDialog();
   await page.waitForTimeout(300);
   const backToDetail = (await page.locator('main .record-operations').count()) > 0;
@@ -249,14 +250,14 @@ const check = (id, ok, evidence) => {
 
   // F10 승인 정책 관리
   await open('승인 정책 관리');
-  await page.click('main .policy-matrix tbody tr:has-text("API 목록")');
+  await page.click('main .policy-matrix tbody tr:has-text("API 등록 관리")');
   await page.waitForTimeout(200);
   const title10 = (await page.textContent('main').catch(() => '')) || '';
   await page.selectOption('select[aria-label="승인 정책 후보"]', '승인 필수');
   const s10 = [await press('변경 후보 저장'), await press('검증 · 승인'), (await confirmDialog()).slice(0, 30), await press('적용'), (await confirmDialog()).slice(0, 30)];
-  const cell = (await page.textContent('main .policy-matrix tbody tr:has-text("API 목록") td.current-env').catch(() => '')) || '';
+  const cell = (await page.textContent('main .policy-matrix tbody tr:has-text("API 등록 관리") td.current-env').catch(() => '')) || '';
   const done = await page.$$eval('main .step-indicator li.done', l => l.length);
-  check('F10 승인 정책: 메뉴 선택 → 후보 저장 → 검증·승인 → 적용', /API 목록 · \S+ 환경 정책 변경/.test(title10) && /승인 필수/.test(cell) && /메뉴 지정/.test(cell), {s10, cell, done});
+  check('F10 승인 정책: 메뉴 선택 → 후보 저장 → 검증·승인 → 적용', /API 등록 관리 · \S+ 환경 정책 변경/.test(title10) && /승인 필수/.test(cell) && /메뉴 지정/.test(cell), {s10, cell, done});
 
   // F11 업무 탭
   const tabs = {};
@@ -274,7 +275,7 @@ const check = (id, ok, evidence) => {
   check('F11 업무 탭 전환 · 제목 옆 모드 버튼 없음', Object.values(tabs).every(t => t.has && t.selected === 'true') && !modeBtns.some(t => /권한 설정|정책 관리|미리보기/.test(t)), {tabs, modeBtns});
 
   // F12 목록 신규 등록 → 취소 복귀
-  await open('요청·응답 값 검증');
+  await open('값 검증 관리');
   const add = page.locator('main button:text-is("＋ 신규 등록")');
   const hasAdd = (await add.count()) > 0;
   if (hasAdd) await add.click();

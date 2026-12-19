@@ -1,36 +1,61 @@
-# 아키텍처 및 소스 구조 가이드
+# 아키텍처 — 전체 그림과 소스 구조
 
-설계 기준 r110. 실제 Java 구현은 아직 없다. 기존 UtiliLabs Java Privacy Kit의 `doc/guide`, `doc/reference`, `doc/config`, `doc/examples`, `doc/user-guide.md` 분류를 참고하되 JAG의 승인 ROOT `docs/`를 유지한다. 코드/빌드/운영 계약은 JAG REQUIREMENTS §7이 권위다.
+JAG가 어떻게 이루어져 있고 코드를 어디에 두는지 한 번에 보는 문서입니다. 세부 규칙은 아래 문서가 소유하며, 서로 다르면 [런타임 아키텍처](runtime-architecture.md)(04 U59)가 우선합니다.
 
-핵심 엔진의 책임·호출·실패·자원·확장 경계와 실제 D/P 인수 기준은 [핵심 엔진 설계](core-engine-design.md)를 따른다.
+| 알고 싶은 것 | 문서 |
+|---|---|
+| 기술 선정, 실행·스레드·자원, 거래 기록 저널 | [런타임 아키텍처](runtime-architecture.md) |
+| 모듈별 책임, 상태, 오류, 안정성 원칙 | [핵심 엔진 설계](core-engine-design.md) |
+| 설정 동기화, 서버 재검증, 공통 코드 | [개발 표준](development-standards.md) |
+| 한도와 용량 | [용량 보호 계약](adapter-capacity-contract.md) |
+| 화면 공통 규칙 | [관리 UI 아키텍처](admin-ui-architecture.md) |
+| 테이블과 화면의 연결 | [DB–UI 연결](db-ui-mapping.md) |
 
-## ROOT
+## 1. 전체 구성
 
-```text
-ROOT/
-├── README.md / AGENTS.md / REQUIREMENTS.md
-├── JAG-01~04         # 로컬 정본 (01 기능·기술 · 02 관리 UI·운영 매뉴얼 · 03 DB · 04 결정대장)
-├── src/main/java/io/utililabs/jag/  # Java 도메인별 패키지
-├── src/main/resources/            # 설정·Flyway (실물 구현 후)
-├── src/test/java/io/utililabs/jag/  # 운영 패키지 대응 시험
-├── gradle/                         # 승인 빌드 구성 예정
-├── admin-ui/                       # React·TypeScript 실제 UI 선행 소스
-│   ├── index.html                  # 실제 엔트리 (npm/Vite)
-│   ├── review.html                 # 개발 검토 엔트리
-│   ├── preview.html                # 로컬 오프라인 검토본
-│   ├── src/app/                    # 조립·라우팅·Shell
-│   ├── src/features/               # 업무별 page/component/api/model
-│   ├── src/shared/                 # 공통 UI·전송 경계
-│   └── src/styles/                 # 중앙 디자인 토큰
-├── docs/                           # 가이드·참조·설정·예제·검수 산출물
-└── .jag-local/                     # 내부 검토·보호 자료 (Git 제외)
-```
+![전체 구성](../images/overview.svg)
 
-## Java 패키지 역할
+- **배포물은 WAR 하나**이고 필수 외부 서버는 PostgreSQL뿐입니다.
+- **거래 실행 평면**은 메모리의 불변 설정만 보고 거래를 처리합니다. **관리 평면**은 포트·스레드·DB 연결을 따로 씁니다.
+- 인스턴스끼리 직접 통신하지 않습니다. 설정·지시·결과는 DB로 주고받고, PostgreSQL LISTEN/NOTIFY는 "바뀌었다"는 신호로만 씁니다.
 
-모든 상대 패키지는 `io.utililabs.jag` 아래에 있다. 신규 모듈 임의 추가, 거대 통합 Service, 공유 모듈의 도메인 역참조는 금지한다.
+## 2. 거래 한 건의 흐름
 
-| 하위 패키지 | 책임 및 하위 분리 기준 | 구현 단계 |
+![거래 흐름](../images/request-flow.svg)
+
+HTTP/HTTPS·Kafka·RabbitMQ가 같은 단계를 거칩니다. 프로토콜마다 다른 것은 받는 방법과 보내는 방법뿐입니다. 단계별 구현은 [런타임 아키텍처 §3](runtime-architecture.md#3-http-중계--scg-server-web-mvc--가상-스레드), 메시징은 [실행 계약](core-engine-design.md#221-메시징-adapter-실행-계약-c255256)을 따릅니다.
+
+## 3. 장애 격리
+
+![장애 격리](../images/isolation.svg)
+
+대상마다 연결 풀, 동시 처리 한도, 자동 차단 상태를 따로 가집니다. 모든 큐와 버퍼에는 상한이 있고 넘으면 기다리지 않고 거절합니다. 한 대상의 장애를 이유로 JVM을 재기동하거나 서버를 늘리지 않습니다. 근거는 [핵심 엔진 §0](core-engine-design.md#0-설계-최우선-원칙--안정성성능-04-u58)과 [단일 컨테이너 보호](adapter-capacity-contract.md#31-단일-컨테이너-장애-전파-방지-강화-c261-cap-0112f0112op)입니다.
+
+## 4. 설정 반영
+
+![설정 반영](../images/config-sync.svg)
+
+DB 저장이 끝난 뒤에만 메모리에 반영합니다. 각 인스턴스는 새 설정을 거래와 다른 스레드에서 모두 준비한 다음 한 번에 바꾸고, 준비에 실패하면 쓰던 설정을 유지합니다. 규칙은 [개발 표준 §3.0](development-standards.md#30-설정-반영-기본-원칙--db-먼저-재시작-없이-04-u47u48)이 정합니다.
+
+## 5. 거래 기록
+
+![거래 기록 저널](../images/journal.svg)
+
+거래마다 DB에 쓰지 않습니다. 로컬 저널에 디스크 기록을 확인한 뒤 진행하고, 적재기가 묶어서 DB에 옮기며 통계도 같은 트랜잭션에서 더합니다. 상세는 [런타임 아키텍처 §5](runtime-architecture.md#5-거래-기록-수집저널db-적재-무손실-지연-허용)입니다.
+
+## 6. 서버 배치
+
+![서버 배치](../images/node-roles.svg)
+
+같은 WAR를 `jag.node.roles`로 겸용·게이트웨이 전용·관리 전용으로 기동합니다. 조립 범위는 [핵심 엔진 §1.1](core-engine-design.md#11-실행-역할-분리--같은-war-기동-시-조립-범위-선택-04-u29)을 따릅니다.
+
+## 7. 모듈
+
+![모듈 지도](../images/modules.svg)
+
+모든 패키지는 `io.utililabs.jag` 아래에 있습니다. 새 최상위 패키지, 여러 업무를 한데 모은 Service, 공통 모듈이 업무 모듈을 부르는 코드는 만들지 않습니다. 모듈별 내부 설계는 [핵심 엔진 §7](core-engine-design.md#7-모듈별-권장-구현-청사진-c233)의 A01~A19가 소유합니다.
+
+| 하위 패키지 | 책임 및 하위 분리 기준 | 개발 묶음(D) |
 |---|---|---|
 | `bootstrap` | Spring 구성, lifecycle·조립; 제품 진입점은 루트에 단일 배치, 업무 로직 없음 | D01/D02 |
 | `shared` | 업무에 독립적인 오류·검증·공통 DTO·시간·상관 식별자·Excel 기반; 도메인 역참조 금지 | D01/D02 |
@@ -52,44 +77,37 @@ ROOT/
 | `operations` | Dashboard/인스턴스·관측·서비스 통제; `monitoring`, `control`; 실제 ACK는 configuration 권위 사용 | D10 |
 | `notification` | 채널·그룹·규칙/발송·억제·시험 | D10 |
 
+**전송 보안의 책임 나눔(C260):** 받는 쪽 TLS는 `adapter/source`의 Tomcat 설정, 보내는 쪽 TLS는 `adapter/target`의 연결 풀이 맡습니다. 키와 인증서는 `keymaterial`, 인증서와 Client의 연결은 `oauth`, 정책과 참조는 `configuration`, 연결 성공·실패 관측은 `operations`가 소유합니다. [TLS 계약](core-engine-design.md#수신송신-tls-및-client-신원-통합-계약-c260)
 
-Gateway 실행 평면은 공통 거래 수명주기·권위 설정과 분리하고, HTTP/HTTPS·Kafka·RabbitMQ transport와 Health 검사기를 분리한다. 공통 실행 계획과 결과는 [MSG 실행 계약](core-engine-design.md#221-메시징-adapter-실행-계약-c255256)을 따른다. 외부 broker는 선택 업무 대상이다. TCP 업무 중계는 2차 승인 범위이며 1차의 TCP Health와 혼동하지 않는다. 관리 UI의 저장과 설정 활성화도 분리한다. 운영 배포는 단일 WAR이며 Node는 빌드 전용이다.
+**설치 도구(C218):** 같은 WAR의 `JagApplication`이 설치 명령으로 갈라져 실행됩니다. 별도 설치 서버나 앱은 없고, 실행 중인 서버는 스키마를 읽어 확인만 합니다. [설치 계약](../config/configuration.md#자동-초기-설정-및-설치-계약-c218-jag-ops-005)
 
-19개 소유 모듈의 내부 구현 선택·비교·검수 기준은 [핵심 엔진 §7](core-engine-design.md#7-모듈별-권장-구현-청사진-c233)의 A01~A19를 단일 원천으로 참조한다. 화면 추가 시 [관리 UI §5](admin-ui-architecture.md#5-기능-추가와-운영-비용을-줄이는-권장-구현-c233)를 결합한다.
+## 8. 저장소 구조
 
-## 변경 시 찾아갈 경로
+```text
+ROOT/
+├── README.md · AGENTS.md                공개 문서
+├── REQUIREMENTS.md · JAG-01~04          개발 순서와 정본 (로컬)
+├── src/main/java/io/utililabs/jag/      Java, 업무 모듈별 패키지
+├── src/main/resources/db/migration/     Flyway SQL
+├── src/test/java/io/utililabs/jag/      같은 패키지 구조의 시험
+├── admin-ui/
+│   ├── src/app · features · shared      운영 콘솔
+│   ├── product.html                     운영 진입점
+│   ├── review/ · index.html             서버 없이 보는 검토용 (운영 빌드 제외)
+│   └── src/styles/theme.css             디자인 토큰
+├── docs/                                가이드·참조·설정·예제·도구 (로컬)
+└── .jag-local/                          로컬 시험·인계 자료 (Git 제외)
+```
 
-UI 표시/입력은 소유 feature 및 shared, 실제 관리 API 호출은 feature/api, 공통 세션/오류는 shared/api, 업무 검증과 권위 저장은 해당 Java 도메인, 구성 적용은 configuration을 확인한다. 상세 장애 흐름은 [운영 가이드](../guide/03-operations.md) 참조. 소스에 한국어 책임·계약·예외·처리 이유를 기록하고 구현이 바뀔 때 이 문서의 책임/경로와 함께 갱신한다.
+## 9. 고칠 곳 찾기
 
-### 본인 계정 UI의 소유 경계 (r95)
+| 바꾸려는 것 | 찾아갈 곳 |
+|---|---|
+| 화면 표시·입력 | `admin-ui/src/features/<업무>`와 `app/router`의 명세 |
+| 관리 API의 검증·저장 | 해당 업무 패키지. 공통 검사는 `shared`와 `admin` |
+| 설정이 거래에 반영되는 방식 | `configuration`의 스냅샷 컴파일러 |
+| 거래 처리 단계 | `gateway`의 조립 순서와 해당 정책 패키지 |
+| 로그·통계에 남는 값 | `transaction`의 기록 형식과 적재기 |
+| 그림 | `docs/tools/build-diagrams.py`를 고치고 다시 실행 |
 
-`features/my-account/pages/AccountPage.tsx`는 조회/입력/재인증/세션 조작, `features/my-account/model/account.ts`는 표면 검증과 안전 오류 안내, `shared/api/account-contract.ts`는 UI 내부 계정 모델과 오류 경계, `shared/api/ui-port.ts`는 주입 조립을 소유한다. `app/App.tsx`는 세션 폐기·보호 화면 제거·이탈 확인, `app/shell/Shell.tsx`는 계정 진입점을 관리한다. DB/hash/MFA/실제 인증·인가/감사는 Java admin.identity와 기존 서버 공통 계층 책임이며 Mock 대역을 이식하지 않는다.
-
-
-### 관리자 UI 공통화 (r101)
-
-[관리자 UI 공통 설계 및 유지보수 계약](admin-ui-architecture.md)에서 공통 UI 8개 소유 파일, app/router 조립, feature별 업무 책임 및 디자인 토큰·검수 절차를 관리한다. UI 조립과 표시를 분리하고 기존 공통 기능을 확장한다.
-
-## 설치 도구 조립 경계 (C218)
-
-동일 WAR의 `JagApplication` 명령 분기→bootstrap의 설치 조립→configuration/DB infrastructure의 Flyway·설정 검사, admin 계정 계약, keymaterial 보호 검증, operations 진단을 재사용한다. 별도 운영 앱이나 설치 서버·신규 최상위 도메인 모듈을 신설하지 않는다. runtime은 읽기 전용 스키마·키 검사만 호출한다. [자동 설치 개발 계약](../config/configuration.md#자동-초기-설정-및-설치-계약-c218-jag-ops-005).
-
-## 통합 개발 표준
-
-[통합 설계·개발 표준](development-standards.md)과 [물리 테이블–화면–소유권 연결](db-ui-mapping.md)을 기존 19개 패키지 및 관리자 Feature 책임에 결합한다. 신규 보안·카탈로그·설정 세대 기능은 기존 소유 모듈로 확장하고, 정본에 없는 신규 의존성/물리 테이블/권한/폴더를 자동 생성하지 않는다.
-
-
-**r108 용량 보호 및 다중 노드 보완:** [현행 설계 계약](adapter-capacity-contract.md)의 연결/처리 한도, 실효값, 군·노드 상태/동기화, 안전 차단·종료·복구와 운영 비용 기준을 관련 업무에 적용한다. 실제 실행 절차 및 수치 확정은 승인된 개발 단계에서 인수한다.
-
-**C234 전체 실행 평면:** [통합 표준 §3.3](development-standards.md#33-전체-실행-평면-db-최소화-및-기능별-동기화-계약-c234)을 단일 원천으로 사용한다. Q0~Q5의 DB 접근 사유와 19개 모듈 cache/권위/UI, 노드군 접속·수집 예산을 기존 소유권 및 48개 원천과 함께 적용한다. 새 DB 권위 또는 별도 캐시 모듈을 생성하지 않는다.
-
-
-**인스턴스 수용량/장애 설계:** [용량 보호 §5.6](adapter-capacity-contract.md#56-인스턴스-자동-등록수용량-미리보기장애-운영-c235c237) 참조. 환경 membership과 실제 신규 허가 적격 집합을 분리하고, 노드별 상한·군 권위 및 공유 운영 projection으로 1/2/3/N대에 동일 구조를 적용한다.
-
-## C260 전송 보안 및 권위 책임
-
-adapter/source의 표준 Tomcat TLS listener와 adapter/target의 HttpClient TLS pool은 독립. keymaterial은 용도별 trust/key/cert handle 및 갱신, security는 현재 Client 매핑·OAuth·grant·fence, config는 immutable TLS 정책 및 typed reference/digest, traffic은 handshake/업무 자원 분리, observability는 handshake event 및 요청 이후 거래 추적. C259 가상 응답은 해당 보안 검증 이후만 실행. [TLS-01~10](core-engine-design.md#수신송신-tls-및-client-신원-통합-계약-c260).
-
-## 단일 컨테이너 실행 자원 보호 (C261)
-
-[C261 단일 컨테이너 보호 계약](adapter-capacity-contract.md#31-단일-컨테이너-장애-전파-방지-강화-c261-cap-0112f0112op)을 기존 traffic/operations/gateway/adapter 소유 계약으로 사용한다. 공용 실행기의 admission/dispatch/cleanup 및 scope별 control key와 로컬 자원 벡터를 공통화한다. bootstrap은 노드 전체 hard cap과 recovery/필수 기록/실시간 최소 예약, traffic은 Client/SRC/API/TGT/endpoint/group의 공정 허가, adapter는 실제 연결/stream/handshake/broker 반환, transaction은 결과 불명/remote lease/필수 기록, operations는 원인 귀속/관측/자동 상태와 수동 fence의 독립 합성을 소유한다. 보조 작업은 제한된 lane을 사용하고 장애 경로의 선택적 제한을 우선한다. 개별 scope 장애를 JVM 재기동 또는 노드 증설로 처리하지 않는다. 단일 JVM 공유 GC/OS/DB 등의 실제 한계를 성능 수용 시험에서 확인한다. C261의 컴파일된 scope/자원 handle, 정확 credit 보존·단계별 owner 및 단회 반환, 제한된 비동기 관측을 같은 소유 경계에서 구현한다. 기존 strict authority와 보안 fence를 유지하며 거래별 추가 DB/외부 통신/전체 순회/공용 lock은 금지. 성능 인수 목표는 위 C261 단일 원천을 사용한다.
+책임이나 경로가 바뀌면 이 문서와 그림을 같은 변경에서 고칩니다.

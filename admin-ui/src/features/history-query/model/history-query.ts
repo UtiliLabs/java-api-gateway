@@ -7,6 +7,8 @@ export interface TransactionHistoryMetadata {
   apiName: string;
   srcAdapter: string;
   tgtAdapter: string | null;
+  /** 실제 중계인지 가상 응답인지(VR-05). 근거가 없으면 '미확인'. */
+  origin?: '실제' | '가상';
 }
 export interface HistoryContext {
   transactionMetadata?: Readonly<Record<string, TransactionHistoryMetadata>>;
@@ -34,19 +36,50 @@ export function parseKst(value: string): number {
   return n;
 }
 export function defaultHistory(c: HistoryContext): HistoryQuery {
+  // 기본 식별 조건은 목록에 보이는 API 이름(API ID는 기본 열이 아니다).
+  return {...recentHistory(c, 1), key: 'name', target: '', status: ''};
+}
+/** 빠른 기간 선택(시간). 최대값은 조회 상한 24시간과 같다(04 U56). */
+export const HISTORY_PRESET_HOURS = [1, 3, 5, 12, 24] as const;
+/** 빠른 기간 표시 이름: 24시간은 '1일'로 보인다. */
+export const presetLabel = (h: number) => (h === 24 ? '최근 1일' : `최근 ${h}시간`);
+/**
+ * 기준 시각(조회 화면을 연 시점의 서버 시각)부터 h시간 전까지의 기간. 검색 시각은 항상 초 단위(yyyy-MM-ddTHH:mm:ss)로 맞춘다
+ * (기록은 밀리초까지 있어도 입력·표시는 초까지, 04 U53).
+ */
+export function recentHistory(c: HistoryContext, hours: number): {from: string; to: string} {
   const t = parseKst(c.anchor);
   if (!Number.isFinite(t)) throw Error('조회 기준 시각이 올바르지 않습니다.');
-  // 기본 검색 범위는 초 단위로 맞춘다(밀리초 입력은 받지 않는다).
-  const len = c.anchor.length >= 19 ? 19 : 16;
-  const start = new Date(t + 8 * 3600000).toISOString().slice(0, len);
-  return {from: start, to: c.anchor.slice(0, len), key: 'id', target: '', status: ''};
+  const kst = (ms: number) => new Date(ms + 9 * 3600000).toISOString().slice(0, 19);
+  const end = Math.floor(t / 1000) * 1000;
+  return {from: kst(end - hours * 3600000), to: kst(end)};
+}
+/**
+ * 일시 입력값을 초 단위(yyyy-MM-ddTHH:mm:ss)로 맞춘다. 브라우저는 초가 00이면 값에서 초를 빼므로(`…T12:31`)
+ * 비교·표시 전에 항상 이 함수로 맞춘다.
+ */
+export const withSeconds = (v: string) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? v + ':00' : v.slice(0, 19));
+/** 현재 기간이 빠른 기간 중 하나와 정확히 같으면 그 시간 수, 아니면 0(직접 입력). */
+export function presetOf(c: HistoryContext, q: {from: string; to: string}): number {
+  return HISTORY_PRESET_HOURS.find(h => {
+    const r = recentHistory(c, h);
+    return r.from === withSeconds(q.from) && r.to === withSeconds(q.to);
+  }) ?? 0;
+}
+/** 거래 로그·대량 이력 조회 최대 구간(04 C40·U56). 서버도 같은 값으로 2차 검증하며 UI 값은 신뢰하지 않는다. */
+export const HISTORY_MAX_SPAN_MS = 24 * 3600000;
+/** KST 입력값을 ms만큼 옮긴 같은 형식(분/초 단위)의 KST 문자열. 해석 불가면 빈 문자열. */
+export function shiftKst(value: string, ms: number): string {
+  const t = parseKst(value);
+  if (!Number.isFinite(t)) return '';
+  return new Date(t + ms + 9 * 3600000).toISOString().slice(0, value.length >= 19 ? 19 : 16);
 }
 export function validateHistory(q: HistoryQuery): string {
   const start = parseKst(q.from),
     end = parseKst(q.to);
   if (!Number.isFinite(start) || !Number.isFinite(end)) return '시작과 종료 일시를 정확하게 입력하세요.';
   if (start >= end) return '종료 일시는 시작 일시보다 늦어야 합니다.';
-  if (end - start > 86400000) return '조회 기간은 최대 24시간입니다.';
+  if (end - start > HISTORY_MAX_SPAN_MS) return '조회 기간은 최대 24시간입니다. DB 부하를 막기 위해 서버도 24시간을 넘는 조회를 거절합니다.';
   return '';
 }
 /** Stored timestamps must carry a timezone. Reject normalized invalid dates as well. */
@@ -73,9 +106,11 @@ export function historyRows(rows: readonly Row[], c: HistoryContext, q: HistoryQ
     if (c.screen === 'auth-history') return (!target || r[2] === target) && (!q.status || r[5] === q.status);
     if (c.screen === 'admin-audit') return (!target || r[2] === target) && (!q.status || r[3] === q.status);
     const ref = c.apiRefs?.[r[1]];
+    // 세 조건 모두 포함 검색. 서버는 카탈로그(메모리 스냅샷)에서 일치하는 API ID 목록을 먼저 구해
+    // 거래 로그를 `api_id = ANY(...)`(색인)로 읽는다 — 로그 본문에 LIKE를 걸지 않는다.
     const match =
       q.key === 'id'
-        ? r[1] === target
+        ? r[1].toLocaleLowerCase().includes(target.toLocaleLowerCase())
         : q.key === 'name'
           ? (ref?.name || '').toLocaleLowerCase().includes(target.toLocaleLowerCase())
           : (ref?.url || '').toLocaleLowerCase().includes(target.toLocaleLowerCase());

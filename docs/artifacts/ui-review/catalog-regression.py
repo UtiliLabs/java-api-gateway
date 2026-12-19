@@ -1,4 +1,5 @@
 """현재 단일 HTML에서 32개 화면의 표본/열/상세/복귀 및 폭을 전수 대조한다."""
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json,re,sys
@@ -8,7 +9,7 @@ screens=json.loads(re.search(r'screens:Screen\[\] = (\[.*?\]);',(ui/'src/app/rou
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage']);page=b.new_page(viewport={'width':1440,'height':960});page.set_default_timeout(3000)
     page.on('pageerror',lambda e:errors.append(str(e)));page.set_content((ui/'preview.html').read_text(),timeout=8000)
-    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill('!1q2w3e4r');page.locator('.login-button').click();page.locator('tbody tr').first.wait_for()
+    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.login-button').click();page.locator('tbody tr').first.wait_for()
     results=page.evaluate('''async ({screens,fixtures})=>{
       const results=[],q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],tick=()=>new Promise(r=>setTimeout(r,40));
       const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);const record=(id,name,ok)=>{results.push({id,name,ok});if(!ok)throw Error(id+': '+name)};

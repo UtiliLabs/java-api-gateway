@@ -1,5 +1,6 @@
 import * as React from 'react';
-import {Capture, LogMode, captureLabel, captures, logModes, modeLabel} from '../model/db-policy';
+import {CodeOptions} from '../../../shared/codes/CodeOptions';
+import {Capture, LogMode} from '../model/db-policy';
 import {Override} from '../model/db-exception';
 
 interface SelectProps<T extends string> {
@@ -18,11 +19,7 @@ export function LogModeField<T extends Override<LogMode>>(p: SelectProps<T>) {
       {p.label}
       <select value={p.value} disabled={p.disabled} aria-required={!!p.required} onChange={e => p.onChange(e.target.value as T)}>
         {p.inherit && <option value="INHERIT">상속</option>}
-        {logModes.map(mode => (
-          <option key={mode} value={mode}>
-            {modeLabel[mode]}
-          </option>
-        ))}
+        <CodeOptions group="LOG_STORE" />
       </select>
     </label>
   );
@@ -35,11 +32,7 @@ export function LogCaptureField<T extends Override<Capture>>(p: SelectProps<T>) 
       {p.label}
       <select value={p.value} disabled={p.disabled} aria-required={!!p.required} onChange={e => p.onChange(e.target.value as T)}>
         {p.inherit && <option value="INHERIT">상속</option>}
-        {captures.map(capture => (
-          <option key={capture} value={capture}>
-            {captureLabel[capture]}
-          </option>
-        ))}
+        <CodeOptions group="LOG_CAPTURE" />
       </select>
     </label>
   );

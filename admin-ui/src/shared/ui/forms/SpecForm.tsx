@@ -2,7 +2,7 @@ import * as React from 'react';
 import {ConfirmDialog} from '../dialogs/ConfirmDialog';
 import {Feedback} from '../feedback/Feedback';
 import {RecordHeader} from '../pages/RecordHeader';
-import type {RecordPort} from '../../api/record-port';
+import type {RecordPort, SaveFollowUp} from '../../api/record-port';
 import {RecordPortError} from '../../api/record-port';
 import {RequiredNote} from './RequiredNote';
 import {SpecFields} from './SpecFields';
@@ -20,8 +20,15 @@ interface Props {
   onExit: (changed: boolean, notice?: string) => void;
   onGuard: (dirty: boolean, saving: boolean) => void;
   requestLeave: (action: () => void) => void;
+  /**
+   * 승인 대상 메뉴에서 저장과 함께 이어 처리할 단계(04 U54). 시스템 관리자는 즉시 승인, 그 밖의 신청 권한자는 승인 신청.
+   * 권한 판정은 화면 조립부가 하고 서버가 저장 시 다시 확인한다.
+   */
+  followUp?: {mode: SaveFollowUp; label: string};
 }
 interface State {
+  /** 이번 저장에 이어 처리할 단계(없으면 후보 저장만). */
+  follow?: SaveFollowUp;
   values: Values | null;
   lists: Lists;
   existing: readonly string[];
@@ -98,7 +105,7 @@ export class SpecForm extends React.Component<Props, State> {
     this.setState({busy: true, confirm: false});
     try {
       const shown = Object.fromEntries(visibleFields(this.props.spec.form || [], v).map(f => [f.key, v[f.key] ?? '']));
-      const r = await this.props.port.save(this.props.screen, this.props.intent === 'edit' ? this.props.source! : null, shown, this.state.revision);
+      const r = await this.props.port.save(this.props.screen, this.props.intent === 'edit' ? this.props.source! : null, shown, this.state.revision, this.state.follow);
       if (!this.alive) return;
       this.props.onGuard(false, false);
       this.props.onExit(true, r.message);
@@ -118,6 +125,8 @@ export class SpecForm extends React.Component<Props, State> {
     // 'Client 관리 등록'이 아니라 'Client 등록'처럼 대상 이름 + 동작으로 쓴다.
     const heading = variant?.title || `${title.replace(/ 관리$/, '')} ${mode}`;
     const saveLabel = spec.approval ? '변경 후보 저장' : variant?.label || '저장';
+    const follow = spec.approval ? this.props.followUp : undefined;
+    const confirmLabel = this.state.follow && follow ? follow.label : saveLabel;
     return (
       <section className="panel record-page" aria-label={heading}>
         <RecordHeader
@@ -170,14 +179,25 @@ export class SpecForm extends React.Component<Props, State> {
           </button>
           <div className="grow" />
           <button
-            className={variant?.danger ? 'danger' : 'primary'}
+            className={variant?.danger ? 'danger' : follow ? undefined : 'primary'}
             type="submit"
             form="spec-form"
+            onClick={() => this.setState({follow: undefined})}
             disabled={!values || busy || (intent === 'edit' && !this.state.dirty)}
             title={intent === 'edit' && !this.state.dirty ? '변경한 내용이 없습니다.' : undefined}
           >
             {saveLabel}
           </button>
+          {follow && (
+            <button
+              className="primary"
+              disabled={!values || busy || (intent === 'edit' && !this.state.dirty)}
+              title={follow.mode === 'instant' ? '저장과 동시에 승인합니다. 이력에 즉시 승인으로 남고 운영 반영은 [동기화]입니다.' : '저장과 동시에 승인을 신청합니다.'}
+              onClick={() => this.setState({follow: follow.mode}, this.review)}
+            >
+              {follow.label}
+            </button>
+          )}
         </footer>
         {this.state.confirm && values && (
           <ConfirmDialog
@@ -186,7 +206,7 @@ export class SpecForm extends React.Component<Props, State> {
               `${values.id || values[Object.keys(values)[0]] || ''} ${values.name ? '· ' + values.name : ''} 을(를) ${mode}합니다. ` +
               (spec.approval ? '운영 반영은 승인·동기화 후입니다.' : '저장 즉시 반영됩니다.')
             }
-            confirmLabel={saveLabel}
+            confirmLabel={confirmLabel}
             busy={busy}
             onCancel={() => this.setState({confirm: false})}
             onConfirm={() => void this.save()}

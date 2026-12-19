@@ -31,19 +31,19 @@
     "SCP-006.P0416": {
       "judgment": "PASS_A_SCOPE",
       "basis": "01 p416과 03 표45 행84, 공통 실행기 §2.2.1의 3×3 표, M01/M02. HTTP/HTTPS 계열 보존·독립 유형, TCP 업무 후속/Health 유지, 96 ID 및 MSG-01~11 추적 유지. 새 범위 없음.",
-      "paragraph": 416,
+      "paragraph": 513,
       "source_sha256": "0803b2f851f7c3290bbc9df44e3f95ece42264e9595c97573369e8dca1fc4285"
     },
     "SCP-006.P0417": {
       "judgment": "PASS_A_SCOPE",
       "basis": "미지원 직접 입력·양식·후보의 모델 차단, 9조합 브라우저 후보 저장/승인/동기화/재조회, 영향 회귀. 03 표45 행84와 D03/P02/D12에 연결·실패·유실/중복·순서·다중노드·자원 격리·HTTP 회귀·TCP 범위별 실제 인수 분리.",
-      "paragraph": 417,
+      "paragraph": 514,
       "source_sha256": "e5d2f46b54063c74c55133c00750a389ed8eb1f94e45a0fbc75315ba413ec86f"
     },
     "MSG-01.P0418": {
       "judgment": "PASS_A_SCOPE",
       "basis": "공통 실행기 §2.2.1과 M01/M02에서 동일/별개 cluster/vhost/destination의 독립 참조, 9조합, AMQP 0-9-1, 기타 제품 제외, TCP 후속, 내부 DB 큐 유지, 비활성/미사용 자원 0 및 무 broker HTTP 기동. configuration.md §1차 메시징 범위 P01/P02/P11에 실물 기동/공식 client/라이선스 조건. 검토 조합 및 거절은 r139 모델/브라우저 결과.",
-      "paragraph": 418,
+      "paragraph": 515,
       "source_sha256": "054c360e046a1ef071575699eb6cdd368c4935a4162dee95a7ad30eb52d51977"
     }
   },

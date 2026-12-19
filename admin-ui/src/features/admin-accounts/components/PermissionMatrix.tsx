@@ -34,7 +34,7 @@ const sectionOf = (m: (typeof menus)[number]) => m.group + (m.section ? ' > ' + 
  * - 이 그룹 권한: 메뉴(행) × 행위(열). 칸을 누를 때마다 미부여 → 허용 → 거부 → 미부여로 바뀐다(거부는 다른 그룹 허용보다 우선, AP03).
  *   행 이름을 누르면 그 메뉴 전체, 열 머리를 누르면 그 행위 전체를 허용/해제한다. 메뉴에 없는 행위 칸은 빗금으로 비어 있다.
  *   조회 허용을 끄면 그 메뉴의 다른 허용도 꺼진다(보이지 않는 메뉴의 버튼은 의미가 없다).
- * - 그룹 비교: 행위 하나를 골라 메뉴마다 어느 그룹이 할 수 있는지 본다(예: API 목록 승인은 누가?).
+ * - 그룹 비교: 행위 하나를 골라 메뉴마다 어느 그룹이 할 수 있는지 본다(예: API 등록 관리 승인은 누가?).
  * 저장은 사유와 함께 DB에 먼저 저장되고 보안 세대를 올려 모든 인스턴스에 즉시 반영된다(재시작 없음). 서버가 다시 검사한다.
  */
 export class PermissionMatrix extends React.Component<Props, State> {
@@ -152,7 +152,7 @@ export class PermissionMatrix extends React.Component<Props, State> {
                 <th className="perm-menu">메뉴</th>
                 {permActions.map(a => (
                   <th key={a.id} title={a.buttons}>
-                    <button type="button" className="perm-col" disabled={locked} onClick={() => this.toggleColumn(a.id)}>
+                    <button type="button" className="perm-col" disabled={locked} title={locked ? '시스템 관리자 그룹은 항상 전체 권한이라 바꿀 수 없습니다.' : `모든 메뉴의 '${a.label}' 권한 켜기·끄기`} onClick={() => this.toggleColumn(a.id)}>
                       {a.label}
                     </button>
                   </th>
@@ -170,7 +170,7 @@ export class PermissionMatrix extends React.Component<Props, State> {
                     .map(m => (
                       <tr key={m.id}>
                         <th className="perm-menu">
-                          <button type="button" className="perm-row" disabled={locked} title="이 메뉴의 권한 전체 켜기·끄기" onClick={() => this.toggleRow(m.id)}>
+                          <button type="button" className="perm-row" disabled={locked} title={locked ? '시스템 관리자 그룹은 항상 전체 권한이라 바꿀 수 없습니다.' : '이 메뉴의 권한 전체 켜기·끄기'} onClick={() => this.toggleRow(m.id)}>
                             {m.title}
                           </button>
                         </th>
@@ -212,7 +212,7 @@ export class PermissionMatrix extends React.Component<Props, State> {
                 aria-required="true"
                 maxLength={200}
                 value={this.state.reason}
-                placeholder="예: API 개발자에게 API 목록 사용 중지 신청 권한 부여"
+                placeholder="예: 개발자에게 호출량·부하 관리 사용 중지 신청 권한 부여"
                 onChange={e => this.setState({reason: e.target.value, error: ''})}
               />
             </label>

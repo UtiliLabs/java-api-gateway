@@ -33,7 +33,7 @@ shared/api 및 공통 타입           styles/theme.css (디자인 토큰)
 
 공통 코드는 독립적인 재사용 이유와 실제 사용처가 있어야 한다. 모든 업무를 거대 CRUD 또는 만능 폼/테이블로 변환하거나 단일 파일에 상태·권한·조건문을 계속 추가하지 않는다. 권위 상태, 상속, API 참조, OAuth 비밀, 메뉴 트리, 승인/동기화, 상세 운영 이력·전문 보호 조회는 각각의 소유 모듈에서 유지한다. 실제 입력이 없는 기존 범용 폼을 운영 저장 DTO로 복사하지 않는다. 공통 기능 확대(Excel, 신규/복사, 승인 등)는 02 공통 적용표의 적용/제외 범위를 먼저 확인한 뒤 실제 서로 다른 적용 업무로 검증한다. 불필요한 공통 계층과 화면별 중복 구현 모두 금지한다.
 
-W03 일반 오프라인 목록은 `features/configuration-management`의 목록/표시 projection 및 workbook port를 재사용한다. 검토 후보와 승인/적용은 동일 `review` 모델에서 수행하며 원본 표의 표시값을 유지한다. 원천 부족 기존 객체는 변경·복사를 차단한다. 일반 Excel 화면의 미연결 포트는 실패를 표시하며 가정 성공을 생성하지 않는다. QA 가정 제어 및 fixture는 운영 entry와 분리한다. 기존 상세 전체 typed 계약 및 운영 port 이관은 미종결이다. 검토 모델을 서버 권위로 복제하지 않는다.
+W03 일반 오프라인 목록은 `features/configuration-management`의 목록/표시 projection 및 workbook port를 재사용한다. 검토 후보와 승인/적용은 동일 `review` 모델에서 수행하며 원본 표의 표시값을 유지한다. 원천 부족 기존 객체는 변경·복사를 차단한다. 일반 Excel 화면의 미연결 포트는 실패를 표시하며 가정 성공을 생성하지 않는다. QA 가정 제어 및 fixture는 운영 entry와 분리한다. 상세 계약은 typed 모델로, 서버 연결은 `UiPort` 계열 포트로만 한다. 검토 모델을 서버 권위로 복제하지 않는다.
 
 ## 3. 디자인 및 사용성 수용 기준
 
@@ -48,16 +48,15 @@ W03 일반 오프라인 목록은 `features/configuration-management`의 목록/
 2. 기존 shared UI·feature를 검색하여 재사용 가능 여부를 판단한다. 공통 개선은 적용 업무 전수 영향도를 확인한다. 신규 업무는 해당 feature와 route 조립을 확장한다. 업무 검증을 shared UI로 옮기지 않는다.
 3. 화면/모델/검토 port/실제 port를 분리하며 입력 보존·실패·권한 회수·확인/취소·결과 불명 복구를 시험한다. 서버만 권위 있는 변경을 승인한다.
 4. TSX/CSS에서 HTML을 재생성한다. 생성 HTML 직접 수정 금지. 정본·UI·가이드·시험을 함께 갱신한다. 기존 구조 및 의미/화면 회귀를 확인하고 같은 화면의 별도 구현을 만들지 않는다.
-5. `node docs/tools/verify-ui-boundaries.cjs`와 `python docs/tools/verify-ui-sync.py`를 실행한다. 전자는 내부 상대 import/export 및 문자열 dynamic import/require 경계, 후자는 구조/재생성 일치를 확인한다. 별칭이나 신규 로더를 도입하면 검사도 확장한다. 두 검사 모두 업무 의미·빌드·권한·운영 인수를 대체하지 않는다. 제품 빌드에는 실제 도입 AntD 컴포넌트와 동일 토큰, 접근성, bundle/mock 제외 및 사용성 시험을 적용한다.
+5. `node docs/tools/verify-ui-boundaries.cjs`와 `node docs/tools/ui-search-sync-check.cjs`를 실행한다. 전자는 내부 상대 import/export 및 문자열 dynamic import/require 경계, 후자는 검색 기본 조건과 02 표의 일치를 확인한다(구 `verify-ui-sync.py`는 폐기). 별칭이나 신규 로더를 도입하면 검사도 확장한다. 두 검사 모두 업무 의미·빌드·권한·운영 인수를 대체하지 않는다. 제품 빌드에는 실제 도입 AntD 컴포넌트와 동일 토큰, 접근성, bundle/mock 제외 및 사용성 시험을 적용한다.
 
-r101에서 8개 shared UI 표시 파일의 경계를 확인하고 30개 src TS/TSX 파일의 상대 import 관계를 검사했다. 기존 조립의 feature 역참조를 app/router로 이동했으며 5개 검사 사례를 통과했다. 모든 업무 조작의 공통 적용 및 모든 시안의 의미·시각 판정은 아직 미완료다.
 
 ## r102 공통 코드/메시지·동기화 구조
 
-`features/catalog-management`, `shared/messages`, `shared/ui/feedback/SyncSummary`, `app/router/sync-routes`를 재사용한다. 코드/메시지 메뉴는 중계 응답 매핑과 독립이며 기존 version형 DB 설정에 연결한다. React·HTML은 활성 카탈로그만 사용하고 수정 후보를 실제 문구로 표시하지 않는다. 동기화 진입점·작업 결과·노드별 ACK는 공통 UI에서 표시하고 feature가 권한과 업무 경계를 결정한다. 현재 검토 대역은 로컬 적용만 구현한다. 실제 서버 ACK를 표시한 것으로 판단하지 않는다. [통합 표준](development-standards.md), [DB–UI 연결](db-ui-mapping.md).
+`features/catalog-management`, `shared/messages`, `shared/ui/feedback/SyncSummary`, `app/router/sync-routes`를 재사용한다. 코드/메시지 메뉴는 중계 응답 매핑과 독립이며 기존 version형 DB 설정에 연결한다. React·HTML은 활성 카탈로그만 사용하고 수정 후보를 실제 문구로 표시하지 않는다. 동기화 진입점·작업 결과·노드별 ACK는 공통 UI에서 표시하고 feature가 권한과 업무 경계를 결정한다. 적용 완료는 서버가 준 인스턴스별 ACK로만 표시한다. [통합 표준](development-standards.md), [DB–UI 연결](db-ui-mapping.md).
 
 
-**r108 용량 보호 및 다중 노드 보완:** [현행 설계 계약](adapter-capacity-contract.md)의 연결/처리 한도, 실효값, 군·노드 상태/동기화, 안전 차단·종료·복구와 운영 비용 기준을 관련 업무에 적용한다. 독립 HTML 원천과 r119 React의 대표 연결 시안을 함께 참조한다. 전체 업무 조작은 미종결.
+연결·처리 한도, 실효값, 노드 상태와 동기화, 안전 차단·종료·복구 기준은 [용량 계약](adapter-capacity-contract.md)을 따른다.
 
 ## 5. 기능 추가와 운영 비용을 줄이는 권장 구현 (C233)
 
@@ -129,7 +128,9 @@ r101에서 8개 shared UI 표시 파일의 경계를 확인하고 30개 src TS/T
 
 **메뉴·버튼 권한 (04 U52 · AP01 · AP03):** 메뉴별 행위 목록과 상세 조치→행위 매핑은 `app/router/permissions.ts` 한 곳(03 `admin_menu_action` 카탈로그와 같은 의미)에서 정한다. 권한 키는 `메뉴 ID:행위`이고 로그인 세션의 실효 권한 목록(`Session.permissions`, 서버가 `admin_role_permission` ALLOW/DENY·복수 그룹·거부 우선으로 계산)을 `Permissions` 판정기가 읽는다. 메뉴 표시(Shell)·화면 진입·목록 도구(신규 등록·엑셀)·상세 조치(RecordActions `deniedBy`)·승인·동기화·운영 조치 버튼이 모두 이 판정기만 쓰며 역할 이름으로 판단하지 않는다. 승인·동기화 권한은 대상 메뉴 키로 판단하고, 본인 신청 승인은 `Session.selfApproval`(시스템 관리자 자격, AP01)일 때만 허용한다. 권한 편집은 [권한 그룹 관리] 상세의 `PermissionMatrix`(features/admin-accounts)와 `RoleGrantPort`로 하며 저장은 보안 즉시 반영 경로(DB 저장 → 보안 세대 → 전 인스턴스 세션 검사)를 탄다. 새 메뉴·버튼을 추가하면 이 카탈로그에 행위가 자동 포함되는지(명세 조치는 자동, 전용 화면 버튼은 `extraActions`) 확인하고 `rbac-flow` 시뮬레이션을 돌린다.
 
-**Excel 검토 시안:** 02 표12의 16양식 및 카탈로그 2종을 `admin-ui/review/ExcelReview.tsx`와 `excel-contract.ts`에서 공통 검토한다. 단일 META NEW/EDIT, 권한별 내려받기, 검증 무저장, 확인·취소, 후보와 적용 분리, 결과 불명 동일 요청 조회를 [18종 실행 증거](../artifacts/r122-excel-review-result.json)로 연결한다. 표본 조작이며 실제 파일/권위 저장 및 업무별 전체 필드는 개발 계약과 별도 인수에 따른다. Client·서비스 통제·공통 코드·공통 메시지는 기존 목록의 Excel 조작으로 진입하며 복귀 시 목록 조건과 원래 버튼을 유지한다. 카탈로그 등록/수정/복사·후보/활성 비교·동기화는 기존 `CatalogPage`를 유지하고 일반 설정 시안의 중복 진입을 제거한다. 나머지 업무 이중 진입은 미종결. 실제 권한과 파일 데이터는 기존 도메인 포트로 검증한다. [r129 조작 근거](../artifacts/r129-ui-integration-result.json).
+**기본 그룹과 권한 상승 차단 (04 U64):** 기본 그룹은 시스템 관리자·운영자·개발자 3종이며 시작 권한은 설치 시드로 들어간다. 계정 화면은 서버가 계산한 값만 쓴다. `RoleGroupOption.assignable`이 거짓인 그룹은 선택할 수 없고, `AccountSecurity.restricted`에 문구가 있는 계정은 조치 버튼이 모두 비활성이며 그 문구를 이유로 보여 준다. 서버는 저장·조치 직전에 `그룹 실효 권한 ⊆ 요청자 실효 권한`을 다시 확인하고 아니면 403으로 거절한다.
+
+**Excel 검토 시안:** 02 표12의 16양식 및 카탈로그 2종을 `admin-ui/review/ExcelReview.tsx`와 `excel-contract.ts`에서 공통 검토한다. 단일 META NEW/EDIT, 권한별 내려받기, 검증 무저장, 확인·취소, 후보와 적용 분리, 결과 불명 동일 요청 조회를 [18종 실행 증거](../artifacts/r122-excel-review-result.json)로 연결한다. 표본 조작이며 실제 파일/권위 저장 및 업무별 전체 필드는 개발 계약과 별도 인수에 따른다. Client·서비스 통제·공통 코드·공통 메시지는 기존 목록의 Excel 조작으로 진입하며 복귀 시 목록 조건과 원래 버튼을 유지한다. 카탈로그 등록/수정/복사·후보/활성 비교·동기화는 기존 `CatalogPage`를 유지하고 일반 설정 시안의 중복 진입을 제거한다. 모든 업무 화면은 기존 목록의 Excel 조작 한 곳으로만 진입한다. 실제 권한과 파일 데이터는 기존 도메인 포트로 검증한다. [r129 조작 근거](../artifacts/r129-ui-integration-result.json).
 
 ### 단일 디자인 기준 및 메시징 (C253~256)
 
@@ -142,15 +143,15 @@ r101에서 8개 shared UI 표시 파일의 경계를 확인하고 30개 src TS/T
 
 ## C259 가상 응답·운영 모드 화면 확장 (VR-07)
 
-별도 Mock 메뉴·Mock Adapter를 만들지 않고 기존 화면을 확장한다. 기능·보안 규칙의 원천은 [VR-01~08](virtual-response-contract.md)이며 아래 표는 화면별 배치와 현재 React 상태다(2026-12-18 기준, Mock 검토).
+별도 Mock 메뉴·Mock Adapter를 만들지 않고 기존 화면을 확장한다. 기능·보안 규칙의 원천은 [VR-01~08](virtual-response-contract.md)이며 아래 표는 화면별 배치다. 위치 열의 `review/` 파일은 해당 묶음(I2~I7)에서 `src/features/`로 옮긴다([개발 시작 안내 §2](../guide/00-development-start.md#2-이미-준비된-것)).
 
-| 화면 | 표시·입력 | 조작 제약 | React 현황 |
+| 화면 | 표시·입력 | 조작 제약 | 화면 소스 |
 |---|---|---|---|
-| 인스턴스(서버 운영) 관리 | 환경, 등록/실행 모드(읽기 전용), 모드 검증 상태, 서버군 가상 응답 허용(기본 OFF), 후보/적용 상태, 노드별 ACK, 차단 사유 | PROD·모드 미확인/불일치면 허용 조작 비활성 + 사유 표시. 허용 변경은 기존 승인·동기화·감사 | 검토 계층만(`review/DesignWorkspace.tsx` nodesView) |
-| API 목록 | `가상 응답` 열(가상 사용/미사용/후보 사용/미확인), 동일 값 선택형 검색 | 활성값과 후보 분리 표시 | 검토 계층 목록에 반영(`ConfigurationList` 상태 열) |
-| API 등록·수정·상세 | 가상 응답 섹션: 사용 여부(기본 미사용), 상태 코드, 응답 Header, Content-Type·인코딩, 고정 응답, 조건별 복수 응답, 요청값 binding 동적 응답, 지연, Timeout 모의, 미리보기·검증 | 실제 TGT·라우팅 보존, 예약 식별 Header 편집 불가, 변경 시 적용 환경·대상 API·허용 Client·영향 확인 | 검토 계층만(`review/VirtualResponseEditor.tsx`) |
-| Client 관리 | DEV/TEST 가상 응답 이용 권한 부여·철회 | 운영 Client 부여 불가 | 미구현 |
-| 거래 로그 | 가상 응답 거래 구분(실제/가상 처리량·지연·실패 분리) | 실제 TGT 호출로 표시 금지 | 미구현 |
+| 인스턴스(서버 운영) 관리 | 환경, 등록/실행 모드(읽기 전용), 모드 검증 상태, 서버군 가상 응답 허용(기본 OFF), 후보/적용 상태, 노드별 ACK, 차단 사유 | PROD·모드 미확인/불일치면 허용 조작 비활성 + 사유 표시. 허용 변경은 기존 승인·동기화·감사 | `review/DesignWorkspace.tsx`(nodesView) |
+| API 목록 | `가상 응답` 열(가상 사용/미사용/후보 사용/미확인), 동일 값 선택형 검색 | 활성값과 후보 분리 표시 | `features/configuration-management`(ConfigurationList) |
+| API 등록·수정·상세 | 가상 응답 섹션: 사용 여부(기본 미사용), 상태 코드, 응답 Header, Content-Type·인코딩, 고정 응답, 조건별 복수 응답, 요청값 binding 동적 응답, 지연, Timeout 모의, 미리보기·검증 | 실제 TGT·라우팅 보존, 예약 식별 Header 편집 불가, 변경 시 적용 환경·대상 API·허용 Client·영향 확인 | `review/VirtualResponseEditor.tsx` |
+| Client 관리 | 등록·수정의 '가상 응답 이용'(사용 안 함 기본/허용), 상세의 접근 허용 | 개발·테스트 환경에서만 적용, 운영은 항상 차단 | `app/router/record-specs.ts` |
+| 거래 로그 | '거래 구분'(실제·가상·미확인) 열(기본 숨김)과 검색 항목, 상세의 가상 응답 표시 | TGT 응답 코드는 '미호출', 원본 응답 구간 없음 | `features/history-query` |
 
 공통: 복사·Excel·이관·승인·동기화 재사용, 운영 환경 이관 시 활성 설정 거절, 일반 업무 화면에 QA 토글·가짜 성공 표시 금지.
 
@@ -158,20 +159,20 @@ r101에서 8개 shared UI 표시 파일의 경계를 확인하고 30개 src TS/T
 
 수신 mTLS·양방향 TLS를 별도 유사 메뉴 없이 기존 화면에 결합한다. 규칙 원천은 [TLS-01~10](core-engine-design.md#수신송신-tls-및-client-신원-통합-계약-c260), 운영 표시는 [C260 인증서·TLS 운영](operational-ui-contract.md#c260-인증서tls-운영). 실제 인가·권위는 서버 포트이며 미확인 원천은 실패 사유로 표시하고 성공을 가정하지 않는다.
 
-| 화면 | 표시·입력 | 조작 제약 | React 현황 |
+| 화면 | 표시·입력 | 조작 제약 | 화면 소스 |
 |---|---|---|---|
-| SRC Adapter 등록·수정·상세 | 수신 TLS 방식(HTTP/HTTPS/MTLS), listener 정책(NONE/OPTIONAL/REQUIRED, shared/dedicated), 서버 인증서, 신뢰 CA, 검증 정책(체인·유효기간·KU/EKU·폐기), 리스너·접속 주소, 설정 검증 | HTTP에 TLS 자산 지정 불가, REQUIRED 리스너에 일반 HTTPS 혼용 불가, 상위 정책을 API로 완화 불가 | 검토 계층만(`review/TlsPolicyFields.tsx`) |
-| TGT Adapter 등록·수정 | 송신 TLS(HTTPS/MTLS), 서버 검증 CA, 송신 Client 인증서 | Endpoint scheme과 방식 일치, 기존 송신 mTLS 유지 | 검토 계층만(`review/TlsPolicyFields.tsx`) |
-| API 등록·수정·상세 | mTLS 필수 여부, OAuth와 mTLS 조합, 실효 인증 정책 표시, SRC 정책과 충돌 검증 | OPTIONAL 리스너 + mTLS 필수 API는 인증서 미제공 시 차단, 상위 OR 규칙 | 검토 계층만(`ApiSecurityFields`) |
-| Client 관리 | 인증서 기반 식별(연결 인증서, 발급기관, 일련번호, SHA-256 지문, Subject/SAN, 유효기간, 사용 여부), 접근 허용 API, 교체·사용 중지, 변경 이력 | CN·표시명만으로 매핑 금지, 중복·모호 매핑 거절, 교체 시 Client ID·권한 유지 | 미구현 |
-| 키·인증서 관리 | 용도 5종(INBOUND_SERVER_KEY, INBOUND_CLIENT_CA, INBOUND_CLIENT_CERT, OUTBOUND_SERVER_CA, OUTBOUND_CLIENT_KEY), 유효기간·만료 예정, 참조 Adapter/Client, 교체·폐기 영향, 노드별 적용, 검증 결과 | 개인키·비밀번호 비노출(화면·로그·Excel·복사), SRC 개인키 등록 금지, 삭제 전 영향 확인 | 목록·상세만(인증서 열). 용도·영향·노드 적용 미구현 |
-| 운영·거래 조회 | TLS/mTLS 성공·실패 현황, 만료·적용 실패 알림, 미등록 인증서 차단 현황, 실패 원인·관련 거래 | handshake 실패는 거래 ID가 없을 수 있어 독립 correlation으로 조회 | 미구현 |
+| SRC Adapter 등록·수정·상세 | 수신 TLS 방식(HTTP/HTTPS/MTLS), listener 정책(NONE/OPTIONAL/REQUIRED, shared/dedicated), 서버 인증서, 신뢰 CA, 검증 정책(체인·유효기간·KU/EKU·폐기), 리스너·접속 주소, 설정 검증 | HTTP에 TLS 자산 지정 불가, REQUIRED 리스너에 일반 HTTPS 혼용 불가, 상위 정책을 API로 완화 불가 | `review/TlsPolicyFields.tsx` |
+| TGT Adapter 등록·수정 | 송신 TLS(HTTPS/MTLS), 서버 검증 CA, 송신 Client 인증서 | Endpoint scheme과 방식 일치, 기존 송신 mTLS 유지 | `review/TlsPolicyFields.tsx` |
+| API 등록·수정·상세 | mTLS 필수 여부, OAuth와 mTLS 조합, 실효 인증 정책 표시, SRC 정책과 충돌 검증 | OPTIONAL 리스너 + mTLS 필수 API는 인증서 미제공 시 차단, 상위 OR 규칙 | `review/TlsPolicyFields.tsx`(ApiSecurityFields) |
+| Client 관리 | 인증서 기반 식별(연결 인증서, 발급기관, 일련번호, SHA-256 지문, Subject/SAN, 유효기간, 사용 여부), 접근 허용 API, 교체·사용 중지, 변경 이력 | CN·표시명만으로 매핑 금지, 중복·모호 매핑 거절, 교체 시 Client ID·권한 유지 | `app/router/record-specs.ts` · 상세 |
+| 키·인증서 관리 | TLS 용도 5종: TLS 서버(INBOUND_SERVER_KEY) · 호출자 신뢰 CA(INBOUND_CLIENT_CA) · 호출자 인증서(INBOUND_CLIENT_CERT) · 대상 신뢰 CA(OUTBOUND_SERVER_CA) · TLS Client(OUTBOUND_CLIENT_KEY), 그리고 JWT 서명, 유효기간·만료 예정, 참조 Adapter/Client, 교체·폐기 영향, 노드별 적용, 검증 결과 | 개인키·비밀번호 비노출(화면·로그·Excel·복사), SRC 개인키 등록 금지, 삭제 전 영향 확인 | `app/router/record-specs.ts` · 상세 |
+| 운영·거래 조회 | TLS/mTLS 성공·실패 현황, 만료·적용 실패 알림, 미등록 인증서 차단 현황, 실패 원인·관련 거래 | handshake 실패는 거래 ID가 없을 수 있어 독립 correlation으로 조회 | `features/history-query`(인증 이력 'TLS 연결') · 대시보드 |
 
 공통: 기존 등록·수정·조회·삭제·복사등록·검색·Excel·권한·승인·감사·이관·동기화 재사용, 비밀 값은 복사·Excel 대상에서 제외. 실제 TLS 연결·교체·장애·부하·우회 시험은 D12 독립 QA.
 
 ## C261 공통 자동 통제 업무 표시
 
-[C261 단일 컨테이너 보호 계약](adapter-capacity-contract.md#31-단일-컨테이너-장애-전파-방지-강화-c261-cap-0112f0112op)과 기존 [운영 계약](operational-ui-contract.md#c261-자동-통제-조회-및-운영자-복구-경계)을 적용한다. 공통 read-only 컴포넌트 `features/traffic-control/components/ProtectionPanel.tsx`와 모델 `protection-observation.ts`를 기존 4개 업무군에 연결한다. 대시보드의 기존 요약/차트를 앞에 유지하고 통제 현황을 이어서 표시한다. 설정 화면에서는 접기/펼치기 및 목록 원위치 복귀, 범위·상태·대상 검색, 상세·복구 이력 및 미관측/오류/로딩을 표시한다. 운영 임계 수정·수동 통제 권한 및 승인 흐름은 기존 업무에 남긴다. `review/protection-fixture.ts`와 `review/protection-model.ts`는 오프라인 전용, 운영 UiPort 미연결은 오류 처리. 제품 빌드/Mock 제외 실제 검증, 기존 Adapter 개별 운영 상세 및 전체 임계치 편집/권한/시각 검수는 잔여.
+[C261 단일 컨테이너 보호 계약](adapter-capacity-contract.md#31-단일-컨테이너-장애-전파-방지-강화-c261-cap-0112f0112op)과 기존 [운영 계약](operational-ui-contract.md#c261-자동-통제-조회-및-운영자-복구-경계)을 적용한다. 공통 read-only 컴포넌트 `features/traffic-control/components/ProtectionPanel.tsx`와 모델 `protection-observation.ts`를 기존 4개 업무군에 연결한다. 대시보드의 기존 요약/차트를 앞에 유지하고 통제 현황을 이어서 표시한다. 설정 화면에서는 접기/펼치기 및 목록 원위치 복귀, 범위·상태·대상 검색, 상세·복구 이력 및 미관측/오류/로딩을 표시한다. 운영 임계 수정·수동 통제 권한 및 승인 흐름은 기존 업무에 남긴다. `review/protection-fixture.ts`와 `review/protection-model.ts`는 오프라인 전용, 운영 UiPort 미연결은 오류 처리.
 
 ## 업무 화면 공통 규칙 (2026-12-18, U01~U28)
 
@@ -189,3 +190,16 @@ r101에서 8개 shared UI 표시 파일의 경계를 확인하고 30개 src TS/T
 | 디자인 | Pretendard, 디자인 토큰(theme.css 2026-12-18 리프레시 블록): 주색 #2f5fe3, 네이비 사이드바, 상태 칩 점, 카드 반경 14px, 포커스 링 | `src/styles/theme.css` |
 | 용어 | '실효' 미사용 → 적용값/적용 상태. 내부 코드와 표시명 분리(공통 코드 표시 내용 한국어) | 용어 지침 · 공통 코드 |
 
+## 즉시 승인·통계·서버 재검증 화면 규칙 (04 U54~U57)
+
+| 영역 | 규칙 | 단일 원천 |
+|---|---|---|
+| 즉시 승인(U54) | 승인 필요 메뉴의 양식 하단은 [변경 후보 저장] + 권한별 주 버튼 하나: 시스템 관리자 [저장 후 즉시 승인], 승인 신청 권한자 [저장 후 승인 신청], 승인 생략 메뉴 [저장 후 검증]. 사용 중지·재사용·폐기 확인창도 같은 규칙('사용 중지 즉시 승인' 등). 승인 대기 상세에 [즉시 승인]. 결정 주체 표기 `즉시 승인 · 처리자` | `App.tsx` followUp · `SpecForm` · `RecordPort.save(followUp)` · 검토 `advanceCandidate`·`decisionText` |
+| API 사용 통계(U55) | 최상위 메뉴(보호 아님). 검색은 공통 규격(검색 조건 패널: [집계 단위 시간별·일별·월별·연별 + 기간 + 빠른 기간 목록(시간 오늘·어제·3·7일(최근 35일 안 최대 7일, 기준일 항상 오늘) / 일 7·10·14일·1개월 / 월 1·2·3·6·12개월 / 연 1·2·3·5·10년, 기준일 = 오늘 집계가 있으면 오늘·없으면 어제(`StatOptions.latestDay`))] · [나눠 볼 기준 7종] · [+ 조건 추가 6종] · 조회/초기화 · 적용 조건 줄, 엑셀·페이지당 건수는 결과 머리), 단위·조건 변경은 [조회]에서 적용, 합계 카드 5종(총 거래·성공·실패·차단·제한·응답시간), 추이(`TrendChart`: 거래 건수·실패 건수 두 작은 차트가 같은 칸 공유·각자 눈금(이중 축 없음), 완료 칸 평균 점선, 진행 중 칸 빗금, 최대 칸 직접 표시, 칸별 값 카드·키보드 초점), 시간대별 분포(`HourProfile`: 시간별·일별 조회에서 0~23시 하루 평균 막대 + 가장 바쁜 시간(평균 TPS)·한가한 시간 요약, `UsageResult.hours`는 35일 안의 기간에만 서버가 준다, 하루만 본 시간별 조회는 요약 문장만 추이 패널에), 응답 코드 분포(추이 아래 전체 폭: 2xx·4xx·5xx 합계 + 비중 막대 + 코드별 칩), 기준별 표(전체 폭, API·SRC·TGT·인스턴스 행 → 같은 조건 거래 로그), 서버 재집계 엑셀. `UiPort.statistics.enabled()`가 false면 메뉴 숨김 | `features/statistics` · `catalog.ts` 'statistics' |
+| 서버 재검증 UI(U56) | 범위·형식 오류는 입력 즉시 표시하고 실행 버튼을 비활성화(사유 툴팁). 화면 검증 함수는 서버 규칙과 같은 정의를 쓰되 서버가 최종 판단. 거래 로그 기간 24시간, 날짜 선택기 상·하한 | `history-query.ts` `HISTORY_MAX_SPAN_MS`·`shiftKst` · `statistics.ts` `usageProblem` |
+| 화면 간 조건 전달 | 통계 행 → 거래 로그는 `ScreenPage.initialConditions`(검색 항목 표시 이름) 로만 전달하고 기간은 거래 로그 기본(최대 24시간)을 유지 | `App.openLogs` |
+| 검색 항목–목록 열 일치(U61) | 검색 조건(기본·+ 조건 추가)의 모든 항목은 그 목록의 열(기본 표시 또는 [컬럼 설정]으로 켜는 숨김 열)과 **같은 이름**으로 짝을 이룬다. 묶음 열('Method / 수신 URI', 'TGT / 송신 URI')은 구성 이름으로, '메뉴 ID/이름'은 두 열을 함께 찾는다. 예외는 상세의 참조 관계(Client·Scope·정책)를 찾는 '참조 관계' 하나. 거래 로그 기본 조건은 API 이름·처리 결과이며 모든 이력 화면도 같은 공통 검색 칸을 쓴다(첫 칸에서 검색 항목 전체를 고를 수 있음). API ID·수신 URI·인스턴스 ID·응답시간은 숨김 열로 켤 수 있다. 거래 ID 열은 34자까지 잘림 없이(더 긴 값은 말줄임 + 마우스 올리면 전체), API 이름 열은 최소 180px을 지키고 좁으면 거래 ID를 고정한 채 가로 이동. 검사: `.jag-local/qa-runtime/search-column-scan.cjs` | `catalog.ts` filters · `history-search-fields.ts` · `transaction-display.ts` · `deployment-search.ts` |
+| 선택 값(U61) | 선택 상자의 값은 공통 코드 그룹 또는 등록 목록에서만 온다. 검색 항목·양식 명세는 `codeGroup`, 개별 화면은 `<CodeOptions group=…>`. 상대가 정하는 값(응답 코드)은 입력 칸 + 제안. 그룹이 비면 비활성 + 이유. 공통 코드를 바꿔 적용하면 모든 선택 상자의 이름이 함께 바뀐다. 검사: `docs/tools/verify-select-codes.cjs` | [개발 표준 §2.3](development-standards.md#23-선택-값-계약--하드코딩-금지-04-u61) · `shared/codes/code-book.ts`·`CodeOptions.tsx` |
+| 내 기본 검색 항목(U61) | 사용자·화면별로 자주 쓰는 검색 항목을 기본으로 둔다. 검색 칸 구성이 화면 기본과 다르면 [이 항목을 기본으로], 저장해 두었으면 [처음 구성으로]가 보인다. **항목 이름만** 최대 5개 저장하고 입력한 값은 저장하지 않는다(거래 ID·호출자 등 업무 값이 개인 설정에 남지 않게). 저장 위치는 컬럼 설정과 같은 `admin_ui_preference`. 저장된 항목이 화면에서 없어졌으면 조용히 건너뛴다 | `shared/ui/tables/table-preferences.ts` `searchDefaults`·`SearchConditions.defaults` |
+| 알림 종(U61) | 상단 바 [도움말] 왼쪽. 서버가 세션·권한 그룹으로 계산한 '처리할 일'(`UiPort.work.list()`): 승인 대기(`api-requests:approve`, 본인 신청 제외·시스템 관리자 자격 예외), 내 신청 반려됨, 설정 적용 일부 실패·결과 미확인(`*:sync` 권한). 배지 = 전체 건수(99+), 종류별 최대 20건, 60초 주기(탭이 가려지면 건너뜀)·화면 이동·저장 후·열 때 다시 읽음. 항목의 [검토하기]·[사유 확인]·[결과 확인]은 해당 메뉴로 이동해 상세를 바로 연다(`route(…, openId)` → `ScreenPage.openId`, 없으면 '이미 처리되었을 수 있음' 안내). 목록은 조회 전용이며 처리는 각 화면의 기존 조치·서버 2차 검증을 그대로 거친다. 포트 미연결이면 종 비활성 + 사유, 조회 실패는 목록 안에 오류 표시 | `app/shell/WorkBell.tsx` · `shared/api/work-port.ts` |
+| 관리 통신(U57) | 인스턴스 상세 '관리 통신·동기화' 섹션: 통신 방식(DB 중개)·마지막 상태 보고·변경 신호·마지막 대조·최근 적용 결과·운영 명령 | 인스턴스 상세 읽기 모델 |

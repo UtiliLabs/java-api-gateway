@@ -1,3 +1,4 @@
+import {codeNames, type CodeBook, type CodeGroupId} from '../../codes/code-book';
 import type {Row} from '../../api/ui-port';
 import {idError} from '../../config/id-standards';
 
@@ -26,8 +27,10 @@ export interface FieldSpec {
   readonly label: string;
   readonly kind: FieldKind;
   readonly required?: boolean;
-  /** 선택지. 함수면 현재 데이터(다른 메뉴 목록)에서 만든다. */
-  readonly options?: readonly string[] | ((lists: Lists) => readonly string[]);
+  /** 선택 상자 값의 공통 코드 그룹(04 U61). 업무·상태 값은 반드시 이 그룹으로 받는다(값 하드코딩 금지). */
+  readonly codeGroup?: CodeGroupId;
+  /** 등록 목록 참조 선택지(다른 메뉴의 등록 ID 등). 함수로만 둔다 — 고정 값 배열은 codeGroup으로 옮긴다. */
+  readonly options?: (lists: Lists) => readonly string[];
   readonly hint?: string;
   readonly placeholder?: string;
   readonly unit?: string;
@@ -77,7 +80,7 @@ export interface ActionSpec {
   /** 이 행에서 아예 해당 없는 조치(예: 비동기 정책 전용 시험)는 표시하지 않는다. */
   readonly appliesTo?: (row: Row) => boolean;
   /**
-   * 다른 메뉴로 이동하는 조치(예: [승인 상세], [인스턴스 관리], [API 목록으로 이동]). 이동은 상태를 바꾸지 않으므로
+   * 다른 메뉴로 이동하는 조치(예: [승인 상세], [인스턴스 관리], [API 등록 관리로 이동]). 이동은 상태를 바꾸지 않으므로
    * 사유·확인창 없이 바로 이동하며, 이동한 화면에서 대상 메뉴의 조회 권한을 다시 확인한다.
    */
   readonly route?: (row: Row) => string;
@@ -108,8 +111,8 @@ export interface ScreenSpec {
 
 export const visibleFields = (fields: readonly FieldSpec[], v: Values) => fields.filter(f => !f.when || f.when(v));
 
-export const optionsOf = (f: FieldSpec, lists: Lists): readonly string[] =>
-  typeof f.options === 'function' ? f.options(lists) : f.options || [];
+export const optionsOf = (f: FieldSpec, lists: Lists, codes: CodeBook): readonly string[] =>
+  f.codeGroup ? codeNames(codes, f.codeGroup) : f.options ? f.options(lists) : [];
 
 /** 공통 입력 검증. 필드별 오류 문구를 돌려준다(빈 객체면 통과). */
 export function validateValues(

@@ -5,6 +5,8 @@ import {ProductBrand} from '../../shared/ui/ProductBrand';
 import {screen, Screen} from '../router/catalog';
 import {MenuNode, childrenOf} from '../../features/menu-management/model/menu-contract';
 import {ScreenHelpPanel, HelpMode} from '../help/ScreenHelpPanel';
+import {WorkBell} from './WorkBell';
+import type {WorkItem, WorkPort} from '../../shared/api/work-port';
 interface Props {
   qaMode?: boolean;
   nodes: readonly MenuNode[];
@@ -16,6 +18,12 @@ interface Props {
   logout: () => void;
   /** 메뉴 조회 권한(04 U52). 권한 없는 메뉴와, 보이는 하위 메뉴가 없는 묶음은 숨긴다. */
   canView?: (screenId: string) => boolean;
+  /** 처리할 일(알림 종). */
+  work?: WorkPort;
+  /** 바뀌면 처리할 일을 다시 읽는다(화면 이동·저장 후). */
+  workPulse?: number;
+  /** 처리할 일 항목의 상세로 이동한다. */
+  openWork?: (item: WorkItem) => void;
   children?: React.ReactNode;
 }
 /** 공통 관리자 Shell. 메뉴 표시와 서버 인가를 혼동하지 않는다. */
@@ -127,7 +135,7 @@ export class Shell extends React.Component<Props, {collapsed: boolean; expanded:
               onClick={() => this.toggle(n.id)}
             >
               {n.name}
-              <span>{expanded ? '−' : '+'}</span>
+              <span className="nav-caret" aria-hidden="true" />
             </button>
             {expanded && this.tree(n.id, depth + 1)}
           </div>
@@ -180,6 +188,7 @@ export class Shell extends React.Component<Props, {collapsed: boolean; expanded:
               </nav>
             </div>
             <div className="top-right">
+              <WorkBell port={this.props.work} pulse={this.props.workPulse || 0} open={item => this.props.openWork?.(item)} />
               <button
                 type="button"
                 className="help-button"

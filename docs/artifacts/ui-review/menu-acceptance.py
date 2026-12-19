@@ -1,4 +1,5 @@
 """02 §4.33/U29 실제 검토 화면 조작 및 실패 복귀를 독립 시험한다."""
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json,re
@@ -17,7 +18,7 @@ with sync_playwright() as p:
             script=script.replace(needle,needle+injection,1)
             html='<html><head><style>'+(base/'theme.css').read_text()+'</style></head><body><div id="root"></div>'+''.join('<script>'+s+'</script>' for s in [(base/'react.js').read_text(),(base/'react-dom.js').read_text(),script])+'</body></html>'
         else:html=(root/'admin-ui/preview.html').read_text()
-        page.set_content(html,timeout=10000);page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill('!1q2w3e4r');page.locator('.login-button').click();page.locator('.nav-item').filter(has_text=re.compile('^메뉴 관리$')).click();page.locator('tbody tr').first.wait_for();return page
+        page.set_content(html,timeout=10000);page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.login-button').click();page.locator('.nav-item').filter(has_text=re.compile('^메뉴 관리$')).click();page.locator('tbody tr').first.wait_for();return page
     page=open_page()
     def btn(name,scope=None):return (scope or page).get_by_role('button',name=name,exact=True)
     def form(label):return page.locator('.record-page').get_by_label(label,exact=True)

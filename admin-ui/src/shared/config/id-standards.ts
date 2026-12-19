@@ -44,7 +44,7 @@ const seq = (re: RegExp, digits: number) => ({
 export const typeNames: Readonly<Record<string, string>> = {
   SAH: '수신 Adapter · HTTP·HTTPS', SAK: '수신 Adapter · Kafka', SAR: '수신 Adapter · RabbitMQ',
   TAH: '송신 Adapter · HTTP·HTTPS', TAK: '송신 Adapter · Kafka', TAR: '송신 Adapter · RabbitMQ',
-  API: 'API', VAL: '값 검증 규칙', FWD: '값 설정·전달 정책', RSP: '응답 코드·메시지 변환', TRF: '호출량·부하 제어',
+  API: 'API', VAL: '값 검증 규칙', FWD: '값 설정·전달 정책', RSP: '응답 코드 관리 변환', TRF: '호출량·부하 관리',
   TMO: '처리(타임아웃·재시도) 정책', HLC: '연결 상태 검사(Health) 정책', ASY: '비동기 처리 정책',
   ATH: '인증 서버', TKN: '토큰 발급 정책', KEY: '서명 키', CRT: 'TLS 인증서', CLI: 'Client(호출 시스템)', ALT: '알림 규칙',
   CTL: '서비스 통제', REQ: 'API 신청', DEP: '설정 적용', PKG: '설정 이관 묶음'
@@ -129,7 +129,7 @@ export const idStandards: Readonly<Record<string, IdStandard>> = {
   'value-validation': typed('규칙 ID', ['VAL'], 'VAL-ORD-001', 'VAL(값 검증) + 검증하는 API의 대상 시스템 코드(공통이면 COM) + 번호.'),
   'value-assignment': typed('정책 ID', ['FWD'], 'FWD-ORD-001', 'FWD(값 설정·전달) + 대상 시스템 코드(모든 API에 쓰는 추적 ID 등 공통이면 COM) + 번호.'),
   'response-mapping': typed('정책 ID', ['RSP'], 'RSP-ORD-001', 'RSP(응답 변환) + 대상 시스템 코드(타임아웃·거절처럼 공통이면 COM) + 번호.'),
-  'traffic-control': typed('정책 ID', ['TRF'], 'TRF-ORD-001', 'TRF(호출량·부하 제어) + 보호할 대상 시스템 코드(기본 정책은 COM) + 번호.'),
+  'traffic-control': typed('정책 ID', ['TRF'], 'TRF-ORD-001', 'TRF(호출량·부하 관리) + 보호할 대상 시스템 코드(기본 정책은 COM) + 번호.'),
   'communication-policies': typed('정책 ID', ['TMO', 'HLC', 'ASY'], 'TMO-ORD-001', '유형(TMO 타임아웃·재시도, HLC 연결 상태 검사, ASY 비동기) + 대상 시스템 코드(기본은 COM) + 번호. 유형을 고르면 앞 세 글자가 정해집니다.'),
   'auth-policies': typed('정책 ID', ['ATH', 'TKN'], 'TKN-PTN-001', '유형(ATH 인증 서버, TKN 토큰 발급 정책) + 대상 업무 코드(기본은 COM) + 번호.'),
   'keys-certificates': typed('키 ID', ['KEY', 'CRT'], 'CRT-ORD-001', '서명 키는 KEY-용도(예: KEY-JWT-001 = 토큰 서명), TLS 인증서는 CRT-사용하는 시스템 코드(예: CRT-ORD-001 = 주문 시스템 연결용). 교체할 때는 번호만 올립니다.'),
@@ -159,7 +159,7 @@ export const idStandards: Readonly<Record<string, IdStandard>> = {
     format: '영문 대문자·숫자·_ 2~16자',
     pattern: /^[A-Z][A-Z0-9_]{1,15}$/,
     example: 'OPS_NIGHT',
-    rule: '역할을 나타내는 짧은 영문 코드입니다. 예: OPS(운영), DEV(개발), AUDIT(감사)'
+    rule: '역할을 나타내는 짧은 영문 코드입니다. 예: OPS(운영), DEV(개발), PAY_DEV(결제 개발)'
   },
   'admin-accounts': {
     label: '로그인 ID',

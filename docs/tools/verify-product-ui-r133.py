@@ -1,4 +1,5 @@
 """단계 A 제품 UI 계승 경로 검수. 전체 업무/시각/실제 권위 연동 시험 아님."""
+import os
 from pathlib import Path
 import json
 from playwright.sync_api import sync_playwright
@@ -9,7 +10,7 @@ def ck(name,condition):
  checks.append(name)
 def login(page,qa=False):
  page.set_content(HTML.replace('<html lang="ko">','<html lang="ko" data-qa-mode="true">') if qa else HTML)
- page.locator('[name=username]').fill('admin');page.locator('[name=password]').fill('!1q2w3e4r');page.locator('.login-button').click();page.locator('.nav-item').first.wait_for()
+ page.locator('[name=username]').fill('admin');page.locator('[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.login-button').click();page.locator('.nav-item').first.wait_for()
 def screenshot(p,name):
  dest=SHOTS/f'{name}-r133.png';p.screenshot(path=str(dest));captures.append(str(dest.relative_to(ROOT)))
 with sync_playwright() as w:

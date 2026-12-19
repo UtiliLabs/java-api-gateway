@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {IdField} from './IdField';
+import {CodeBookContext, missingCodeReason} from '../../codes/code-book';
 import {FieldSpec, Lists, Values, optionsOf, visibleFields} from './record-spec';
 
 interface Props {
@@ -73,7 +74,12 @@ function Field(props: {
   existingIds?: readonly string[];
   onChange: (v: string) => void;
 }) {
-  const {f, value, error, locked, onChange} = props;
+  const {f, value, error, onChange} = props;
+  // 선택 상자 값은 공통 코드에서 온다. 그룹이 비면 칸을 잠그고 사유를 보인다(값을 지어내지 않는다).
+  const codes = React.useContext(CodeBookContext);
+  const opts = f.kind === 'select' || f.kind === 'multi' ? optionsOf(f, props.lists, codes) : [];
+  const missing = f.codeGroup && !opts.length ? missingCodeReason(f.codeGroup) : '';
+  const locked = props.locked || !!missing;
   /** 필수 표시는 aria-required로만 한다(공통 CSS가 * 를 붙임). 잠긴 칸은 입력 대상이 아니므로 표시하지 않는다. */
   const req = !!f.required && !locked;
   if (f.kind === 'id')
@@ -121,9 +127,9 @@ function Field(props: {
     return (
       <label className={cls}>
         {head}
-        <select aria-label={f.label} aria-invalid={!!error} aria-required={req} value={value} disabled={locked} onChange={e => onChange(e.target.value)}>
+        <select aria-label={f.label} aria-invalid={!!error} aria-required={req} value={value} disabled={locked} title={missing || undefined} onChange={e => onChange(e.target.value)}>
           <option value="">선택하세요</option>
-          {optionsOf(f, props.lists).map(o => (
+          {opts.map(o => (
             <option key={o} value={o}>
               {o}
             </option>
@@ -135,7 +141,6 @@ function Field(props: {
     );
   if (f.kind === 'multi') {
     const picked = value ? value.split(', ') : [];
-    const opts = optionsOf(f, props.lists);
     return (
       <div className={'multi-field ' + cls} role="group" aria-label={f.label} aria-required={req}>
         <span className="multi-head">

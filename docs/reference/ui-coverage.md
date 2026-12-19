@@ -1,62 +1,71 @@
-# 관리자 UI 선행 소스 적용 현황
+# 화면과 소스 위치
 
-현행 화면 구현 추적표(r125; 원본 목록 전사 기준 r107). 원천 표본은 내부 검토용이며 업무별 필드·버튼 전체를 대체하지 않는다.
+운영 콘솔 34개 메뉴와 내 계정·로그인 화면이 어느 소스에 있는지 찾는 표입니다. 화면의 항목·버튼·메시지는 JAG-02가 정하고, 실제 모양은 `admin-ui/index.html`을 브라우저로 열어 확인합니다.
 
-| route ID | 화면 | 검토 표본 근거 | 구현 범위 |
+## 메뉴별 소스
+
+소스 경로는 `admin-ui/src/` 기준이고, `review/`로 시작하면 `admin-ui/review/`입니다. `review/`의 화면을 제품 소스로 옮기는 순서는 [개발 시작 안내 §2](../guide/00-development-start.md#2-이미-준비된-것)에 있습니다.
+
+| 메뉴 | route ID | 주요 기능 | 소스 |
 |---|---|---|---|
-| dashboard | 대시보드 | 합성 검토 표본 | 목록·상세 |
-| adapters | Adapter 목록 | 02 B 표본 / 표 384 | 목록·상세·후보 신규/수정/복사 |
-| apis | API 목록 | 02 B 목록 표 386, 참조 표 420/421 (1-based) | 목록·기본 3조건/참조 검색·상세 등록 관계·후보 신규/수정/복사(표시 필드 기반) |
-| api-requests | API 신청 내역 | 02 B 표본 / 표 425 | 목록·기본 3조건 검색·표시값 상세/복귀 |
-| auth-policies | 인증 정책 관리 | 02 I048 / 2행 | 원본 목록·기본 3조건 검색·표시값 상세/복귀 |
-| keys-certificates | 키·인증서 관리 | 02 B 표본 / 표 427 | 목록·기본 3조건 검색·표시값 상세/복귀 |
-| clients | Client 관리 | 02 B 표본 / 표 387 | 목록·상세 |
-| scopes | Scope 관리 | 02 B 표본 / 표 426 | 목록·기본 3조건 검색·표시값 상세/복귀 |
-| tokens | 토큰 관리 | 02 B 표본 / 표 428 | 목록·기본 3조건 검색·표시값 상세/복귀 |
-| auth-history | 인증 이력 | 02 B 표본 / 표 429 | 목록·상세 |
-| transaction-logs | 거래 로그 조회 | 02 B 표본 / 표 388 | 목록·상세 |
-| instances | 인스턴스 관리 | I086 / 2행 | 목록·기본 검색·표시값 상세/복귀 |
-| service-controls | 서비스 통제 관리 | I089 / 2행 | 목록·기본 검색·표시값 상세/복귀 |
-| log-settings | 로그 설정 관리 | I095 / 환경 공통 1행 | 목록·기본 검색·상세·공통/예외 후보 신규·수정·복사·검증/저장(검토 대역) |
-| notifications | 알림 설정 관리 | I104 수신 대상 2행/I110 규칙 3행 | 내부 탭·개별 조회 상태·기본 검색·표시값 상세/복귀 |
-| value-extraction | 요청·응답 값 추출 | 02 I115 / 6행 | 목록·기본 3조건 검색·표시값 상세/복귀 + 최신 설계 시안의 등록·조건부 입력·가상 시험·후보/승인/동기화 대표 조작(r120, 전체 업무 미종결) |
-| value-validation | 요청·응답 값 검증 | 02 I122 / 10행 | 목록·기본 3조건 검색·표시값 상세/복귀 + 최신 설계 시안의 등록·조건부 입력·가상 시험·후보/승인/동기화 대표 조작(r120, 전체 업무 미종결) |
-| value-assignment | 요청·응답 값 설정 | 02 I130 / 10행 | 목록·기본 3조건 검색·표시값 상세/복귀 + 최신 설계 시안의 등록·조건부 입력·가상 시험·후보/승인/동기화 대표 조작(r120, 전체 업무 미종결) |
-| response-mapping | 응답 코드·메시지 | 02 I135 / 3행 | 목록·기본 3조건 검색·표시값 상세/복귀 + 최신 설계 시안의 등록·조건부 입력·가상 시험·후보/승인/동기화 대표 조작(r120, 전체 업무 미종결) |
-| traffic-control | 호출량·부하 제어 | 02 I143 / 11행 | 목록·기본 3조건 검색·표시값 상세/복귀 + 최신 설계 시안의 등록·조건부 입력·가상 시험·후보/승인/동기화 대표 조작(r120, 전체 업무 미종결) |
-| communication-policies | 통신·비동기 정책 | 02 I148 / 3행 | 목록·기본 3조건 검색·표시값 상세/복귀 |
-| admin-accounts | 관리자 계정 관리 | 02 B 표본 / 표 423 | 목록·기본 3조건 검색·표시값 상세/복귀 |
-| role-groups | 권한 그룹 관리 | I162 / 4행 | 목록·기본 검색·표시값 상세/복귀 |
-| admin-audit | 관리자 작업 이력 | 02 B 표본 / 표 430 | 기간 기본 19건/확장 30건·행위자/유형·목록/상세 복귀 |
-| menu-management | 메뉴 관리 | I198 관리자 그룹 및 02 §4.33 / 검토 37항목 | 목록·상세·그룹 신규/복사/수정/숨김/복원/삭제·검증·탐색 반영·오류 복귀 |
-| approvals | 승인 관리 | 02 I168 및 B 표 425(1-based) / 30행 | 목록·기본 3조건 검색·표시값 상세/복귀 |
-| deployment-history | 설정 적용 이력 | 02 I173 / 확인 20행(기대 25행) | 원본 목록·기본 3조건 검색·표시값 상세/복귀; 5행 미확보 |
-| config-transfer | 설정 이관 | 02 I175 / 2행 | 목록·기본 3조건 검색·표시값 상세/복귀 |
-| adapters-tgt | TGT Adapter | 02 B 표본 / 표 385 | 목록·상세·후보 신규/수정/복사 |
-| log-settings-file | 파일 로그 | 02 A.18 / I100 환경 공통 1행 | 6열·3조건 검색·목록·상세 |
+| 대시보드 | `dashboard` | 현황판 | `features/dashboard` |
+| 거래 로그 조회 | `transaction-logs` | 기간 조회 · 4구간 상세 · 조치 | `features/history-query` |
+| API 사용 통계 | `statistics` | 시간·일·월·연별 통계 | `features/statistics` |
+| SRC Adapter 관리 | `adapters` | 목록·등록·편집 · TLS · 메시징 | `features/configuration-management` + `review/DesignWorkspace, TlsPolicyFields, MessagingFields` |
+| TGT Adapter 관리 | `adapters-tgt` | 목록·등록·편집 · TLS · 메시징 | 위와 같음 |
+| API 등록 관리 | `apis` | 목록·등록·편집 · 경로 · 가상 응답 | 위와 같음 + `review/ApiRouteReview, VirtualResponseEditor` |
+| API 신청 내역 | `api-requests` | 목록·상세·취소·재신청 | `app/router/record-specs` |
+| 호출량·부하 관리 | `traffic-control` | 정책 편집 · 예상 용량 | `review/PolicyReviewEditor` |
+| 값 추출 관리 | `value-extraction` | 정책 편집 · 시험 | `review/PolicyReviewEditor` |
+| 값 검증 관리 | `value-validation` | 정책 편집 · 시험 | `review/PolicyReviewEditor` |
+| 값 설정 관리 | `value-assignment` | 정책 편집 | `review/PolicyReviewEditor` |
+| 통신·비동기 관리 | `communication-policies` | 등록·조치 | `app/router/record-specs` |
+| 응답 코드 관리 | `response-mapping` | 정책 편집 | `review/PolicyReviewEditor` |
+| 키·인증서 관리 | `keys-certificates` | 등록·교체·폐기 | `app/router/record-specs` |
+| 인증 정책 관리 | `auth-policies` | 등록·시험 | `app/router/record-specs` |
+| Scope 관리 | `scopes` | 등록 | `app/router/record-specs` |
+| Client 관리 | `clients` | 등록·Secret·차단 | `app/router/record-specs` |
+| 토큰 관리 | `tokens` | 조회·폐기 | `app/router/record-specs` |
+| 인증 이력 | `auth-history` | 기간 조회·상세 | `features/history-query` |
+| 인스턴스 관리 | `instances` | 상태·Drain·복귀·용량 | `review/DesignWorkspace(nodesView)` |
+| 서비스 통제 관리 | `service-controls` | 통제·해제 | `app/router/record-specs` |
+| 알림 설정 관리 | `notifications` | 규칙·수신 그룹 탭 | `features/notifications` |
+| 로그 설정 관리 | `log-settings` | DB 로그·파일 로그 탭 | `features/log-settings` |
+| 승인 관리 | `approvals` | 승인·반려·묶음 | `features/api-approval` + `review/DesignWorkspace(approvalView)` |
+| 설정 동기화 관리 | `sync-management` | 대상 선택·동기화 | `review/DesignWorkspace(syncView)` |
+| 설정 적용 이력 | `deployment-history` | 이력·롤백 요청 | `features/deployment-history` |
+| 설정 이관 관리 | `config-transfer` | 내보내기·가져오기 | `app/router/record-specs` |
+| 승인 정책 관리 | `approval-policies` | 메뉴별 승인 방식 | `review/DesignWorkspace(policyView)` |
+| 관리자 계정 관리 | `admin-accounts` | 계정·조치 | `features/admin-accounts` |
+| 권한 그룹 관리 | `role-groups` | 메뉴·버튼 권한표 | `features/admin-accounts` |
+| 메뉴 관리 | `menu-management` | 이름·순서·숨김 | `features/menu-management` |
+| 관리자 작업 이력 | `admin-audit` | 기간 조회·상세 | `features/history-query` |
+| 공통 코드 관리 | `common-codes` | 그룹·코드 | `features/catalog-management` |
+| 공통 메시지 관리 | `common-messages` | 문구·변수 | `features/catalog-management` |
 
-| common-codes | 공통 코드 관리 | 검토 카탈로그 fixture | 목록·상세·등록/변경/복사·검증·후보/활성 구분·no-op/후보 철회·적용 검토 |
-| common-messages | 공통 메시지 관리 | 검토 카탈로그 fixture | 목록·상세·문구 변경·변수 검증·후보/활성 구분·no-op/후보 철회·공통 확인창 연동 검토 |
+로그인은 `features/session`, 내 계정은 `features/my-account`입니다.
 
-로그인/로그아웃·내 계정 별도. r95 본인 정보 수정·비밀번호 변경·본인 세션 조회/다른 세션 종료·로그아웃의 검토 조작 수용 완료(01/02/03 실연동과 별개). MFA 등록/교체·강제 변경, 승인, 다운로드/엑셀, 전체 필드/조건·권한별 동작, 실제 API, URL 라우팅/복귀 상태 등은 미완료. 02의 303개 시안·437개 행위 전체 대응은 아직 아님.
+## 모든 화면이 함께 쓰는 것
 
-정본 14개 원천표 396행(목록 12표 336행 + API 참조 2표 60행) 및 기존 30개 화면/472행과 신규 2개 화면(현행 총 32개 화면 670행), A.01~31 행위 ID 437개와 시안 303개는 `docs/artifacts/ui-sync-baseline.json`의 구조 추적을 사용한다. 이것은 전체 조작 구현/합격표가 아니다. 파일 로그의 일괄/검증/저장/적용, Excel 공통 18종 검토 흐름은 연결했으나 실제 파일 처리 및 업무별 전체 필드·권한은 미종결이다.
+| 기능 | 소스 | 규칙 |
+|---|---|---|
+| 검색 조건 · 내 기본 검색 항목 | `shared/ui/search` | 검색 항목 이름은 목록 열 이름과 같음(04 U61) |
+| 목록 · 정렬 · 페이지 · 컬럼 설정 | `shared/ui/tables` | 기본 15건 |
+| 등록 양식 · 조치 | `shared/ui/forms` + `app/router/record-specs.ts` | 새 화면은 명세만 추가 |
+| 선택 값 | `shared/codes/code-book.ts` | [개발 표준 §2.3](development-standards.md#23-선택-값-계약--하드코딩-금지-04-u61) |
+| 메뉴·버튼 권한 | `app/router/permissions.ts` | 권한 키 `메뉴 ID:행위` |
+| 도움말 | `shared/help/screen-help.ts` · `column-help.ts` | 화면이 바뀌면 함께 수정 |
+| 메뉴 순서 | `app/router/catalog.ts`의 `menuOrder` | |
+| 엑셀 | `review/ExcelReview.tsx` · `excel-contract.ts` | 설정 메뉴 18종 |
 
-## 현행 디자인 보완 및 검수 범위
+## 확인 방법
 
-- [공통 운영·메뉴/이력](operational-ui-contract.md), [메뉴·이력 상세](menu-history-contract.md), [공통 설계](admin-ui-architecture.md), [카탈로그 보완편](catalog-ui-design-r106.docx), [통합 표준 §2.1.1](development-standards.md)에서 업무별 계약을 적용한다. 공통 코드·메시지의 Excel 검토 흐름은 기존 목록에 통합했으며 삭제/전체 필드·권한 및 실제 권위 연동은 미종결.
-- 원천 확인 20/25행의 설정 적용 이력은 누락 5행을 합성하지 않는다. [표본 범위·잔여](../artifacts/ui-review/sample-coverage.md) 및 원천/검색 JSON을 사용한다.
-- [용량·운영 계약](adapter-capacity-contract.md) 및 [조작 시안](adapter-capacity-preview.html)은 인스턴스 0대 사전 설정, SRC/TGT 수용량, 노드 장애, 공유 한도, 추천/영향, 파일 로그의 최신 UI 설계다. 기존 React 화면 전체에 통합된 것으로 판정하지 않는다.
-- 실제 검토 결과는 [현행 QA 상태](../artifacts/qa-status.md), 업무별 미결은 04 §15.3/15.5. 현재 제품 개발 금지, 기존 UI 소스 보존 및 디자인 시안 보완만 수행한다.
+| 무엇을 | 명령 |
+|---|---|
+| 화면 구조와 import 경계 | `node docs/tools/verify-ui-boundaries.cjs` |
+| 선택 값 하드코딩 | `node docs/tools/verify-select-codes.cjs` |
+| 검색 조건과 JAG-02 일치 | `node docs/tools/ui-search-sync-check.cjs` |
+| 전체 메뉴 이동·오류 | `node docs/tools/ui-walkthrough.cjs` |
+| 등록부터 동기화까지 업무 흐름 | `node docs/tools/ui-business-flows.cjs` |
 
-- [승인·권한·포트 독립 디자인 시안](approval-port-preview.html)과 [검수 결과](../artifacts/r115-approval-port-preview-result.json): 32개 업무 영역 표출, 승인 후보 25개 유형의 DEV/PROD 공통 흐름, 관리자 자체 승인/권한 분리, SRC/TGT/ADM 명령 경계, 사용자 정의 그룹 복사·범위·DENY. 기존 전체 A절/React 및 실제 권위 조작의 통과로 계산하지 않는다.
-
-- C250: [공통 설정 동기화·폐기 시안](configuration-lifecycle-preview.html), [통합 표준 §3.1.1](development-standards.md#311-공통-설정-동기화-및-안전-폐기-c250). 32개 영역의 공통 적용 계약; 전체 업무 조작 종결과 별도.
-
-- r119: 기존 Shell 내 20개 route 대표 조작 시안에 최신 용량/승인/수명주기·포트/권한 상태를 연결했다. [C252](admin-ui-architecture.md#화면별-세부-행위팝업완료-메시지-계약-c252)의 세부 버튼·팝업 및 메시지 공통 계약과 02 A절 행위표를 함께 사용한다. 437개 행위의 전수 검토는 미종결이며 현행 업무 원장과 실제 결과를 참조한다.
-
-- r123 C255~256: `review/DesignWorkspace.tsx`, `MessagingFields.tsx`, `messaging-model.ts`, `ApiRouteReview.tsx`로 기존 Shell 안에서 SRC/TGT 유형별 조건부 폼, 프로토콜 필터, 후보/활성 상세, 인증 참조/복사 초기화, 9조합 입력 및 API 참조 보호를 연결했다. [검토 결과 40조건](../artifacts/r123-messaging-review-result.json). 당시 다중 Topic/조건별 경로·실패 메시지/재처리·노드별 제어·정확 typed Excel/권한/전체 업무는 미종결(r124~125의 표적 보완은 아래 참조). 기존 목록 및 최신 검토 이중 진입은 여전히 남아 있고 최종 단일 React 승인본이 아니다.
-
-- r124: Adapter 상세 `review/MessagingOperations.tsx`의 실패 조회·상태 필터·권한 분리·안전 재처리/원천 완료/노드 제어 검토. [50조건](../artifacts/r124-messaging-operations-result.json). 전체 운영 필드·DLQ/DLT·실제 제품 연동 및 단일 React 진입은 잔여.
-
-- r125: Kafka Topic 정적 부정 입력 및 다중 Topic, 조건형/기본 route 공존·중복 거절의 [54조건 검토](../artifacts/r125-messaging-route-result.json). 전체 행위/권한/Excel/단일 UX 종결과 별개. 현행 판정은 04 §15.4의 [세부 종결 원장](../artifacts/qa-closure.json)만 사용한다.
+시험 결과는 [QA 상태](../artifacts/qa-status.md)에만 기록합니다.

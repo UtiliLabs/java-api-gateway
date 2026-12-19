@@ -1,9 +1,10 @@
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
+import type {SearchDefaults} from '../../../shared/ui/tables/table-preferences';
 import {Row} from '../../../shared/api/ui-port';
 import {SearchConditions} from '../../../shared/ui/search/SearchConditions';
 import {SearchField, SearchSlot, validateSlots} from '../../../shared/ui/search/search-conditions';
-import {HistoryContext, HistoryQuery, defaultHistory, validateHistory} from '../model/history-query';
+import {HISTORY_MAX_SPAN_MS, HISTORY_PRESET_HOURS, HistoryContext, HistoryQuery, defaultHistory, presetLabel, presetOf, recentHistory, shiftKst, validateHistory, withSeconds} from '../model/history-query';
 
 interface Props {
   context: HistoryContext;
@@ -18,6 +19,8 @@ interface Props {
   /** 표시 행(선택지 산출용). 생략하면 rows 사용. */
   displayRows?: readonly Row[];
   onApply: (query: HistoryQuery, extra: SearchSlot[]) => void;
+  /** 사용자별 기본 검색 항목(기간 제외). */
+  defaults?: SearchDefaults;
 }
 interface State {
   draft: HistoryQuery;
@@ -31,7 +34,7 @@ interface State {
  *
  * 기본 노출은 기간을 포함한 3개(기간·식별 조건·결과/상태)이며, 나머지 항목은 공통 선택형 조건을
  * 같은 패널 안에 추가한다. [조회]는 기간 검증(KST, 최대 24시간)과 추가 조건 검증을 모두 통과해야 적용되며
- * 실패 시 이전 조회 결과를 유지한다. [최근 1시간]은 기간만 기본값으로 바꿔 즉시 조회하고,
+ * 실패 시 이전 조회 결과를 유지한다. 빠른 기간(최근 1·3·5·12시간·1일)은 기간만 바꿔 즉시 조회하고,
  * [초기화]는 모든 조건을 기본으로 되돌린다.
  */
 export class HistorySearch extends React.Component<Props, State> {
@@ -52,10 +55,9 @@ export class HistorySearch extends React.Component<Props, State> {
     this.setState(s => ({draft, extra: [], error: '', resetToken: s.resetToken + 1}));
     this.props.onApply(draft, []);
   };
-  /** 기간만 최근 1시간으로 바꾸고 나머지 조건은 유지한 채 조회한다. */
-  private recentHour = () => {
-    const d = defaultHistory(this.props.context);
-    const draft = {...this.state.draft, from: d.from, to: d.to};
+  /** 빠른 기간(최근 1·3·5·12시간·1일): 기간만 바꾸고 나머지 조건은 유지한 채 바로 조회한다. */
+  private recent = (hours: number) => {
+    const draft = {...this.state.draft, ...recentHistory(this.props.context, hours)};
     this.setState({draft});
     this.apply(draft, this.state.extra);
   };
@@ -67,11 +69,13 @@ export class HistorySearch extends React.Component<Props, State> {
     const {draft: q, error} = this.state;
     const auth = c.screen === 'auth-history',
       audit = c.screen === 'admin-audit';
-    const targets = Array.from(new Set(rows.map(r => r[2]))).sort();
     const confirmed = this.props.query;
     // 검색 시각은 초 단위까지 입력한다(기록은 밀리초까지 있어도 종료 시각의 그 초 전체를 포함해 조회한다).
     const step = 1;
     const extraFields = this.props.extraFields || [];
+    // 기간 오류는 입력 즉시 알리고 [조회]를 비활성화한다(24시간 초과 조회는 DB 부하로 장애가 될 수 있다).
+    // 날짜 선택기에도 상·하한을 주어 24시간 밖을 고르기 어렵게 한다. 서버는 같은 규칙을 다시 검증한다(04 U56).
+    const periodProblem = q.from && q.to ? validateHistory(q) : '시작과 종료 일시를 입력하세요.';
     return (
       <section className="panel history-search" aria-label="기간 및 기본 검색">
         <div className="history-search-head">
@@ -99,6 +103,9 @@ export class HistorySearch extends React.Component<Props, State> {
                   type="datetime-local"
                   step={step}
                   value={q.from}
+                  min={shiftKst(q.to, -HISTORY_MAX_SPAN_MS) || undefined}
+                  max={q.to || undefined}
+                  aria-invalid={!!periodProblem}
                   onChange={e => this.change('from', e.target.value)}
                 />
                 <span aria-hidden="true">~</span>
@@ -108,62 +115,39 @@ export class HistorySearch extends React.Component<Props, State> {
                   type="datetime-local"
                   step={step}
                   value={q.to}
+                  min={q.from || undefined}
+                  max={shiftKst(q.from, HISTORY_MAX_SPAN_MS) || undefined}
+                  aria-invalid={!!periodProblem}
                   onChange={e => this.change('to', e.target.value)}
                 />
               </span>
-              <button type="button" className="search-preset" onClick={this.recentHour}>
-                최근 1시간
-              </button>
+              {/* 기본은 최근 1시간. 자주 쓰는 길이는 골라서 바로 조회하고, 그 밖의 기간은 날짜 칸에서 직접 고른다. */}
+              <select
+                className="search-preset"
+                aria-label="빠른 기간 선택"
+                title="고르면 기준 시각부터 그 시간만큼 바로 조회합니다(최대 1일)."
+                value={presetOf(c, q)}
+                onChange={e => Number(e.target.value) && this.recent(Number(e.target.value))}
+              >
+                <option value={0} disabled>
+                  직접 입력
+                </option>
+                {HISTORY_PRESET_HOURS.map(h => (
+                  <option key={h} value={h}>
+                    {presetLabel(h)}
+                  </option>
+                ))}
+              </select>
             </div>
-            {auth || audit ? (
-              <div className="search-slot is-fixed">
-                <span className="search-field-label">{auth ? 'Client ID' : '행위자'}</span>
-                <input
-                  className="search-value"
-                  aria-label={auth ? 'Client ID' : '행위자'}
-                  type="search"
-                  list="history-targets"
-                  value={q.target}
-                  placeholder="입력 또는 목록 선택"
-                  onChange={e => this.change('target', e.target.value)}
-                />
-                <datalist id="history-targets">
-                  {targets.map(v => (
-                    <option key={v} value={v} />
-                  ))}
-                </datalist>
-              </div>
-            ) : (
-              <div className="search-slot is-fixed">
-                <select
-                  className="search-field"
-                  aria-label="API 식별 조건"
-                  value={q.key}
-                  onChange={e => {
-                    const key = e.target.value as HistoryQuery['key'];
-                    this.setState(s => ({draft: {...s.draft, key, target: ''}, error: ''}));
-                  }}
-                >
-                  <option value="id">API ID</option>
-                  <option value="name">API 이름</option>
-                  <option value="url">수신 URI</option>
-                </select>
-                <input
-                  className="search-value"
-                  aria-label="API 검색값"
-                  type="search"
-                  placeholder={q.key === 'id' ? '정확히 입력' : '포함 검색'}
-                  value={q.target}
-                  onChange={e => this.change('target', e.target.value)}
-                />
-              </div>
-            )}
+            {/* 기간 뒤 조건은 모두 공통 표준 칸([항목 ▾][값])이다. 항목 목록은 이 화면의 검색 항목 전체이며 기본 항목만 화면별로 다르다
+                (거래 로그 API 이름·처리 결과, 인증 이력 Client ID·결과, 관리자 작업 이력 행위자·행위). 화면 전용 고정 칸을 두지 않는다. */}
             {extraFields.length > 0 && this.props.valueAt && (
               <SearchConditions
                 key={this.state.resetToken}
                 embedded
                 fields={extraFields}
                 applied={this.state.extra}
+                defaults={this.props.defaults}
                 rows={this.props.displayRows || rows}
                 valueAt={this.props.valueAt}
                 onDraftChange={extra => this.setState({extra, error: ''})}
@@ -173,17 +157,17 @@ export class HistorySearch extends React.Component<Props, State> {
             )}
           </div>
           <div className="search-actions">
-            <button className="primary" type="submit">
-              조회
-            </button>
             <button type="button" onClick={this.reset}>
               초기화
             </button>
+            <button className="primary" type="submit" disabled={!!periodProblem} title={periodProblem || undefined}>
+              조회
+            </button>
           </div>
         </form>
-        {error && <Feedback kind="error">{error} 이전 조회 결과를 유지합니다.</Feedback>}
+        {(error || periodProblem) && <Feedback kind="error">{error || periodProblem} 이전 조회 결과를 유지합니다.</Feedback>}
         <div className="fine history-confirmed">
-          {auth || audit ? '발생일시' : '요청 일시(거래일자·요청시간)'} {confirmed.from.replace('T', ' ')} ~ {confirmed.to.replace('T', ' ')} · 종료 시각의 그 초까지 포함
+          {auth || audit ? '발생일시' : '요청 일시(거래일자·요청시간)'} {withSeconds(confirmed.from).replace('T', ' ')} ~ {withSeconds(confirmed.to).replace('T', ' ')} · 종료 시각의 그 초까지 포함
         </div>
       </section>
     );

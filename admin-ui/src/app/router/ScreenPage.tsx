@@ -1,3 +1,4 @@
+import {searchDefaults} from '../../shared/ui/tables/table-preferences';
 import {ExcelToolbar} from '../../shared/ui/ExcelToolbar';
 import type {Permissions, PermAction} from './permissions';
 import type {TablePreferenceContextValue} from '../../shared/ui/tables/table-preferences';
@@ -20,7 +21,7 @@ import {ApiReference, Row, UiPort} from '../../shared/api/ui-port';
 import {RecordsTable, ColumnFilter, TableViewState} from '../../shared/ui/tables/RecordsTable';
 import {HistorySearch} from '../../features/history-query/components/HistorySearch';
 import {historyExtraFields} from '../../features/history-query/model/history-search-fields';
-import type {SearchSlot} from '../../shared/ui/search/search-conditions';
+import {fieldKey, type SearchSlot} from '../../shared/ui/search/search-conditions';
 import {
   defaultHistory,
   eventDisplay,
@@ -71,6 +72,13 @@ interface Props {
   user?: string;
   /** 시스템 관리자 자격(AP01): 본인 신청 건 자체 승인 가능. */
   selfApproval?: boolean;
+  /**
+   * 다른 화면에서 넘어올 때 미리 채울 이력 추가 조건(예: API 사용 통계 → 거래 로그 조회, 04 U55).
+   * 조건 이름은 검색 항목 표시 이름이며, 없는 항목은 무시한다. 기간은 기본(최대 24시간) 그대로 둔다.
+   */
+  initialConditions?: readonly {label: string; value: string}[];
+  /** 첫 조회 뒤 바로 열 상세 키(알림 종의 처리할 일). 없으면(이미 처리·삭제) 목록에 안내한다. */
+  openId?: string;
   /** 상세 하단 '변경·적용 처리' 영역 렌더러(설정형 메뉴, 권한자). */
   detailOperations?: (row: Row) => React.ReactNode;
   /** 상세 조치·입력 저장 후 증가. 변경되면 목록과 열린 상세를 다시 조회한다(검색·페이지 상태는 유지). */
@@ -140,6 +148,8 @@ export class ScreenPage extends React.Component<Props, State> {
   private origin: HTMLElement | null = null;
   private alive = false;
   private generation = 0;
+  /** 알림 종의 openId를 이미 열었는가(재조회 때 다시 열지 않는다). */
+  private opened = false;
   componentDidMount() {
     this.alive = true;
     void this.load();
@@ -192,6 +202,7 @@ export class ScreenPage extends React.Component<Props, State> {
       const audit = new Map(records.map(r => [r.row, r.audit]));
       if (isHistory(id) && !history) throw Error('기간 조회 기준을 확인하지 못했습니다.');
       const historyQuery = history ? this.state.historyQuery || defaultHistory(history) : null;
+      const linked = history && isHistory(id) && !this.state.historyQuery ? this.linkedConditions(id) : this.state.historyExtra;
       if (history && historyQuery) historyRows(rows, history, historyQuery);
       if (this.alive && g === this.generation)
         this.setState({
@@ -200,10 +211,19 @@ export class ScreenPage extends React.Component<Props, State> {
           references,
           history,
           historyQuery,
+          historyExtra: linked,
           deployment,
           busy: false,
           exceptionCanCreate: !!exception?.permissions.includes('proc.create')
         });
+      // 알림 종에서 넘어온 항목은 기간 필터와 무관하게 전체 행에서 찾아 한 번만 연다.
+      const ask = this.props.openId;
+      if (ask && !this.opened && this.alive && g === this.generation) {
+        this.opened = true;
+        const row = records.find(r => this.detailKey(r.row) === ask)?.row;
+        if (row) this.open({mode: 'detail', row});
+        else this.setState({message: `${ask} 항목을 찾지 못했습니다. 이미 처리되었거나 삭제되었을 수 있습니다.`});
+      }
     } catch (e) {
       if (this.alive && g === this.generation)
         this.setState({
@@ -302,6 +322,17 @@ export class ScreenPage extends React.Component<Props, State> {
     );
   };
   /** 이력 [조회]: 조건 적용과 함께 서버 최신 기록을 다시 읽는다. */
+  /** 넘겨받은 조건(표시 이름)을 추가 조건 칸의 키로 바꾼다. 이 화면에 없는 조건은 버린다. */
+  private linkedConditions(id: string): SearchSlot[] {
+    const asks = this.props.initialConditions || [];
+    if (!asks.length || !isHistory(id)) return [];
+    const columns = id === 'transaction-logs' ? transactionColumns : this.props.screen.columns;
+    const fields = historyExtraFields(id, [...columns, '등록일시']);
+    return asks.flatMap(a => {
+      const f = fields.find(x => x.label === a.label);
+      return f && a.value ? [{field: fieldKey(f), value: a.value}] : [];
+    });
+  }
   private applyHistory = (query: HistoryQuery, historyExtra: SearchSlot[]) => {
     this.setState(s => ({historyQuery: query, historyExtra, historyRevision: s.historyRevision + 1}));
     void this.load();
@@ -364,7 +395,7 @@ export class ScreenPage extends React.Component<Props, State> {
       this.state.audit.get(
         trade || deployment || history ? shown.find(r => r[0] === row[trade ? transactionIdentity : 0]) || row : row
       );
-    const edit = screen.editable && port.review;
+    const edit = screen.editable;
     const adapter = screen.id === 'adapters' || screen.id === 'adapters-tgt';
     const isDb = screen.id === 'log-settings';
     const exceptionDetail = isDb && d?.row && d.row[0] !== 'LOG-DEFAULT';
@@ -382,8 +413,8 @@ export class ScreenPage extends React.Component<Props, State> {
             <div className="tabs" role="tablist" aria-label="업무 구분">
               {(adapter
                 ? [
-                    ['adapters', 'SRC Adapter'],
-                    ['adapters-tgt', 'TGT Adapter']
+                    ['adapters', 'SRC Adapter 관리'],
+                    ['adapters-tgt', 'TGT Adapter 관리']
                   ]
                 : [
                     ['log-settings', 'DB 로그'],
@@ -418,6 +449,7 @@ export class ScreenPage extends React.Component<Props, State> {
               displayRows={displayRows}
               valueAt={(r, c) => r[c] || ''}
               onApply={this.applyHistory}
+              defaults={searchDefaults(this.props.preferences)}
             />
           )}
           <RecordsTable

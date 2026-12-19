@@ -1,4 +1,6 @@
 import * as React from 'react';
+import {maxDefaultConditions, type SearchDefaults} from '../tables/table-preferences';
+import {CodeBookContext, codeNames, missingCodeReason, type CodeBook} from '../../codes/code-book';
 import type {Row} from '../../api/ui-port';
 import {
   SearchField,
@@ -32,6 +34,8 @@ interface Props {
    */
   readonly embedded?: boolean;
   readonly onDraftChange?: (slots: SearchSlot[]) => void;
+  /** 사용자별 기본 검색 항목 저장소. 없으면 저장 단추를 보이지 않는다. */
+  readonly defaults?: SearchDefaults;
 }
 interface State {
   readonly draft: SearchSlot[];
@@ -48,8 +52,10 @@ interface State {
  * 동일 조건 중복 선택을 막고, 조건명 변경 시 이전 값을 제거한다. 업무별 조건 정의는 각 화면/feature가 소유한다.
  */
 export class SearchConditions extends React.Component<Props, State> {
+  /** 활성 공통 코드(선택 상자 값의 단일 원천, 04 U61). */
+  static contextType = CodeBookContext;
   state: State = {
-    draft: this.props.applied.length || this.props.embedded ? [...this.props.applied] : defaultSlots(this.props.fields),
+    draft: this.props.applied.length ? [...this.props.applied] : this.initialSlots(),
     error: '',
     resetToken: 0
   };
@@ -59,6 +65,51 @@ export class SearchConditions extends React.Component<Props, State> {
   }
   private listId = 'sc-' + Math.random().toString(36).slice(2, 9);
 
+  /** 처음·초기화 때의 조건 칸: 사용자 기본 항목 → 화면 기본 항목. */
+  private initialSlots(): SearchSlot[] {
+    return defaultSlots(this.props.fields, this.props.defaults?.read(), this.props.embedded);
+  }
+  private labelsOf = (slots: readonly SearchSlot[]) => slots.map(s => this.field(s.field)?.label ?? '');
+  /**
+   * 기본 항목 단추. 지금 항목 구성이 기본과 다를 때만 [이 항목을 기본으로], 저장한 구성을 쓰는 중이면 [처음 구성으로]를 보인다.
+   * 항목 이름만 저장하고 입력한 값은 저장하지 않는다.
+   */
+  private defaultButton() {
+    const d = this.props.defaults;
+    const {draft} = this.state;
+    if (!d || !draft.length) return null;
+    const saved = d.read();
+    const same = this.labelsOf(draft).join('|') === this.labelsOf(this.initialSlots()).join('|');
+    if (!same && draft.length <= maxDefaultConditions)
+      return (
+        <button
+          type="button"
+          className="search-default"
+          title="지금 보이는 검색 항목을 이 화면의 내 기본값으로 저장합니다. 입력한 값은 저장하지 않습니다."
+          onClick={() => {
+            d.save(this.labelsOf(draft));
+            this.forceUpdate();
+          }}
+        >
+          이 항목을 기본으로
+        </button>
+      );
+    if (same && saved)
+      return (
+        <button
+          type="button"
+          className="search-default"
+          title="내 기본값을 지우고 화면의 처음 검색 항목으로 되돌립니다."
+          onClick={() => {
+            d.save(null);
+            this.setState(s => ({draft: this.initialSlots(), error: '', resetToken: s.resetToken + 1}));
+          }}
+        >
+          처음 구성으로
+        </button>
+      );
+    return null;
+  }
   private field = (key: string) => this.props.fields.find(f => fieldKey(f) === key);
   private update = (index: number, slot: SearchSlot) =>
     this.setState(s => ({draft: s.draft.map((x, i) => (i === index ? slot : x)), error: ''}));
@@ -80,7 +131,7 @@ export class SearchConditions extends React.Component<Props, State> {
     if (!error) this.props.onApply(this.state.draft);
   };
   private reset = () => {
-    this.setState(s => ({draft: defaultSlots(this.props.fields), error: '', resetToken: s.resetToken + 1}));
+    this.setState(s => ({draft: this.initialSlots(), error: '', resetToken: s.resetToken + 1}));
     this.props.onReset();
   };
 
@@ -89,12 +140,16 @@ export class SearchConditions extends React.Component<Props, State> {
     const label = f.label;
     const set = (value: SearchValue) => this.update(index, {field: slot.field, value});
     if (f.kind === 'select') {
-      const options = optionsFor(f, this.props.rows, this.props.valueAt);
+      // 선택지는 공통 코드 그룹(또는 서버가 준 등록 목록)에서만 온다. 조회 결과 표본으로 만들지 않는다(04 U61).
+      const options = f.codeGroup ? codeNames(this.context as CodeBook, f.codeGroup) : f.options || [];
+      const missing = !options.length ? (f.codeGroup ? missingCodeReason(f.codeGroup) : '선택할 값 목록을 받지 못했습니다.') : '';
       return (
         <select
           className="search-value"
           aria-label={label + ' 값'}
           value={slot.value as string}
+          disabled={!!missing}
+          title={missing || undefined}
           onChange={e => set(e.target.value)}
         >
           <option value="">전체</option>
@@ -116,7 +171,8 @@ export class SearchConditions extends React.Component<Props, State> {
             type="search"
             list={list}
             placeholder={
-              f.kind === 'reference' ? '입력 또는 목록 선택' : f.match === 'exact' ? '정확히 입력' : '포함 검색'
+              f.placeholder ??
+              (f.kind === 'reference' ? '입력 또는 목록 선택' : f.match === 'exact' ? '정확히 입력' : f.match === 'prefix' ? '앞부분 일치' : '포함 검색')
             }
             value={slot.value as string}
             onChange={e => set(e.target.value)}
@@ -204,6 +260,7 @@ export class SearchConditions extends React.Component<Props, State> {
             ＋ 조건 추가
           </button>
         )}
+        {this.defaultButton()}
       </div>
     );
     if (this.props.embedded) return slots;
@@ -216,11 +273,11 @@ export class SearchConditions extends React.Component<Props, State> {
       >
         {slots}
         <div className="search-actions">
-          <button type="submit" className="primary">
-            조회
-          </button>
           <button type="button" onClick={this.reset}>
             초기화
+          </button>
+          <button type="submit" className="primary">
+            조회
           </button>
         </div>
         {this.state.error && (

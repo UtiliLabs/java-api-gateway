@@ -106,10 +106,10 @@ export const menuColumns = ['메뉴 ID', '메뉴 이름', '유형', '상위 메�
 /** 메뉴 관리 검색 항목. 기본 3개는 02 표 424(메뉴 ID/이름 · 상위 메뉴 · 표시 여부). */
 export const menuSearchFields: readonly SearchField[] = [
   {key: 'menu', label: '메뉴 ID/이름', kind: 'text', primary: true, values: row => [row[0], row[1]]},
-  {column: 3, label: '상위 메뉴', kind: 'select', primary: true},
-  {column: 5, label: '표시 여부', kind: 'select', options: ['표시', '표시 (보호)', '숨김'], primary: true},
-  {column: 2, label: '유형', kind: 'select'},
-  {column: 4, label: '단계', kind: 'select'}
+  {column: 3, label: '상위 메뉴', kind: 'reference', primary: true},
+  {column: 5, label: '표시 여부', kind: 'select', codeGroup: 'MENU_VISIBILITY', primary: true},
+  {column: 2, label: '유형', kind: 'select', codeGroup: 'MENU_KIND'},
+  {column: 4, label: '단계', kind: 'select', codeGroup: 'MENU_LEVEL'}
 ];
 export const can = (s: MenuSnapshot | null, permission: string) =>
   !!s && s.permissions.includes('menu.read') && s.permissions.includes(permission);

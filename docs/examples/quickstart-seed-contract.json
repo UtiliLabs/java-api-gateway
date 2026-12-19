@@ -1,17 +1,17 @@
 {
-  "status": "DESIGN_ONLY_NOT_EXECUTABLE_SEED",
+  "status": "SEED_CONTRACT",
   "profile": "quickstart",
   "command": "jag setup init --profile quickstart",
   "scope": "isolated non-production only",
   "sourceDocument": "JAG-02-Admin-UI-Manual.docx",
-  "sourceDocumentSha256": "8d9bc786b477ea38b9d34c7bfb3966ee4ce7ca9404cf144f01e5adf7a95f024e",
-  "sourceAcceptanceTable": 388,
+  "sourceDocumentSha256": "76fc3bfd7b726f3b4049861fb6c986e21d578f00b6d6fcc368d96dc2b8e82869",
+  "sourceAcceptanceTable": 585,
   "initialAdminId": "admin",
   "initialPassword": "user-supplied via hidden prompt; see internal Quick Start guide",
   "sourceCounts": [
     {
       "entity": "srcAdapter",
-      "tableIndexZeroBased": 383,
+      "tableIndexZeroBased": 580,
       "expectedCount": 10,
       "idColumn": "SRC ID",
       "sourceIds": [
@@ -26,12 +26,12 @@
         "SAH-ADM-001",
         "SAH-GOV-001"
       ],
-      "sourceTableSha256": "d7e118c8b7fa76aa566b636800dedf9d96f544ddd58b8a39217d9a12bdab3788",
+      "sourceTableSha256": "6b59d866dff75db937e92f5b79826d1eb481b6f8be0cb31b052315b347877633",
       "phase": "init"
     },
     {
       "entity": "tgtAdapter",
-      "tableIndexZeroBased": 384,
+      "tableIndexZeroBased": 581,
       "expectedCount": 30,
       "idColumn": "TGT ID",
       "sourceIds": [
@@ -66,12 +66,12 @@
         "TAH-AUD-001",
         "TAH-EXT-001"
       ],
-      "sourceTableSha256": "60f94cc5dc4044c5b6576fd49e6c501a79a229878158fdf4353daed9f02645c2",
+      "sourceTableSha256": "e7ac82502323d1a226bd08da8bd069110e67f1d654cf8d02f76edef4b2be0903",
       "phase": "init"
     },
     {
       "entity": "api",
-      "tableIndexZeroBased": 385,
+      "tableIndexZeroBased": 582,
       "expectedCount": 30,
       "idColumn": "API ID",
       "sourceIds": [
@@ -106,12 +106,12 @@
         "API-PTS-0001",
         "API-CPN-0001"
       ],
-      "sourceTableSha256": "6f360353bae09f9b8bdfba15b0eb2070c26800c5133090c0d752ecc4b531b7b1",
+      "sourceTableSha256": "4c0ba966578ff1c7b9f2610c1b0b3d18ff6430729473fe3fa70cdf92b8582ed9",
       "phase": "init-candidate"
     },
     {
       "entity": "client",
-      "tableIndexZeroBased": 386,
+      "tableIndexZeroBased": 583,
       "expectedCount": 30,
       "idColumn": "Client ID",
       "sourceIds": [
@@ -146,12 +146,12 @@
         "CLI-ERP-024",
         "CLI-ERP-025"
       ],
-      "sourceTableSha256": "67e10e8819dff506cd3320623b489c9e4385214ed5a35c3b198af5f9e57b5bd5",
+      "sourceTableSha256": "247c6cf3d4c11cf272bbdca8ea142d9d2fc07527dae46265f1a1467c8578e883",
       "phase": "init-candidate"
     },
     {
       "entity": "transaction",
-      "tableIndexZeroBased": 387,
+      "tableIndexZeroBased": 584,
       "expectedCount": 30,
       "idColumn": "거래 ID",
       "sourceIds": [

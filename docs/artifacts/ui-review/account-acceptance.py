@@ -1,4 +1,5 @@
 """본인 계정 조작 수용시험: 최종 HTML 본문, Chromium, 메모리 대역. 운영 인증 시험 아님."""
+import os
 from pathlib import Path
 import json, re
 from playwright.sync_api import sync_playwright
@@ -26,7 +27,7 @@ with sync_playwright() as p:
     def field(k,v):page.locator('#account-'+k).fill(v)
     def discard():
         btn('취소').click();page.get_by_role('alertdialog').get_by_role('button',name='변경 취소',exact=True).click();page.get_by_role('heading',name='내 계정 정보',exact=True).wait_for()
-    old='!1q2w3e4r';new='Temporary-review-2026!'
+    old=os.environ['JAG_REVIEW_PASSWORD'];new='Temporary-review-2026!'
     page.set_content(html);login(old);account()
     initial=profile_values();ok('보호된 프로필 조회','admin@example.invalid' not in initial and '010-0000-0000' not in initial and 'ADM-***' in initial)
     ok('현재/다른 세션 표시',page.locator('.account-workspace tbody tr').count()==2)

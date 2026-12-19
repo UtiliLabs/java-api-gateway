@@ -1,4 +1,5 @@
 """모든 화면의 모든 표본 행, 페이지, 상세, 복귀, 컬럼 설정을 검토 HTML에서 대조한다."""
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json,re,sys
@@ -7,7 +8,7 @@ screens=json.loads(re.search(r'screens:Screen\[\] = (\[.*?\]);',(ui/'src/app/rou
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage']);page=b.new_page(viewport={'width':1440,'height':960});page.set_default_timeout(4000)
     page.on('pageerror',lambda e:errors.append(str(e)));page.set_content((ui/'preview.html').read_text(),timeout=10000)
-    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill('!1q2w3e4r');page.locator('.login-button').click();page.locator('tbody tr').first.wait_for()
+    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.login-button').click();page.locator('tbody tr').first.wait_for()
     results=page.evaluate('''async ({screens,fixtures})=>{
       const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],tick=()=>new Promise(r=>setTimeout(r,0)),results=[];
       const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),check=(id,name,ok)=>{results.push({id,name,ok});if(!ok)throw Error(id+': '+name)};

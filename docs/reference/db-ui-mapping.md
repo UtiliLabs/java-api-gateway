@@ -22,8 +22,8 @@ r132 현행 · C220~C225 · 03 §6.3의 물리 후보 47개 및 Flyway 이력 1�
 | operational_override | operations | 서비스 통제 | 통제·예약·취소 | 통제 epoch/fence |
 | endpoint_health | operations | Adapter 운영 상태 / 인스턴스 | 관측 조회·승인된 재검사 | 관측 TTL |
 | operational_event | operations | 운영 상태 / 알림 이력 | 안전 조회 | 관측/이력 |
-| rate_counter | traffic | 호출량·부하 제어 / 운영 상태 | 집계 조회 | 권위 counter |
-| concurrency_lease | traffic | 호출량·부하 제어 / 운영 상태 | 점유·진단 조회 | 권위 lease/fence |
+| rate_counter | traffic | 호출량·부하 관리 / 운영 상태 | 집계 조회 | 권위 counter |
+| concurrency_lease | traffic | 호출량·부하 관리 / 운영 상태 | 점유·진단 조회 | 권위 lease/fence |
 | oauth_client | oauth | Client 관리 | 인가된 등록·변경·회수 | 보안 epoch/release |
 | oauth_client_secret | oauth | Client 관리 상세 | 일회 발급·교체·폐기 | 보안 epoch |
 | oauth_consent | oauth | 후속 자체 OAuth 전용; 현재 조작 없음 | 1차 생성·변경·회수 금지 | 후속 권위 인증 상태 |
@@ -61,8 +61,8 @@ D01에서 물리명/컬럼/제약과 소유 Repository를 고정하고 D02~D11�
 
 ### 원천 명칭 및 세대 재구성 검수(r107)
 
-- 03 §6.3 `error_policy`, §6.4 `response_policy`, UI-13 읽기 모델의 `error_policy`는 같은 응답 정책의 논리 명칭이다. 물리 `config_version`과 기존 RESPONSE 계열 계약을 재사용한다. 별도 테이블/중복 정책 엔진을 만들지 않는다. 화면 표기는 기존 “응답 코드·메시지”를 유지한다. `python docs/tools/verify-db-trace.py`로 79개 논리 매핑, 96개 기능 행, 42개 조회 원천 참조를 검증한다. 전체 열/제약의 의미 또는 물리 DB 검수와 구분한다.
-- **거래 ID의 환경 공통 원천(C246, r117 03 §6.3 직접 정정):** 현재 `system_setting` 값에서 과거 세대를 재구성하지 않는다. 기존 `config_object/config_version`과 `config_reference`의 불변 환경 설정 revision을 사용한다. 아래 현행 구체화안으로 검증·컴파일·rollback의 설계 기준을 적용한다. 물리 테이블 추가 없음; 신규 kind/정확 wire/DDL은 P10에서 기존 카탈로그와 함께 확정한다.
+- 03 §6.3 `error_policy`, §6.4 `response_policy`, UI-13 읽기 모델의 `error_policy`는 같은 응답 정책의 논리 명칭이다. 물리 `config_version`과 기존 RESPONSE 계열 계약을 재사용한다. 별도 테이블/중복 정책 엔진을 만들지 않는다. 화면 표기는 기존 “응답 코드 관리”를 유지한다. `python docs/tools/verify-db-trace.py`로 79개 논리 매핑, 96개 기능 행, 42개 조회 원천 참조를 검증한다. 전체 열/제약의 의미 또는 물리 DB 검수와 구분한다.
+- **거래 ID의 환경 공통 원천(C246, r117 03 §6.3 직접 정정):** 현재 `system_setting` 값에서 과거 세대를 재구성하지 않는다. 기존 `config_object/config_version`과 `config_reference`의 불변 환경 설정 revision을 사용한다. 검증·컴파일·rollback은 아래 기준을 적용하며 물리 테이블을 추가하지 않는다.
 
 **C234 전체 실행 평면:** [통합 표준 §3.3](development-standards.md#33-전체-실행-평면-db-최소화-및-기능별-동기화-계약-c234)을 단일 원천으로 사용한다. Q0~Q5의 DB 접근 사유와 19개 모듈 cache/권위/UI, 노드군 접속·수집 예산을 기존 소유권 및 48개 원천과 함께 적용한다. 새 DB 권위 또는 별도 캐시 모듈을 생성하지 않는다.
 
@@ -183,7 +183,7 @@ C259의 API/환경/Client typed revision, node 모드 권위, 가상 거래 원�
 |---|---|---|
 | config_object/config_version/config_reference/active_release | 기존 traffic_policy·SRC/TGT·API의 상속 및 hard cap, scope/그룹 참조와 세대; 환경별 활성 typed 계약 및 이전 권위 | 기존 후보·검증·승인·동기화; 직접 runtime 값 수정 금지 |
 | `operational_override` | 수동 통제·예약/취소의 권위 및 fence, 자동 상태와 독립 | 기존 서비스 통제 관리; 자동 복구로 수동 통제 해제 금지 |
-| endpoint_health/operational_event | TTL 있는 endpoint 상태, 전환·원인·지표·실효값·시각/epoch 및 복구 이력의 보호된 관측/사건 | Adapter 운영 상태, 대시보드, 호출량·부하 제어, 서비스 통제 조회 |
+| endpoint_health/operational_event | TTL 있는 endpoint 상태, 전환·원인·지표·실효값·시각/epoch 및 복구 이력의 보호된 관측/사건 | Adapter 운영 상태, 대시보드, 호출량·부하 관리, 서비스 통제 조회 |
 | rate_counter/concurrency_lease | 엄격 전역 rate·원격 점유의 기존 원자 권위; UNKNOWN은 실제 종료 증거 전 유지 | 집계 조회만; 자동 반환/재전송/직접 CRUD 금지 |
 | transaction_trace/transaction_attempt, audit_event | 미송신/송신 후 결과 불명, 물리 정리와 업무 결과 독립, 필수 기록·감사 | 기존 거래 로그/복구 조회 및 승인된 결과 확인 |
 | node_instance/node_cache_state/node_deployment_status | boot·세대·ACK·관측 TTL, 실패 노드 보호 및 현재 적용 상태 | 기존 인스턴스·설정 적용 이력 |

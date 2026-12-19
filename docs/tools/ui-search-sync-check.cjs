@@ -133,7 +133,7 @@ const slots = page => page.$$eval('main .list-search .search-slot', s => s.lengt
 
   // 9. 설정 목록에는 동기화 버튼을 두지 않는다(사용자 결정 2026-12-18). 해당 항목은 상세의 [동기화],
   //    시스템 전체·메뉴 전체·다건 선택은 시스템 관리 > 설정 동기화 관리에서만 수행한다.
-  await open(page, 'SRC Adapter');
+  await open(page, 'SRC Adapter 관리');
   const listSync = await page.$$eval('main button, main select', e =>
     e.filter(x => /동기화/.test(x.textContent || '') || /동기화/.test(x.getAttribute('aria-label') || '')).map(x => x.textContent.trim())
   );

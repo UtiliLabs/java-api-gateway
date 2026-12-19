@@ -1,4 +1,5 @@
 """API 등록 관계 30건의 검토용 화면·검색·복귀 시뮬레이션."""
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json,re
@@ -7,7 +8,7 @@ refs=json.loads(re.search(r'= (\[.*\]);',(ui/'review/api-references.ts').read_te
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage']);page=b.new_page(viewport={'width':1440,'height':960});page.set_default_timeout(4000)
     page.on('pageerror',lambda e:errors.append(str(e)));page.set_content((ui/'preview.html').read_text(),timeout=10000)
-    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill('!1q2w3e4r');page.locator('.login-button').click();page.locator('.nav-item').filter(has_text=re.compile('^API 목록$')).click();page.locator('tbody tr').first.wait_for()
+    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.login-button').click();page.locator('.nav-item').filter(has_text=re.compile('^API 목록$')).click();page.locator('tbody tr').first.wait_for()
     result=page.evaluate('''async ({refs,fixtures})=>{
       const q=s=>document.querySelector(s),qa=s=>[...document.querySelectorAll(s)],tick=()=>new Promise(r=>setTimeout(r,30)),results=[];
       const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),check=(name,ok)=>{results.push({name,ok});if(!ok)throw Error(name)};

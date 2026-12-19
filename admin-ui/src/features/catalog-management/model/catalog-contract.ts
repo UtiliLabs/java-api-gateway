@@ -1,3 +1,4 @@
+import type {CodeBook} from '../../../shared/codes/code-book';
 import type {SearchField} from '../../../shared/ui/search/search-conditions';
 import type {RecordAuditMetadata} from '../../../shared/ui/tables/audit-columns';
 import {MessageMap, validTemplate} from '../../../shared/messages/catalog';
@@ -43,6 +44,8 @@ export type CatalogSaveResult = 'SAVED' | 'UNCHANGED' | 'CANDIDATE_CLEARED';
 export interface CatalogPort {
   read(kind: CatalogKind): Promise<CatalogSnapshot>;
   activeMessages(): Promise<MessageMap>;
+  /** 활성·사용 중인 공통 코드 전체(선택 상자 값, 04 U61). 로그인한 모든 사용자가 읽는다(메뉴 조회 권한과 무관). */
+  activeCodes(): Promise<CodeBook>;
   validate(command: CatalogCommand): Promise<void>;
   save(command: CatalogCommand): Promise<CatalogSaveResult>;
   apply(kind: CatalogKind, id: string, version: number): Promise<void>;
@@ -53,6 +56,7 @@ const denied = async (): Promise<never> => {
 export const unavailableCatalog: CatalogPort = {
   read: denied,
   activeMessages: denied,
+  activeCodes: denied,
   validate: denied,
   save: denied,
   apply: denied
@@ -167,11 +171,11 @@ export const catalogColumns = ['식별 코드', '그룹', '이름', '표시 내�
  * 이름·표시 내용(부분 일치), 적용 상태, 참조 수는 추가 조건이다.
  */
 export const catalogSearchFields: readonly SearchField[] = [
-  {column: 0, label: '식별 코드', kind: 'text', match: 'exact', primary: true},
-  {column: 1, label: '그룹', kind: 'select', primary: true},
-  {column: 4, label: '사용 여부', kind: 'select', options: ['사용', '미사용'], primary: true},
+  {column: 0, label: '식별 코드', kind: 'text', primary: true},
+  {column: 1, label: '그룹', kind: 'reference', primary: true},
+  {column: 4, label: '사용 여부', kind: 'select', codeGroup: 'USE_YN', primary: true},
   {column: 2, label: '이름', kind: 'text'},
   {column: 3, label: '표시 내용', kind: 'text'},
-  {column: 5, label: '적용 상태', kind: 'select', options: ['변경 후보', '적용 완료']},
+  {column: 5, label: '적용 상태', kind: 'select', codeGroup: 'CATALOG_STATE'},
   {column: 6, label: '참조 수', kind: 'numberRange'}
 ];

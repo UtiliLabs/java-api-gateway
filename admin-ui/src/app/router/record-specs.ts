@@ -14,7 +14,7 @@ const useField: FieldSpec = {
   label: '사용 여부',
   kind: 'select',
   required: true,
-  options: ['사용', '미사용'],
+  codeGroup: 'USE_YN',
   initial: '미사용',
   hint: '신규는 미사용으로 등록하고, 승인·동기화 후 사용으로 바꾸는 것을 권장합니다.'
 };
@@ -31,17 +31,19 @@ const clients: ScreenSpec = {
   form: [
     {key: 'id', label: 'Client ID', kind: 'id', column: 0, section: '기본 정보', typeCode: () => 'CLI'},
     nameField('Client 이름'),
-    {key: 'system', label: '호출 시스템', kind: 'select', required: true, column: 2, options: l => distinct(l, 'clients', 2), section: '기본 정보', hint: '공통 코드 SYSTEM_CODE'},
-    {key: 'channel', label: '허용 채널', kind: 'select', required: true, column: 3, options: ['WEB', 'APP', 'BATCH', 'API', 'PARTNER'], section: '기본 정보'},
-    {...useField, section: '기본 정보'},
+    {key: 'system', label: '호출 시스템', kind: 'select', required: true, column: 2, codeGroup: 'SYSTEM_CODE', section: '기본 정보', hint: '목록에 없으면 [공통 코드 관리]의 연계 시스템에 추가합니다.'},
+    {key: 'channel', label: '허용 채널', kind: 'select', required: true, column: 3, codeGroup: 'CHANNEL', section: '기본 정보'},
+    {...useField, column: 5, section: '기본 정보'},
     {key: 'authServer', label: '인증 서버', kind: 'select', required: true, options: l => ids(l, 'auth-policies').filter(x => x.startsWith('ATH-')), initial: 'ATH-COM-001', section: '인증', hint: '변경하면 Scope·Audience를 다시 선택해야 합니다.'},
-    {key: 'clientType', label: 'Client 유형', kind: 'readonly', initial: 'CONFIDENTIAL (Secret 사용)', section: '인증'},
-    {key: 'grant', label: 'Grant', kind: 'readonly', initial: 'client_credentials', section: '인증', hint: 'authorization_code·refresh_token은 후속 범위 승인 후 제공(OAU-002).'},
-    {key: 'authMethod', label: '인증 방식', kind: 'select', required: true, options: ['client_secret_basic', 'client_secret_post', 'private_key_jwt'], initial: 'client_secret_basic', section: '인증'},
+    {key: 'clientType', label: 'Client 유형', kind: 'readonly', initial: 'CONFIDENTIAL (서버 간 연계)', section: '인증'},
+    {key: 'grant', label: 'Grant', kind: 'readonly', initial: 'client_credentials', section: '인증', hint: '서버 간 연계용 client_credentials만 씁니다.'},
+    {key: 'authMethod', label: '인증 방식', kind: 'select', required: true, codeGroup: 'CLIENT_AUTH_METHOD', initial: 'client_secret_basic', section: '인증'},
+    {key: 'clientCert', label: '연결 인증서', kind: 'multi', required: true, options: l => (l['keys-certificates'] || []).filter(r => r[2] === '호출자 인증서').map(r => r[0]), when: v => v.authMethod === 'tls_client_auth', section: '인증', hint: '[키·인증서 관리]에 용도 \'호출자 인증서\'로 등록한 것만 고릅니다. 교체 기간에는 두 개를 함께 지정합니다.'},
     {key: 'scopes', label: 'Scope', kind: 'multi', required: true, options: l => ids(l, 'scopes'), section: '인증', hint: '이 Client가 호출할 수 있는 권한 범위입니다.'},
-    {key: 'audience', label: 'Audience', kind: 'multi', required: true, options: ['jag-api', 'jag-partner-api'], initial: 'jag-api', section: '인증'},
+    {key: 'audience', label: 'Audience', kind: 'multi', required: true, codeGroup: 'AUDIENCE', initial: 'jag-api', section: '인증'},
     {key: 'accessPolicy', label: 'Access 정책', kind: 'select', required: true, options: l => ['상속 (TKN-COM-001)', ...ids(l, 'auth-policies').filter(x => x.startsWith('TKN-') && x !== 'TKN-COM-001')], initial: '상속 (TKN-COM-001)', section: '인증'},
-    {key: 'ips', label: '허용 IP/CIDR', kind: 'textarea', required: true, column: 4, pattern: cidrPattern, patternMessage: '한 줄에 하나씩 IPv4/IPv6 주소 또는 CIDR(예: 10.10.30.0/24)로 입력하세요.', placeholder: '10.10.30.21\n10.10.31.0/24', section: '접근 제한'}
+    {key: 'ips', label: '허용 IP/CIDR', kind: 'textarea', required: true, column: 4, pattern: cidrPattern, patternMessage: '한 줄에 하나씩 IPv4/IPv6 주소 또는 CIDR(예: 10.10.30.0/24)로 입력하세요.', placeholder: '10.10.30.21\n10.10.31.0/24', section: '접근 제한'},
+    {key: 'virtualUse', label: '가상 응답 이용', kind: 'select', required: true, codeGroup: 'VIRTUAL_USE', initial: '사용 안 함', section: '접근 제한', hint: '개발·테스트 환경에서만 적용됩니다. 운영 환경에서는 허용해도 항상 차단합니다.'}
   ],
   actions: [
     {
@@ -82,15 +84,15 @@ const authPolicies: ScreenSpec = {
   form: [
     {key: 'id', label: '정책 ID', kind: 'id', column: 0, typeCode: v => (v.type === '인증 서버' ? 'ATH' : v.type === '토큰 정책' ? 'TKN' : '')},
     nameField('정책 이름'),
-    {key: 'type', label: '유형', kind: 'select', required: true, column: 2, fixedOnEdit: true, options: ['인증 서버', '토큰 정책']},
+    {key: 'type', label: '유형', kind: 'select', required: true, column: 2, fixedOnEdit: true, codeGroup: 'AUTH_POLICY_TYPE'},
     useField,
     {key: 'issuer', label: 'issuer', kind: 'text', required: true, when: v => v.type === '인증 서버', placeholder: 'https://auth.jag.corp.local', pattern: /^https:\/\/[^\s/$.?#].[^\s]*$/, patternMessage: 'https:// 로 시작하는 URI를 입력하세요.', section: '인증 서버'},
     {key: 'grant', label: '허용 Grant', kind: 'readonly', initial: 'client_credentials', when: v => v.type === '인증 서버', section: '인증 서버'},
     {key: 'signKey', label: '서명 키', kind: 'select', required: true, options: l => ids(l, 'keys-certificates').filter(x => x.startsWith('KEY-')), when: v => v.type === '인증 서버', section: '인증 서버'},
-    {key: 'tokenType', label: '토큰 형식', kind: 'select', required: true, options: ['JWT', 'OPAQUE'], initial: 'JWT', when: v => v.type === '토큰 정책', section: '토큰 정책'},
+    {key: 'tokenType', label: '토큰 형식', kind: 'select', required: true, codeGroup: 'TOKEN_FORMAT', initial: 'JWT', when: v => v.type === '토큰 정책', section: '토큰 정책'},
     {key: 'ttl', label: 'Access 유효 시간', kind: 'number', unit: '초', required: true, min: 60, max: 86400, initial: '900', when: v => v.type === '토큰 정책', section: '토큰 정책'},
-    {key: 'algorithm', label: '서명 알고리즘', kind: 'select', required: true, options: ['RS256', 'ES256'], initial: 'RS256', when: v => v.type === '토큰 정책' && v.tokenType === 'JWT', section: '토큰 정책', hint: 'none은 허용하지 않습니다.'},
-    {key: 'audience', label: 'Audience', kind: 'multi', required: true, options: ['jag-api', 'jag-partner-api'], initial: 'jag-api', when: v => v.type === '토큰 정책', section: '토큰 정책'},
+    {key: 'algorithm', label: '서명 알고리즘', kind: 'select', required: true, codeGroup: 'SIGN_ALGORITHM', initial: 'RS256', when: v => v.type === '토큰 정책' && v.tokenType === 'JWT', section: '토큰 정책', hint: 'none은 허용하지 않습니다.'},
+    {key: 'audience', label: 'Audience', kind: 'multi', required: true, codeGroup: 'AUDIENCE', initial: 'jag-api', when: v => v.type === '토큰 정책', section: '토큰 정책'},
     {key: 'skew', label: '허용 시계 오차', kind: 'number', unit: '초', required: true, min: 0, max: 120, initial: '30', when: v => v.type === '토큰 정책', section: '토큰 정책'}
   ],
   actions: [
@@ -105,8 +107,9 @@ const keys: ScreenSpec = {
   form: [
     {key: 'id', label: '키 ID', kind: 'id', column: 0, typeCode: v => (v.usage === 'JWT 서명' ? 'KEY' : v.usage ? 'CRT' : '')},
     nameField('인증서 이름'),
-    {key: 'usage', label: '용도', kind: 'select', required: true, column: 2, fixedOnEdit: true, options: ['JWT 서명', 'TLS 서버', 'TLS Client', '신뢰 CA']},
-    {key: 'algorithm', label: '알고리즘', kind: 'select', required: true, column: 3, options: ['RSA', 'EC']},
+    {key: 'usage', label: '용도', kind: 'select', required: true, column: 2, fixedOnEdit: true, codeGroup: 'KEY_USAGE'},
+    {key: 'algorithm', label: '알고리즘', kind: 'select', required: true, column: 3, codeGroup: 'KEY_ALGORITHM'},
+    {key: 'privateKey', label: '개인키', kind: 'readonly', initial: '받지 않음 · 공개 인증서만 등록', when: v => ['호출자 신뢰 CA', '호출자 인증서', '대상 신뢰 CA'].includes(v.usage)},
     {key: 'file', label: '인증서·키 파일', kind: 'file', required: true, hint: 'PEM 또는 PKCS#12(.p12). 개인키 원문은 암호화 저장되고 화면에 다시 표시되지 않습니다.'},
     {key: 'passphrase', label: '파일 비밀번호', kind: 'secret', hint: 'PKCS#12 파일만 입력합니다. 저장하지 않습니다.'},
     {key: 'expires', label: '만료일', kind: 'readonly', column: 4, hint: '파일에서 자동으로 읽습니다.'}
@@ -154,7 +157,7 @@ const communication: ScreenSpec = {
   form: [
     {key: 'id', label: '정책 ID', kind: 'id', column: 0, typeCode: v => ({타임아웃: 'TMO', Health: 'HLC', 비동기: 'ASY'})[v.type as '타임아웃'] || ''},
     nameField('정책 이름'),
-    {key: 'type', label: '유형', kind: 'select', required: true, column: 2, fixedOnEdit: true, options: ['타임아웃', 'Health', '비동기'], hint: '고르면 ID 앞 세 글자가 정해집니다(타임아웃=TMO, Health=HLC, 비동기=ASY).'},
+    {key: 'type', label: '유형', kind: 'select', required: true, column: 2, fixedOnEdit: true, codeGroup: 'COMM_POLICY_TYPE', hint: '고르면 ID 앞 세 글자가 정해집니다(타임아웃=TMO, Health=HLC, 비동기=ASY).'},
     useField,
     {key: 'timeout', label: '응답 제한 시간', kind: 'number', unit: '초', required: true, min: 1, max: 300, initial: '30', when: v => v.type === '타임아웃', section: '처리'},
     {key: 'retry', label: '재시도 횟수', kind: 'number', unit: '회', required: true, min: 0, max: 2, initial: '0', when: v => v.type !== 'Health', section: '처리', hint: '송신 결과를 알 수 없는 거래는 재시도하지 않습니다(중복 처리 방지).'},
@@ -165,11 +168,11 @@ const communication: ScreenSpec = {
     {key: 'concurrency', label: '동시 작업', kind: 'number', unit: '건', required: true, min: 1, max: 256, initial: '16', when: v => v.type === '비동기', section: '비동기 접수'},
     {key: 'body', label: 'Body 상한', kind: 'number', unit: 'KB', required: true, min: 1, max: 1024, initial: '1024', when: v => v.type === '비동기', section: '비동기 접수'},
     {key: 'jobTtl', label: '작업 유효 시간', kind: 'number', unit: 'ms', required: true, min: 1000, initial: '600000', when: v => v.type === '비동기', section: '비동기 접수'},
-    {key: 'polling', label: '결과 조회(Polling) 허용', kind: 'select', required: true, options: ['사용', '미사용'], initial: '사용', when: v => v.type === '비동기', section: '결과 전달'},
+    {key: 'polling', label: '결과 조회(Polling) 허용', kind: 'select', required: true, codeGroup: 'USE_YN', initial: '사용', when: v => v.type === '비동기', section: '결과 전달'},
     {key: 'callbackAdapter', label: 'Callback Adapter', kind: 'select', options: l => ids(l, 'adapters-tgt'), when: v => v.type === '비동기', section: '결과 전달', hint: 'Callback으로 결과를 보낼 때만 선택합니다.'},
     {key: 'callbackUri', label: 'Callback URI', kind: 'text', maxLength: 2048, placeholder: '/callbacks/orders', when: v => v.type === '비동기' && !!v.callbackAdapter, required: true, pattern: /^\/[^\s]*$/, patternMessage: '/ 로 시작하는 경로를 입력하세요.', section: '결과 전달'},
     {key: 'resultTtl', label: '결과 보존 기간', kind: 'number', unit: 'ms', required: true, min: 60000, initial: '86400000', when: v => v.type === '비동기', section: '결과 전달'},
-    {key: 'idempotency', label: '멱등 키', kind: 'select', required: true, options: ['X-Request-ID', 'X-Idempotency-Key', 'TRANSACTION_ID'], initial: 'X-Request-ID', when: v => v.type === '비동기', section: '결과 전달'}
+    {key: 'idempotency', label: '멱등 키', kind: 'select', required: true, codeGroup: 'IDEMPOTENCY_KEY', initial: 'X-Request-ID', when: v => v.type === '비동기', section: '결과 전달'}
   ],
   actions: [
     {id: 'callback-test', label: 'Callback 시험', group: '점검', reason: false, help: '샘플 결과를 Callback 대상에 모의 전송해 연결·인증·응답을 확인합니다(실제 업무 데이터 없음).', effect: '전송 결과와 응답 시간을 보여 줍니다.', appliesTo: r => r[2] === '비동기'},
@@ -184,7 +187,7 @@ const notifications: ScreenSpec = {
   form: [
     {key: 'id', label: '규칙 ID', kind: 'id', column: 0, typeCode: () => 'ALT'},
     nameField('규칙 이름'),
-    {key: 'event', label: '이벤트', kind: 'select', required: true, column: 2, options: ['Health 연속 실패', '인증 실패 임계치', 'Spool 상한 주의', '응답 지연', '오류율 초과', '설정 동기화 실패', '인증서 만료 임박']},
+    {key: 'event', label: '이벤트', kind: 'select', required: true, column: 2, codeGroup: 'ALERT_EVENT'},
     {key: 'group', label: '수신 그룹', kind: 'select', required: true, column: 3, options: l => distinct(l, 'notification-recipients', 1), hint: '전달 채널은 수신 그룹에 등록된 채널을 씁니다.'},
     {key: 'target', label: '대상', kind: 'select', required: true, options: l => ['전체 서버군', ...ids(l, 'adapters-tgt'), ...ids(l, 'apis')], initial: '전체 서버군', hint: '특정 TGT Adapter·API만 감시하려면 고르세요.'},
     useField,
@@ -192,7 +195,7 @@ const notifications: ScreenSpec = {
     {key: 'period', label: '측정 기간', kind: 'number', unit: '분', required: true, min: 1, max: 60, initial: '5', when: v => ['인증 실패 임계치', '응답 지연', '오류율 초과'].includes(v.event), section: '조건'},
     {key: 'cycle', label: '발송 주기', kind: 'number', unit: '초', required: true, min: 1, max: 3600, initial: '60', section: '발송', hint: '사건이 계속될 때 다시 알리는 간격입니다.'},
     {key: 'suppress', label: '중복 억제', kind: 'number', unit: '분', required: true, min: 1, max: 1440, initial: '30', section: '발송', hint: '같은 사건은 이 시간 안에 다시 보내지 않습니다.'},
-    {key: 'recovery', label: '복구 알림', kind: 'select', required: true, options: ['사용', '미사용'], initial: '사용', section: '발송'}
+    {key: 'recovery', label: '복구 알림', kind: 'select', required: true, codeGroup: 'USE_YN', initial: '사용', section: '발송'}
   ],
   actions: [
     {id: 'condition-test', label: '조건 시험', group: '점검', reason: false, help: '샘플 관측값으로 이 규칙이 발송 조건에 해당하는지 확인합니다(실제 발송 없음).', effect: '조건 충족 여부를 보여 줍니다.', fields: [{key: 'sample', label: '샘플 관측값', kind: 'number', required: true, initial: '5'}]},
@@ -210,7 +213,7 @@ const recipients: ScreenSpec = {
     nameField('그룹 이름'),
     {key: 'owner', label: '담당자/팀', kind: 'text', required: true, maxLength: 80, column: 2, placeholder: '운영 담당'},
     useField,
-    {key: 'channels', label: '전달 채널', kind: 'multi', required: true, options: ['Slack', 'Mattermost'], section: '채널'},
+    {key: 'channels', label: '전달 채널', kind: 'multi', required: true, codeGroup: 'ALERT_CHANNEL', section: '채널'},
     {key: 'slack', label: 'Slack Webhook URL', kind: 'secret', when: v => (v.channels || '').includes('Slack'), placeholder: 'https://hooks.slack.com/services/…', hint: '수정 시 비워 두면 기존 값을 유지합니다.', section: '채널'},
     {key: 'mattermost', label: 'Mattermost Webhook URL', kind: 'secret', when: v => (v.channels || '').includes('Mattermost'), placeholder: 'https://mattermost.corp.local/hooks/…', hint: '수정 시 비워 두면 기존 값을 유지합니다.', section: '채널'}
   ],
@@ -240,8 +243,8 @@ const serviceControls: ScreenSpec = {
     {key: 'target', label: '대상', kind: 'select', required: true, options: l => [...ids(l, 'adapters-tgt'), ...ids(l, 'apis')], hint: 'TGT Adapter를 고르면 그 시스템으로 가는 모든 API가 막힙니다.'},
     {key: 'start', label: '시작 일시', kind: 'datetime', required: true, when: v => v.type === '점검 제한'},
     {key: 'end', label: '종료 일시', kind: 'datetime', required: true, when: v => v.type === '점검 제한'},
-    {key: 'zone', label: '시간대', kind: 'select', required: true, options: ['Asia/Seoul', 'UTC'], initial: 'Asia/Seoul', when: v => v.type === '점검 제한'},
-    {key: 'response', label: '응답 방식', kind: 'select', required: true, options: ['기본 응답 (503 점검 중)', '직접 설정'], initial: '기본 응답 (503 점검 중)'},
+    {key: 'zone', label: '시간대', kind: 'select', required: true, codeGroup: 'TIME_ZONE', initial: 'Asia/Seoul', when: v => v.type === '점검 제한'},
+    {key: 'response', label: '응답 방식', kind: 'select', required: true, codeGroup: 'CONTROL_RESPONSE', initial: '기본 응답 (503 점검 중)'},
     {key: 'status', label: 'HTTP 코드', kind: 'number', required: true, min: 400, max: 599, initial: '503', when: v => v.response === '직접 설정'},
     {key: 'message', label: '응답 메시지', kind: 'text', required: true, maxLength: 200, when: v => v.response === '직접 설정', placeholder: '시스템 점검 중입니다(02:00~04:00).'},
     {key: 'reason', label: '사유', kind: 'textarea', required: true, maxLength: 500, placeholder: '정기 점검(CHG-20261218-02) · 장애 확산 방지'},
@@ -259,8 +262,8 @@ const serviceControls: ScreenSpec = {
 const outcome = (r: Row) => String(r[6] || '');
 const transactions: ScreenSpec = {
   actions: [
-    {id: 'reveal', label: '민감 Header·Body 조회', group: '조회', reauth: true, help: '마스킹된 개인정보·인증값의 원문을 업무 목적에 한해 일시 조회합니다.', effect: '원문을 이 화면에만 일시 표시하며 조회 사유는 감사 이력에 남습니다.', fields: [{key: 'purpose', label: '조회 목적', kind: 'select', required: true, options: ['장애 원인 분석', '고객 민원 확인', '보안 사고 조사']}]},
-    {id: 'confirm-unknown', label: '결과 미확인 확인', group: '결과 확정', help: '대상 시스템에서 처리 여부를 확인한 결과를 기록합니다. 근거 없이 성공·실패로 바꾸지 않습니다.', effect: '확인 결과와 근거를 거래에 기록합니다(원 거래 상태는 보존).', appliesTo: r => /결과 불명|결과 미확인/.test(outcome(r)), fields: [{key: 'result', label: '대상 시스템 확인 결과', kind: 'select', required: true, options: ['처리됨(성공)', '처리 안 됨(실패)', '확인 불가']}, {key: 'evidence', label: '확인 근거', kind: 'text', required: true, maxLength: 200, placeholder: '주문 시스템 담당 김OO 확인 · 주문번호 2026121300123'}]},
+    {id: 'reveal', label: '민감 Header·Body 조회', group: '조회', reauth: true, help: '마스킹된 개인정보·인증값의 원문을 업무 목적에 한해 일시 조회합니다.', effect: '원문을 이 화면에만 일시 표시하며 조회 사유는 감사 이력에 남습니다.', fields: [{key: 'purpose', label: '조회 목적', kind: 'select', required: true, codeGroup: 'REVEAL_PURPOSE'}]},
+    {id: 'confirm-unknown', label: '결과 미확인 확인', group: '결과 확정', help: '대상 시스템에서 처리 여부를 확인한 결과를 기록합니다. 근거 없이 성공·실패로 바꾸지 않습니다.', effect: '확인 결과와 근거를 거래에 기록합니다(원 거래 상태는 보존).', appliesTo: r => /결과 불명|결과 미확인/.test(outcome(r)), fields: [{key: 'result', label: '대상 시스템 확인 결과', kind: 'select', required: true, codeGroup: 'UNKNOWN_CONFIRM'}, {key: 'evidence', label: '확인 근거', kind: 'text', required: true, maxLength: 200, placeholder: '주문 시스템 담당 김OO 확인 · 주문번호 2026121300123'}]},
     {id: 'reprocess', label: '재처리 요청', group: '결과 확정', help: '대상 시스템이 처리하지 않았음이 확인된 거래만 같은 거래 ID로 재처리를 요청합니다. 승인 후 실행됩니다.', effect: '재처리 신청을 만들고 승인 관리로 보냅니다.', appliesTo: r => /결과 불명|결과 미확인|실패/.test(outcome(r)), fields: [{key: 'checked', label: '대상 시스템 미처리를 확인했습니다', kind: 'check', required: true}]},
     {id: 'resend-callback', label: 'Callback 재전송', group: '결과 확정', help: '업무는 완료됐지만 결과 통보에 실패한 거래의 Callback을 다시 보냅니다. 같은 전달 ID를 사용해 중복 수신을 막습니다.', effect: 'Callback을 1회 재전송합니다.', appliesTo: r => /전달 실패/.test(outcome(r))},
     {id: 'cancel', label: '취소 요청', group: '결과 확정', danger: true, help: '아직 처리 중인 비동기 거래의 취소를 요청합니다.', effect: '대상 시스템에 취소를 요청합니다.', blockedBy: () => '처리 중인 비동기 거래만 취소할 수 있습니다(이 거래는 이미 종료).'}
@@ -276,12 +279,12 @@ const transfer: ScreenSpec = {
   ],
   form: [
     {key: 'direction', label: '작업', kind: 'readonly'},
-    {key: 'from', label: '원본 환경', kind: 'select', required: true, options: ['개발', '검증', '운영'], initial: '개발', when: v => v.direction === '내보내기'},
-    {key: 'to', label: '대상 환경', kind: 'select', required: true, options: ['개발', '검증', '운영'], initial: '검증'},
-    {key: 'menus', label: '대상 메뉴', kind: 'multi', required: true, when: v => v.direction === '내보내기', options: ['SRC Adapter', 'TGT Adapter', 'API 목록', 'API 정책 관리', '인증 정책 관리', 'Scope 관리', 'Client 관리', '알림 설정 관리', '공통 코드', '공통 메시지']},
-    {key: 'refs', label: '참조 설정 포함', kind: 'select', required: true, options: ['포함', '미포함'], initial: '포함', when: v => v.direction === '내보내기', hint: '선택한 설정이 참조하는 정책·Adapter를 함께 넣습니다.'},
+    {key: 'from', label: '원본 환경', kind: 'select', required: true, codeGroup: 'ENV', initial: '개발', when: v => v.direction === '내보내기'},
+    {key: 'to', label: '대상 환경', kind: 'select', required: true, codeGroup: 'ENV', initial: '검증'},
+    {key: 'menus', label: '대상 메뉴', kind: 'multi', required: true, when: v => v.direction === '내보내기', codeGroup: 'TRANSFER_SCOPE'},
+    {key: 'refs', label: '참조 설정 포함', kind: 'select', required: true, codeGroup: 'TRANSFER_REFS', initial: '포함', when: v => v.direction === '내보내기', hint: '선택한 설정이 참조하는 정책·Adapter를 함께 넣습니다.'},
     {key: 'file', label: '패키지 파일', kind: 'file', required: true, when: v => v.direction === '가져오기', hint: '내보내기로 만든 .jagpkg 파일'},
-    {key: 'conflict', label: '충돌 처리', kind: 'select', required: true, options: ['충돌 시 중단', '새 변경 후보로 등록'], initial: '충돌 시 중단', when: v => v.direction === '가져오기', hint: '기존 운영 설정을 덮어쓰지 않습니다.'},
+    {key: 'conflict', label: '충돌 처리', kind: 'select', required: true, codeGroup: 'TRANSFER_CONFLICT', initial: '충돌 시 중단', when: v => v.direction === '가져오기', hint: '기존 운영 설정을 덮어쓰지 않습니다.'},
     {key: 'secretCheck', label: '비밀값(Secret·개인키)은 포함되지 않으며 대상 환경에서 다시 등록해야 함을 확인했습니다', kind: 'check', required: true}
   ],
   actions: [
@@ -342,7 +345,7 @@ const instances: ScreenSpec = {
       fields: [
         {key: 'from', label: '수집 시작', kind: 'datetime', required: true},
         {key: 'to', label: '수집 종료', kind: 'datetime', required: true},
-        {key: 'items', label: '수집 항목', kind: 'multi', required: true, options: ['스레드 덤프', '자원 사용량', '설정 요약', '최근 오류 로그'], initial: '스레드 덤프, 자원 사용량, 설정 요약, 최근 오류 로그'}
+        {key: 'items', label: '수집 항목', kind: 'multi', required: true, codeGroup: 'DIAG_ITEM', initial: '스레드 덤프, 자원 사용량, 설정 요약, 최근 오류 로그'}
       ]
     }
   ]
@@ -354,11 +357,11 @@ const apiRequests: ScreenSpec = {
   actions: [
     {
       id: 'go-apis',
-      label: 'API 목록으로 이동',
+      label: 'API 등록 관리로 이동',
       group: '신청 시작',
       reason: false,
-      help: '등록·변경·사용 권한·해지 신청은 API 목록에서 시작합니다. 신청 내역은 이미 낸 신청의 상태 관리용입니다.',
-      effect: 'API 목록 화면으로 이동합니다.',
+      help: '등록·변경·사용 권한·해지 신청은 API 등록 관리에서 시작합니다. 신청 내역은 이미 낸 신청의 상태 관리용입니다.',
+      effect: 'API 등록 관리 화면으로 이동합니다.',
       route: () => 'apis'
     },
     {
@@ -366,7 +369,7 @@ const apiRequests: ScreenSpec = {
       label: '승인 상세',
       group: '신청 시작',
       reason: false,
-      help: '승인 담당자가 보는 승인 상세(검증 결과·변경 전후 비교·처리 이력)로 이동합니다.',
+      help: '승인자가 보는 승인 상세(검증 결과·변경 전후 비교·처리 이력)로 이동합니다.',
       effect: '승인 관리 화면으로 이동합니다.',
       route: () => 'approvals'
     },
@@ -385,7 +388,7 @@ const apiRequests: ScreenSpec = {
       group: '신청 상태',
       help: '반려 사유를 반영해 같은 설정 후보로 다시 신청합니다. 새 신청 ID가 만들어지고 반려된 신청 기록은 그대로 남습니다.',
       effect: '새 신청을 만들어 승인 대기로 보냅니다.',
-      blockedBy: r => (requestState(r) !== '반려' ? '반려된 신청만 재신청할 수 있습니다. 내용을 고치려면 API 목록의 해당 API에서 수정하세요.' : ''),
+      blockedBy: r => (requestState(r) !== '반려' ? '반려된 신청만 재신청할 수 있습니다. 내용을 고치려면 API 등록 관리의 해당 API에서 수정하세요.' : ''),
       fields: [{key: 'checked', label: '반려 사유를 확인하고 설정을 보완했습니다', kind: 'check', required: true}]
     },
     {
@@ -440,7 +443,7 @@ const deployments: ScreenSpec = {
 };
 
 /* ── 권한 그룹 관리(A.27 RBAC-05~09·COPY·ENABLE): 저장 즉시 권위 반영, 업무 설정 동기화 대상 아님 ── */
-const builtinGroups = ['ADMIN', 'OPS', 'DEV', 'APPROVER', 'AUDIT'];
+const builtinGroups = ['ADMIN', 'OPS', 'DEV'];
 const accounts = (r: Row) => Number(r[2]) || 0;
 const roleGroups: ScreenSpec = {
   editable: true,
@@ -449,7 +452,7 @@ const roleGroups: ScreenSpec = {
     {key: 'id', label: '그룹 ID', kind: 'id', column: 0, section: '기본 정보'},
     nameField('그룹 이름'),
     {...useField, column: 3, initial: '사용', hint: '미사용 그룹에 속한 계정은 이 그룹의 권한을 쓸 수 없습니다.', section: '기본 정보'},
-    {key: 'envs', label: '적용 환경', kind: 'multi', required: true, options: ['개발', '검증', '운영'], initial: '개발, 검증', section: '권한 범위', hint: '운영 환경 권한은 꼭 필요한 그룹에만 줍니다.'},
+    {key: 'envs', label: '적용 환경', kind: 'multi', required: true, codeGroup: 'ENV', initial: '개발, 검증', section: '권한 범위', hint: '운영 환경 권한은 꼭 필요한 그룹에만 줍니다.'},
     {...describe, section: '권한 범위'}
   ],
   actions: [

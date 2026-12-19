@@ -163,12 +163,12 @@ D01의 실제 검사에는 Java package/module cycle(공개 contract 포함), cr
 | 4.16 서비스 통제 관리 | `service-controls` | operations, approval |
 | 4.17/18 로그 설정 관리(DB/파일) | `log-settings` | logconfig |
 | 4.19 알림 설정 관리 | `notifications` | notification |
-| 4.20 요청·응답 값 추출 | `value-extraction` | policy.extraction |
-| 4.21 요청·응답 값 검증 | `value-validation` | policy.validation |
-| 4.22 요청·응답 값 설정 | `value-assignment` | policy.assignment |
-| 4.23 응답 코드·메시지 | `response-mapping` | policy.response |
-| 4.24 호출량·부하 제어 | `traffic-control` | traffic |
-| 4.25 통신·비동기 정책 | `communication-policies` | policy.communication, asyncjob |
+| 4.20 값 추출 관리 | `value-extraction` | policy.extraction |
+| 4.21 값 검증 관리 | `value-validation` | policy.validation |
+| 4.22 값 설정 관리 | `value-assignment` | policy.assignment |
+| 4.23 응답 코드 관리 | `response-mapping` | policy.response |
+| 4.24 호출량·부하 관리 | `traffic-control` | traffic |
+| 4.25 통신·비동기 관리 | `communication-policies` | policy.communication, asyncjob |
 | 4.26 관리자 계정 관리 | `admin-accounts` | admin.identity |
 | 4.27 권한 그룹 관리 | `role-groups` | admin.rbac |
 | 4.28 관리자 작업 이력 | `admin-audit` | audit.admin |
@@ -236,7 +236,7 @@ admin-ui/src/features/apis/
 ### 7.5 개발 자료 보안 및 Git 규칙
 
 - 01~04, `REQUIREMENTS.md`는 반드시 ROOT 로컬 파일로 유지한다. 공개 저장소에는 **개발 문서 중 AGENTS.md와 README.md만** 게시할 수 있다. `.gitignore`는 내부 문서 보호에 필수인 기술 설정이며 `.editorconfig` 및 이후 실제 소스·빌드·라이선스 파일은 별도 사용자 승인된 변경만 Git 대상이 될 수 있다. 현재 압축 제공은 커밋/푸시 허가가 아니다. README는 공개 저장소에서 비공개 문서 링크가 깨지지 않도록 로컬 제공 사실만 안내한다.
-- ROOT `.gitignore`로 설계 정본·REQUIREMENTS·추가 내부 Markdown·문서/압축 산출물·비밀·캐시·빌드 생성물을 제외한다. `.vscode/`는 개인 IDE 설정으로 제외한다. 사용자 승인에 따라 ROOT `docs/`에 `user-guide.md`, `guide/`, `reference/`, `config/`, `examples/`, `artifacts/` 초기 산출물을 실제 제공한다. 검증된 현재 실행과 미구현 계획을 분리하며 공개 승인 전 전체 로컬 제외 유지. 필요 공개 가이드는 사용자 승인으로 특정 경로만 제외 예외 처리한다(내부 설계 문서의 공개 금지 유지).
+- ROOT `.gitignore`로 설계 정본·REQUIREMENTS·추가 내부 Markdown·문서/압축 산출물·비밀·캐시·빌드 생성물을 제외한다. `.vscode/`는 개인 IDE 설정으로 제외한다. 사용자 승인에 따라 ROOT `docs/`에 `user-guide.md`, `guide/`, `reference/`, `config/`, `examples/`, `artifacts/` 문서를 제공하며 공개 승인 전 전체 로컬 제외 유지. 필요 공개 가이드는 사용자 승인으로 특정 경로만 제외 예외 처리한다(내부 설계 문서의 공개 금지 유지).
 - **기존 추적 파일 주의:** `.gitignore`는 이미 Git index에 들어간 파일을 제외하거나 과거 기록에서 지우지 못한다. ZIP을 기존 저장소에 복사하기 전에 기존 `.gitignore`를 보존하고 신규 규칙을 병합한다. 같은 경로의 기존 파일도 백업/차이를 확인한다. `git ls-files`로 추적 여부를 확인하고 `git check-ignore -v --no-index -- REQUIREMENTS.md <실제 정본 파일명>` 및 `git status --short --ignored`로 제외 상태를 검증한다. 금지 자료가 이미 추적되면 해당 Git 작업을 중단하고 사용자 승인을 받아 로컬 파일을 보존한 index 제거 계획을 제시한다. 임의 `git rm`, `git add -f`, history rewrite, commit/push 금지. 과거 원격 노출 여부는 별도 조사 대상이다.
 - Git 작업 승인 후에도 staging 전과 commit 전 `git diff --cached --name-only`에서 금지 경로/비밀이 없는지 실제 확인한다. 새 확장자/새 디렉터리의 개발 산출물도 제외 정책에 반영한다. 사설 설계 문서가 WAR나 배포 ZIP에 섞이지 않도록 build include 목록을 명시하고 검사한다. Git 제외는 접근 통제나 암호화를 대체하지 않는다.
 

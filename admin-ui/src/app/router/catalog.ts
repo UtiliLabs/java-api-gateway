@@ -25,7 +25,7 @@ export const screens: Screen[] = [
   },
   {
     id: 'adapters',
-    title: 'SRC Adapter',
+    title: 'SRC Adapter 관리',
     group: 'API 연계 관리',
     section: 'Adapter 관리',
     // 목록은 식별·수신 위치만. Bind 주소 전체와 실행 인스턴스는 상세에서 확인한다(인스턴스 수 증감에 무관).
@@ -34,7 +34,7 @@ export const screens: Screen[] = [
     filters: [
       {
         column: 0,
-        label: 'Adapter ID',
+        label: 'SRC ID',
         kind: 'text',
         primary: true
       },
@@ -53,7 +53,7 @@ export const screens: Screen[] = [
   },
   {
     id: 'apis',
-    title: 'API 목록',
+    title: 'API 등록 관리',
     group: 'API 연계 관리',
     section: 'API 관리',
     columns: ['API ID', 'API 이름', 'Method / 수신 URI', 'TGT / 송신 URI', 'SRC', '응답 제한 시간'],
@@ -73,14 +73,14 @@ export const screens: Screen[] = [
       },
       {
         column: 4,
-        label: 'SRC Adapter',
+        label: 'SRC',
         kind: 'reference',
         projection: 'idList',
         primary: true
       },
       {
         column: 3,
-        label: 'TGT Adapter',
+        label: 'TGT',
         kind: 'reference',
         projection: 'routeTarget'
       },
@@ -104,21 +104,19 @@ export const screens: Screen[] = [
         column: 0,
         label: '신청 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
         column: 1,
         label: 'API ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
         column: 8,
         label: '승인 상태',
         kind: 'select',
-        options: ['승인 대기', '승인 완료', '반려', '철회'],
+        codeGroup: 'APPROVAL_STATE',
         primary: true
       },
       {
@@ -138,8 +136,9 @@ export const screens: Screen[] = [
       },
       {
         column: 5,
-        label: '신청 유형',
-        kind: 'select'
+        label: '유형',
+        kind: 'select',
+        codeGroup: 'REQUEST_TYPE'
       },
       {
         column: 7,
@@ -160,7 +159,6 @@ export const screens: Screen[] = [
         column: 0,
         label: '정책 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
@@ -171,20 +169,22 @@ export const screens: Screen[] = [
       },
       {
         column: 2,
-        label: '정책 유형',
+        label: '유형',
         kind: 'select',
-        options: ['인증 서버', '토큰 정책'],
+        codeGroup: 'AUTH_POLICY_TYPE',
         primary: true
       },
       {
         column: 4,
         label: '사용 여부',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'USE_YN'
       },
       {
         column: 5,
         label: '적용 상태',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'APPLY_STATE'
       }
     ]
   },
@@ -200,31 +200,32 @@ export const screens: Screen[] = [
         column: 0,
         label: '키 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
         column: 1,
-        label: '이름',
+        label: '인증서 이름',
         kind: 'text',
         primary: true
       },
       {
         column: 5,
-        label: '유효 상태',
+        label: '상태',
         kind: 'select',
-        options: ['유효', '만료 임박', '만료'],
+        codeGroup: 'KEY_STATE',
         primary: true
       },
       {
         column: 2,
         label: '용도',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'KEY_USAGE'
       },
       {
         column: 3,
         label: '알고리즘',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'KEY_ALGORITHM'
       },
       {
         column: 4,
@@ -238,7 +239,7 @@ export const screens: Screen[] = [
     title: 'Client 관리',
     group: 'API 연계 관리',
     section: '인증·보안 관리',
-    columns: ['Client ID', 'Client 이름', '시스템', '채널', 'IP'],
+    columns: ['Client ID', 'Client 이름', '시스템', '채널', 'IP', '사용 여부'],
     editable: false,
     filters: [
       {
@@ -257,17 +258,25 @@ export const screens: Screen[] = [
         column: 2,
         label: '시스템',
         kind: 'select',
-        primary: true
+        codeGroup: 'SYSTEM_CODE'
       },
       {
         column: 3,
         label: '채널',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'CHANNEL'
       },
       {
         column: 4,
         label: 'IP',
         kind: 'text'
+      },
+      {
+        column: 5,
+        label: '사용 여부',
+        kind: 'select',
+        codeGroup: 'USE_YN',
+        primary: true
       }
     ]
   },
@@ -283,7 +292,6 @@ export const screens: Screen[] = [
         column: 0,
         label: 'Scope ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
@@ -296,13 +304,13 @@ export const screens: Screen[] = [
         column: 4,
         label: '사용 여부',
         kind: 'select',
-        options: ['사용', '미사용'],
+        codeGroup: 'USE_YN',
         primary: true
       },
       {
         column: 2,
         label: '인증 서버',
-        kind: 'select'
+        kind: 'reference'
       },
       {
         column: 3,
@@ -312,7 +320,8 @@ export const screens: Screen[] = [
       {
         column: 5,
         label: '적용 상태',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'APPLY_STATE'
       }
     ]
   },
@@ -328,27 +337,26 @@ export const screens: Screen[] = [
         column: 1,
         label: 'Client ID',
         kind: 'reference',
-        match: 'exact',
         primary: true
       },
       {
         column: 0,
         label: '토큰 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
         column: 5,
-        label: '토큰 상태',
+        label: '상태',
         kind: 'select',
-        options: ['유효', '만료', '폐기'],
+        codeGroup: 'TOKEN_STATE',
         primary: true
       },
       {
         column: 2,
-        label: '토큰 유형',
-        kind: 'select'
+        label: '유형',
+        kind: 'select',
+        codeGroup: 'TOKEN_TYPE'
       },
       {
         column: 3,
@@ -379,12 +387,23 @@ export const screens: Screen[] = [
     editable: false
   },
   {
+    // API 사용 통계(04 U55): 서버 집계 테이블(api_usage_*)만 조회한다. `jag.stats.enabled=false`면 메뉴를 숨긴다.
+    // 목록 열은 권한 표·도움말·엑셀 내려받기 열의 기준이며, 화면은 전용 통계 페이지가 그린다.
+    id: 'statistics',
+    title: 'API 사용 통계',
+    group: 'API 사용 통계',
+    section: '',
+    columns: ['구분', '거래 건수', '성공', '실패', '실패율', '평균 응답(ms)', 'P95(ms)', '최대(ms)'],
+    editable: false
+  },
+  {
     id: 'instances',
     title: '인스턴스 관리',
     group: '시스템 관리',
     section: '운영 관리',
     // 실행 역할(U29): 게이트웨이·관리 겸용 / 게이트웨이 전용 / 관리 전용. 관리 전용은 업무 거래·설정 적재 대상이 아니다.
-    columns: ['인스턴스 ID', '서버 주소', '운영 상태', '설정 버전', '설정 일치', '로그 레벨', '실행 역할'],
+    // 운영 모드(개발·테스트·운영)는 배포 설정으로 고정되고 화면에서 바꾸지 않는다. 운영 모드는 가상 응답 강제 차단(가상 응답 계약).
+    columns: ['인스턴스 ID', '서버 주소', '운영 상태', '설정 버전', '설정 일치', '로그 레벨', '실행 역할', '운영 모드', '가상 응답'],
     editable: false,
     filters: [
       {
@@ -397,12 +416,14 @@ export const screens: Screen[] = [
         column: 4,
         label: '설정 일치',
         kind: 'select',
+        codeGroup: 'NODE_MATCH',
         primary: true
       },
       {
         column: 2,
         label: '운영 상태',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'NODE_STATE'
       },
       {
         column: 1,
@@ -417,12 +438,26 @@ export const screens: Screen[] = [
       {
         column: 5,
         label: '로그 레벨',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'LOG_LEVEL'
       },
       {
         column: 6,
         label: '실행 역할',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'NODE_ROLE'
+      },
+      {
+        column: 7,
+        label: '운영 모드',
+        kind: 'select',
+        codeGroup: 'ENV'
+      },
+      {
+        column: 8,
+        label: '가상 응답',
+        kind: 'select',
+        codeGroup: 'NODE_VIRTUAL'
       }
     ]
   },
@@ -436,30 +471,29 @@ export const screens: Screen[] = [
     filters: [
       {
         column: 1,
-        label: '대상 ID',
+        label: '대상',
         kind: 'text',
-        match: 'exact',
         projection: 'idPrefix',
         primary: true
       },
       {
         column: 2,
-        label: '통제 유형',
+        label: '유형',
         kind: 'select',
-        options: ['일시 제한', '점검 제한'],
+        codeGroup: 'CONTROL_TYPE',
         primary: true
       },
       {
         column: 5,
-        label: '통제 상태',
+        label: '상태',
         kind: 'select',
+        codeGroup: 'CONTROL_STATE',
         primary: true
       },
       {
         column: 0,
         label: '통제 ID',
-        kind: 'text',
-        match: 'exact'
+        kind: 'text'
       },
       {
         column: 3,
@@ -483,8 +517,9 @@ export const screens: Screen[] = [
     filters: [
       {
         column: 1,
-        label: '대상',
+        label: '범위',
         kind: 'select',
+        codeGroup: 'LOG_SCOPE',
         primary: true
       },
       {
@@ -495,12 +530,14 @@ export const screens: Screen[] = [
       {
         column: 2,
         label: '저장 방식',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'LOG_STORE'
       },
       {
         column: 5,
         label: '적용 상태',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'APPLY_STATE'
       }
     ]
   },
@@ -516,7 +553,6 @@ export const screens: Screen[] = [
         column: 0,
         label: '설정 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
@@ -529,13 +565,14 @@ export const screens: Screen[] = [
         column: 4,
         label: '사용 여부',
         kind: 'select',
-        options: ['사용', '미사용'],
+        codeGroup: 'USE_YN',
         primary: true
       },
       {
         column: 2,
         label: '이벤트',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'ALERT_EVENT'
       },
       {
         column: 3,
@@ -545,13 +582,14 @@ export const screens: Screen[] = [
       {
         column: 5,
         label: '적용 상태',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'APPLY_STATE'
       }
     ]
   },
   {
     id: 'value-extraction',
-    title: '요청·응답 값 추출',
+    title: '값 추출 관리',
     group: 'API 연계 관리',
     section: 'API 정책 관리',
     columns: ['항목 ID', '항목 이름', '방향', '추출 위치 수', '사용 여부'],
@@ -561,7 +599,6 @@ export const screens: Screen[] = [
         column: 0,
         label: '항목 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
@@ -574,13 +611,14 @@ export const screens: Screen[] = [
         column: 2,
         label: '방향',
         kind: 'select',
-        options: ['요청', '응답'],
+        codeGroup: 'VALUE_DIRECTION',
         primary: true
       },
       {
         column: 4,
         label: '사용 여부',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'USE_YN'
       },
       {
         column: 3,
@@ -591,7 +629,7 @@ export const screens: Screen[] = [
   },
   {
     id: 'value-validation',
-    title: '요청·응답 값 검증',
+    title: '값 검증 관리',
     group: 'API 연계 관리',
     section: 'API 정책 관리',
     columns: ['규칙 ID', '규칙 이름', '방향', '검증 상태', '사용 여부'],
@@ -601,7 +639,6 @@ export const screens: Screen[] = [
         column: 0,
         label: '규칙 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
@@ -614,24 +651,26 @@ export const screens: Screen[] = [
         column: 2,
         label: '방향',
         kind: 'select',
-        options: ['요청', '응답'],
+        codeGroup: 'VALUE_DIRECTION',
         primary: true
       },
       {
         column: 3,
         label: '검증 상태',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'VALIDATION_STATE'
       },
       {
         column: 4,
         label: '사용 여부',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'USE_YN'
       }
     ]
   },
   {
     id: 'value-assignment',
-    title: '요청·응답 값 설정',
+    title: '값 설정 관리',
     group: 'API 연계 관리',
     section: 'API 정책 관리',
     columns: ['정책 ID', '정책 이름', '방향', '대상 위치', '규칙 수', '사용 여부', '적용 상태'],
@@ -641,7 +680,6 @@ export const screens: Screen[] = [
         column: 0,
         label: '정책 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
@@ -654,13 +692,14 @@ export const screens: Screen[] = [
         column: 2,
         label: '방향',
         kind: 'select',
-        options: ['요청', '응답'],
+        codeGroup: 'VALUE_DIRECTION',
         primary: true
       },
       {
         column: 3,
         label: '대상 위치',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'ASSIGN_TARGET'
       },
       {
         column: 4,
@@ -670,18 +709,20 @@ export const screens: Screen[] = [
       {
         column: 5,
         label: '사용 여부',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'USE_YN'
       },
       {
         column: 6,
         label: '적용 상태',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'APPLY_STATE'
       }
     ]
   },
   {
     id: 'response-mapping',
-    title: '응답 코드·메시지',
+    title: '응답 코드 관리',
     group: 'API 연계 관리',
     section: 'API 정책 관리',
     columns: ['정책 ID', '정책 이름', '원본 코드', '최종 코드', '메시지', '사용 여부'],
@@ -691,7 +732,6 @@ export const screens: Screen[] = [
         column: 0,
         label: '정책 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
@@ -703,24 +743,27 @@ export const screens: Screen[] = [
       {
         column: 3,
         label: '최종 코드',
-        kind: 'select',
+        kind: 'reference',
+        match: 'prefix',
         primary: true
       },
       {
         column: 2,
         label: '원본 코드',
-        kind: 'select'
+        kind: 'reference',
+        match: 'prefix'
       },
       {
         column: 5,
         label: '사용 여부',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'USE_YN'
       }
     ]
   },
   {
     id: 'traffic-control',
-    title: '호출량·부하 제어',
+    title: '호출량·부하 관리',
     group: 'API 연계 관리',
     section: 'API 정책 관리',
     columns: ['정책 ID', '정책 이름', '적용 범위', 'TPS 한도', '초과 처리', '사용 여부'],
@@ -730,7 +773,6 @@ export const screens: Screen[] = [
         column: 0,
         label: '정책 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
@@ -753,18 +795,20 @@ export const screens: Screen[] = [
       {
         column: 4,
         label: '초과 처리',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'OVERFLOW_ACTION'
       },
       {
         column: 5,
         label: '사용 여부',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'USE_YN'
       }
     ]
   },
   {
     id: 'communication-policies',
-    title: '통신·비동기 정책',
+    title: '통신·비동기 관리',
     group: 'API 연계 관리',
     section: 'API 정책 관리',
     columns: ['정책 ID', '정책 이름', '유형', '주요 설정', '사용 여부', '적용 상태'],
@@ -774,7 +818,6 @@ export const screens: Screen[] = [
         column: 0,
         label: '정책 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
@@ -785,20 +828,22 @@ export const screens: Screen[] = [
       },
       {
         column: 2,
-        label: '정책 유형',
+        label: '유형',
         kind: 'select',
-        options: ['타임아웃', 'Health', '비동기'],
+        codeGroup: 'COMM_POLICY_TYPE',
         primary: true
       },
       {
         column: 4,
         label: '사용 여부',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'USE_YN'
       },
       {
         column: 5,
         label: '적용 상태',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'APPLY_STATE'
       }
     ]
   },
@@ -814,21 +859,19 @@ export const screens: Screen[] = [
         column: 0,
         label: '로그인 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
         column: 1,
         label: '직원명',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
         column: 3,
         label: '계정 상태',
         kind: 'select',
-        options: ['사용', '중지', '잠금'],
+        codeGroup: 'ACCOUNT',
         primary: true
       },
       {
@@ -850,7 +893,6 @@ export const screens: Screen[] = [
         column: 0,
         label: '그룹 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
@@ -863,7 +905,7 @@ export const screens: Screen[] = [
         column: 3,
         label: '사용 여부',
         kind: 'select',
-        options: ['사용', '미사용'],
+        codeGroup: 'USE_YN',
         primary: true
       },
       {
@@ -874,7 +916,8 @@ export const screens: Screen[] = [
       {
         column: 4,
         label: '적용 상태',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'APPLY_STATE'
       }
     ]
   },
@@ -907,7 +950,6 @@ export const screens: Screen[] = [
         column: 0,
         label: '신청 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
@@ -920,7 +962,7 @@ export const screens: Screen[] = [
         column: 8,
         label: '승인 상태',
         kind: 'select',
-        options: ['승인 대기', '승인 완료', '반려', '철회'],
+        codeGroup: 'APPROVAL_STATE',
         primary: true
       },
       {
@@ -940,8 +982,9 @@ export const screens: Screen[] = [
       },
       {
         column: 5,
-        label: '신청 유형',
-        kind: 'select'
+        label: '유형',
+        kind: 'select',
+        codeGroup: 'REQUEST_TYPE'
       },
       {
         column: 7,
@@ -986,25 +1029,27 @@ export const screens: Screen[] = [
         column: 0,
         label: '패키지 ID',
         kind: 'text',
-        match: 'exact',
         primary: true
       },
       {
         column: 2,
         label: '대상 환경',
         kind: 'select',
+        codeGroup: 'ENV',
         primary: true
       },
       {
         column: 4,
         label: '검증 상태',
         kind: 'select',
+        codeGroup: 'TRANSFER_STATE',
         primary: true
       },
       {
         column: 1,
         label: '원본 환경',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'ENV'
       },
       {
         column: 3,
@@ -1015,7 +1060,7 @@ export const screens: Screen[] = [
   },
   {
     id: 'adapters-tgt',
-    title: 'TGT Adapter',
+    title: 'TGT Adapter 관리',
     group: 'API 연계 관리',
     section: 'Adapter 관리',
     columns: ['TGT ID', 'Adapter 이름', '등록 서버', '타임아웃'],
@@ -1023,7 +1068,7 @@ export const screens: Screen[] = [
     filters: [
       {
         column: 0,
-        label: 'Adapter ID',
+        label: 'TGT ID',
         kind: 'text',
         primary: true
       },
@@ -1050,9 +1095,9 @@ export const screens: Screen[] = [
     filters: [
       {
         column: 1,
-        label: '대상',
+        label: '대상 구분',
         kind: 'select',
-        options: ['환경 공통', '인스턴스', 'Adapter'],
+        codeGroup: 'LOG_TARGET_KIND',
         primary: true
       },
       {
@@ -1064,17 +1109,19 @@ export const screens: Screen[] = [
         column: 3,
         label: '적용 레벨',
         kind: 'select',
-        options: ['TRACE', 'DEBUG', 'INFO', 'WARN', 'ERROR', 'OFF']
+        codeGroup: 'LOG_LEVEL'
       },
       {
         column: 4,
         label: '출처',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'LOG_SOURCE'
       },
       {
         column: 5,
         label: '적용 상태',
-        kind: 'select'
+        kind: 'select',
+        codeGroup: 'APPLY_STATE'
       }
     ]
   },
@@ -1108,6 +1155,7 @@ export const screens: Screen[] = [
 const menuOrder = [
   'dashboard',
   'transaction-logs',
+  'statistics',
   'adapters',
   'adapters-tgt',
   'apis',

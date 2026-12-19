@@ -1,4 +1,5 @@
 """02 B 원천표 기반 이력 기간/조건/상세/복귀 시험. 실제 서버 조회는 별도."""
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from docx import Document
@@ -13,7 +14,7 @@ def ok(n,v):
  checks.append(n)
 with sync_playwright() as p:
  b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage']);page=b.new_page(viewport={'width':1440,'height':960});page.set_default_timeout(4000);page.on('pageerror',lambda e:errors.append(str(e)));page.set_content((root/'admin-ui/preview.html').read_text(),timeout=10000)
- page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill('!1q2w3e4r');page.locator('.login-button').click();page.locator('tbody tr').first.wait_for()
+ page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.login-button').click();page.locator('tbody tr').first.wait_for()
  def nav(n):
   page.locator('.nav-item').filter(has_text=re.compile('^'+n+'$')).click();page.get_by_role('heading',name=n,exact=True).wait_for();page.locator('.history-search').wait_for()
  def field(n):return page.locator('.history-search').get_by_label(n,exact=True)

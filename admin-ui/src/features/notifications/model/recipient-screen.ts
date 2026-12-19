@@ -9,11 +9,11 @@ export const recipientScreen: Screen = {
   editable: false,
   // 02 표 424: 알림 설정 관리 기본 조건 = 설정 ID · 이름 · 사용 여부 (수신 대상 탭에서는 그룹 ID/이름).
   filters: [
-    {column: 0, label: '그룹 ID', kind: 'text', match: 'exact', primary: true},
+    {column: 0, label: '그룹 ID', kind: 'text', primary: true},
     {column: 1, label: '그룹 이름', kind: 'text', primary: true},
-    {column: 4, label: '사용 여부', kind: 'select', options: ['사용', '미사용'], primary: true},
+    {column: 4, label: '사용 여부', kind: 'select', codeGroup: 'USE_YN', primary: true},
     {column: 2, label: '담당자/팀', kind: 'text'},
-    {column: 3, label: '전달 채널', kind: 'select'},
-    {column: 5, label: '적용 상태', kind: 'select'}
+    {column: 3, label: '전달 채널', kind: 'select', codeGroup: 'ALERT_CHANNEL'},
+    {column: 5, label: '적용 상태', kind: 'select', codeGroup: 'APPLY_STATE'}
   ]
 };

@@ -1,4 +1,5 @@
 """A.18/I100 조회·검색·상세 복귀 검토 시험. 실제 서버/DB/권한 시험은 별도다."""
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json
@@ -13,7 +14,7 @@ with sync_playwright() as p:
     page=b.new_page(viewport={'width':1440,'height':960});page.set_default_timeout(2500)
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content((root/'admin-ui/preview.html').read_text(encoding='utf-8'),timeout=8000)
-    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill('!1q2w3e4r');page.locator('.login-button').click()
+    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.login-button').click()
     # React 상태 반영 뒤 확인한다. 실제 사용자 조작은 DOM 이벤트를 통해 수행한다.
     page.locator('.nav-item').filter(has_text='로그 설정').click();page.locator('.tabs button').filter(has_text='파일 로그').click();page.locator('tbody tr').first.wait_for()
     result=page.evaluate('''async () => {

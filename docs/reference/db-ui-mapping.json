@@ -131,14 +131,14 @@
     {
       "table": "rate_counter",
       "owner": "traffic",
-      "ui": "호출량·부하 제어 / 운영 상태",
+      "ui": "호출량·부하 관리 / 운영 상태",
       "operation": "집계 조회",
       "consistency": "권위 counter"
     },
     {
       "table": "concurrency_lease",
       "owner": "traffic",
-      "ui": "호출량·부하 제어 / 운영 상태",
+      "ui": "호출량·부하 관리 / 운영 상태",
       "operation": "점유·진단 조회",
       "consistency": "권위 lease/fence"
     },

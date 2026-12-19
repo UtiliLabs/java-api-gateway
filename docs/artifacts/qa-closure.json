@@ -53,7 +53,7 @@
     "G02 이전 외부 공유 원문/미확보 메시징 상세 원문 (확보 후 영향만 재검수)",
     "실제 제품 Java/Backend/운영 React build, 실제 DB/broker/부하·장애 주입: 기존 B/C D/P/S/QS"
   ],
-  "closure_rule": "각 단위의 모든 적용 가능한 조건에 현재 의미/조작/시각 증거 및 변경 영향 확인이 있어야 PASS; 해당 없음은 근거 필수. 단위마다 동일 증거를 링크, 중복 실행 금지. 모든 필수 잔여 0 및 11/11 관문 통과와 최종 React 승인 전 개발 인계 보류.",
+  "closure_rule": "각 단위의 모든 적용 가능한 조건에 현재 의미/조작/시각 증거 및 변경 영향 확인이 있어야 PASS; 해당 없음은 근거 필수. 단위마다 동일 증거를 링크, 중복 실행 금지. 개발 착수는 사용자의 착수 지시로 시작하고 잔여는 개발 묶음 I1~I8의 실제 증거로 종결한다(04 U65). 모든 필수 잔여 0 및 11/11 관문 통과는 출시 조건.",
   "area_gate_acceptance": {
     "G04": [
       "현재 React 단일 진입·목록/상세/등록·수정/복사·조회·삭제/중지의 적용 범위",
@@ -6014,7 +6014,7 @@
     "C259": {
       "approval": "사용자 직접 승인 — API 가상 응답 및 운영 모드 보호",
       "contract": "docs/reference/virtual-response-contract.md",
-      "contract_sha256": "a4e3908d15d82ff2f5d426f69cb2760f5920b334f64e31c2fd52b92aaba790c0",
+      "contract_sha256": "13cff4708c498a3067e62c83aea97e1f1eb9f8dc43f0b2fb84826fca812202a9",
       "units": [
         {
           "id": "VR-01",
@@ -6216,7 +6216,7 @@
     "C260": {
       "approval": "사용자 직접 승인 수신 mTLS 및 양방향 TLS 15절",
       "contract": "docs/reference/core-engine-design.md",
-      "contract_sha256": "02789109f4e9e1116052a4de344d30f401018881c9ff736b9f6363e202dc1447",
+      "contract_sha256": "141b0bbc632376fbb5b4f7591339b0fa0afa7adba40f36e44c2fd48944239404",
       "units": [
         {
           "id": "TLS-01",
@@ -6513,7 +6513,7 @@
     "C261": {
       "approval": "사용자 직접 요구: 단일 컨테이너 안정성 및 장애 전파 방지 강화 9절 및 장애 보호 엔진 성능 최적화 및 필수 검수 강화 9절",
       "contract": "docs/reference/adapter-capacity-contract.md",
-      "contract_sha256": "e9300b1302ac89a3721e528fa1ff438e8c15cd1c58ec31fa0f098f7f7fe3786a",
+      "contract_sha256": "59cfc48ac7dcdd36892af6bf5ee29731a5b0f923a8d87436b51d72df90a7262a",
       "existing_units": [
         "MTR-003",
         "MTR-004",

@@ -11,7 +11,8 @@ import {
   DbLogValues,
   modeLabel,
   captureLabel,
-  effectiveMode
+  effectiveMode,
+  journalLimits
 } from '../model/db-policy';
 interface Props {
   onCopy?: () => void;
@@ -148,7 +149,10 @@ export class DbLogPolicy extends React.Component<Props, State> {
     ['응답 수집', effectiveMode(v.mode, v.responseMode) === 'OFF' ? '미수집' : captureLabel[v.responseCapture]],
     ['보존 기간', `${v.retentionDays}일`],
     ['최대 수집', `${v.maxBytes} byte`],
-    ['정리 시간', `${v.cleanupTime} (Asia/Seoul)`]
+    ['정리 시간', `${v.cleanupTime} (Asia/Seoul)`],
+    ['DB 적재 주기 / 최대 건수', `${v.loadIntervalSec}초 / ${v.loadBatchRows.toLocaleString('ko-KR')}건`],
+    ['적재 지연 경보', `${v.loadDelayWarnSec}초 초과`],
+    ['저널 저장소 경고 / 위험', `${v.journalWarnPct}% / ${v.journalCriticalPct}% (위험 시 신규 거래 거절)`]
   ];
   private summary = (title: string, v: DbLogValues) => (
     <section className="db-policy-summary">
@@ -253,6 +257,31 @@ export class DbLogPolicy extends React.Component<Props, State> {
                             onChange={e => this.change('cleanupTime', e.target.value)}
                           />
                         </label>
+                      </div>
+                      <h5 className="db-policy-subtitle">거래 기록 DB 적재 (저널)</h5>
+                      <p className="db-policy-hint">
+                        거래 기록은 각 인스턴스의 저널에 먼저 안전하게 기록된 뒤 묶음으로 DB에 적재됩니다. DB가 느리거나
+                        멈춰도 기록은 사라지지 않고 적재만 늦어집니다. 저장소가 위험 임계를 넘으면 기록을 버리지 않고
+                        신규 거래를 거절합니다.
+                      </p>
+                      <div className="form-grid">
+                        {(
+                          [
+                            ['loadIntervalSec', 'DB 적재 주기 (초)'],
+                            ['loadBatchRows', '1회 최대 적재 (건)'],
+                            ['loadDelayWarnSec', '적재 지연 경보 (초)'],
+                            ['journalWarnPct', '저널 경고 임계 (%)'],
+                            ['journalCriticalPct', '저널 위험 임계 (%)']
+                          ] as const
+                        ).map(([k, label]) => (
+                          <LogIntegerField
+                            key={k}
+                            label={`${label} · ${journalLimits[k][0]}~${journalLimits[k][1]}`}
+                            required
+                            value={v[k]}
+                            onChange={value => this.change(k, value ?? NaN)}
+                          />
+                        ))}
                       </div>
                     </fieldset>
                     <div className="notice" role="status">

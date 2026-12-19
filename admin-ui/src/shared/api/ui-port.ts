@@ -15,6 +15,8 @@ import {AdminAccountPort, unavailableAdminAccounts} from '../../features/admin-a
 import {AccountError, AccountProfile, AccountSession, PasswordChange, ProfileChange} from './account-contract';
 import {type RecordPort, unavailableRecords} from './record-port';
 import type {RoleGrantPort} from '../../features/admin-accounts/model/role-grants';
+import type {StatisticsPort} from '../../features/statistics/model/statistics';
+import type {WorkPort} from './work-port';
 /** 화면 전용 데이터 모델. 외부 HTTP DTO나 권한 코드를 확정하는 계약이 아니다. */
 export type Row = readonly string[];
 export interface Session {
@@ -64,6 +66,10 @@ export interface UiPort {
   readonly records?: RecordPort;
   /** 목록 엑셀 내려받기(02 UI-48). 미연결이면 버튼을 비활성화하고 사유를 보여 준다. */
   readonly excel?: ExcelPort;
+  /** API 사용 통계 조회(04 U55). 미제공이거나 enabled()가 false면 메뉴를 숨긴다(서버 `jag.stats.enabled`). */
+  readonly statistics?: StatisticsPort;
+  /** 상단 알림(종): 로그인한 관리자가 처리할 일(04 U61). 미제공이면 종을 비활성 + 사유로 보인다. */
+  readonly work?: WorkPort;
   /** 업무 상세 읽기 모델. 미제공·null이면 목록 필드 기반 기본 상세를 표시한다. */
   readDetail?(screen: string, id: string): Promise<DetailView | null>;
   signIn(id: string, password: string): Promise<Session>;
@@ -75,6 +81,8 @@ export interface UiPort {
   revokeSession(id: string, reason: string, currentPassword: string): Promise<void>;
   listApiReferences(): Promise<readonly ApiReference[]>;
   historyContext(screen: string): Promise<HistoryContext | null>;
+  /** 대시보드를 처음 열 때 볼 TGT Adapter ID(최근 호출량이 많은 순, 최대 6개). 없으면 화면이 ID 순으로 3개를 고른다. */
+  readDashboardDefaults?(): Promise<readonly string[]>;
   readDashboardTrend?(window: WindowMinutes, ids: readonly string[]): Promise<DashboardTrend>;
   readDashboardStatus?(): Promise<DashboardStatus>;
   readProtection?(): Promise<ProtectionSnapshot>;

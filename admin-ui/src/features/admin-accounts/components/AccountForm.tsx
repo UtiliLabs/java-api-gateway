@@ -1,4 +1,5 @@
 import * as React from 'react';
+import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {RecordHeader} from '../../../shared/ui/pages/RecordHeader';
@@ -92,7 +93,7 @@ export class AccountForm extends React.Component<Props, State> {
           : source.lastAdministrator
             ? '마지막 시스템 관리자의 권한 그룹·사용 여부는 변경할 수 없습니다.'
             : '';
-      } else if (source) draft = {...blank(), group: source.group, department: source.department, validTo: source.validTo};
+      } else if (source) draft = {...blank(), group: groups.some(g => g.id === source.group && g.enabled && g.assignable) ? source.group : '', department: source.department, validTo: source.validTo};
       this.setState({groups, draft, revision: source?.revision || 0, locked}, () => this.heading?.focus());
     } catch (e) {
       if (this.alive) this.setState({error: e instanceof Error ? e.message : '입력 화면을 열지 못했습니다.'});
@@ -226,8 +227,8 @@ export class AccountForm extends React.Component<Props, State> {
                     >
                       <option value="">선택하세요</option>
                       {groups.map(g => (
-                        <option key={g.id} value={g.id} disabled={!g.enabled}>
-                          {g.name} ({g.id}){g.enabled ? '' : ' · 미사용'}
+                        <option key={g.id} value={g.id} disabled={!g.enabled || !g.assignable}>
+                          {g.name} ({g.id}){!g.enabled ? ' · 미사용' : g.assignable ? '' : ' · 내 권한보다 넓음'}
                         </option>
                       ))}
                     </select>
@@ -242,8 +243,7 @@ export class AccountForm extends React.Component<Props, State> {
                       disabled={busy || !!locked}
                       onChange={e => this.set('enabled', e.target.value === 'Y')}
                     >
-                      <option value="Y">사용</option>
-                      <option value="N">사용 중지</option>
+                      <CodeOptions group="USE_YN" />
                     </select>
                   </label>
                   {this.input('validFrom', '권한 시작일', {required: true, type: 'date'})}

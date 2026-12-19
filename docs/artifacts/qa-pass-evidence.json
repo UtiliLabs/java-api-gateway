@@ -175,7 +175,7 @@
       "id": "SCP-006",
       "evidence_kind": "current",
       "evidence_file": "docs/artifacts/r139-protocol-scope-result.json",
-      "sha256": "5ede32339fc381ce3545061a37f2d0b0c1f5d3aeed8f8e7a25cf2684578c5619",
+      "sha256": "02351cd668ba9670c2b85e37345c324d8ecc9aba977bbf09b8a48a47ac75cce2",
       "basis": "01 정확 문단·03 추적표·공통 실행기/M01/M02/설치 계약 및 조합/경계 UI·모델 증거",
       "scope": "A 범위 계약만 종결; 실제 연계·권위·성능 및 MSG-02~10 전체 종결 아님"
     },
@@ -184,7 +184,7 @@
       "id": "MSG-01",
       "evidence_kind": "current",
       "evidence_file": "docs/artifacts/r139-protocol-scope-result.json",
-      "sha256": "5ede32339fc381ce3545061a37f2d0b0c1f5d3aeed8f8e7a25cf2684578c5619",
+      "sha256": "02351cd668ba9670c2b85e37345c324d8ecc9aba977bbf09b8a48a47ac75cce2",
       "basis": "01 정확 문단·03 추적표·공통 실행기/M01/M02/설치 계약 및 조합/경계 UI·모델 증거",
       "scope": "A 범위 계약만 종결; 실제 연계·권위·성능 및 MSG-02~10 전체 종결 아님"
     }

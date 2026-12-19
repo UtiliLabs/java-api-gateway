@@ -1,4 +1,5 @@
-import {TablePreferenceContextValue, tablePreferenceKey, decodePreference, preferenceSizes, defaultPageSize} from './table-preferences';
+import {TablePreferenceContextValue, searchDefaults,
+  tablePreferenceKey, decodePreference, preferenceSizes, defaultPageSize} from './table-preferences';
 import {compareDisplayValues, displayTimestamp} from '../timestamp-display';
 import {auditColumns, auditValues, auditSortValues, storedRaw, storedValue, RecordAuditMetadata} from './audit-columns';
 import {headingLabel, stateLabel, stateTone} from '../display-labels';
@@ -183,7 +184,7 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
       : this.props.columns.slice(0, 2).map((c, i) => ({column: i, label: headingLabel(c), kind: 'text' as const, primary: true}));
     const extra: SearchField[] = [];
     if (this.props.searchExtra)
-      extra.push({key: 'extra', label: this.props.searchExtraLabel || '연결 참조값', kind: 'text', values: this.props.searchExtra});
+      extra.push({key: 'extra', label: this.props.searchExtraLabel || '참조 관계', kind: 'text', values: this.props.searchExtra});
     if (this.props.auditFor) {
       const at = (c: string) => columns.indexOf(c);
       extra.push(
@@ -259,6 +260,7 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
               <SearchConditions
                 fields={this.searchFields()}
                 applied={this.state.conditions}
+                defaults={searchDefaults(this.props.preferences, this.props.preferenceScreen)}
                 rows={this.props.rows}
                 valueAt={this.valueAt}
                 onApply={conditions => {

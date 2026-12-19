@@ -1,4 +1,5 @@
 import * as React from 'react';
+import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {
   ProtectionSnapshot,
   ProtectionObservation,
@@ -145,11 +146,7 @@ export class ProtectionPanel extends React.Component<Props, State> {
                       onChange={e => this.setState({scope: e.target.value, selected: null})}
                     >
                       <option value="ALL">전체</option>
-                      {Object.entries(protectionLabels).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
+                      <CodeOptions group="PROTECT_SCOPE" />
                     </select>
                   </label>
                   <label>
@@ -160,11 +157,7 @@ export class ProtectionPanel extends React.Component<Props, State> {
                       onChange={e => this.setState({status: e.target.value, selected: null})}
                     >
                       <option value="ALL">전체</option>
-                      {Object.entries(names).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
+                      <CodeOptions group="PROTECT_STATE" />
                     </select>
                   </label>
                   <label>

@@ -1,4 +1,5 @@
 """최종 단일 HTML에서 DB 공통 정책의 활성/후보 분리, 검증, 확인, 저장·취소를 실제 조작한다."""
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json
@@ -8,7 +9,7 @@ def ok(name,condition):
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage']);page=b.new_page(viewport={'width':1440,'height':960});page.set_default_timeout(4000)
     page.on('pageerror',lambda e:errors.append(str(e)));page.set_content((root/'admin-ui/preview.html').read_text(),timeout=10000)
-    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill('!1q2w3e4r');page.locator('.login-button').click();page.locator('tbody tr').first.wait_for()
+    page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.login-button').click();page.locator('tbody tr').first.wait_for()
     page.get_by_role('button',name='로그 설정',exact=True).click();page.get_by_role('button',name='LOG-DEFAULT',exact=True).click();page.get_by_role('button',name='공통 정책 수정',exact=True).wait_for()
     active=page.locator('.db-policy-summary').first;initial=active.inner_text()
     ok('현재 활성 표본','평문' in initial and '30일' in initial and '65536 byte' in initial and '03:00' in initial)

@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'../../..'),{createReviewPort}=require(path.jo
 const checks=[];const ok=(name,condition)=>{assert.ok(condition,name);checks.push(name)};
 const reject=async(name,promise,code)=>{await assert.rejects(promise,e=>e.code===code);checks.push(name)};
 (async()=>{
-  const p=createReviewPort(),initial='!1q2w3e4r',next='Synthetic-Review-Password-2026!';
+  const p=createReviewPort(),initial=process.env.JAG_REVIEW_PASSWORD,next='Synthetic-Review-Password-2026!';
   await reject('미인증 프로필 조회',p.getProfile(),'AUTH');await reject('미인증 정보 변경',p.updateProfile({name:'X'},initial),'AUTH');await reject('미인증 비밀번호 변경',p.changePassword({current:initial,next,confirmation:next}),'AUTH');await reject('미인증 세션 조회',p.listSessions(),'AUTH');await reject('미인증 세션 종료',p.revokeSession('sample-other','사유',initial),'AUTH');
   await p.signIn('admin',initial);const original=await p.getProfile();const sessions=await p.listSessions();ok('초기 세션 2개',sessions.length===2&&sessions.filter(s=>s.current).length===1);
   await reject('허용 외 필드 변경 금지',p.updateProfile({name:'X',role:'owner'},initial),'FORBIDDEN');await reject('타인 ID 입력 금지',p.updateProfile({name:'X',id:'other'},initial),'FORBIDDEN');await reject('잘못된 비밀번호로 변경 금지',p.updateProfile({name:'X'},'bad'),'REAUTH');await reject('공백 이름 변경 금지',p.updateProfile({name:'   '},initial),'VALIDATION');await reject('잘못된 연락처 변경 금지',p.updateProfile({name:'X',email:'bad'},initial),'VALIDATION');ok('거절 이후 프로필 동일',JSON.stringify(await p.getProfile())===JSON.stringify(original));

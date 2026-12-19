@@ -1,4 +1,5 @@
 """검토 전용 포트 실패를 주입해 실제 화면에서 권한 회수·경합·응답 유실을 확인한다."""
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import json
@@ -14,7 +15,7 @@ with sync_playwright() as p:
         page=b.new_page(viewport={'width':1440,'height':960});page.set_default_timeout(4000);page.on('pageerror',lambda e:errors.append(str(e)))
         script=base.replace(needle,needle+injection,1)
         html='<html><head><meta charset="utf-8"><style>'+(cache/'theme.css').read_text()+'</style></head><body><div id="root"></div>'+''.join('<script>'+(cache/f).read_text()+'</script>' for f in ['react.js','react-dom.js'])+'<script>'+script+'</script></body></html>'
-        page.set_content(html);page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill('!1q2w3e4r');page.locator('.login-button').click();page.locator('tbody tr').first.wait_for();page.get_by_role('button',name='로그 설정',exact=True).click();page.get_by_role('button',name='LOG-DEFAULT',exact=True).click();page.get_by_role('button',name='공통 정책 수정').click();page.locator('.db-policy-editor input[type=number]').first.fill('45');page.get_by_role('button',name='후보 저장 확인').click();page.get_by_role('button',name='확인 · 후보 저장').click();page.locator('.db-policy [role=alert]').wait_for()
+        page.set_content(html);page.locator('input[name=username]').fill('admin');page.locator('input[name=password]').fill(os.environ['JAG_REVIEW_PASSWORD']);page.locator('.login-button').click();page.locator('tbody tr').first.wait_for();page.get_by_role('button',name='로그 설정',exact=True).click();page.get_by_role('button',name='LOG-DEFAULT',exact=True).click();page.get_by_role('button',name='공통 정책 수정').click();page.locator('.db-policy-editor input[type=number]').first.fill('45');page.get_by_role('button',name='후보 저장 확인').click();page.get_by_role('button',name='확인 · 후보 저장').click();page.locator('.db-policy [role=alert]').wait_for()
         if label=='422':ok('422 입력 유지/재편집 가능',page.locator('.db-policy-editor input[type=number]').first.input_value()=='45' and page.get_by_role('button',name='후보 저장 확인').is_enabled() and '저장된 후보가 없습니다' in page.locator('.db-policy-compare').inner_text())
         elif label=='403':ok('403 보호 상세와 편집 폐기',page.locator('.db-policy-editor').count()==0 and page.locator('.db-policy-compare').count()==0 and page.get_by_role('button',name='공통 정책 수정').count()==0)
         else:

@@ -3,6 +3,7 @@ import {screen, Screen} from '../router/catalog';
 import {recordSpecs} from '../router/record-specs';
 import {screenHelp, HelpLink} from '../../shared/help/screen-help';
 import {columnHelp} from '../../shared/help/column-help';
+import {formHelpItems} from '../../shared/help/field-help';
 import {idStandards} from '../../shared/config/id-standards';
 import {excelMode, excelNeedsReason} from '../../shared/config/excel-policy';
 import {transactionColumns} from '../../features/history-query/model/transaction-display';
@@ -229,18 +230,17 @@ export class ScreenHelpPanel extends React.Component<Props, {tab: HelpMode}> {
     const h = helpOf(s.id);
     const spec = recordSpecs[s.id];
     const id = idStandards[s.id];
-    const fields = (spec?.form ?? []).map(
+    const described = formHelpItems(spec?.form ?? [], h?.form ?? []).map(
       f =>
         [
           f.label,
           <>
             {f.required && <span className="help-chip req">필수</span>}
             {f.fixedOnEdit && <span className="help-chip">변경 불가</span>}
-            {f.hint || (f.options && typeof f.options !== 'function' ? '선택: ' + f.options.join(' · ') : '값을 입력합니다.')}
+            {f.text}
           </>
         ] as const
     );
-    const described = [...fields, ...(h?.form ?? [])];
     return (
       <>
         <section className="help-section">

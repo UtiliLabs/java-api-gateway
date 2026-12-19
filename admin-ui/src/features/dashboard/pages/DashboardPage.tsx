@@ -126,12 +126,19 @@ function TrendChart({
                 path += (previous >= 0 && j - previous <= interval ? ' L' : ' M') + x(j) + ',' + y(v);
                 previous = j;
               });
+              // 앞뒤로 이어질 관측이 없는 점만 둥근 점으로 보인다(늘어나는 그림이라 circle은 찌그러진다).
+              const lone = s.values
+                .map((v, j) =>
+                  v !== null && !s.values.some((w, k) => w !== null && k !== j && Math.abs(k - j) <= interval) ? `M${x(j)},${y(v)}h0` : ''
+                )
+                .join('');
               return (
                 <g key={s.id}>
+                  {lone && <path d={lone} stroke={colors[i]} strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
                   <path d={path} fill="none" stroke={colors[i]} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
                   {s.values.map((v, j) =>
                     v === null ? null : (
-                      <circle key={j} cx={x(j)} cy={y(v)} r="3" fill={label === 'Disk (%)' ? colors[i] : 'transparent'}>
+                      <circle key={j} cx={x(j)} cy={y(v)} r="3" fill="transparent">
                         <title>{s.id + ' · ' + time(points[j]) + ' · ' + fmt(v) + (percent ? '%' : '')}</title>
                       </circle>
                     )
@@ -207,16 +214,18 @@ export class DashboardPage extends React.Component<Props, State> {
   }
   private init = async () => {
     try {
-      const rows = await this.props.port.list('adapters-tgt');
+      // 기본 선택을 못 받아도 대시보드는 열려야 하므로 그 실패만 무시하고 ID 순으로 대신한다.
+      const [rows, defaults] = await Promise.all([
+        this.props.port.list('adapters-tgt'),
+        this.props.port.readDashboardDefaults?.().catch(() => []) ?? []
+      ]);
       if (!this.live) return;
       const targets = [...rows].sort((a, b) => a[0].localeCompare(b[0]));
+      const preferred = defaults.filter(id => targets.some(r => r[0] === id)).slice(0, 6);
       this.setState(
         {
           targets,
-          selected:
-            this.props.port.review && ['TAH-ORD-001', 'TAH-ERP-001', 'TAH-PAY-001'].every(id => targets.some(r => r[0] === id))
-              ? ['TAH-ORD-001', 'TAH-ERP-001', 'TAH-PAY-001']
-              : targets.slice(0, 3).map(r => r[0]),
+          selected: preferred.length ? preferred : targets.slice(0, 3).map(r => r[0]),
           group: 0
         },
         () => void this.loadChart()
