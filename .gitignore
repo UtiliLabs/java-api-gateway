@@ -91,3 +91,10 @@ Thumbs.db
 !*.[dD][oO][cC]
 !*.[dD][oO][cC][xX]
 !/docs/
+
+# 내부 정본 5종: 로컬에서만 관리하고 저장소에 올리지 않는다(위 문서 허용 규칙보다 뒤에 두어 우선 적용)
+/JAG-01-Functional-Spec.docx
+/JAG-02-Admin-UI-Manual.docx
+/JAG-03-Database-Design.docx
+/JAG-04-Decisions.md
+/REQUIREMENTS.md
