@@ -1818,3 +1818,356 @@ input[aria-invalid=true] {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+
+/* 공통 목록 화면의 밀도·검색·표·조작 색상은 한곳에서 맞춘다. */
+:root {
+  --action-primary: #2761ad;
+  --action-primary-hover: #194d91;
+  --action-soft: #eaf1f9;
+  --action-border: #b8c9dc;
+}
+.shell {
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+.side-brand {
+  min-height: 60px;
+  padding: 18px 16px;
+  gap: 7px;
+  font-size: 20px;
+  letter-spacing: -.4px;
+}
+.side-brand span {
+  padding: 3px 5px;
+  font-size: 9px;
+  letter-spacing: .7px;
+}
+.nav-label {
+  padding: 8px 18px;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+.sidebar nav {
+  padding: 0 8px 10px;
+}
+.sidebar button:not(.side-brand) {
+  min-height: 32px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+.sidebar .nav-parent {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.sidebar .nav-sub {
+  padding-left: 18px !important;
+  font-size: 11px !important;
+}
+.nav-section .nav-item {
+  padding-left: 26px !important;
+  font-size: 12px;
+}
+.sidebar .nav-item.active {
+  font-weight: 700;
+  box-shadow: inset 3px 0 #99c1ff;
+}
+.sidebar-footer {
+  padding: 11px 16px;
+  font-size: 10px;
+}
+.topbar {
+  height: 58px;
+  padding: 0 20px;
+}
+.top-left {
+  font-size: 12px;
+}
+.content {
+  padding: 16px 20px 24px;
+}
+.page-heading h1 {
+  font-size: 22px;
+}
+
+/* 세 행 검색은 입력 상태와 확정 상태를 같은 공통 표에서 관리한다. */
+.list-panel .filter-bar.search-conditions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 12px 14px;
+  padding: 14px;
+  background: var(--filter-surface);
+  border: 1px solid #dce5ef;
+  border-radius: 9px;
+}
+.search-condition-rows {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.search-condition-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) minmax(180px, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.search-condition-row > select,
+.search-condition-row > input,
+.search-condition-row .search-range {
+  width: 100%;
+  min-width: 0;
+}
+.search-condition-row > select {
+  font-weight: 600;
+  color: #344c65;
+  background: #fff;
+}
+.search-condition-row input,
+.search-condition-row select {
+  min-height: 36px;
+  font-size: 13px;
+}
+.search-range {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.search-range input {
+  flex: 1 1 140px;
+  width: auto;
+}
+.search-range > span {
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.search-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.search-controls {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* 표의 첫 열 여백과 헤더 정렬을 모든 목록에서 동일하게 유지한다. */
+.list-panel .table-scroll {
+  border-top: 1px solid #e7edf3;
+}
+.list-panel table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.list-panel thead {
+  background: #edf3f8;
+}
+.list-panel th {
+  padding: 10px 14px;
+  text-align: left;
+  color: #344c65;
+  font-weight: 700;
+  background: #edf3f8;
+  border-bottom: 1px solid #d7e2ed;
+}
+.list-panel th:first-child,
+.list-panel td:first-child {
+  padding-left: 18px;
+}
+.list-panel th:last-child,
+.list-panel td:last-child {
+  padding-right: 18px;
+}
+.list-panel th button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  text-align: left;
+  color: inherit;
+}
+.list-panel tbody td {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e7edf3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.list-panel tbody td>span:not(.status) {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.list-panel .table-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #9db5ce #edf3f8;
+  overscroll-behavior-x: contain;
+}
+.list-panel tbody tr:nth-child(even) td {
+  background: #fafcfd;
+}
+.list-panel tbody tr:hover td,
+.list-panel tbody tr:focus-within td {
+  background: #edf4fc;
+}
+
+/* 주 조작은 같은 파란색 체계를 사용하고 보조 조작만 연한 배경으로 구분한다. */
+.search-actions button,
+.list-panel .table-actions button,
+.history-search-actions button,
+.record-footer .record-actions button {
+  border-color: var(--action-border);
+  background: var(--action-soft);
+  color: #294d79;
+}
+.search-actions button.primary,
+.list-panel .table-actions button.primary,
+.history-search-actions button.primary,
+.record-footer .record-actions button.primary {
+  border-color: var(--action-primary);
+  background: var(--action-primary);
+  color: #fff;
+}
+.search-actions button:hover:not(:disabled),
+.list-panel .table-actions button:hover:not(:disabled),
+.history-search-actions button:hover:not(:disabled),
+.record-footer .record-actions button:hover:not(:disabled) {
+  border-color: #8faac7;
+  background: #dfeaf6;
+  color: #194d91;
+}
+.search-actions button.primary:hover:not(:disabled),
+.list-panel .table-actions button.primary:hover:not(:disabled),
+.history-search-actions button.primary:hover:not(:disabled),
+.record-footer .record-actions button.primary:hover:not(:disabled) {
+  border-color: var(--action-primary-hover);
+  background: var(--action-primary-hover);
+  color: #fff;
+}
+
+@media (max-width: 850px) {
+  .shell {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+}
+@media (max-width: 700px) {
+  .list-panel .filter-bar.search-conditions {
+    grid-template-columns: minmax(0, 1fr);
+    margin: 8px;
+    padding: 10px;
+  }
+  .search-actions {
+    grid-column: 1;
+    justify-content: flex-end;
+  }
+  .search-condition-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .search-range input {
+    flex-basis: 120px;
+  }
+}
+@media (max-width: 550px) {
+  .shell,
+  .shell.nav-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .content {
+    padding: 12px;
+  }
+  .topbar {
+    padding: 0 12px;
+  }
+  .list-panel th:first-child,
+  .list-panel td:first-child {
+    padding-left: 12px;
+  }
+  .list-panel th:last-child,
+  .list-panel td:last-child {
+    padding-right: 12px;
+  }
+}
+
+/* 화면별 보조 스타일을 유지하되 기본 조작 버튼은 같은 색상 체계를 사용한다. */
+button {
+  border-color: var(--action-border);
+  background: var(--action-soft);
+  color: #294d79;
+}
+button.primary {
+  border-color: var(--action-primary);
+  background: var(--action-primary);
+  color: #fff;
+}
+button:hover:not(:disabled) {
+  border-color: #8faac7;
+  background: #dfeaf6;
+  color: #194d91;
+}
+button.primary:hover:not(:disabled) {
+  border-color: var(--action-primary-hover);
+  background: var(--action-primary-hover);
+  color: #fff;
+}
+
+/* 이력 화면의 필수 조건은 공통 검색 폼 안의 별도 입력 영역으로 배치한다. */
+.search-controls .history-search {
+  padding: 0 0 12px;
+  border: 0;
+  border-bottom: 1px solid #dce5ef;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.search-controls .history-search-head {
+  margin-bottom: 8px;
+}
+.search-controls .history-search-head h3 {
+  font-size: 12px;
+}
+.search-controls .history-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  align-items: end;
+}
+.search-controls .history-fields label {
+  display: grid;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+  white-space: normal;
+}
+.search-controls .history-fields input,
+.search-controls .history-fields select {
+  width: 100%;
+  min-width: 0;
+}
+.search-controls .history-api {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.search-controls .history-confirmed {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+.search-controls .history-search .error {
+  margin-top: 8px;
+}
+@media (max-width: 650px) {
+  .search-controls .history-api {
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

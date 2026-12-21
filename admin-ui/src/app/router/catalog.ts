@@ -1,4 +1,5 @@
-export interface Screen { id:string; title:string; group:string; section:string; columns:string[]; editable:boolean; filters?: {column:number;label:string;kind:"text"|"select";options?:string[];match?:"exact";projection?:"idPrefix"|"idList"|"routeTarget"}[] }
+import type {ColumnFilter} from '../../shared/ui/tables/RecordsTable';
+export interface Screen { id:string; title:string; group:string; section:string; columns:string[]; editable:boolean; listColumns?:string[]; listColumnMap?:readonly number[]; filters?:ColumnFilter[] }
 export const screens:Screen[] = [
   {
     "id": "dashboard",
@@ -859,18 +860,14 @@ export const screens:Screen[] = [
         "match": "exact"
       },
       {
-        "column": 2,
+        "column": 3,
         "label": "요청자",
-        "kind": "text",
-        "match": "exact"
+        "kind": "text"
       },
       {
-        "column": 5,
-        "label": "적용 상태",
-        "kind": "select",
-        "options": [
-          "완료"
-        ]
+        "column": 10,
+        "label": "현재 적용 상태",
+        "kind": "select"
       }
     ]
   },
@@ -927,6 +924,12 @@ export const screens:Screen[] = [
       "등록 서버 2",
       "타임아웃"
     ],
+    "listColumns": [
+      "TGT ID",
+      "Adapter 이름",
+      "타임아웃"
+    ],
+    "listColumnMap": [0, 1, 4],
     "editable": true
   },
   {

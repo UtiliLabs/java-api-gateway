@@ -16,6 +16,10 @@ export interface Session { readonly name:string; readonly role:string; readonly 
 export interface ApiReference { readonly apiId:string; readonly client:string; readonly scope:string; readonly extraction:string; readonly format:string; readonly policies:string }
 export interface UiPort {
   readonly review:boolean;
+  /** 게이트웨이 용도를 표시하는 운영 문구. 미지정 시 공통 기본값을 사용한다. */
+  readonly gatewayPurpose?:string;
+  /** 검토 대역 전용 사전 입력 자격. 제품 포트는 제공하지 않으며 제품 번들에 남기지 않는다. */
+  readonly reviewCredentials?:{readonly id:string;readonly password:string};
   readonly tablePreferences?:TablePreferencePort;
   readonly catalog:CatalogPort;
   readonly menus:MenuPort;
@@ -48,7 +52,7 @@ export class PortUnavailableError extends Error {
 }
 /** 실제 연결 전 기본 거부. 승인된 API/DTO가 준비되면 이 조립 경계를 교체한다. */
 export const unconnectedPort:UiPort={
-  review:false,catalog:unavailableCatalog,menus:unavailableMenu,dbLog:unavailableDbLog,dbException:unavailableDbException,
+  review:false,gatewayPurpose:'Gate Way',catalog:unavailableCatalog,menus:unavailableMenu,dbLog:unavailableDbLog,dbException:unavailableDbException,
   async signIn(){throw new PortUnavailableError('실제 관리자 인증 API가 아직 연결되지 않았습니다.');},
   async signOut(){},
   async getProfile(){throw new AccountError('UNAVAILABLE');},

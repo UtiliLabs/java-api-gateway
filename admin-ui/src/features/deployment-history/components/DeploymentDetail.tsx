@@ -1,7 +1,7 @@
 import * as React from 'react';
 import type {Row} from '../../../shared/api/ui-port';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
-import {DeploymentEvidence,deploymentColumns,deploymentDisplay,deploymentNodes,nodeStateLabel} from '../model/deployment-display';
+import {DeploymentEvidence,NodeDeployment,deploymentColumns,deploymentDisplay,deploymentNodes,nodeStateLabel} from '../model/deployment-display';
 import {formatTimestamp} from '../../../shared/ui/timestamp-display';
 export function DeploymentDetail({row,evidence,environment}:{row:Row;evidence?:DeploymentEvidence;environment?:string}){
  const view=deploymentDisplay(row,evidence,environment),nodes=deploymentNodes(row,evidence,environment);
