@@ -84,8 +84,8 @@ Thumbs.db
 !/admin-ui/tools/standalone-preview.cjs
 
 # UI 검토용 생성 결과물은 Git에서 제외한다.
-/admin-ui/preview.html
-/admin-ui/index.html
+# /admin-ui/preview.html
+# /admin-ui/index.html
 
 # Markdown, Word 문서 및 docs 디렉터리 Git 관리 허용
 !*.[mM][dD]
