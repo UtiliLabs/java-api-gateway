@@ -1,0 +1,209 @@
+import {
+  ApprovalChange,
+  ApprovalCheck,
+  ApprovalDecision,
+  ApprovalError,
+  ApprovalEvent,
+  ApprovalPort,
+  ApprovalRequestView,
+  ApprovalType
+} from '../src/features/api-approval/model/approval-request';
+import {receiveLocation, serverSummary} from './configuration-projection';
+/**
+ * 검토(Mock) 전용 API 신청 승인 저장소. 목록 행과 API·Adapter·Client 표본에서 실제 업무처럼 보이는 판단 정보를 만든다.
+ * 실제 승인 권위·검증 엔진이 아니며 새로고침 시 초기화된다. 승인/반려는 '승인 대기' 건만 허용한다.
+ */
+type Rows = () => Record<string, string[][]>;
+const reasons: Record<ApprovalType, readonly string[]> = {
+  등록: [
+    '신규 모바일 주문 채널 오픈(2027-01-05) 대응 API 등록',
+    '협력사 연계 확대에 따른 신규 조회 API 등록',
+    '배치 이관 프로젝트로 기존 파일 연계를 API로 전환'
+  ],
+  변경: [
+    '연말 트래픽 증가로 응답 지연 발생(INC-2612-041) · 제한 시간 상향 요청',
+    '대상 시스템 v2 전환(2026-12-20 배포)에 따른 송신 경로 변경',
+    '보안 점검 결과 외부 구간 상호 인증(mTLS) 적용 요청',
+    '정산 마감 기간 호출량 증가 대비 처리 한도 상향'
+  ],
+  '사용 권한': [
+    '신규 서비스 오픈을 위한 API 사용 권한 요청',
+    '야간 배치 정산 작업에서 조회 권한 필요',
+    '고객센터 상담 화면에서 이력 조회 필요'
+  ],
+  폐기: ['대체 API 전환 완료로 미사용 API 폐기']
+};
+const changeSets = [
+  (t: string) => [{field: '제한 시간', before: t, after: '8초'}],
+  (_: string, path: string) => [{field: '송신 경로', before: path, after: path.replace('/v1/', '/v2/').replace(/^\/(?!v2)/, '/v2/')}],
+  () => [
+    {field: '인증 방식', before: 'OAuth', after: 'OAuth + mTLS'},
+    {field: 'Client 인증서', before: '없음 (신규)', after: 'CRT-SHOP-002 (만료 2027-12-31)'}
+  ],
+  () => [{field: '처리 한도', before: '300 TPS', after: '500 TPS'}]
+];
+const domainClients: Record<string, readonly string[]> = {
+  ORD: ['CLI-SHOP-001', 'CLI-ERP-001'],
+  ERP: ['CLI-ERP-002'],
+  PAY: ['CLI-SHOP-002'],
+  INV: ['CLI-ERP-003'],
+  CRM: ['CLI-ERP-004'],
+  SHP: ['CLI-SHOP-003'],
+  PRD: ['CLI-SHOP-004'],
+  BIL: ['CLI-ERP-005'],
+  NTF: ['CLI-SHOP-005'],
+  DOC: ['CLI-ERP-006']
+};
+const scopes: Record<string, string> = {GET: 'read', POST: 'write', DELETE: 'write', PUT: 'write'};
+const seq = (id: string) => Number(id.replace(/\D/g, '')) || 0;
+const iso = (v: string, plusSec = 0) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::(\d{2}))?/.exec(v) || /^()(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::(\d{2}))?/.exec(v);
+  if (!m) return v;
+  const base = Date.parse(`${m[1] || '2026'}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6] || '00'}+09:00`) + plusSec * 1000;
+  return new Date(base + 9 * 3600 * 1000).toISOString().slice(0, 19) + '+09:00';
+};
+const people: Record<string, string> = {
+  '강민준': 'dev01',
+  '윤서준': 'dev02',
+  '장예린': 'dev03'
+};
+
+export function createApprovalStore(
+  rows: Rows,
+  currentUser: () => string,
+  /** 실효 권한 판정(04 U52). 서버처럼 결정 직전에 다시 확인한다. */
+  can: (key: string) => boolean = () => true,
+  /** 시스템 관리자 자격(AP01): 본인 신청 건 자체 승인 허용. */
+  selfApproval: () => boolean = () => false
+): ApprovalPort {
+  const decided = new Map<string, ApprovalEvent>();
+  const build = (id: string): ApprovalRequestView => {
+    const data = rows();
+    const row = (data.approvals || []).find(r => r[0] === id) || (data['api-requests'] || []).find(r => r[0] === id);
+    if (!row) throw new ApprovalError('INVALID');
+    const [, apiId, apiName, methodUri, , type, requester, at, state] = row;
+    const n = seq(id);
+    const api = (data.apis || []).find(r => r[0] === apiId);
+    const [method, ...uriParts] = methodUri.split(' ');
+    const srcId = (api?.[4] || 'SAH-INT-001').split(' / ')[0];
+    const [tgtId, ...pathParts] = (api?.[3] || '').split(' ');
+    const src = (data.adapters || []).find(r => r[0] === srcId);
+    const tgt = (data['adapters-tgt'] || []).find(r => r[0] === tgtId);
+    const timeout = tgt?.[4] || '시스템 30초';
+    const path = pathParts.join(' ') || '/';
+    const domain = apiId.split('-')[1] || '';
+    const kind = type as ApprovalType;
+    const clients = kind === '사용 권한' ? [(domainClients[domain] || ['CLI-EXT-001'])[n % (domainClients[domain]?.length || 1)]] : [];
+    const scopeList = kind === '사용 권한' ? [`${domain.toLowerCase()}.${scopes[method] || 'read'}`] : [];
+    const changes: ApprovalChange[] =
+      kind === '등록'
+        ? [
+            {field: 'Method / 수신 URI', before: '없음 (신규)', after: methodUri},
+            {field: 'SRC Adapter', before: '없음 (신규)', after: srcId},
+            {field: 'TGT Adapter / 송신 경로', before: '없음 (신규)', after: `${tgtId} ${path}`},
+            {field: '제한 시간', before: '없음 (신규)', after: timeout.replace('시스템 ', '')},
+            {field: '인증 방식', before: '없음 (신규)', after: 'OAuth'},
+            {field: '사용 상태', before: '없음 (신규)', after: '사용'}
+          ]
+        : kind === '사용 권한'
+          ? [
+              {field: 'Client 사용 권한', before: '권한 없음', after: clients.join(', ')},
+              {field: 'Scope', before: '권한 없음', after: scopeList.join(', ')},
+              {field: '허용 기간', before: '권한 없음', after: '2026-12-15 ~ 2027-12-14'}
+            ]
+          : kind === '폐기'
+            ? [{field: '사용 상태', before: '사용', after: '폐기'}]
+            : changeSets[n % changeSets.length](timeout.replace('시스템 ', ''), path);
+    const certWarn = tgtId === 'TAH-PAY-001';
+    const pathError = kind === '변경' && n % 9 === 8;
+    const checks: ApprovalCheck[] = [
+      {name: '수신 URI 중복', level: '통과', detail: `${methodUri} · 같은 SRC에 중복 없음`},
+      {name: 'SRC·TGT Adapter 상태', level: '통과', detail: `${srcId} 사용 · ${tgtId || '미지정'} 사용`},
+      certWarn
+        ? {name: 'TGT 서버 인증서', level: '주의', detail: 'CRT-PAY-002 만료 21일 전(2027-01-05) · 갱신 일정 확인 필요'}
+        : {name: 'TGT 서버 인증서', level: '통과', detail: '유효 · 만료 2027-06-01'},
+      pathError
+        ? {name: '송신 경로 형식', level: '실패', detail: '경로 변수 {id}가 수신 URI와 일치하지 않음'}
+        : {name: '정책 참조', level: '통과', detail: '호출량·응답 코드 정책 참조 유효'}
+    ];
+    const related = (data.apis || [])
+      .filter(r => r[0] !== apiId && (r[3] || '').startsWith(tgtId + ' '))
+      .map(r => r[0])
+      .slice(0, 4);
+    const history: ApprovalEvent[] = [
+      {at: iso(at), actor: `${requester} (${people[requester] || '미등록 사용자'})`, action: `${kind} 신청`},
+      {at: iso(at, 2), actor: '시스템', action: pathError ? '사전 검증 실패 1건' : '사전 검증 완료'}
+    ];
+    const done = decided.get(id);
+    if (done) history.push(done);
+    else if (state === '승인 완료')
+      history.push({at: iso(at, 1800), actor: '정하은 (ops05)', action: '승인', comment: '운영 반영 일정(야간 배포) 확인 후 승인'});
+    else if (state === '반려')
+      history.push({
+        at: iso(at, 1500),
+        actor: '정하은 (ops05)',
+        action: '반려',
+        comment: '영향 Client 담당자 합의 내역이 없습니다. 합의 후 재신청 바랍니다.'
+      });
+    return {
+      id,
+      type: kind,
+      state: state as ApprovalRequestView['state'],
+      requester,
+      requesterId: people[requester] || '미등록 사용자',
+      requestedAt: iso(at),
+      reason: reasons[kind][n % reasons[kind].length],
+      environment: '개발',
+      api: {id: apiId, name: apiName, method, uri: uriParts.join(' ')},
+      source: {
+        id: srcId,
+        name: src?.[1] || '미확인',
+        protocol: /https/i.test(src?.[2] || '') ? 'HTTPS' : 'HTTP',
+        location: receiveLocation('HTTP', src?.[2] || '')
+      },
+      target: {
+        id: tgtId || '미지정',
+        name: tgt?.[1] || '미확인',
+        protocol: 'HTTPS',
+        location: tgt ? serverSummary(tgt.slice(2, 4)) : '미확인',
+        path,
+        timeout
+      },
+      authentication: kind === '변경' && n % changeSets.length === 2 ? 'OAuth → OAuth + mTLS' : 'OAuth (Client Credentials)',
+      clients,
+      scopes: scopeList,
+      changes,
+      impact: {
+        clients: (domainClients[domain]?.length || 1) + (n % 3),
+        dailyCalls: `${((n * 7919) % 90000 + 3000).toLocaleString('ko-KR')}건`,
+        relatedApis: related
+      },
+      checks,
+      history
+    };
+  };
+  return {
+    async read(id) {
+      return build(id);
+    },
+    async decide(id, decision: ApprovalDecision, comment) {
+      const view = build(id);
+      if (view.state !== '승인 대기') throw new ApprovalError('STATE_CHANGED');
+      if (!can('api-requests:approve')) throw new ApprovalError('FORBIDDEN');
+      if (view.requesterId === currentUser() && !selfApproval()) throw new ApprovalError('SELF_APPROVAL');
+      if (decision === '반려' && comment.trim().length < 5) throw new ApprovalError('INVALID');
+      if (decision === '승인' && view.checks.some(c => c.level === '실패')) throw new ApprovalError('INVALID');
+      const data = rows();
+      const next = decision === '승인' ? '승인 완료' : '반려';
+      for (const screen of ['approvals', 'api-requests'])
+        for (const r of data[screen] || []) if (r[0] === id) r[r.length - 1] = next;
+      decided.set(id, {
+        at: new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 19) + '+09:00',
+        actor: `${data['admin-accounts']?.find(r => r[0] === currentUser())?.[1] || '시스템 관리자'} (${currentUser()})`,
+        action: decision,
+        comment: comment || undefined
+      });
+      return build(id);
+    }
+  };
+}
