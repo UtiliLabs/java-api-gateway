@@ -60,6 +60,7 @@ REQUIREMENTS.md
 *.[jJ][wW][kK][sS]
 .DS_Store
 Thumbs.db
+
 # Gradle Wrapper JAR/lockfiles, 소스 및 승인된 빌드 설정은 일반 추적 후보이다.
 # 문서 공개 예외·기존 추적 파일 정리는 사용자 승인 후에만 변경한다.
 
@@ -75,14 +76,15 @@ Thumbs.db
 *.[rR][aA][rR]
 *.[tT][gG][zZ]
 
-# 검토 데이터 및 별도 오프라인 렌더러는 내부용
-/admin-ui/review/
-/admin-ui/review.html
-/admin-ui/tools/offline-preview.cjs
+# UI 검토 소스 및 빌드 도구는 Git에서 관리한다.
+# 개발 PC 간 동일한 시안 빌드 환경을 유지하기 위한 정책이다.
+!/admin-ui/review/
+!/admin-ui/review.html
+!/admin-ui/tools/offline-preview.cjs
+!/admin-ui/tools/standalone-preview.cjs
+
+# UI 검토용 생성 결과물은 Git에서 제외한다.
 /admin-ui/preview.html
-
-/admin-ui/tools/standalone-preview.cjs
-
 /admin-ui/index.html
 
 # Markdown, Word 문서 및 docs 디렉터리 Git 관리 허용
