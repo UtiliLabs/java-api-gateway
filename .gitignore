@@ -3,9 +3,7 @@
 # 이 규칙은 이미 추적된 파일을 제거하거나 과거 이력을 삭제하지 않는다.
 *.[mM][dD]
 *.[mM][aA][rR][kK][dD][oO][wW][nN]
-!/AGENTS.md
 !/README.md
-REQUIREMENTS.md
 [jJ][aA][gG]-[pP][hH][aA][sS][eE]1-*
 [jJ][aA][gG]-[vV]*-[wW][oO][rR][kK][iI][nN][gG]*
 [jJ][aA][gG]-[vV]*-[vV][sS][cC][oO][dD][eE]-[rR][oO][oO][tT]*
@@ -88,16 +86,8 @@ Thumbs.db
 # /admin-ui/index.html
 
 # Markdown, Word 문서 및 docs 디렉터리 Git 관리 허용
-!*.[mM][dD]
 !*.[mM][aA][rR][kK][dD][oO][wW][nN]
 !*.[dD][oO][cC]
-!*.[dD][oO][cC][xX]
 !/docs/
 
 # 내부 정본 5종: 로컬에서만 관리하고 저장소에 올리지 않는다(위 문서 허용 규칙보다 뒤에 두어 우선 적용)
-/JAG-01-Functional-Spec.docx
-/JAG-02-Admin-UI-Manual.docx
-/JAG-03-Database-Design.docx
-/JAG-04-Decisions.md
-/REQUIREMENTS.md
-/AGENTS.md
