@@ -2,7 +2,7 @@ import * as React from 'react';
 import {Session} from '../../shared/api/ui-port';
 import {productName} from '../../shared/config/product-identity';
 import {ProductBrand} from '../../shared/ui/ProductBrand';
-import {screen, Screen} from '../router/catalog';
+import {menuAliases, navOwner, screen, Screen, screenTabs} from '../router/catalog';
 import {MenuNode, childrenOf} from '../../features/menu-management/model/menu-contract';
 import {ScreenHelpPanel, HelpMode} from '../help/ScreenHelpPanel';
 import {WorkBell} from './WorkBell';
@@ -11,13 +11,15 @@ interface Props {
   qaMode?: boolean;
   nodes: readonly MenuNode[];
   session: Session;
-  /** 실효 제품 용도. 예: GateWay, MCI */
+  /** 실효 제품 용도. 예: Gateway, MCI */
   purpose: string;
   current: Screen;
   route: (id: string) => void;
   logout: () => void;
   /** 메뉴 조회 권한(04 U52). 권한 없는 메뉴와, 보이는 하위 메뉴가 없는 묶음은 숨긴다. */
   canView?: (screenId: string) => boolean;
+  /** 탭 화면 하나를 열 수 있는가(메뉴 검색 결과에 탭을 보일지). 없으면 canView를 쓴다. */
+  canOpen?: (screenId: string) => boolean;
   /** 처리할 일(알림 종). */
   work?: WorkPort;
   /** 바뀌면 처리할 일을 다시 읽는다(화면 이동·저장 후). */
@@ -27,8 +29,23 @@ interface Props {
   children?: React.ReactNode;
 }
 /** 공통 관리자 Shell. 메뉴 표시와 서버 인가를 혼동하지 않는다. */
-export class Shell extends React.Component<Props, {collapsed: boolean; expanded: string[]; profile: boolean; help: HelpMode | null}> {
+/** 메뉴 검색 결과 한 줄. */
+interface MenuHit {
+  route: string;
+  title: string;
+  path: string;
+  /** 관련어로 찾았으면 그 말(예: '동기화'). */
+  alias?: string;
+  rank: number;
+}
+/** 검색 비교용 정규화: 대소문자·공백·가운뎃점 차이를 없앤다. */
+const norm = (v: string) => v.toLowerCase().replace(/[\s·]/g, '');
+export class Shell extends React.Component<
+  Props,
+  {collapsed: boolean; expanded: string[]; profile: boolean; help: HelpMode | null; query: string}
+> {
   state = {
+    query: '',
     collapsed: typeof window !== 'undefined' && window.innerWidth <= 550,
     expanded: this.props.qaMode ? this.props.nodes.filter(n => n.kind === 'group').map(n => n.id) : [],
     profile: false,
@@ -40,10 +57,8 @@ export class Shell extends React.Component<Props, {collapsed: boolean; expanded:
     window.addEventListener('resize', this.resize);
   }
   private ancestors = () => {
-    const id =
-      this.props.current.id === 'log-settings-file'
-          ? 'log-settings'
-          : this.props.current.id;
+    // 탭 하위 화면(파일 로그·처리 단계 거래)은 상위 메뉴 위치를 연다(04 U76).
+    const id = navOwner(this.props.current.id);
     let n = this.props.nodes.find(x => x.route === id);
     const parents: string[] = [];
     while (n?.parent && !parents.includes(n.parent)) {
@@ -93,16 +108,10 @@ export class Shell extends React.Component<Props, {collapsed: boolean; expanded:
       key={s.id}
       className={
         'nav-item ' +
-        (this.props.current.id === s.id ||
-        (s.id === 'log-settings' && this.props.current.id === 'log-settings-file')
-          ? 'active'
-          : '')
+        (navOwner(this.props.current.id) === s.id ? 'active' : '')
       }
       aria-current={
-        this.props.current.id === s.id ||
-        (s.id === 'log-settings' && this.props.current.id === 'log-settings-file')
-          ? 'page'
-          : undefined
+        navOwner(this.props.current.id) === s.id ? 'page' : undefined
       }
       onClick={() => {
         this.props.route(s.id);
@@ -112,6 +121,60 @@ export class Shell extends React.Component<Props, {collapsed: boolean; expanded:
       {s.title}
     </button>
   );
+  /**
+   * 메뉴 검색(04 U88 B). 보이는 메뉴(권한·표시·기능 모듈 반영)와 그 탭 화면 중에서 이름 또는 관련어(catalog `menuAliases`)에
+   * 검색어가 들어 있는 것을 찾는다. 이름 일치 → 관련어 일치 순으로 보이고, 관련어로 찾은 줄은 어떤 말로 찾았는지 함께 보인다.
+   */
+  private hits = (query: string): MenuHit[] => {
+    const q = norm(query);
+    if (!q) return [];
+    const out: MenuHit[] = [];
+    const walk = (parent: string | null, path: string[]) => {
+      for (const n of childrenOf(this.props.nodes, parent).filter(x => x.visible && this.viewable(x))) {
+        if (n.kind === 'screen' && n.route) {
+          // 메뉴 자체 + 그 메뉴 안의 탭(적용 이력·설정 변경 승인·파일 로그)을 후보로 둔다.
+          const tabs = screenTabs[n.route]?.filter(([id]) => id !== n.route && (this.props.canOpen ?? this.props.canView ?? (() => true))(id)) ?? [];
+          const entries: [string, string][] = [[n.route, n.name], ...tabs.map(([id, label]) => [id, `${n.name} › ${label}`] as [string, string])];
+          for (const [route, title] of entries) {
+            const t = norm(title);
+            const alias = t.includes(q) ? undefined : menuAliases[route]?.find(a => norm(a).includes(q));
+            if (!t.includes(q) && !alias) continue;
+            out.push({route, title, path: path.join(' › '), alias, rank: t.startsWith(q) ? 0 : t.includes(q) ? 1 : norm(alias!) === q ? 2 : 3});
+          }
+        } else walk(n.id, [...path, n.name]);
+      }
+    };
+    walk(null, []);
+    return out.sort((a, b) => a.rank - b.rank).slice(0, 12);
+  };
+  private go = (route: string) => {
+    this.setState({query: ''});
+    this.props.route(route);
+    if (window.innerWidth <= 550) this.setState({collapsed: true});
+  };
+  private searchKey = (e: React.KeyboardEvent<HTMLInputElement>, hits: readonly MenuHit[]) => {
+    if (e.key === 'Escape') this.setState({query: ''});
+    else if (e.key === 'Enter' && hits[0]) this.go(hits[0].route);
+    else if (e.key === 'ArrowDown' && hits[0]) {
+      e.preventDefault();
+      (e.currentTarget.closest('.menu-search')?.querySelector('.menu-hits button') as HTMLButtonElement | null)?.focus();
+    }
+  };
+  /** 결과 목록 안에서 위·아래 화살표로 이동하고 Esc로 검색 칸에 돌아간다. */
+  private hitKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    const box = e.currentTarget.closest('.menu-search');
+    const all = [...(box?.querySelectorAll<HTMLButtonElement>('.menu-hits button') ?? [])];
+    const i = all.indexOf(e.currentTarget);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const next = all[i + (e.key === 'ArrowDown' ? 1 : -1)];
+      if (next) next.focus();
+      else if (e.key === 'ArrowUp') box?.querySelector<HTMLInputElement>('input')?.focus();
+    } else if (e.key === 'Escape') {
+      this.setState({query: ''});
+      box?.querySelector<HTMLInputElement>('input')?.focus();
+    }
+  };
   /** 탐색 그룹은 route가 없으며 숨김 부모의 자식은 탐색에서만 제외한다. */
   /** 이 메뉴 노드(또는 하위)에 볼 수 있는 화면이 있는가. */
   private viewable = (n: MenuNode): boolean =>
@@ -142,6 +205,7 @@ export class Shell extends React.Component<Props, {collapsed: boolean; expanded:
         );
       });
   render() {
+    const hits = this.hits(this.state.query);
     return (
       <div
         className={
@@ -154,7 +218,36 @@ export class Shell extends React.Component<Props, {collapsed: boolean; expanded:
           <button className="brand-mark side-brand" onClick={() => this.props.route('dashboard')}>
             <ProductBrand purpose={this.props.purpose} badge="Console" />
           </button>
-          <nav aria-label="주 메뉴">{this.tree(null)}</nav>
+          <div className="menu-search" role="search">
+            <input
+              type="search"
+              aria-label="메뉴 검색"
+              placeholder="메뉴 검색 (예: 동기화, 버튼 권한)"
+              value={this.state.query}
+              onChange={e => this.setState({query: e.target.value})}
+              onKeyDown={e => this.searchKey(e, hits)}
+            />
+            {this.state.query.trim() && (
+              <div className="menu-hits" aria-label="메뉴 검색 결과" aria-live="polite">
+                {hits.length ? (
+                  hits.map(h => (
+                    <button key={h.route} type="button" onClick={() => this.go(h.route)} onKeyDown={this.hitKey}>
+                      <span className="menu-hit-title">{h.title}</span>
+                      <small>
+                        {h.path}
+                        {h.alias ? ` · '${h.alias}'(으)로 찾음` : ''}
+                      </small>
+                    </button>
+                  ))
+                ) : (
+                  <p className="menu-hit-empty">'{this.state.query.trim()}'에 맞는 메뉴가 없습니다. 다른 말로 찾아 보세요.</p>
+                )}
+              </div>
+            )}
+          </div>
+          <nav aria-label="주 메뉴" hidden={!!this.state.query.trim()}>
+            {this.tree(null)}
+          </nav>
           <div className="sidebar-footer">UtiliLabs · {productName(this.props.purpose)}</div>
         </aside>
         <div className="workspace">
@@ -257,7 +350,7 @@ export class Shell extends React.Component<Props, {collapsed: boolean; expanded:
           <main className="content" id="main">
             {this.props.children}
           </main>
-          <footer className="page-footer">UtiliLabs · Java API Gateway</footer>
+          <footer className="page-footer">UtiliLabs · Java Application Gateway</footer>
           {this.state.help && (
             <ScreenHelpPanel
               current={this.props.current}

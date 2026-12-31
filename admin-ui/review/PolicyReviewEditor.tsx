@@ -9,7 +9,12 @@ import {
   labels,
   ruleDefaults,
   validatePolicy,
-  previewPolicy
+  previewPolicy,
+  celOf,
+  parseTerms,
+  formatTerms,
+  noValueOps,
+  type Term
 } from './policy-review-model';
 import {Feedback} from '../src/shared/ui/feedback/Feedback';
 /** 선택 값 원천: 공통 코드 그룹 ID 또는 등록된 항목 목록(값을 화면에 적지 않는다, 04 U61). */
@@ -24,10 +29,13 @@ interface Props {
   references: number;
   onDirty: () => void;
   onCancel: () => void;
+  /** 화면 위쪽에 이미 목록 복귀 링크가 있으면 머리말의 [목록으로]를 숨긴다(같은 위치 복귀 버튼 하나만, 하단 [취소]는 유지). */
+  hideBack?: boolean;
   onSave: (draft: PolicyDraft, mode?: 'save' | 'request' | 'instant') => void;
   /** 저장 버튼 묶음(역할별 [저장 후 즉시 승인]·[저장 후 승인 신청], 04 U54). 없으면 [후보 저장 확인]만 보인다. */
   actions?: (run: (mode: 'save' | 'request' | 'instant') => void) => React.ReactNode;
-  items: {id: string; direction: string}[];
+  /** 사용 가능한 값 추출 항목. rules는 샘플 시험에서 같은 추출 정의를 재사용하기 위한 추출 위치다. */
+  items: {id: string; direction: string; rules?: readonly Fields[]}[];
   /** 같은 정책 유형의 기존 ID(중복·다음 번호 안내). */
   existingIds?: readonly string[];
 }
@@ -109,6 +117,34 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
     this.input(name, this.state.draft.fields[key] || '', v => this.field(key, v), options, only);
   private r = (index: number, key: string, name: string, options?: Choices, only?: readonly string[]) =>
     this.input(name, this.state.draft.rules[index][key] || '', v => this.rule(index, key, v), options, only);
+  /** 현재 방향의 사용 가능한 값 추출 항목 ID. */
+  private itemIds = () => this.props.items.filter(x => x.direction === this.state.draft.direction).map(x => x.id);
+  /** 복합 조건 편집기: 항목·비교·값 줄을 2~5개 두고 모두/하나 이상 만족을 고른다(CEL 직접 작성 없음). */
+  private termsEditor = (r: Fields, i: number) => {
+    const terms: Term[] = parseTerms(r.terms);
+    const set = (next: Term[]) => this.rule(i, 'terms', formatTerms(next));
+    const edit = (j: number, patch: Partial<Term>) => set(terms.map((t, k) => (k === j ? {...t, ...patch} : t)));
+    return (
+      <div className="rv-wide rv-terms" role="group" aria-label={`규칙 ${i + 1} 복합 조건`}>
+        {this.r(i, 'logic', '조건 결합', 'LOGIC_OP')}
+        {terms.map((t, j) => (
+          <div className="rv-grid three" key={j}>
+            {this.input(`조건 ${j + 1} 항목`, t.item, v => edit(j, {item: v}), ['', ...this.itemIds()])}
+            {this.input(`조건 ${j + 1} 비교`, t.op, v => edit(j, {op: v, value: noValueOps.includes(v) ? '' : t.value}), 'COMPARE_OP')}
+            <div className="rv-actions">
+              {!noValueOps.includes(t.op) && this.input(`조건 ${j + 1} 값`, t.value, v => edit(j, {value: v}))}
+              <button aria-label={`조건 ${j + 1} 제거`} onClick={() => set(terms.filter((_, k) => k !== j))}>
+                제거
+              </button>
+            </div>
+          </div>
+        ))}
+        <button disabled={terms.length >= 5} title={terms.length >= 5 ? '복합 조건은 5줄까지입니다.' : undefined} onClick={() => set([...terms, {item: '', op: '같음', value: ''}])}>
+          ＋ 조건 추가
+        </button>
+      </div>
+    );
+  };
   private refField = (index: number) =>
     this.r(index, 'item', '등록 값 추출 항목', [
       '',
@@ -145,18 +181,30 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
           {this.f('required', '필수 여부', 'VALUE_REQUIRED')}
           {this.f('sensitivity', '민감도', 'VALUE_SENSITIVITY')}
           {this.f('purpose', '허용 용도 (대표 선택 예시)', 'VALUE_PURPOSE')}
-          {this.f('override', 'API별 재정의', 'OVERRIDE_RULE')}
+          {this.f('override', '거래별 재정의', 'OVERRIDE_RULE')}
         </div>
       )
     ) : k === 'value-validation' ? (
       this.section(
-        'CEL 검증 조건',
-        '등록 항목만 참조하며, 실제 컴파일과 비용 판정은 서버에서 수행합니다.',
-        <div className="rv-grid two">
-          {this.f('cost', '비용 한도')}
-          {d.direction === '요청'
-            ? this.f('sampleMethod', '샘플 HTTP Method', 'HTTP_METHOD')
-            : this.f('sampleStatus', '샘플 HTTP 상태')}
+        '검증 기준',
+        '명령코드 항목을 고르면 규칙마다 적용할 명령코드를 정합니다. HTTP Header·TCP 전문 헤더·메시지 속성 어디서 읽든 값 추출 항목 하나로 같게 다룹니다. 조건은 고르기만 하면 CEL이 자동으로 만들어집니다.',
+        <div className="rv-fragment">
+          <div className="rv-grid two">
+            {this.input(
+              '명령코드 항목',
+              f.commandItem || '',
+              v => {
+                this.field('commandItem', v);
+                if (!v) this.change({fields: {...this.state.draft.fields, commandItem: ''}, rules: this.state.draft.rules.map(r => ({...r, commands: ''}))});
+              },
+              ['', ...this.itemIds()]
+            )}
+            {this.f('sampleProtocol', '샘플 프로토콜', 'PROTOCOL')}
+          </div>
+          <details className="rv-details">
+            <summary>고급 설정</summary>
+            <div className="rv-grid two">{this.f('cost', '비용 한도')}</div>
+          </details>
         </div>
       )
     ) : k === 'value-assignment' ? (
@@ -273,19 +321,40 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
       </div>
     ) : k === 'value-validation' ? (
       <div className="rv-fragment">
+        {this.state.draft.fields.commandItem && this.r(i, 'commands', '적용 명령코드 (쉼표 구분, 비우면 전체)')}
         {this.refField(i)}
-        {this.r(i, 'condition', '조건 생성 유형', 'CONDITION_KIND')}
-        {r.condition === '길이' && (
+        {this.r(i, 'condition', '검사 유형', 'CONDITION_KIND')}
+        {r.condition === '허용값' && this.r(i, 'allowed', '허용값 (쉼표 구분)')}
+        {r.condition === '데이터 타입' && this.r(i, 'dataType', '데이터 타입', 'VALIDATION_TYPE')}
+        {r.condition === '정확한 길이' && (
+          <div className="rv-fragment">
+            {this.r(i, 'exact', '정확한 길이')}
+            {this.r(i, 'unit', '길이 단위', 'LENGTH_UNIT')}
+          </div>
+        )}
+        {r.condition === '길이 범위' && (
           <div className="rv-fragment">
             {this.r(i, 'min', '최소 길이')}
             {this.r(i, 'max', '최대 길이')}
             {this.r(i, 'unit', '길이 단위', 'LENGTH_UNIT')}
           </div>
         )}
-        {r.condition === '정규식' && this.r(i, 'regex', '정규식 패턴')}
-        {this.area('CEL 조건식', r.expression, v => this.rule(i, 'expression', v))}
-        {this.r(i, 'errorCode', '오류 코드 / 버전 참조')}
+        {r.condition === '정규식' && this.r(i, 'regex', '정규식 패턴 (RE2)')}
+        {r.condition === '복합' && this.termsEditor(r, i)}
+        {r.condition === 'CEL 직접 작성 (고급)' && this.area('CEL 조건식', r.expression, v => this.rule(i, 'expression', v), true)}
+        <div className="rv-fragment rv-when">
+          {this.r(i, 'whenItem', '적용 조건 항목 (선택)', ['', ...this.itemIds()])}
+          {r.whenItem && this.r(i, 'whenOp', '적용 조건 비교', 'COMPARE_OP')}
+          {r.whenItem && !noValueOps.includes(r.whenOp) && this.r(i, 'whenValue', '적용 조건 값')}
+        </div>
+        {this.r(i, 'errorCode', '오류 코드')}
         {this.r(i, 'message', '실패 메시지')}
+        {r.condition !== 'CEL 직접 작성 (고급)' && r.item && (
+          <label className="rv-wide">
+            CEL (자동 생성 · 읽기 전용)
+            <textarea aria-label={`규칙 ${i + 1} CEL`} readOnly rows={2} value={celOf(r)} />
+          </label>
+        )}
       </div>
     ) : k === 'value-assignment' ? (
       <div className="rv-fragment">
@@ -347,7 +416,7 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
               </h3>
               <p>입력·시험·저장·승인·적용을 구분합니다. * 표시는 필수 입력 항목입니다.</p>
             </div>
-            <button onClick={this.props.onCancel}>목록으로</button>
+            {!this.props.hideBack && <button onClick={this.props.onCancel}>목록으로</button>}
           </header>
           {d.example && (
             <Feedback kind="warning">
@@ -424,7 +493,7 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
           <div className="rv-fragment">
             {k === 'traffic-control' ? (
               <div className="rv-grid three">
-                {this.f('sampleApi', '시험 API ID (가정)')}
+                {this.f('sampleApi', '시험 거래 코드 (가정)')}
                 {this.f('sampleClient', '시험 Client ID (가정)')}
                 {this.f('sampleNodes', '정상 노드 수 가정')}
                 {this.f('sampleRate', '현재 호출량 가정 (TPS)')}
@@ -435,7 +504,9 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
               this.area(
                 k === 'response-mapping' && f.kind !== '오류 메시지'
                   ? '샘플 원본 HTTP 상태'
-                  : '가상 입력 (비민감 샘플)',
+                  : k === 'value-validation'
+                    ? '샘플 전문 (Header 줄 · 빈 줄 · Body)'
+                    : '가상 입력 (비민감 샘플)',
                 d.sample,
                 v => this.change({sample: v})
               )
@@ -444,10 +515,14 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
             <button
               onClick={() => {
                 const errors = this.referenceErrors();
-                this.setState({preview: errors.length ? '입력 검증 필요: ' + errors.join(' / ') : previewPolicy(k, d)});
+                this.setState({
+                  preview: errors.length
+                    ? '입력 검증 필요: ' + errors.join(' / ')
+                    : previewPolicy(k, d, Object.fromEntries(this.props.items.map(x => [x.id, x])))
+                });
               }}
             >
-              샘플 결과 미리보기
+              {k === 'value-validation' ? '샘플 시험' : '샘플 결과 미리보기'}
             </button>
             {this.state.preview && (
               <pre className="rv-path" role="status" style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>
@@ -458,7 +533,7 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
         )}
         {this.section(
           '변경 확인 및 후보 저장',
-          '현재 활성 설정은 유지됩니다. 서버 검증·승인·동기화는 별도의 권위 절차입니다.',
+          '현재 활성 설정은 유지됩니다. 서버 검증·승인·적용은 별도의 권위 절차입니다.',
           <div className="rv-fragment">
             {this.area('변경 사유', d.reason, v => this.change({reason: v}), true)}
             {this.state.errors.length > 0 && (

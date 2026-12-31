@@ -153,6 +153,10 @@ export class AccountActions extends React.Component<Props, State> {
     const meta = action ? accountActions[action] : null;
     const canEdit = s.permissions.includes('admin.edit'),
       canCreate = s.permissions.includes('admin.create');
+    // 권한이 없는 조치는 보이지 않는다(04 U88). 상태 때문에 못 쓰는 조치만 비활성 + 이유로 남는다.
+    const visible = (a: AccountAction) =>
+      s.permissions.includes(accountActions[a].permission) && (a === 'enable' ? !s.enabled : a === 'disable' ? s.enabled : true);
+    const shownGroups = groups.map(g => ({title: g.title, actions: g.actions.filter(visible)})).filter(g => g.actions.length > 0);
     return (
       <section className="rv-panel account-actions" aria-label="계정 조치">
         <header className="rv-panel-head">
@@ -187,14 +191,12 @@ export class AccountActions extends React.Component<Props, State> {
         {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
         {this.state.uncertain && <button onClick={() => void this.load()}>계정 상태 다시 조회</button>}
         <div className="account-action-groups">
-          {groups.map(g => (
+          {shownGroups.map(g => (
             <div key={g.title} className="account-action-group">
               <h4>{g.title}</h4>
               <div className="rv-actions">
-                {g.actions
-                  // 사용 중지/재개는 현재 상태에 맞는 하나만 보여 준다.
-                  .filter(a => (a === 'enable' ? !s.enabled : a === 'disable' ? s.enabled : true))
-                  .map(a => {
+                {/* 사용 중지/재개는 현재 상태에 맞는 하나만 보여 준다(visible). */}
+                {g.actions.map(a => {
                     const block = actionBlock(a, s);
                     return (
                       <button
@@ -212,10 +214,7 @@ export class AccountActions extends React.Component<Props, State> {
               </div>
               {/* 사용할 수 없는 조치는 접힌 한 줄로 이유를 보여 준다(마우스 없이도 확인 가능, 화면은 간결하게). */}
               <BlockedHints
-                items={g.actions
-                  .filter(a => (a === 'enable' ? !s.enabled : a === 'disable' ? s.enabled : true))
-                  .map(a => [accountActions[a].label, actionBlock(a, s)] as const)
-                  .filter(([, b]) => b && b !== '권한이 없습니다.' && b !== s.restricted)}
+                items={g.actions.map(a => [accountActions[a].label, actionBlock(a, s)] as const).filter(([, b]) => b && b !== s.restricted)}
               />
             </div>
           ))}

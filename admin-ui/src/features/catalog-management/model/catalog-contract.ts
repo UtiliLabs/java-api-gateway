@@ -1,3 +1,4 @@
+import {serverPageCap} from '../../../shared/ui/tables/table-preferences';
 import type {CodeBook} from '../../../shared/codes/code-book';
 import type {SearchField} from '../../../shared/ui/search/search-conditions';
 import type {RecordAuditMetadata} from '../../../shared/ui/tables/audit-columns';
@@ -127,6 +128,12 @@ export function validateEntry(kind: CatalogKind, entry: Entry, old: Entry | null
   )
     fail();
   if (!entry.enabled && (entry.protected || entry.references > 0)) fail();
+  // 목록 건수 코드(04 U78·U81)는 표시 이름이 곧 건수다: 5~서버 페이지 상한(100) 사이 정수만 허용(서버도 같은 규칙, 기본값은 선택지 안의 값이어야 적용).
+  if (kind === 'code' && (entry.group === 'LIST_PAGE_SIZE' || entry.group === 'LIST_PAGE_DEFAULT')) {
+    const n = Number(entry.name);
+    if (!/^\d{1,3}$/.test(entry.name) || n < 5 || n > serverPageCap) fail();
+    if (entry.group === 'LIST_PAGE_DEFAULT' && !entry.enabled) fail();
+  }
   if (kind === 'message') {
     if (!validTemplate(entry.text, entry.variables)) fail();
   } else if (

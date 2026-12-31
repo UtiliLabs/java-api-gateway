@@ -14,8 +14,8 @@ interface Props {
   showError?: boolean;
   label?: string;
   /**
-   * 다른 입력값으로 정해지는 ID 앞부분(유형 코드). 예: Adapter는 방향+프로토콜로 SAH·TAK 등이 정해진다.
-   * 주면 입력 칸 앞에 고정 표시하고 사용자는 나머지(시스템 코드-번호)만 입력한다. 유형이 바뀌면 앞부분만 바꾼다.
+   * 다른 입력값으로 정해지는 ID 앞부분(유형 코드). 예: Adapter는 프로토콜로 ADH·ADT 등이 정해진다(04 U79).
+   * 주면 입력 칸 앞에 고정 표시하고 사용자는 나머지(번호 등)만 입력한다. 유형이 바뀌면 앞부분만 바꾼다.
    */
   typeCode?: string;
 }
@@ -46,7 +46,8 @@ export function IdField({screen, value, onChange, disabled, existing = [], showE
   const err = idError(screen, value, locked ? typeCode : undefined);
   const dup = !disabled && value && existing.includes(value) ? '이미 사용 중인 ID입니다.' : '';
   const done = !err && !dup && !!value;
-  const candidate = !disabled && !done ? nextId(screen, value, existing) : null;
+  // 빈 칸이어도 이미 정해진 유형 코드(프로토콜)로 다음 번호를 제안한다. 브라우저 값은 예상 번호이고 최종 번호는 서버가 확정한다.
+  const candidate = !disabled && !done ? nextId(screen, value || (locked ? typeCode! : ''), existing) : null;
   const next = candidate && candidate !== value ? candidate : null;
   const meaning = done && s?.explain ? s.explain(value) : '';
   const id = React.useId();
@@ -57,7 +58,7 @@ export function IdField({screen, value, onChange, disabled, existing = [], showE
       {name} <small>{disabled ? '변경 불가' : '등록 후 변경 불가'}</small>
       <span className="id-input">
         {locked && (
-          <span className="id-type" title="선택한 방향·프로토콜로 정해지는 유형 코드">
+          <span className="id-type" title="선택한 프로토콜로 정해지는 유형 코드">
             {typeCode}-
           </span>
         )}
@@ -91,7 +92,7 @@ export function IdField({screen, value, onChange, disabled, existing = [], showE
             </>
           ) : (
             <>
-              형식 <b>{locked ? `${typeCode}-시스템 코드-번호` : s.format}</b>
+              형식 <b>{locked ? `${typeCode}-${s.format.split('-').slice(1).join('-')}` : s.format}</b>
             </>
           )}
         </span>

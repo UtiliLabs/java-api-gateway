@@ -7,14 +7,14 @@ import {Feedback} from '../feedback/Feedback';
 import {DetailFields} from './DetailFields';
 import {SpecFields} from '../forms/SpecFields';
 import {BlockedHints} from './BlockedHints';
-import {ActionSpec, Lists, Values, reasonMessage, validateValues} from '../forms/record-spec';
+import {ActionSpec, Lists, Values, reasonMessage, validateValues, routeTarget, type RouteTarget} from '../forms/record-spec';
 
 interface Props {
   /**
-   * 권한 판정(04 U52): 조치(또는 수정·복사 등록 'edit')를 쓸 수 없는 이유. 빈 문자열이면 허용.
-   * 권한이 없어도 버튼은 숨기지 않고 비활성 + 이유로 보여 준다(누가 할 수 있는지 알 수 있게).
+   * 권한 판정(04 U52·U88): 조치(또는 수정·복사 등록 'edit') 권한이 있는가. 없으면 그 버튼은 보이지 않는다.
+   * 권한은 있으나 대상 상태 때문에 못 쓰는 조치는 비활성 + 이유(blockedBy)로 보인다. 서버가 실행 직전에 다시 판정한다.
    */
-  deniedBy?: (action: ActionSpec | 'edit') => string;
+  allowed?: (action: ActionSpec | 'edit') => boolean;
   screen: string;
   row: Row;
   actions: readonly ActionSpec[];
@@ -26,7 +26,7 @@ interface Props {
   onGuard: (dirty: boolean, saving: boolean) => void;
   title?: string;
   /** 이동형 조치([승인 상세] 등)의 메뉴 이동. 없으면 이동형 조치는 표시하지 않는다. */
-  navigate?: (route: string) => void;
+  navigate?: (target: RouteTarget) => void;
 }
 interface State {
   action: ActionSpec | null;
@@ -43,7 +43,7 @@ interface State {
 }
 
 /**
- * 상세 하단 공통 업무 조치 패널. 조치를 성격별로 묶고, 사용할 수 없는 조치는 숨기지 않고 이유를 함께 보여 준다.
+ * 상세 하단 공통 업무 조치 패널. 조치를 성격별로 묶고, 권한이 없는 조치는 보이지 않으며(04 U88) 상태 때문에 못 쓰는 조치는 숨기지 않고 이유를 함께 보여 준다.
  * 모든 조치는 [버튼 → 입력(사유·본인 확인) → 확인창 → 결과] 한 흐름이다. 결과 불명 응답은 성공으로 표시하지 않으며
  * 같은 요청을 자동 재전송하지 않는다. 일회 표시값(새 Secret 등)은 이 화면을 벗어나면 다시 볼 수 없다.
  */
@@ -128,11 +128,14 @@ export class RecordActions extends React.Component<Props, State> {
       });
     }
   };
-  private denied = (a: ActionSpec | 'edit') => this.props.deniedBy?.(a) ?? '';
+  private allowed = (a: ActionSpec | 'edit') => this.props.allowed?.(a) ?? true;
   render() {
     const {row, actions} = this.props;
     const {action: a, busy, result} = this.state;
-    const shown = actions.filter(x => (!x.appliesTo || x.appliesTo(row)) && (!x.route || this.props.navigate));
+    // 권한이 없는 조치는 목록에서 뺀다(04 U88). 남은 조치 중 상태 때문에 못 쓰는 것만 비활성 + 이유로 보인다.
+    const shown = actions.filter(x => (!x.appliesTo || x.appliesTo(row)) && (!x.route || this.props.navigate) && this.allowed(x));
+    const canEdit = !!this.props.onEdit && this.allowed('edit');
+    if (!shown.length && !canEdit && !result) return null;
     const groups = [...new Set(shown.map(x => x.group))];
     return (
       <section className="rv-panel account-actions" aria-label={this.props.title || '업무 조치'}>
@@ -141,12 +144,12 @@ export class RecordActions extends React.Component<Props, State> {
             <h3>{this.props.title || '업무 조치'}</h3>
             <p>버튼에 마우스를 올리면 하는 일이 보입니다. 상태를 바꾸는 조치는 처리 사유가 관리자 작업 이력에 남습니다.</p>
           </div>
-          {this.props.onEdit && (
+          {canEdit && (
             <div className="rv-actions">
-              <button disabled={busy || !!a || !!this.denied('edit')} title={this.denied('edit') || undefined} onClick={() => this.props.onEdit!('edit')}>
+              <button disabled={busy || !!a} onClick={() => this.props.onEdit!('edit')}>
                 수정
               </button>
-              <button disabled={busy || !!a || !!this.denied('edit')} title={this.denied('edit') || undefined} onClick={() => this.props.onEdit!('copy')}>
+              <button disabled={busy || !!a} onClick={() => this.props.onEdit!('copy')}>
                 복사등록
               </button>
             </div>
@@ -174,7 +177,7 @@ export class RecordActions extends React.Component<Props, State> {
                 {shown
                   .filter(x => x.group === g)
                   .map(x => {
-                    const block = this.denied(x) || x.blockedBy?.(row, this.state.lists) || '';
+                    const block = x.blockedBy?.(row, this.state.lists) || '';
                     return (
                       <button
                         key={x.id}
@@ -182,7 +185,7 @@ export class RecordActions extends React.Component<Props, State> {
                         aria-pressed={a?.id === x.id}
                         disabled={busy || !!block || this.state.uncertain}
                         title={block || x.help}
-                        onClick={() => (x.route ? this.props.navigate!(x.route(row)) : this.start(x))}
+                        onClick={() => (x.route ? this.props.navigate!(routeTarget(x.route(row))) : this.start(x))}
                       >
                         {x.label}
                       </button>
@@ -192,7 +195,7 @@ export class RecordActions extends React.Component<Props, State> {
               <BlockedHints
                 items={shown
                   .filter(x => x.group === g)
-                  .map(x => [x.label, this.denied(x) || x.blockedBy?.(row, this.state.lists) || ''] as const)
+                  .map(x => [x.label, x.blockedBy?.(row, this.state.lists) || ''] as const)
                   .filter(([, why]) => !!why)}
               />
             </div>

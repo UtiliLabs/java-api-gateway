@@ -1,0 +1,455 @@
+{
+  "scope": "화면 검증 함수와 핵심 엔진 §2.2.1 16개 조합표(처리 방식·접수 확인·원천 식별) 및 §2.6.1 명령코드별 값 검증(4개 프로토콜 공통·실패 처리) 대조. 실제 소켓·브로커 통신·성능 시험 아님(D03/D12 실물 인수 대상).",
+  "sources": [
+    {
+      "path": "admin-ui/review/messaging-model.ts",
+      "sha256": "bc64c3e68cc980c5ff22c0c03397fa4a6dad9f9ee55e98bb6dfcfe37930c4e2c"
+    },
+    {
+      "path": "admin-ui/review/tcp-model.ts",
+      "sha256": "3b5377473c93a260893e5520b06bc1d7f613581f373b2249a527721a55a2b5bf"
+    },
+    {
+      "path": "admin-ui/review/policy-review-model.ts",
+      "sha256": "ebbba7aab8101efb2a6b91d824724102cdfdbc1a5688e1bb80f721a34e1cb9ee"
+    },
+    {
+      "path": "admin-ui/review/detail-store.ts",
+      "sha256": "62525096f59544c5c23a1f2d6649206f1a109393d51b243a146222b3209a3229"
+    },
+    {
+      "path": "docs/reference/core-engine-design.md",
+      "sha256": "a9bfee520199769eb4595b56efdc1ab1b47f277f854b6f96c366c63fdb87e318"
+    }
+  ],
+  "total": 85,
+  "passed": 85,
+  "failed": 0,
+  "results": [
+    {
+      "id": "combo HTTP→HTTP 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo HTTP→Kafka 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo HTTP→RabbitMQ 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo HTTP→TCP 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo Kafka→HTTP 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo Kafka→Kafka 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo Kafka→RabbitMQ 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo Kafka→TCP 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo RabbitMQ→HTTP 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo RabbitMQ→Kafka 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo RabbitMQ→RabbitMQ 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo RabbitMQ→TCP 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo TCP→HTTP 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo TCP→Kafka 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo TCP→RabbitMQ 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "combo TCP→TCP 동기 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "조합 수 = 16 (4×4)",
+      "pass": true,
+      "detail": "16"
+    },
+    {
+      "id": "HTTP→HTTP 비동기(202 접수) 선택 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP→HTTP 비동기 거절(동기만)",
+      "pass": true,
+      "detail": "TCP 원천은 같은 연결로 응답을 돌려주는 동기(SYNC)만 허용합니다."
+    },
+    {
+      "id": "Kafka→HTTP HTTP식 비동기 거절(원천 완료형)",
+      "pass": true,
+      "detail": "메시징 원천의 HTTP 비동기 접수 방식은 허용하지 않습니다. 원천 완료 계약을 적용합니다."
+    },
+    {
+      "id": "RabbitMQ→HTTP HTTP식 비동기 거절(원천 완료형)",
+      "pass": true,
+      "detail": "메시징 원천의 HTTP 비동기 접수 방식은 허용하지 않습니다. 원천 완료 계약을 적용합니다."
+    },
+    {
+      "id": "HTTP→Kafka 비동기(202 접수) 선택 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP→Kafka 비동기 거절(동기만)",
+      "pass": true,
+      "detail": "TCP 원천은 같은 연결로 응답을 돌려주는 동기(SYNC)만 허용합니다."
+    },
+    {
+      "id": "Kafka→Kafka HTTP식 비동기 거절(원천 완료형)",
+      "pass": true,
+      "detail": "메시징 원천의 HTTP 비동기 접수 방식은 허용하지 않습니다. 원천 완료 계약을 적용합니다."
+    },
+    {
+      "id": "RabbitMQ→Kafka HTTP식 비동기 거절(원천 완료형)",
+      "pass": true,
+      "detail": "메시징 원천의 HTTP 비동기 접수 방식은 허용하지 않습니다. 원천 완료 계약을 적용합니다."
+    },
+    {
+      "id": "HTTP→RabbitMQ 비동기(202 접수) 선택 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP→RabbitMQ 비동기 거절(동기만)",
+      "pass": true,
+      "detail": "TCP 원천은 같은 연결로 응답을 돌려주는 동기(SYNC)만 허용합니다."
+    },
+    {
+      "id": "Kafka→RabbitMQ HTTP식 비동기 거절(원천 완료형)",
+      "pass": true,
+      "detail": "메시징 원천의 HTTP 비동기 접수 방식은 허용하지 않습니다. 원천 완료 계약을 적용합니다."
+    },
+    {
+      "id": "RabbitMQ→RabbitMQ HTTP식 비동기 거절(원천 완료형)",
+      "pass": true,
+      "detail": "메시징 원천의 HTTP 비동기 접수 방식은 허용하지 않습니다. 원천 완료 계약을 적용합니다."
+    },
+    {
+      "id": "HTTP→TCP 비동기(202 접수) 선택 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP→TCP 비동기 거절(동기만)",
+      "pass": true,
+      "detail": "TCP 원천은 같은 연결로 응답을 돌려주는 동기(SYNC)만 허용합니다."
+    },
+    {
+      "id": "Kafka→TCP HTTP식 비동기 거절(원천 완료형)",
+      "pass": true,
+      "detail": "메시징 원천의 HTTP 비동기 접수 방식은 허용하지 않습니다. 원천 완료 계약을 적용합니다."
+    },
+    {
+      "id": "RabbitMQ→TCP HTTP식 비동기 거절(원천 완료형)",
+      "pass": true,
+      "detail": "메시징 원천의 HTTP 비동기 접수 방식은 허용하지 않습니다. 원천 완료 계약을 적용합니다."
+    },
+    {
+      "id": "TCP→Kafka 접수 확인 전문 없으면 거절",
+      "pass": true,
+      "detail": "TCP 원천에서 메시징 대상으로 보내려면 SRC Adapter에 접수 확인 응답을 먼저 설정하세요."
+    },
+    {
+      "id": "TCP→RabbitMQ 접수 확인 전문 없으면 거절",
+      "pass": true,
+      "detail": "TCP 원천에서 메시징 대상으로 보내려면 SRC Adapter에 접수 확인 응답을 먼저 설정하세요."
+    },
+    {
+      "id": "HTTP→HTTP 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "HTTP→Kafka 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "HTTP→RabbitMQ 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "HTTP→TCP 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "Kafka→HTTP 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "Kafka→Kafka 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "Kafka→RabbitMQ 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "Kafka→TCP 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "RabbitMQ→HTTP 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "RabbitMQ→Kafka 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "RabbitMQ→RabbitMQ 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "RabbitMQ→TCP 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP→HTTP 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP→TCP 접수 확인 전문 불필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP 전문 코드 공백 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP 추가 경로 조건 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP 업무 인가 참조 필수",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "파일 전송 TCP→HTTP 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "파일 전송 HTTP→TCP 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "파일 전송 Kafka→TCP 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "미지원 프로토콜(UDP) 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP SRC 권장 기본값 + CIDR 유효",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP TGT 권장 기본값 유효(대상 2대)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP SRC CIDR 누락 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP TLS 인증서 누락 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP 바이너리+구분자 충돌 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP TGT 대상 17대 거절(최대 16)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP SRC 주소 2개 거절(1개만)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP 오류 응답 전문 {CODE} 1회 유효",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP 오류 응답 전문 {CODE} 누락 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TCP 오류 응답 전문 바이너리 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "VAL-COR-001 시드 존재",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "VAL-COR-001 입력 검증 통과",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "0102 금액 비숫자 → E-3003 실패",
+      "pass": true,
+      "detail": "추출 결과(거래당 1회, 검증·설정이 같은 결과 사용)\n  TCP_CMD = \"0102\"\n  ACCT_NO = \"302100008812\"\n  TX_AMOUNT = \"ABCDEFGH\"\n명령코드 TCP_CMD = 0102\n\n규칙 1 · ACCT_NO · 필수 · 통과 · 값 있음\n규칙 2 · ACCT_NO · 정확한 길이 · 통과 · 길이 12byte(EUC-KR) / 기준 12\n규칙 3 · TX_AMOUNT · 데이터 타입 · 실패 · 숫자 문자열 형식 아님\n규칙 4 · ACCT_NO · 복합 · 통과 · 조건 참 · 거짓\n\n판정: 실패 · E-3003 금액 형식 오류\n처리(TCP): TGT 미송신 · SRC Adapter의 오류 응답 전문({CODE} 자리에 오류 코드)을 같은 연결로 반환, 연결 유지\n시안 판정입니다. 실제 CEL 컴파일·비용·판정은 서버 시험에서 확인합니다."
+    },
+    {
+      "id": "TCP 실패 처리 = 오류 응답 전문·TGT 미송신",
+      "pass": true,
+      "detail": "추출 결과(거래당 1회, 검증·설정이 같은 결과 사용)\n  TCP_CMD = \"0102\"\n  ACCT_NO = \"302100008812\"\n  TX_AMOUNT = \"ABCDEFGH\"\n명령코드 TCP_CMD = 0102\n\n규칙 1 · ACCT_NO · 필수 · 통과 · 값 있음\n규칙 2 · ACCT_NO · 정확한 길이 · 통과 · 길이 12byte(EUC-KR) / 기준 12\n규칙 3 · TX_AMOUNT · 데이터 타입 · 실패 · 숫자 문자열 형식 아님\n규칙 4 · ACCT_NO · 복합 · 통과 · 조건 참 · 거짓\n\n판정: 실패 · E-3003 금액 형식 오류\n처리(TCP): TGT 미송신 · SRC Adapter의 오류 응답 전문({CODE} 자리에 오류 코드)을 같은 연결로 반환, 연결 유지\n시안 판정입니다. 실제 CEL 컴파일·비용·판정은 서버 시험에서 확인합니다."
+    },
+    {
+      "id": "0102 정상 전문 통과 → TGT 송신",
+      "pass": true,
+      "detail": "추출 결과(거래당 1회, 검증·설정이 같은 결과 사용)\n  TCP_CMD = \"0102\"\n  ACCT_NO = \"302100008812\"\n  TX_AMOUNT = \"00010000\"\n명령코드 TCP_CMD = 0102\n\n규칙 1 · ACCT_NO · 필수 · 통과 · 값 있음\n규칙 2 · ACCT_NO · 정확한 길이 · 통과 · 길이 12byte(EUC-KR) / 기준 12\n규칙 3 · TX_AMOUNT · 데이터 타입 · 통과 · 숫자 문자열 형식\n규칙 4 · ACCT_NO · 복합 · 통과 · 조건 참 · 거짓\n\n판정: 통과 · TGT로 송신\n시안 판정입니다. 실제 CEL 컴파일·비용·판정은 서버 시험에서 확인합니다."
+    },
+    {
+      "id": "0102 계좌 종류 복합(OR) 실패 → E-3004",
+      "pass": true,
+      "detail": "추출 결과(거래당 1회, 검증·설정이 같은 결과 사용)\n  TCP_CMD = \"0102\"\n  ACCT_NO = \"999900008812\"\n  TX_AMOUNT = \"00010000\"\n명령코드 TCP_CMD = 0102\n\n규칙 1 · ACCT_NO · 필수 · 통과 · 값 있음\n규칙 2 · ACCT_NO · 정확한 길이 · 통과 · 길이 12byte(EUC-KR) / 기준 12\n규칙 3 · TX_AMOUNT · 데이터 타입 · 통과 · 숫자 문자열 형식\n규칙 4 · ACCT_NO · 복합 · 실패 · 조건 거짓 · 거짓\n\n판정: 실패 · E-3004 지원하지 않는 계좌 종류\n처리(TCP): TGT 미송신 · SRC Adapter의 오류 응답 전문({CODE} 자리에 오류 코드)을 같은 연결로 반환, 연결 유지\n시안 판정입니다. 실제 CEL 컴파일·비용·판정은 서버 시험에서 확인합니다."
+    },
+    {
+      "id": "0101은 금액 규칙 해당 없음 → 통과",
+      "pass": true,
+      "detail": "추출 결과(거래당 1회, 검증·설정이 같은 결과 사용)\n  TCP_CMD = \"0101\"\n  ACCT_NO = \"302100008812\"\n  TX_AMOUNT = \"ABCDEFGH\"\n명령코드 TCP_CMD = 0101\n\n규칙 1 · ACCT_NO · 필수 · 통과 · 값 있음\n규칙 2 · ACCT_NO · 정확한 길이 · 통과 · 길이 12byte(EUC-KR) / 기준 12\n규칙 3 · TX_AMOUNT · 해당 없음(명령코드 0102)\n규칙 4 · ACCT_NO · 해당 없음(명령코드 0102)\n\n판정: 통과 · TGT로 송신\n시안 판정입니다. 실제 CEL 컴파일·비용·판정은 서버 시험에서 확인합니다."
+    },
+    {
+      "id": "0101 계좌번호 없음 → E-3001",
+      "pass": true,
+      "detail": "추출 결과(거래당 1회, 검증·설정이 같은 결과 사용)\n  TCP_CMD = \"0101\"\n  ACCT_NO = (없음)\n  TX_AMOUNT = (없음)\n명령코드 TCP_CMD = 0101\n\n규칙 1 · ACCT_NO · 필수 · 실패 · 값 없음\n규칙 2 · ACCT_NO · 정확한 길이 · 통과 · 값 없음 → 건너뜀(필수 규칙이 판정)\n규칙 3 · TX_AMOUNT · 해당 없음(명령코드 0102)\n규칙 4 · ACCT_NO · 해당 없음(명령코드 0102)\n\n판정: 실패 · E-3001 계좌번호 누락\n처리(TCP): TGT 미송신 · SRC Adapter의 오류 응답 전문({CODE} 자리에 오류 코드)을 같은 연결로 반환, 연결 유지\n시안 판정입니다. 실제 CEL 컴파일·비용·판정은 서버 시험에서 확인합니다."
+    },
+    {
+      "id": "HTTP 실패 처리 문구",
+      "pass": true,
+      "detail": "처리(HTTP): TGT 미송신 · HTTP 400 + 공통 오류 본문(오류 코드·메시지·추적 ID), 응답 코드 관리 매핑이 있으면 그 상태 시안 판정입니다. 실제 CEL 컴파일·비용·판정은 서버 시험에서 확인합니다."
+    },
+    {
+      "id": "Kafka 실패 처리 문구",
+      "pass": true,
+      "detail": "처리(Kafka): TGT 미송신 · 응답 없음 → 원본을 실패 정책의 DLT로 보내고 offset commit(같은 메시지 재시도 안 함) 시안 판정입니다. 실제 CEL 컴파일·비용·판정은 서버 시험에서 확인합니다."
+    },
+    {
+      "id": "RabbitMQ 실패 처리 문구",
+      "pass": true,
+      "detail": "처리(RabbitMQ): TGT 미송신 · 응답 없음 → 원본을 실패 정책의 DLQ로 보내고 ACK(같은 메시지 재시도 안 함) 시안 판정입니다. 실제 CEL 컴파일·비용·판정은 서버 시험에서 확인합니다."
+    },
+    {
+      "id": "byte 길이 EUC-KR 한글 2byte",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "byte 길이 UTF-8 한글 3byte",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "정확한 길이 byte CEL은 jag.byteLen",
+      "pass": true,
+      "detail": "!has(v.ACCT_NO) || v.ACCT_NO == '' || (jag.byteLen(v.ACCT_NO) == 12)"
+    },
+    {
+      "id": "정확한 길이 문자 CEL은 size()",
+      "pass": true,
+      "detail": "!has(v.ACCT_NO) || v.ACCT_NO == '' || (size(v.ACCT_NO) == 12)"
+    },
+    {
+      "id": "정규식 역참조 거절(RE2)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "정규식 전방 탐색 거절(RE2)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "정규식 257자 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "명령코드 항목 미등록 규칙 명령코드 거절",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {RecordHeader} from '../../../shared/ui/pages/RecordHeader';
 import {CandidateActions} from '../../../shared/ui/forms/CandidateActions';
 import {LogModeField, LogCaptureField, LogIntegerField} from './LogPolicyFields';
-import {DbLogError, modeLabel, captureLabel} from '../model/db-policy';
+import {DbLogError, modeLabel, captureLabel, retentionLabel} from '../model/db-policy';
 import {
   DbExceptionPort,
   ExceptionSnapshot,
@@ -253,7 +253,7 @@ export class DbLogException extends React.Component<Props, State> {
                       </select>
                     </label>
                     <LogIntegerField
-                      label="보존 기간 (일, 빈 값은 상속)"
+                      label="상세 로그 보존 (일, 빈 값은 상속)"
                       value={v.retentionDays}
                       onChange={value => this.change({retentionDays: value})}
                     />
@@ -304,8 +304,8 @@ export class DbLogException extends React.Component<Props, State> {
                       </dd>
                     </div>
                     <div>
-                      <dt>보존 기간</dt>
-                      <dd>{effective.resolved.retentionDays}일</dd>
+                      <dt>상세 로그 보존</dt>
+                      <dd>{effective.resolved.retentionDays}일 (최소 거래 이력 보존은 공통 정책 {retentionLabel(effective.resolved.historyRetentionDays)})</dd>
                     </div>
                     <div>
                       <dt>최대 수집</dt>

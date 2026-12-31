@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {IdField} from './IdField';
+import {ReferencePicker} from './ReferencePicker';
 import {CodeBookContext, missingCodeReason} from '../../codes/code-book';
 import {FieldSpec, Lists, Values, optionsOf, visibleFields} from './record-spec';
 
@@ -77,11 +78,12 @@ function Field(props: {
   const {f, value, error, onChange} = props;
   // 선택 상자 값은 공통 코드에서 온다. 그룹이 비면 칸을 잠그고 사유를 보인다(값을 지어내지 않는다).
   const codes = React.useContext(CodeBookContext);
-  const opts = f.kind === 'select' || f.kind === 'multi' ? optionsOf(f, props.lists, codes) : [];
+  const opts = f.kind === 'select' || f.kind === 'multi' ? optionsOf(f, props.lists, codes, props.values) : [];
   const missing = f.codeGroup && !opts.length ? missingCodeReason(f.codeGroup) : '';
   const locked = props.locked || !!missing;
   /** 필수 표시는 aria-required로만 한다(공통 CSS가 * 를 붙임). 잠긴 칸은 입력 대상이 아니므로 표시하지 않는다. */
-  const req = !!f.required && !locked;
+  // 조건부 필수(requiredWhen)도 조건이 맞으면 필수로 표시한다.
+  const req = (!!f.required || (!!props.values && !!f.requiredWhen?.(props.values))) && !locked;
   if (f.kind === 'id')
     return (
       <IdField
@@ -123,6 +125,30 @@ function Field(props: {
         {err}
       </label>
     );
+  // 등록 목록에서 고르는 칸(공통 코드가 아닌 선택)은 수백~수천 건이 될 수 있어 검색 선택을 쓴다(04 U83).
+  if ((f.kind === 'select' || f.kind === 'multi') && !f.codeGroup)
+    return (
+      <div className={cls + (f.kind === 'select' ? ' ref-field' : '')} role="group" aria-label={f.label}>
+        <span className="ref-head" aria-required={req}>
+          {head}
+          {f.kind === 'multi' && <small>{value ? value.split(', ').length : 0}개 선택</small>}
+        </span>
+        <ReferencePicker
+          label={f.label}
+          value={value}
+          options={opts}
+          describe={o => describeReference(props.lists, o)}
+          multiple={f.kind === 'multi'}
+          disabled={locked}
+          required={req}
+          invalid={!!error}
+          onChange={v => onChange(f.kind === 'multi' ? v.split(', ').filter(x => opts.includes(x)).join(', ') : v)}
+        />
+        {!opts.length && !locked && <span className="fine">고를 수 있는 등록 항목이 없습니다. 먼저 해당 메뉴에서 등록·적용하세요.</span>}
+        {hint}
+        {err}
+      </div>
+    );
   if (f.kind === 'select')
     return (
       <label className={cls}>
@@ -135,6 +161,8 @@ function Field(props: {
             </option>
           ))}
         </select>
+        {/* 등록 목록을 참조하는 선택(거래·Adapter 등)이 비면 막힌 이유와 할 일을 바로 보인다(04 U76: 등록된 거래만 실행 대상). */}
+        {!f.codeGroup && !opts.length && !locked && <span className="fine">고를 수 있는 등록 항목이 없습니다. 먼저 해당 메뉴에서 등록·적용하세요.</span>}
         {hint}
         {err}
       </label>
@@ -206,4 +234,17 @@ function Field(props: {
       {err}
     </label>
   );
+}
+
+/** 참조 목록 행 [ID, 이름, …]에서 값의 이름을 찾는 표(목록 객체마다 한 번만 만든다). */
+const nameIndex = new WeakMap<Lists, Map<string, string>>();
+/** 선택 후보 설명: 등록 ID의 이름. 'ID · 설정명' 같은 참조 값은 그 자체가 설명을 담아 빈 문자열이다. */
+export function describeReference(lists: Lists, option: string): string {
+  let m = nameIndex.get(lists);
+  if (!m) {
+    m = new Map();
+    for (const rows of Object.values(lists)) for (const r of rows) if (r[0] && r[1] && !m.has(r[0])) m.set(r[0], r[1]);
+    nameIndex.set(lists, m);
+  }
+  return option.includes(' · ') ? '' : m.get(option) || '';
 }

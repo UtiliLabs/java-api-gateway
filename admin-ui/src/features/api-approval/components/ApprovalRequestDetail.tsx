@@ -16,12 +16,12 @@ import {
 interface Props {
   port: ApprovalPort;
   id: string;
-  /** 승인 관리 화면에서만 처리 영역을 표시한다. API 신청 내역은 조회 전용. */
+  /** 승인 관리 화면에서만 처리 영역을 표시한다. 거래 신청 내역은 조회 전용. */
   decidable: boolean;
   /** 처리 결과를 목록에 반영하기 위한 콜백(목록 재조회). */
   onDecided?: () => void;
-  /** 승인 권한이 없을 때의 이유(04 U52). 빈 값이면 권한 있음. */
-  denied?: string;
+  /** 승인 권한(04 U52). 없으면 승인 처리 영역이 보이지 않는다(04 U88). 서버가 처리 직전에 다시 판정한다. */
+  canApprove: boolean;
   /** 로그인 ID. 본인이 신청한 건은 승인·반려할 수 없다(업무 분리). */
   user?: string;
   /** 시스템 관리자 자격(AP01)이면 본인 신청 건도 처리할 수 있다. */
@@ -40,7 +40,7 @@ interface State {
 const tone = (v: string) => 'status ' + stateTone(v === '통과' ? '정상' : v === '실패' ? '실패' : v === '주의' ? '주의' : v);
 
 /**
- * API 신청 승인 상세. 승인자가 판단에 필요한 정보를 위→아래 순서로 배치한다.
+ * 거래 신청 승인 상세. 승인자가 판단에 필요한 정보를 위→아래 순서로 배치한다.
  * ① 신청 요약 ② 호출 경로(SRC → JAG → TGT) ③ 변경 내용(현재/변경 후) ④ 영향 범위 ⑤ 사전 검증 ⑥ 처리 이력 ⑦ 처리.
  * 승인/반려는 확인 대화상자를 거치며 반려 사유는 필수다. 실제 권한·자기 승인 금지·상태 경합은 서버가 판정한다.
  */
@@ -86,9 +86,8 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
       });
     }
   };
-  /** 처리 불가 이유: 승인 권한 없음 또는 본인 신청. */
+  /** 처리 불가 이유: 본인 신청(업무 분리). 권한이 없으면 처리 영역 자체가 없다. */
   private blocked = () =>
-    this.props.denied ||
     (!this.props.selfApproval && this.props.user && this.state.view?.requesterId === this.props.user ? '본인이 신청한 건은 승인·반려할 수 없습니다. 다른 승인 권한자가 처리합니다.' : '');
   render() {
     const v = this.state.view;
@@ -124,7 +123,7 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
         <h3>호출 경로</h3>
         <div className="route-flow" aria-label="호출 경로">
           <div className="route-node">
-            <small>들어오는 곳 · SRC Adapter</small>
+            <small>들어오는 곳 · SRC 통신 설정</small>
             <b>{v.source.id}</b>
             <span>{v.source.name}</span>
             <span className="muted">
@@ -135,7 +134,7 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
             →
           </div>
           <div className="route-node route-api">
-            <small>JAG API</small>
+            <small>JAG 거래</small>
             <b>
               {v.api.method} {v.api.uri}
             </b>
@@ -145,14 +144,14 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
             →
           </div>
           <div className="route-node">
-            <small>보내는 곳 · TGT Adapter</small>
+            <small>보내는 곳 · TGT 통신 설정</small>
             <b>{v.target.id}</b>
             <span>{v.target.name}</span>
             <span className="muted">
               {v.target.protocol} · {v.target.location}
             </span>
             <span className="muted">
-              송신 경로 {v.target.path} · 제한 시간 {v.target.timeout}
+              TGT Endpoint {v.target.path} · 제한 시간 {v.target.timeout}
             </span>
           </div>
         </div>
@@ -194,7 +193,7 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
           fields={[
             ['사용 중인 Client', `${v.impact.clients}개`],
             ['최근 1일 호출', v.impact.dailyCalls],
-            ['같은 TGT를 쓰는 API', v.impact.relatedApis.length ? v.impact.relatedApis.join(', ') : '없음']
+            ['같은 TGT를 쓰는 거래', v.impact.relatedApis.length ? v.impact.relatedApis.join(', ') : '없음']
           ]}
         />
 
@@ -228,7 +227,7 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
 
         {this.state.notice && <Feedback kind="success">{this.state.notice}</Feedback>}
         {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
-        {this.props.decidable && open && (
+        {this.props.decidable && this.props.canApprove && open && (
           <section className="approval-action" aria-label="승인 처리">
             <h3>승인 처리</h3>
             {failed > 0 && <Feedback kind="warning">사전 검증 실패 {failed}건이 있어 승인할 수 없습니다. 반려 후 재신청을 요청하세요.</Feedback>}
@@ -261,13 +260,28 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
             {this.blocked() && <p className="fine">{this.blocked()}</p>}
           </section>
         )}
+        {this.props.decidable && this.props.canApprove && !open && (
+          // 이미 결정된 신청도 같은 자리에 처리 버튼을 비활성으로 두고 이유를 보인다(버튼이 사라지면 권한 문제로 오해함).
+          <section className="approval-action" aria-label="승인 처리">
+            <h3>승인 처리</h3>
+            <div className="actions">
+              <button disabled title={`이미 '${v.state}'된 신청입니다. 처리 결과는 처리 이력에서 확인합니다.`}>
+                반려
+              </button>
+              <button className="primary" disabled title={`이미 '${v.state}'된 신청입니다. 처리 결과는 처리 이력에서 확인합니다.`}>
+                승인
+              </button>
+            </div>
+            <p className="fine">이미 '{v.state}'된 신청이라 다시 처리할 수 없습니다. 바꾸려면 신청자가 새로 신청합니다.</p>
+          </section>
+        )}
         {this.state.pending && (
           <ConfirmDialog
             title={`${this.state.pending} 확인`}
             message={
               invalid ||
               `${v.id} · ${v.api.name}(${v.api.id}) ${v.type} 신청을 ${this.state.pending}합니다.` +
-                (this.state.pending === '승인' ? ' 승인 후 설정 동기화를 거쳐 운영에 반영됩니다.' : '')
+                (this.state.pending === '승인' ? ' 승인 후 설정 적용을 거쳐 운영에 반영됩니다.' : '')
             }
             confirmLabel={this.state.pending}
             confirmDisabled={!!invalid}

@@ -146,7 +146,7 @@ export class WorkBell extends React.Component<Props, State> {
                 );
               })}
             {inbox && inbox.items.length < total && (
-              <p className="work-more muted">최근 항목만 보입니다. 전체는 [승인 관리]·[설정 적용 이력]에서 확인하세요.</p>
+              <p className="work-more muted">최근 항목만 보입니다. 전체는 [승인 관리]·[설정 적용 관리 › 적용 이력]에서 확인하세요.</p>
             )}
           </div>
         )}

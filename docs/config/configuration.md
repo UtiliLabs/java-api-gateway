@@ -11,9 +11,14 @@
 | `spring.datasource.url` · `username` · `password` | `SPRING_DATASOURCE_URL` · `…_USERNAME` · `…_PASSWORD` | 없음(필수) | 설치할 때. 비밀번호는 보호된 파일이나 비밀 저장소로 주입 |
 | `jag.environment` | `JAG_ENVIRONMENT` | 없음(필수) | 설치할 때. `DEV`·`TEST`·`PROD` |
 | `jag.node.roles` | `JAG_NODE_ROLES` | `GATEWAY,ADMIN` | 업무 서버와 관리 서버를 나눌 때 · [설명](#실행-역할-jagnoderoles-u29) |
+| `jag.instance.id` | `JAG_INSTANCE_ID` | 단독 실행이면 `DEFAULT` | 인스턴스가 2대 이상일 때(필수). 거래 ID에 들어감 · [설명](#인스턴스-id와-거래-id-jaginstanceid-u70) |
+| `jag.transaction-id.zone` | `JAG_TRANSACTION_ID_ZONE` | `+09:00` | 거래 ID 시각을 다른 표준시로 쓸 때 · [설명](#인스턴스-id와-거래-id-jaginstanceid-u70) |
+| `jag.modules.enabled` | `JAG_MODULES_ENABLED` | `GATEWAY` | TCP·메시징·업무 실행·파일·DB·EDI를 쓸 때 · [설명](#기능-모듈-jagmodulesenabled-u71) |
+| `jag.file.local-roots` | `JAG_FILE_LOCAL_ROOTS` | 없음(로컬 디렉터리 연계 불가) | 로컬 디렉터리 연계를 쓸 때 · [설명](#기능-모듈-jagmodulesenabled-u71) |
+| `jag.jdbc.drivers-dir` | `JAG_JDBC_DRIVERS_DIR` | `${catalina.base}/jag-drivers` | PostgreSQL 밖의 업무 DB를 쓸 때 · [설명](#기능-모듈-jagmodulesenabled-u71) |
 | `jag.journal.path` | `JAG_JOURNAL_PATH` | `${catalina.base}/jag-journal/<node_id>` | 거래 기록용 디스크를 따로 둘 때 · [설명](#거래-기록-저널-u59) |
-| `jag.stats.enabled` | `JAG_STATS_ENABLED` | `true` | 사용 통계를 쓰지 않을 때 · [설명](#api-사용-통계-수집-jagstatsenabled-u55) |
-| `jag.instance.purpose` | `JAG_INSTANCE_PURPOSE` | `GateWay` | 화면의 제품 용도 표기를 바꿀 때 · [설명](#제품-용도-표시-jag-ui-purpose) |
+| `jag.stats.enabled` | `JAG_STATS_ENABLED` | `true` | 사용 통계를 쓰지 않을 때 · [설명](#거래-통계-수집-jagstatsenabled-u55) |
+| `jag.instance.purpose` | `JAG_INSTANCE_PURPOSE` | `Gateway` | 화면의 제품 용도 표기를 바꿀 때 · [설명](#제품-용도-표시-jag-ui-purpose) |
 | `jag.ui.theme.primary` · `nav` | `JAG_UI_THEME_PRIMARY` · `JAG_UI_THEME_NAV` | `#2f5fe3` · `#0c1a33` | 회사 색에 맞출 때 · [설명](#화면-브랜드-색-jaguitheme-u51) |
 | `JAG_RUNTIME_MODE` | 같은 이름 | 운영 모드 | 개발·테스트 노드에서 가상 응답을 쓸 때 · [설명](../reference/virtual-response-contract.md#vr-01-실행-모드-권위-및-환경-분리) |
 
@@ -40,10 +45,11 @@
 | `jag setup init` | 빈 전용 스키마의 대상·환경·실행 계획을 확인한 후 Flyway migration→버전 검증→필수 seed→최초 관리자→runtime 권한 검증→완료 결과. 대화형 기본 경로는 설정 수집 후 동일 사전 점검을 내부 호출한다. 정상 완료 뒤 재실행은 변경 없이 성공(또는 명시 상태 안내), 미완료 단계만 안전하게 재개한다. |
 | `jag setup status` | **읽기 전용** 설치 상태·Flyway 버전/checksum/미적용 migration, seed 완전성, 최초 관리자 유무, 설정·키 참조 준비, 안전한 원인/다음 조치. 비밀번호·보호 값 원문 금지. |
 | `jag setup upgrade` | 기존 JAG DB에만 명시적으로 수행. 대상/현재·목표 버전, 백업 검증, 노드 호환성·drain/중지 계획, migration 검증 및 승인 후 실행. `init`은 기존 DB의 버전을 암묵적으로 올리지 않는다. |
-| `jag setup verify` | **읽기 전용** 설치 결과 및 배포 후 실제 확인: runtime DB/키, 업무·관리 HTTPS Connector별 liveness/readiness와 교차 접근 거절, UI 및 정적 자산, 스키마 버전, 노드 등록/활성 세대. 실제 업무 요청은 자동 발생시키지 않으며 첫 API 시험은 사용자가 별도 승인된 테스트 경로로 실행한다. |
+| `jag setup drivers add <파일>` · `list` · `remove` | JDBC 모듈을 켠 설치에서 업무 DB Driver 파일을 허용 목록에 등록·조회·해제한다. 파일명·SHA-256·Driver 클래스를 기록하고 감사에 남긴다. 사용 중인 Driver는 해제하지 않는다. Driver 파일 업로드 경로는 관리 화면에 두지 않는다 |
+| `jag setup verify` | **읽기 전용** 설치 결과 및 배포 후 실제 확인: runtime DB/키, 업무·관리 HTTPS Connector별 liveness/readiness와 교차 접근 거절, UI 및 정적 자산, 스키마 버전, 노드 등록/활성 세대. 실제 업무 요청은 자동 발생시키지 않으며 첫 거래 시험은 사용자가 별도 승인된 테스트 경로로 실행한다. |
 
 - 명령별 도움말, 실행 단계/오류/다음 명령, 성공/실패 종료 코드, 자동화용 구조화 출력(안전 필드만)을 같은 구현에서 제공한다. 무인 실행은 명시적 대상 확인과 운영자 승인 입력을 강제하며 일반적인 확인 생략 옵션으로 안전 조건을 우회하지 않는다.
-- Quick Start 기본 경로는 `init` → WAR 배포/기동 → `verify` → 최초 로그인·비밀번호 변경/MFA → 첫 API 설정·승인·중계·거래 로그 확인이다. 문제 발생 시 `check`/`status`로 원인을 확인한다. `upgrade`는 최초 설치와 분리한다. 외부 Tomcat 파일 수정이 필요한 경우 안전한 템플릿/차이와 적용 지점을 안내하고 기존 server.xml을 무단 덮어쓰지 않는다.
+- Quick Start 기본 경로는 `init` → WAR 배포/기동 → `verify` → 최초 로그인·비밀번호 변경/MFA → 첫 거래 설정·승인·중계·거래 로그 확인이다. 문제 발생 시 `check`/`status`로 원인을 확인한다. `upgrade`는 최초 설치와 분리한다. 외부 Tomcat 파일 수정이 필요한 경우 안전한 템플릿/차이와 적용 지점을 안내하고 기존 server.xml을 무단 덮어쓰지 않는다.
 
 ### 3. DB 스키마·기본 데이터·안전한 재실행
 
@@ -51,7 +57,7 @@
 - DBA는 전용 DB와 schema 소유/migration role, runtime 최소 권한 role을 사전 준비한다. 필요하면 `check` 결과에서 해당 DB에 적용할 최소 권한 SQL/준비 방법을 출력하되 DBA 승인 없이 실행하지 않는다. runtime DDL·schema ownership·superuser 금지. TLS hostname/CA 검증 및 DB 식별, 스키마 경로·소유권·타 서비스 오염 검사를 먼저 수행한다.
 - `src/main/resources/db/migration/`의 versioned SQL만 배포한다. Flyway history는 `flyway_schema_history` 단일 권위(03 §6.3~6.5, 01 T21)다. migration을 배포 전 한 번 실행하는 기존 계약을 유지한다. 전용 설치/upgrade 잠금으로 전체 migration·seed·관리자 초기화 경합을 직렬화하고 Flyway 자체 잠금도 보존한다. 다른 실행은 변경하지 않고 대기 상한 후 안전한 종료/상태 안내. runtime 노드는 읽기 전용 검증에서 불일치 시 readiness를 닫는다. 별도 migration history/설치 상태 테이블은 만들지 않고 기존 권위 이력/실제 카탈로그/계정의 조합으로 상태를 판정한다.
 - 사전 확인 결과는 **빈 전용 스키마 / 정상 설치 / 중단 후 일관된 재개 가능 / 기존 지원 버전(업그레이드 전용) / 불명·오염·checksum 불일치·더 높은 버전(차단)**으로 구별한다. Flyway `clean`, 자동 `repair`, 자동 baseline-on-migrate, 무조건 drop/truncate, 적용 이력 덮어쓰기, 임의 스키마 복구는 제공하지 않는다. 빈 스키마에 대한 migrate와 적용된 이력 검증만 허용하고 미검증 DB에는 쓰지 않는다.
-- 승인된 코드 카탈로그, 기본 권한/보호 메뉴 및 기본 설정의 seed만 적용한다. seed는 안정 ID·참조·고유 제약을 사용하고 미등록 필수 원천만 초기 설치 단계에서 생성한다. 사용자 수정값·비활성 상태·권한 변경을 재실행/업그레이드가 강제 초기화하지 않는다. 변경된 표준 seed는 버전 migration에서 명시적으로 처리한다. 운영 seed에는 검토 fixture, 임시 로그인, 예제 업무 API·Client·권한, 실제 비밀을 포함하지 않는다. 격리 시험 설치의 실제 등록은 §3.1을 별도로 적용한다. 초기 보안값과 기본값은 승인된 원천만 쓴다.
+- 승인된 코드 카탈로그, 기본 권한/보호 메뉴 및 기본 설정의 seed만 적용한다. seed는 안정 ID·참조·고유 제약을 사용하고 미등록 필수 원천만 초기 설치 단계에서 생성한다. 사용자 수정값·비활성 상태·권한 변경을 재실행/업그레이드가 강제 초기화하지 않는다. 변경된 표준 seed는 버전 migration에서 명시적으로 처리한다. 운영 seed에는 검토 fixture, 임시 로그인, 예제 업무 거래·Client·권한, 실제 비밀을 포함하지 않는다. 격리 시험 설치의 실제 등록은 §3.1을 별도로 적용한다. 초기 보안값과 기본값은 승인된 원천만 쓴다.
 - 최초 관리자 등록은 한 번만 원자적으로 처리하며 지정 ID 및 사용자 입력 비밀번호의 승인된 정책·해시·보호/감사 계약을 재사용한다. 기존 관리자 있으면 덮어쓰기·재활성화·비밀번호 초기화하지 않는다. 최초/만료 변경 및 MFA 계약을 우회하지 않는다. 관리자 확인/설정 중단 후 재실행은 기존 계정을 보존하며 무단 계정 복구 명령을 제공하지 않는다. 운영 기본 공개/고정 암호는 없다. 격리 시험 설치의 초기 암호는 §3.1을 따른다.
 - 중간 실패는 migration 단위 트랜잭션, seed/계정 작업의 원자성과 상태 재확인을 통해 처리한다. 이미 commit된 단계 전체가 rollback된다고 표시하지 않는다. DB 응답 유실 시 결과를 재조회하고 중복 관리자/seed/실행을 생성하지 않는다. 불명·비트 손상·부분 적용 의심 시 다음 변경 중단 후 복구 안내. 외부 설정 파일 생성은 임시 파일+검증+원자적 교체로 하고 DB와 파일 사이에 전역 원자성이 있다고 주장하지 않는다. 백업 및 복구는 DB·외부 설정·키 각각 분리/암호화, 동일 세대/버전/키 참조로 검증한 후 승인 복구. 이전 WAR만 복원하는 행위는 DB 호환성과 실제 rollback 시험이 있을 때만 허용한다.
 
@@ -59,16 +65,16 @@
 
 - 일반 설치(`jag setup init`)는 운영 안전 기본값이다. 최초 ID 기본값은 `admin`, 암호는 운영자가 숨김 입력 또는 보호된 비밀 참조로 지정한다. 시험 기본 암호를 운영에 허용하지 않는다. **시험 설치는 `jag setup init --profile quickstart`**를 명시적으로 선택한 경우에만 가능하다. 별도의 비운영 환경·전용 DB/스키마·계정·키·격리된 관리/업무 접근망을 설치 계획에서 확인하고, 대상이 운영 또는 불명·기존 타 환경이면 변경 전 거절한다. 이름이나 주소만으로 비운영을 추정하지 않는다. 기존 승인 환경 구분/설정 권위에 연결하고 별도 제품 DB 테이블을 임의 추가하지 않는다.
 - 시험 프로필은 DB에 실제 초기 관리자 `admin`을 등록한다. 초기 암호는 설치하는 사람이 화면에 보이지 않게 입력하며 기존 비밀번호 해시/최초 변경/MFA 계약을 거쳐 생성한다. 모의 로그인, 공통 암호를 넣은 migration SQL, 평문 DB 저장, 운영 빌드의 고정 비밀 및 자동 우회 금지. 첫 로그인 성공 후 기존 최초 변경 정책이 적용되며, 운영용 암호와 공유하지 않는다. 재실행·업그레이드는 변경한 암호/계정/권한을 보존한다.
-- 필수 운영 seed(코드·메뉴·권한·설정)와 시험용 seed를 분리한다. 시험 seed는 02 B.1~2/D01 기준 SRC 10, TGT 30, API 30, Client 30 및 거래 30건을 사용한다. [원천 및 수용 목록](../examples/quickstart-seed-contract.json)의 표 번호·해시·기대 건수를 원천으로 삼고 화면 검토용 예시 데이터를 DB에 복사하지 않는다. 02의 기타 표본은 해당 실제 데이터 모델과 보안·업무 계약에 따라 시험 확장에 재사용한다. 실계정/비밀/개인정보는 포함하지 않는다. 원본의 예시 주소는 실제 회사망에 송신하지 않고 승인된 격리 시험 Target에 매핑하며, 해당 변경과 기대값은 설치 결과에서 확인한다.
-- `init --profile quickstart`는 실제 DB에 설정/참조 객체를 등록하고 결과 건수·식별자·상태를 반환한다. API·Client·권한은 기존 검증/승인/적용 절차의 안전한 후보 상태로 등록한다. 최초 중계에 필요한 최소 구성은 별도 시험 승인자와 실제 승인/동기화/ACK/grant 절차를 통해 활성화한다. 초기화 도구가 자기 승인하거나 직접 DB 상태를 조작하지 않는다. 별도 승인자 계정은 운영자가 별도 비밀로 지정하며 공통 초기 암호를 사용하지 않는다. 신규 환경에 승인된 업무 설정을 자동으로 주입하지 않는다.
-- 시험 Target이 준비되지 않은 경우 Quick Start는 격리된 로컬 시험용 응답 서비스(제품 WAR에 미포함)를 실행하는 예제 또는 사용자 승인 Target을 안내한다. 추가 필수 운영 서비스로 지정하지 않는다. 시험 중계/로그는 WAR 배포 후 승인·적용된 실제 API로 생성한다. `jag setup verify`는 읽기 전용이며 호출을 수행하지 않는다. Quick Start의 별도 실행 예제로 30건 실제 호출·Target 수신·거래 UID·실제 거래/인증/감사 로그를 확인한다. 과거 성공 로그·토큰·승인 이력을 SQL로 위조하지 않는다. 30건은 완료된 시험 후의 기대 건수이며 init만으로 성공 거래 30건이 존재한다고 표시하지 않는다. 실패는 분리 기록하고 재시도는 실행 여부/상관 ID를 확인한 후 수행한다.
+- 필수 운영 seed(코드·메뉴·권한·설정)와 시험용 seed를 분리한다. 시험 seed는 02 B.1~2/D01 기준 SRC 10, TGT 30, 거래 30, Client 30 및 거래 30건을 사용한다. [원천 및 수용 목록](../examples/quickstart-seed-contract.json)의 표 번호·해시·기대 건수를 원천으로 삼고 화면 검토용 예시 데이터를 DB에 복사하지 않는다. 02의 기타 표본은 해당 실제 데이터 모델과 보안·업무 계약에 따라 시험 확장에 재사용한다. 실계정/비밀/개인정보는 포함하지 않는다. 원본의 예시 주소는 실제 회사망에 송신하지 않고 승인된 격리 시험 Target에 매핑하며, 해당 변경과 기대값은 설치 결과에서 확인한다.
+- `init --profile quickstart`는 실제 DB에 설정/참조 객체를 등록하고 결과 건수·식별자·상태를 반환한다. 거래·Client·권한은 기존 검증/승인/적용 절차의 안전한 후보 상태로 등록한다. 최초 중계에 필요한 최소 구성은 별도 시험 승인자와 실제 승인/동기화/ACK/grant 절차를 통해 활성화한다. 초기화 도구가 자기 승인하거나 직접 DB 상태를 조작하지 않는다. 별도 승인자 계정은 운영자가 별도 비밀로 지정하며 공통 초기 암호를 사용하지 않는다. 신규 환경에 승인된 업무 설정을 자동으로 주입하지 않는다.
+- 시험 Target이 준비되지 않은 경우 Quick Start는 격리된 로컬 시험용 응답 서비스(제품 WAR에 미포함)를 실행하는 예제 또는 사용자 승인 Target을 안내한다. 추가 필수 운영 서비스로 지정하지 않는다. 시험 중계/로그는 WAR 배포 후 승인·적용된 실제 거래로 생성한다. `jag setup verify`는 읽기 전용이며 호출을 수행하지 않는다. Quick Start의 별도 실행 예제로 30건 실제 호출·Target 수신·거래 UID·실제 거래/인증/감사 로그를 확인한다. 과거 성공 로그·토큰·승인 이력을 SQL로 위조하지 않는다. 30건은 완료된 시험 후의 기대 건수이며 init만으로 성공 거래 30건이 존재한다고 표시하지 않는다. 실패는 분리 기록하고 재시도는 실행 여부/상관 ID를 확인한 후 수행한다.
 - 시험 seed는 안정 ID/참조를 사용하여 중복을 방지하고 다른 운영 데이터를 덮어쓰지 않는다. 이미 설치된 운영 DB에 시험 프로필을 추가하거나 시험 DB를 운영으로 승격하는 명령을 금지한다. 운영 전환은 독립 운영 설치·별도 비밀·정상 승인 절차를 이용한다. 시험 데이터 정리는 별도 격리 DB의 관리 승인 또는 일반 비활성/삭제 계약에 따른다(공용 DB 자동 DROP 금지).
 
-### 4. JAG에 맞는 첫 API 검증 및 운영 준비
+### 4. JAG에 맞는 첫 거래 검증 및 운영 준비
 
 - 관리/업무 HTTPS Connector는 01 §9.18의 설치 후보 9443/8443(변경 가능)을 따르며 실제 구성값을 보여 준다. 관리 API를 업무 Connector에서 사용할 수 없고, 업무 유입 경로와 관리 로그인은 역할과 네트워크가 분리된다. liveness와 readiness, DB 연결/키 준비/활성 세대 및 실제 유입 가능 여부를 구분한다. readiness 성공만으로 중계 성공 판정 금지.
 - 관리자 최초 로그인 후 01 JAG-SEC-001 및 02 §4.32의 비밀번호 변경/MFA를 거쳐 관리자·별도 승인자 계정을 구성한다. 첫 테스트는 운영 환경이 아닌 승인된 테스트 환경의 접근 가능한 HTTPS/HTTP Target과 SRC를 사용한다. 고정된 공개 테스트 서비스에 의존하지 않으며, 실제 서비스에는 Mock/테스트 전용 endpoint 또는 임시 권한을 열지 않는다. 사용자가 관리하는 테스트 Target을 준비하거나 조직의 승인된 기존 Target을 사용한다. 대상 URL·CA·인증·정책·기대 응답을 시험 전에 기록한다.
-- 정본 API-011·API 이용권한 및 승인 흐름을 그대로 따른다. SRC/TGT 등록·검증·활성화 → 필요한 인증/키/토큰 정책·Scope/Client 구성 → 동기 API 등록(기본 SYNC) → 신청 → 다른 승인자 승인 → 동기화/노드 ACK → Client/API 사용권한 신청·별도 승인·적용 → 실제 호출. 자체 OAuth 최초 Scope와 API 관계가 필요한 경우 01의 빈 Scope→최초 API→Scope 연결·재승인 동일 closure→Client·grant 순서를 적용한다. 화면 순서와 호출 예제는 [예제 모음](../examples/README.md)에 있다. 승인·인증·TLS·정책 우회 Quick Start 금지.
+- 정본 API-011·거래 이용권한 및 승인 흐름을 그대로 따른다. SRC/TGT 등록·검증·활성화 → 필요한 인증/키/토큰 정책·Scope/Client 구성 → 동기 거래 등록(기본 SYNC) → 신청 → 다른 승인자 승인 → 동기화/노드 ACK → Client/API 사용권한 신청·별도 승인·적용 → 실제 호출. 자체 OAuth 최초 Scope와 거래 관계가 필요한 경우 01의 빈 Scope→최초 거래→Scope 연결·재승인 동일 closure→Client·grant 순서를 적용한다. 화면 순서와 호출 예제는 [예제 모음](../examples/README.md)에 있다. 승인·인증·TLS·정책 우회 Quick Start 금지.
 - 실제 호출은 승인된 테스트 요청 1건으로 시작하여 예상 status/header/body, 실제 TGT 요청 수신·응답, 내부 거래 UID·거래 로그(기본 평문 승인 계약, 민감 시험값 사용 금지), 활성 세대/Adapter 상태를 확인한다. 잘못된 권한/토큰/경로 및 Target 장애는 각각 송신 여부·안전 응답·거래 추적에서 검증한다. 실패는 성공으로 표시하지 않는다. 예제 종료 후 권한·설정을 기존 승인/비활성화/적용 흐름으로 정리하며 실제 데이터는 자동 삭제하지 않는다.
 
 ### 5. 설치 수용 시험
@@ -102,7 +108,7 @@
 | QS-23 | 실제 WAR 기동·재배포/정지 | 단일 Servlet 초기화, pool/thread/port 반환 |
 | QS-24 | 최초 로그인·변경/MFA | 운영 고정 암호 없음, 시험 admin의 실제 인증·최초 변경/MFA 및 보호 화면 접근 제약 |
 | QS-25 | Connector 교차 접근·readiness | 관리/업무 분리, DB/키/세대 미준비 거절 |
-| QS-26 | UI 로그인→SRC/TGT→API→승인→동기화 | 실제 동일 UI/BE, 별도 승인자 및 ACK 확인 |
+| QS-26 | UI 로그인→SRC/TGT→거래→승인→동기화 | 실제 동일 UI/BE, 별도 승인자 및 ACK 확인 |
 | QS-27 | 최초 Scope/Client/grant의 승인 순서 | 중간 무권한 송신 0, 교집합 충족 후 성공 |
 | QS-28 | 첫 실제 동기 요청 및 로그 | 기대 응답·Target 수신·내부 UID·로그 일치 |
 | QS-29 | 잘못된 인증/권한/경로·Target 실패 | 거절 시 TGT 미송신, 장애 분류·실패 추적 |
@@ -113,7 +119,7 @@
 | QS-34 | 시험 프로필의 운영·불명 대상·망/키/DB 혼용 | 변경 전 거절; 운영 기본 설치에 시험 객체 0 |
 | QS-35 | 시험 seed 실제 등록 | SRC 10/TGT 30/API 30/Client 30; 참조 무결성 및 원천 매핑 검증 |
 | QS-36 | 시험 설치 재실행·중단·충돌 | 중복 0, 변경 암호·사용자 데이터 보존, 권한 우회 0 |
-| QS-37 | 첫 시험 API 승인 및 적용 | 별도 승인자·grant·ACK; 미승인 송신 0 |
+| QS-37 | 첫 시험 거래 승인 및 적용 | 별도 승인자·grant·ACK; 미승인 송신 0 |
 | QS-38 | 실제 시험 요청 30건 | TGT 수신·응답·거래 UID·실제 로그 30건 일치, 합성 성공 로그 0 |
 | QS-39 | 시험 Target 미준비·외부 실망 송신 방지 | 안전한 안내·격리 Target 확인, 실제 업무망 오송신 0 |
 | QS-40 | 배포물·운영 설치·시험 프로필 분리 | 운영 고정 암호/Mock/시험 endpoint/seed/공유 키 0, 시험 자료는 별도 검토 예제 |
@@ -131,13 +137,13 @@ QS-01~25는 D01/P01/P05/P10과 D12의 설치·보안·물리 인수에 연결, Q
 
 ## 제품 용도 표시 (JAG-UI-PURPOSE)
 
-관리 UI는 제품명을 `JAG(용도)`로 표시한다(사이드바·로그인·브라우저 탭). 예: `JAG(GateWay)`, `JAG(MCI)`.
+관리 UI는 제품명을 `JAG(용도)`로 표시한다(사이드바·로그인·브라우저 탭). 예: `JAG(Gateway)`, `JAG(MCI)`.
 
 | 우선순위 | 원천 | 키 | 비고 |
 |---|---|---|---|
 | 1 | 서버 설정 | `application.yml` `jag.instance.purpose` 또는 환경 변수 `JAG_INSTANCE_PURPOSE` | 인증 전 공개 가능한 표시 정보로만 UI에 전달 |
 | 2 | UI 빌드 | `VITE_JAG_PURPOSE` | 서버 연결 전 단독 실행용 |
-| 3 | 기본값 | `GateWay` | 미설정·허용 외 값 |
+| 3 | 기본값 | `Gateway` | 미설정·허용 외 값 |
 
 - 허용: 영문·숫자·한글로 시작, 영문·숫자·한글·공백·`_.-` 20자 이하. 위반 값은 기본값으로 대체한다.
 - 표시 전용이다. 권한·라우팅·프로토콜·노드 그룹 판단에 쓰지 않으며 환경(DEV/TEST/PROD) 표시와 별개다.
@@ -191,15 +197,56 @@ jag:
 - 잘못된 값은 기동 실패로 알린다. 역할 변경은 [Drain] → 재기동 → [복귀] 순서로 한 대씩 한다.
 - 세부 조립 범위와 시험은 [핵심 엔진 §1.1](../reference/core-engine-design.md#11-실행-역할-분리--같은-war-기동-시-조립-범위-선택-04-u29)을 따른다.
 
-## API 사용 통계 수집 (jag.stats.enabled, U55)
+## 인스턴스 ID와 거래 ID (jag.instance.id, U70)
+
+모든 거래는 받는 순간 `YYYYMMDDHH24MISSsss-{인스턴스 ID}-{순번 5자리}` 형식의 거래 ID를 받습니다(예: `20261230143015123-JAG01-00001`). 거래 로그·파일 로그·알림·실행 이력이 모두 이 값으로 이어집니다. 상대 시스템이 보낸 거래 ID는 '외부 거래 ID'로 따로 보존하고 검색할 수 있습니다.
+
+| 설정 | 값 | 기본 | 규칙 |
+|---|---|---|---|
+| `jag.instance.id` | 영문·숫자·`_`·`-` 1~32자 | 단독 실행이면 `DEFAULT` | 대소문자를 구분하지 않고 환경 안에서 유일해야 합니다. 2대 이상에서 비어 있거나 겹치면 기동하지 않습니다 |
+| `jag.transaction-id.zone` | 고정 오프셋(`+09:00`, `Z` 등) | `+09:00` | 서머타임이 있는 지역 이름(`Europe/Paris` 등)은 받지 않습니다. 같은 시각 문자열이 두 번 생기는 것을 막기 위해서입니다 |
+
+거래 ID는 각 인스턴스가 메모리에서 만들며 DB를 거치지 않습니다. 시계가 뒤로 가거나 재기동해도 이미 쓴 값을 다시 만들지 않습니다.
+
+## 기능 모듈 (jag.modules.enabled, U71)
+
+같은 WAR 하나로 필요한 기능만 켭니다. 켜지 않은 기능은 스레드·연결 풀·Listener를 만들지 않고 관리 화면에도 메뉴와 선택지가 나오지 않습니다. 그래서 API Gateway만 쓰는 설치에는 Kafka·RabbitMQ·SFTP 서버·업무 DB가 필요 없습니다.
+
+| 모듈 | 켜면 쓸 수 있는 것 | 함께 켜야 하는 모듈 |
+|---|---|---|
+| `GATEWAY` | HTTP/HTTPS API Gateway 전체(항상 켜짐) | — |
+| `TCP` | TCP 전문 수신·송신, TCP Health, TCP Polling 업무 | Polling은 `JOB` |
+| `KAFKA` · `RABBITMQ` | 메시징 수신·송신 | — |
+| `JOB` | 처리 단계 거래(파일·DB·TCP Polling SRC 선택지와 처리 단계 입력)·스케줄·영업일 캘린더·실행 현황, 수동 실행·재처리·외부 On-Demand | — |
+| `FILE` | SFTP·로컬 디렉터리 파일 연계, CHK | `JOB` |
+| `JDBC` | DB 조회·반영, DB to DB | `JOB` |
+| `EDI` | EDIFACT·X12 파일 형식 | `FILE` |
+
+```yaml
+jag:
+  modules:
+    enabled: GATEWAY,TCP,JOB,FILE,JDBC
+  file:
+    local-roots: /data/jag/inbound,/data/jag/outbound   # 로컬 디렉터리 연계는 이 경로 아래만
+  jdbc:
+    drivers-dir: /opt/jag/drivers                        # 설치자가 둔 Driver 파일(SHA-256 허용 목록으로 적재)
+```
+
+- 같은 환경의 모든 인스턴스는 같은 값을 씁니다. 다르면 늦게 기동한 인스턴스가 준비 상태를 닫고 [인스턴스 관리]에 '모듈 구성 불일치'를 표시합니다.
+- 이미 적용된 설정이 있는 모듈은 `jag setup check`가 끄기를 거절하고 해당 ID를 보여 줍니다. 그 상태로 기동해도 그 모듈은 켠 채로 두고 경고를 남깁니다. 설정은 지워지지 않습니다.
+- 원격 파일 연계는 SFTP만 지원합니다(FTP·FTPS 없음).
+- PostgreSQL Driver는 WAR에 들어 있습니다. Oracle·SQL Server·MySQL·MariaDB Driver는 라이선스와 버전을 고객이 정하므로 `drivers-dir`에 두고 `jag setup drivers add <파일>`로 SHA-256 허용 목록에 등록한 뒤 JDBC Adapter에서 고릅니다. 관리 화면에서 Driver 파일을 올리지 않으며, 파일이 바뀌어 해시가 다르면 그 Driver를 쓰는 Adapter를 적용하지 않습니다.
+- Quick Start 시험 프로필은 모든 모듈을 켭니다.
+
+## 거래 통계 수집 (jag.stats.enabled, U55)
 
 | 설정 | 값 | 기본 | 의미 |
 |---|---|---|---|
-| `jag.stats.enabled` (환경 변수 `JAG_STATS_ENABLED`) | `true` · `false` | `true` | API 사용 통계 수집·집계 여부. `false`면 기록기를 no-op으로 조립하고 저장·집계 작업을 예약하지 않으며 [API 사용 통계] 메뉴를 숨긴다 |
+| `jag.stats.enabled` (환경 변수 `JAG_STATS_ENABLED`) | `true` · `false` | `true` | 거래 통계 수집·집계 여부. `false`면 기록기를 no-op으로 조립하고 저장·집계 작업을 예약하지 않으며 [거래 통계] 메뉴를 숨긴다 |
 
 - 기동 설정이다(조립 범위를 정한다). 바꿀 때는 다른 기동 설정처럼 [Drain] → 재기동 → [복귀]로 한 대씩 바꾼다. 역할이 `ADMIN`인 노드는 거래를 받지 않으므로 기록하지 않고 조회만 한다.
-- 켜 두어도 거래 처리 경로에 통계용 코드·DB 쓰기가 없다. 저널 적재기가 거래 기록을 적재하는 같은 transaction에서 시간 집계를 갱신한다(U59, 유실 없음·중복 없음). 수집량은 묶음당 키 상한·'기타' 접기로 제한한다. 상세는 [핵심 엔진 §API 사용 통계](../reference/core-engine-design.md#api-사용-통계-수집집계-04-u55u57).
-- 메뉴만 숨기고 수집은 계속하려면 [메뉴 관리]에서 'API 사용 통계'를 숨긴다.
+- 켜 두어도 거래 처리 경로에 통계용 코드·DB 쓰기가 없다. 저널 적재기가 거래 기록을 적재하는 같은 transaction에서 시간 집계를 갱신한다(U59, 유실 없음·중복 없음). 수집량은 묶음당 키 상한·'기타' 접기로 제한한다. 상세는 [핵심 엔진 §거래 통계](../reference/core-engine-design.md#거래-통계-수집집계-04-u55u57).
+- 메뉴만 숨기고 수집은 계속하려면 [메뉴 관리]에서 '거래 통계'를 숨긴다.
 
 ## 거래 기록 저널 (U59)
 
@@ -230,7 +277,7 @@ jag:
 
 노드 0대에서 환경 기본 설정을 보존하고 실제 등록 후 실효값을 계산한다. 기존 node/군/pool/업무 예산과 DNS/복구·로그 appender/큐/보존의 상한은 [OP01~16](../reference/adapter-capacity-contract.md) 및 [FL01~05](../reference/operational-ui-contract.md#파일-로그-분리-및-운영-연계-c241) 참조.
 
-**1차 메시징 범위(C255~256):** Apache Kafka·RabbitMQ는 선택적인 외부 업무 연계 대상이다. 사용하지 않을 때 broker 설치/접속/실행 스레드가 필요하지 않다. HTTP/HTTPS·Kafka·RabbitMQ 9개 조합을 지원한다. TCP 업무 중계는 지원 범위가 아니다.
+**1차 메시징 범위(C255~256):** Apache Kafka·RabbitMQ는 선택적인 외부 업무 연계 대상이다. 사용하지 않을 때 broker 설치/접속/실행 스레드가 필요하지 않다. HTTP/HTTPS·TCP·Kafka·RabbitMQ 16개 조합을 지원한다. 사용 중인 TCP 통신 설정이 하나도 없으면 TCP 이벤트 루프·소켓을 만들지 않는다. TCP 설정은 기동 설정이 아니라 운영 콘솔의 [Adapter 관리] 통신 설정(Server·Client)에서 한다.
 
 
 ### 메시징 공식 클라이언트·선택적 기동·배포 호환 인수 (MSG-11 / P01·P02·P11)

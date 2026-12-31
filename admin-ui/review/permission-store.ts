@@ -3,7 +3,7 @@
  * 기본 그룹은 시스템 관리자·운영자·개발자 3종이다(04 U64). 실제 제품에서는 설치 시드(DB)로 들어가고 이후 [권한 그룹 관리]에서 바꾼다.
  *  - ADMIN 시스템 관리자: 전체(잠금). 인스턴스 등록·제어, 승인 정책·권한 그룹 변경, 본인 신청 건 승인(AP01)까지 한다.
  *  - OPS 운영자(부관리자): 승인·동기화·계정·메뉴를 포함한 대부분의 기능. 인스턴스·승인 정책·권한 그룹은 조회만 한다.
- *  - DEV 개발자: API 등록 신청과 조회(API·로그·통계·이력). 승인·동기화·삭제·운영 조치는 없고 거래 원문은 명시 거부한다.
+ *  - DEV 개발자: 거래 등록 신청과 조회(거래·로그·통계·이력). 승인·동기화·삭제·운영 조치는 없고 거래 원문은 명시 거부한다.
  */
 import {allPermissionKeys, PermAction, permissionMenus} from '../src/app/router/permissions';
 import type {RoleGrantPort, RoleGrants} from '../src/features/admin-accounts/model/role-grants';
@@ -12,10 +12,10 @@ import {grantProblems} from '../src/features/admin-accounts/model/role-grants';
 type Rows = () => Record<string, string[][]>;
 /** 운영자가 조회만 하는 메뉴: 서버 자체(인스턴스)와 권한·승인 체계. 여기를 바꾸면 자기 권한을 넓힐 수 있어 시스템 관리자만 바꾼다. */
 const adminOnlyMenus = new Set(['instances', 'approval-policies', 'role-groups']);
-/** 개발자가 등록·수정하고 승인을 신청하는 메뉴: API와, API 등록에 함께 쓰는 값·응답 설정. */
+/** 개발자가 등록·수정하고 승인을 신청하는 메뉴: 거래와, 거래 등록에 함께 쓰는 값·응답 설정. */
 const devEditMenus = new Set(['apis', 'api-requests', 'value-extraction', 'value-validation', 'value-assignment', 'response-mapping']);
-/** 개발자가 조회하는 시스템 관리 메뉴(내 API의 승인·적용 상태와 장애 원인 확인용). */
-const devViewMenus = new Set(['approvals', 'sync-management', 'deployment-history', 'instances', 'service-controls', 'common-codes', 'common-messages']);
+/** 개발자가 조회하는 시스템 관리 메뉴(내 거래의 승인·적용 상태와 장애 원인 확인용). */
+const devViewMenus = new Set(['approvals', 'change-approvals', 'sync-management', 'deployment-history', 'instances', 'service-controls', 'common-codes', 'common-messages']);
 
 /** 그룹별 시작 권한. */
 export function seedGrants(group: string): string[] {
@@ -31,7 +31,7 @@ export function seedGrants(group: string): string[] {
       return pick((m, a) => {
         if (devEditMenus.has(m.id)) return ['view', 'edit', 'status', 'request', 'export', 'import'].includes(a);
         if (m.id === 'transaction-logs' || m.id === 'statistics') return a === 'view' || a === 'export';
-        return a === 'view' && (m.id === 'dashboard' || devViewMenus.has(m.id) || (m.group === 'API 연계 관리' && m.id !== 'tokens'));
+        return a === 'view' && (m.id === 'dashboard' || devViewMenus.has(m.id) || (m.group === '거래 연계 관리' && m.id !== 'tokens'));
       });
     default:
       // 새 그룹은 대시보드 조회만으로 시작한다(기본 거부).

@@ -1,6 +1,7 @@
 import {TablePreferenceContextValue, searchDefaults,
-  tablePreferenceKey, decodePreference, preferenceSizes, defaultPageSize} from './table-preferences';
+  tablePreferenceKey, decodePreference, preferenceSizes, defaultPageSize, PREFERENCE_VERSION} from './table-preferences';
 import {compareDisplayValues, displayTimestamp} from '../timestamp-display';
+import {compactChannelRefs} from '../../config/adapter-channels';
 import {auditColumns, auditValues, auditSortValues, storedRaw, storedValue, RecordAuditMetadata} from './audit-columns';
 import {headingLabel, stateLabel, stateTone} from '../display-labels';
 import type {MessageMap} from '../../messages/catalog';
@@ -14,6 +15,11 @@ import {alignClass, columnAlign, summarizeMulti} from './column-align';
 const STATUS_WORDS = [
   '정상',
   '장애',
+  '일부 장애',
+  '설정 없음',
+  '미관측',
+  '적용 실패',
+  '사용 중지',
   '주의',
   '성공',
   '실패',
@@ -24,11 +30,19 @@ const STATUS_WORDS = [
   '활성',
   '승인',
   '결과 불명',
+  '부분 성공',
+  '재처리 대기',
+  '실행 중',
+  '중지 요청',
+  '건너뜀',
   '결과 미확인',
   '결과 전달 실패',
   '상태 미확인',
   '전체 적용 완료',
   '일부 적용 실패',
+  '부분 적용',
+  '롤백 완료',
+  '예약 취소',
   '적용 진행 중',
   '적용 완료',
   '적용 대기',
@@ -55,6 +69,8 @@ export interface TableViewState {
   asc: boolean;
   hidden: number[];
   columnOpen: boolean;
+  /** 엑셀 다운로드 선택 메뉴 열림. */
+  exportOpen?: boolean;
   conditions: SearchSlot[];
 }
 interface Props {
@@ -80,7 +96,13 @@ interface Props {
     purpose?: string;
   };
   /** 엑셀 다운로드: 현재 검색·정렬 결과 전체(모든 페이지)를 대상으로 한다. */
-  onExport?: (rows: readonly Row[]) => void;
+  /** 검색 결과 전체와 목록이 보이는 열·표시값(감사·저장 시각 열 포함, 일시는 날짜까지)을 넘긴다. */
+  onExport?: (rows: readonly Row[], table: {columns: readonly string[]; values: readonly (readonly string[])[]}) => void;
+  /**
+   * 엑셀 다운로드의 추가 선택(04 U83). 있으면 [엑셀 다운로드 ▾]가 메뉴가 되어 '목록(보이는 열·조회용)'과 이 선택들을 함께 보인다.
+   * 예: 설정 전체(상세·1:N, 올리기 양식) · 신규 등록 양식. rows는 현재 검색 결과 전체다.
+   */
+  exportOptions?: readonly {label: string; help: string; disabledReason?: string; onSelect: (rows: readonly Row[]) => void}[];
   /** 다운로드 버튼 설명(메뉴별: 올리기 양식 겸용 / 기록 내려받기 전용). */
   exportHelp?: string;
   /** 다운로드를 쓸 수 없는 사유(서버 미연결 등). 있으면 버튼을 비활성화하고 사유를 보여 준다. */
@@ -98,12 +120,20 @@ interface Props {
   filters?: readonly ColumnFilter[];
   /** 상위 검색 패널(이력 기간 검색 등)이 적용한 추가 조건. hideSearch와 함께 사용한다. */
   externalConditions?: readonly SearchSlot[];
+  /** 다른 화면의 연관 조회로 넘겨받은 첫 검색 조건(예: 처리 단계 거래 상세 → 이 거래의 실행 현황). 목록 복귀 상태가 있으면 그것이 우선이다. */
+  initialConditions?: readonly SearchSlot[];
   /** 02 표시 계약상 정렬 금지 열(마스킹·암호화 검색 필드 등)의 표시명. */
   unsortableColumns?: readonly string[];
   /** 기본 숨김 열(원본 열 이름). 목록은 식별·핵심 상태 위주로 보이고, 나머지는 컬럼 설정과 상세에서 확인한다. */
   defaultHidden?: readonly string[];
   /** 값에 따라 셀을 강조할 추가 클래스(예: 오류 응답 코드·느린 소요시간). 색 외에 값 자체도 함께 표시된다. */
-  cellClass?: (column: string, value: string) => string | undefined;
+  /** 셀 강조 클래스. cell(열 이름)로 같은 행의 다른 열 값(숨긴 열 포함)을 읽을 수 있다. */
+  cellClass?: (column: string, value: string, cell: (name: string) => string | undefined) => string | undefined;
+  /**
+   * 셀 값 뒤에 붙이는 고정 표시(예: 사용 상태 옆 '가상 응답'·'부분 적용' 경고). 열을 늘리거나 줄이지 않고
+   * 위험 상태를 늘 보이게 한다(04 U83). 셀 값·검색·정렬·엑셀에는 영향이 없다.
+   */
+  cellFlags?: (column: string, row: Row) => readonly {label: string; tone: 'warning' | 'danger'; title?: string}[];
   columns: string[];
   rows: readonly Row[];
   onOpen: (row: Row) => void;
@@ -124,11 +154,23 @@ export function paginationItems(page: number, pages: number): number[] {
 export class RecordsTable extends React.Component<Props, TableViewState> {
   state: TableViewState = this.props.initialView
     ? {...this.props.initialView, columnOpen: false}
-    : {page: 1, size: defaultPageSize, sort: -1, asc: true, hidden: this.defaultHidden(), columnOpen: false, conditions: []};
+    : {page: 1, size: defaultPageSize, sort: -1, asc: true, hidden: this.defaultHidden(), columnOpen: false, conditions: [...(this.props.initialConditions || [])]};
+  /** 목록 엑셀: 보이는 열 = 파일 열, 검색 결과 전체 = 파일 행(04 U82). */
+  private exportList(rows: readonly Row[]) {
+    const columns = this.columns();
+    // 파일 값 = 목록 표시 규칙(일시는 날짜까지, 요청시간처럼 날짜가 다른 열에 있는 값은 그대로).
+    const values = rows.map(r => this.values(r).map((v, i) => displayTimestamp(String(v ?? ''), columns[i])));
+    this.props.onExport!(rows, {columns, values});
+  }
   /** 기본 숨김 열 인덱스. 상태 초기화 시점에도 호출되므로 props만 참조한다. */
   private defaultHidden(): number[] {
-    const names = this.props.defaultHidden || [];
-    return this.props.columns.map((c, i) => (names.includes(c) ? i : -1)).filter(i => i >= 0);
+    // 감사 열(수정자·수정일시·등록자·등록일시)도 화면이 기본 숨김으로 지정할 수 있다([컬럼 설정]에서 켬).
+    // 공통 규칙(04 U83): 설정 목록은 수정일시·등록일시를 기본으로 보이고 등록자·수정자는 기본 숨김이다(상세 '등록 및 수정 정보'에서 모두 보임).
+    // 이력 목록의 등록일시(최초 저장 시각)도 기본으로 보인다: 요청·발생 시각과 별개인 수집·저장 시점을 바로 확인한다.
+    const names = [...(this.props.defaultHidden || []), ...(this.props.auditFor ? ['등록자', '수정자'] : [])];
+    // columns()는 아직 초기화 전일 수 있다
+    const all: readonly string[] = this.props.auditFor ? [...this.props.columns, ...auditColumns] : this.props.storedFor ? [...this.props.columns, '등록일시'] : this.props.columns;
+    return all.map((c, i) => (names.includes(c) ? i : -1)).filter(i => i >= 0);
   }
   private prefKey: string | null = null;
   private prefPort: TablePreferenceContextValue['port'] | null = null;
@@ -139,16 +181,22 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
     this.prefKey = tablePreferenceKey(c, this.props.preferenceScreen, this.props.preferenceEnvironment);
     try {
       const pref = decodePreference(c.port.read(this.prefKey), this.columns(), this.props.identityColumn ?? 0);
-      if (pref) this.setState({...pref, page: 1});
+      if (pref) {
+        this.sizeChosen = pref.sizeChosen;
+        this.setState({hidden: pref.hidden, size: pref.size, page: 1});
+      }
     } catch {
       /* safe default */
     }
   }
+  /** 사용자가 이 목록의 건수를 직접 골랐는가. 아니면 0(기본값 따름)으로 저장해 공통 코드 기본값 변경이 바로 적용된다. */
+  private sizeChosen = false;
   private savePreference() {
     if (!this.prefKey || !this.prefPort) return;
     try {
       this.prefPort.write(this.prefKey, {
-        size: this.state.size,
+        v: PREFERENCE_VERSION,
+        size: this.sizeChosen ? this.state.size : 0,
         hidden: this.state.hidden.map(i => this.columns()[i]).filter(Boolean)
       });
     } catch {
@@ -167,6 +215,17 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
       : this.props.storedFor
         ? [...row, storedValue(this.props.storedFor(row))]
         : row;
+  /**
+   * 정렬 값. 시각만 있는 열(요청시간 등)은 같은 행의 날짜 열(거래일자 등 '…일자')을 붙여 실제 시각으로 비교한다
+   * (자정 경계: 12-12 23:45가 12-13 00:00보다 앞선다).
+   */
+  private sortKey = (row: Row, i: number): string => {
+    const values = this.sortValues(row);
+    const v = values[i] || '';
+    if (!/^\d{2}:\d{2}:\d{2}/.test(v)) return v;
+    const d = this.columns().findIndex((c, k) => /일자$/.test(c) && /^\d{4}-\d{2}-\d{2}$/.test(values[k] || ''));
+    return d >= 0 ? `${values[d]} ${v}` : v;
+  };
   private sortValues = (row: Row) =>
     this.props.auditFor
       ? [...this.props.columns.map((_, i) => row[i] || ''), ...auditSortValues(this.props.auditFor(row))]
@@ -203,6 +262,17 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
     this.setState({page: 1, conditions: [], columnOpen: false});
     this.props.onReset?.();
   };
+  /**
+   * 새 검색 조건을 확정하면 결과에서 빠진 행의 선택을 해제한다. 보이지 않는 행이 선택된 채 일괄 승인·적용되지 않게 한다
+   * (의견서 UI-11: 검색 결과 0건인데 이전 선택이 승인됨). 결과에 남은 행의 선택은 유지한다.
+   */
+  private dropHiddenSelection = (conditions: readonly SearchSlot[]) => {
+    const sel = this.props.selection;
+    if (!sel) return;
+    const fields = this.searchFields();
+    const all = [...conditions, ...(this.props.externalConditions || [])];
+    for (const r of this.props.rows) if (sel.isSelected(r) && !rowMatches(r, all, fields, this.valueAt)) sel.onChange(r, false);
+  };
   /** 적용된 조건의 AND 결과. 빈 값 조건은 무시한다. */
   private filtered = () => {
     const fields = this.searchFields();
@@ -224,13 +294,12 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
     let rows = this.filtered();
     if (this.state.sort >= 0) {
       const i = this.state.sort;
-      rows = [...rows].sort((a, b) =>
-        compareDisplayValues(
-          this.sortValues(a)[i] || '',
-          this.sortValues(b)[i] || '',
-          this.columns()[i],
-          this.state.asc
-        )
+      const id = this.props.identityColumn ?? 0;
+      rows = [...rows].sort(
+        (a, b) =>
+          compareDisplayValues(this.sortKey(a, i), this.sortKey(b, i), this.columns()[i], this.state.asc) ||
+          // 같은 값이면 행 식별 키로 순서를 고정한다(페이지를 넘겨도 순서가 흔들리지 않음).
+          String(a[id] || '').localeCompare(String(b[id] || ''), 'ko', {numeric: true})
       );
     }
     const pages = Math.max(1, Math.ceil(rows.length / this.state.size));
@@ -264,6 +333,7 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
                 rows={this.props.rows}
                 valueAt={this.valueAt}
                 onApply={conditions => {
+                  this.dropHiddenSelection(conditions);
                   this.setState({conditions, page: 1});
                   this.props.onSearch?.();
                 }}
@@ -300,14 +370,63 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
             )}
           </span>
           <div className="table-actions">
-            {this.props.onExport && (
+            {this.props.onExport && !this.props.exportOptions?.length && (
               <button
                 disabled={!rows.length || !!this.props.exportDisabled}
                 title={this.props.exportDisabled || (!rows.length ? '내려받을 검색 결과가 없습니다.' : this.props.exportHelp || '현재 검색 결과 전체를 같은 양식으로 내려받습니다.')}
-                onClick={() => this.props.onExport!(rows)}
+                onClick={() => this.exportList(rows)}
               >
                 엑셀 다운로드
               </button>
+            )}
+            {this.props.onExport && !!this.props.exportOptions?.length && (
+              <div
+                className="export-menu"
+                // 메뉴 밖으로 초점이 나가면 닫는다(바깥 클릭·Tab 이동).
+                onBlur={e => !e.currentTarget.contains(e.relatedTarget as Node | null) && this.setState({exportOpen: false})}
+              >
+                <button
+                  aria-haspopup="menu"
+                  aria-expanded={this.state.exportOpen}
+                  disabled={!!this.props.exportDisabled}
+                  title={this.props.exportDisabled || '목록(조회용) 또는 설정 전체·신규 등록 양식(올리기용)을 고릅니다.'}
+                  onClick={() => this.setState(s => ({exportOpen: !s.exportOpen}))}
+                  onKeyDown={e => e.key === 'Escape' && this.setState({exportOpen: false})}
+                >
+                  엑셀 다운로드 ▾
+                </button>
+                {this.state.exportOpen && (
+                  <div className="export-menu-pop" role="menu" onKeyDown={e => e.key === 'Escape' && this.setState({exportOpen: false})}>
+                    <button
+                      role="menuitem"
+                      disabled={!rows.length}
+                      title={!rows.length ? '내려받을 검색 결과가 없습니다.' : undefined}
+                      onClick={() => {
+                        this.setState({exportOpen: false});
+                        this.exportList(rows);
+                      }}
+                    >
+                      <b>목록 ({rows.length.toLocaleString()}건)</b>
+                      <small>보이는 열 그대로 · 조회·보고용(올릴 수 없음)</small>
+                    </button>
+                    {this.props.exportOptions.map(o => (
+                      <button
+                        key={o.label}
+                        role="menuitem"
+                        disabled={!!o.disabledReason}
+                        title={o.disabledReason || undefined}
+                        onClick={() => {
+                          this.setState({exportOpen: false});
+                          o.onSelect(rows);
+                        }}
+                      >
+                        <b>{o.label}</b>
+                        <small>{o.help}</small>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             )}
             {this.props.actions}
             <div className="column-control">
@@ -343,7 +462,10 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
               <select
                 aria-label="페이지당 건수"
                 value={this.state.size}
-                onChange={e => this.setState({size: Number(e.target.value), page: 1})}
+                onChange={e => {
+                  this.sizeChosen = true;
+                  this.setState({size: Number(e.target.value), page: 1});
+                }}
               >
                 {preferenceSizes.map(n => (
                   <option key={n}>{n}</option>
@@ -403,6 +525,7 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
               <tbody>
                 {shown.map((r, k) => {
                   const values = this.values(r);
+                  const cell = (name: string) => values[columns.indexOf(name)];
                   return (
                     <tr
                       className="record-row"
@@ -430,7 +553,7 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
                           data-field={columns[i]}
                           className={
                             (i === identity ? 'identity-cell' : align(i)) +
-                            (this.props.cellClass?.(columns[i], values[i]) ? ' ' + this.props.cellClass(columns[i], values[i]) : '')
+                            (this.props.cellClass?.(columns[i], values[i], cell) ? ' ' + this.props.cellClass(columns[i], values[i], cell) : '')
                           }
                         >
                           {i === identity ? (
@@ -439,11 +562,19 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
                             </button>
                           ) : stateLabel(values[i], columns[i]) !== values[i] ||
                             STATUS_WORDS.includes(values[i]) ? (
-                            <span className={'status ' + stateTone(stateLabel(values[i], columns[i]))}>
-                              {stateLabel(values[i], columns[i])}
+                            <span className="cell-with-flags">
+                              <span className={'status ' + stateTone(stateLabel(values[i], columns[i]))}>
+                                {stateLabel(values[i], columns[i])}
+                              </span>
+                              {this.props.cellFlags?.(columns[i], r).map(f => (
+                                <span key={f.label} className={'status-flag ' + f.tone} title={f.title || f.label}>
+                                  {f.label}
+                                </span>
+                              ))}
                             </span>
                           ) : (
-                            <span title={values[i]}>{summarizeMulti(displayTimestamp(values[i], columns[i]))}</span>
+                            // 통신 설정 참조는 ID만 보이고 설정명은 마우스를 올리면 보인다(04 U80). 검색·정렬은 원래 값 기준.
+                            <span title={values[i]}>{summarizeMulti(compactChannelRefs(displayTimestamp(values[i], columns[i])).text)}</span>
                           )}
                         </td>
                       ))}

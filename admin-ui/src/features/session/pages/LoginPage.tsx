@@ -97,9 +97,9 @@ export class LoginPage extends React.Component<Props, State> {
             <br />
             모든 흐름이 보입니다.
           </h1>
-          <p>API 등록부터 인증·호출량 제어, 거래 추적, 인스턴스 반영까지 게이트웨이 운영을 이 콘솔 하나로 처리합니다.</p>
+          <p>거래 등록부터 인증·호출량 제어, 거래 추적, 인스턴스 반영까지 게이트웨이 운영을 이 콘솔 하나로 처리합니다.</p>
         </section>
-        <footer className="login-foot">© UtiliLabs · Java API Gateway</footer>
+        <footer className="login-foot">© UtiliLabs · Java Application Gateway</footer>
       </main>
     );
   }

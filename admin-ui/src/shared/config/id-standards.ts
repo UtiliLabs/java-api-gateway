@@ -42,16 +42,18 @@ const seq = (re: RegExp, digits: number) => ({
  * 시스템 코드는 공통 코드 SYSTEM_CODE와 같게 쓰고, 여러 시스템에 공통으로 쓰는 설정은 COM을 쓴다.
  */
 export const typeNames: Readonly<Record<string, string>> = {
-  SAH: '수신 Adapter · HTTP·HTTPS', SAK: '수신 Adapter · Kafka', SAR: '수신 Adapter · RabbitMQ',
-  TAH: '송신 Adapter · HTTP·HTTPS', TAK: '송신 Adapter · Kafka', TAR: '송신 Adapter · RabbitMQ',
-  API: 'API', VAL: '값 검증 규칙', FWD: '값 설정·전달 정책', RSP: '응답 코드 관리 변환', TRF: '호출량·부하 관리',
+  ADH: 'Adapter · HTTP/HTTPS', ADT: 'Adapter · TCP', ADK: 'Adapter · Kafka', ADR: 'Adapter · RabbitMQ',
+  ADS: 'Adapter · SFTP', ADL: 'Adapter · 로컬 디렉터리', ADJ: 'Adapter · JDBC',
+  SEC: '접속 비밀(DB·파일 서버·SMTP 계정, SSH 키)', DRV: 'JDBC Driver',
+  TRX: '거래', VAL: '값 검증 규칙', FWD: '값 설정·전달 정책', RSP: '응답 코드 관리 변환', TRF: '호출량·부하 관리',
   TMO: '처리(타임아웃·재시도) 정책', HLC: '연결 상태 검사(Health) 정책', ASY: '비동기 처리 정책',
-  ATH: '인증 서버', TKN: '토큰 발급 정책', KEY: '서명 키', CRT: 'TLS 인증서', CLI: 'Client(호출 시스템)', ALT: '알림 규칙',
-  CTL: '서비스 통제', REQ: 'API 신청', DEP: '설정 적용', PKG: '설정 이관 묶음'
+  ATH: '인증 서버', TKN: '토큰 발급 정책', IDP: '업무 IdP 연계', KEY: '서명 키', CRT: 'TLS 인증서', CLI: 'Client(호출 시스템)', ALT: '알림 규칙',
+  CTL: '서비스 통제', REQ: '거래 신청', DEP: '설정 적용', PKG: '설정 이관 묶음'
 };
 /** 알림 이벤트 분류 코드. */
 const alertNames: Readonly<Record<string, string>> = {
-  HLT: '연결·Health 장애', ERR: '오류율 증가', AUT: '인증·보안', LOG: '로그 적체', CRT: '인증서 만료', CAP: '용량·자원', SYN: '설정 동기화'
+  HLT: '연결·Health 장애', ERR: '오류율 증가', AUT: '인증·보안', LOG: '로그 적체', CRT: '인증서 만료', CAP: '용량·자원', SYN: '설정 적용',
+  JOB: '처리 단계 실행', SCH: '스케줄 실행'
 };
 /** 시스템(업무) 코드 표시. COM은 여러 시스템 공통. */
 const sysName = (c: string) => (c === 'COM' ? '공통' : `시스템 ${c}`);
@@ -75,48 +77,41 @@ const typed = (label: string, types: readonly string[], example: string, rule: s
   explain: explainTyped
 });
 
-/** Adapter 프로토콜 계열 → ID 셋째 글자. HTTP와 HTTPS는 같은 계열(TLS는 설정)이라 ID가 바뀌지 않는다. */
-export const protocolLetter: Readonly<Record<string, string>> = {HTTP: 'H', HTTPS: 'H', KAFKA: 'K', RABBITMQ: 'R'};
+/** Adapter 프로토콜 계열 → ID 셋째 글자(04 U79: AD + 프로토콜). HTTP와 HTTPS는 같은 계열(TLS는 통신 설정)이라 ID가 바뀌지 않는다. */
+export const protocolLetter: Readonly<Record<string, string>> = {HTTP: 'H', HTTPS: 'H', TCP: 'T', KAFKA: 'K', RABBITMQ: 'R', SFTP: 'S', LOCAL_FILE: 'L', JDBC: 'J'};
 /**
- * Adapter ID 앞 세 글자(유형 코드). 방향(S 수신·T 송신) + A(Adapter) + 프로토콜 글자.
- * @param route 'adapters'(SRC) 또는 'adapters-tgt'(TGT)
- * @param protocol 프로토콜 계열 코드(HTTP·HTTPS·KAFKA·RABBITMQ)
+ * Adapter ID 앞 세 글자(유형 코드) = AD + 프로토콜 글자(04 U79). SRC/TGT 방향은 ID에 넣지 않는다:
+ * 역할은 거래가 고른 통신 설정이 정한다. EDI는 전문 형식이라 따로 약자가 없다.
+ * @param protocol 프로토콜 계열 코드(HTTP·HTTPS·TCP·KAFKA·RABBITMQ·SFTP·LOCAL_FILE·JDBC)
  */
-export const adapterTypeCode = (route: string, protocol: string) =>
-  (route === 'adapters-tgt' ? 'T' : 'S') + 'A' + (protocolLetter[protocol.toUpperCase()] || 'H');
-/** Adapter ID에서 시스템 코드(가운데 부분)를 꺼낸다. 형식이 아니면 빈 문자열. */
-export const adapterSystem = (id: string) => /^[ST]A[HKR]-([A-Z]{2,4})-\d{3}$/.exec(id)?.[1] ?? '';
-const explainAdapter = explainTyped;
+export const adapterTypeCode = (protocol: string) => (protocolLetter[protocol.toUpperCase()] ? 'AD' + protocolLetter[protocol.toUpperCase()] : '');
+/** 'AD?-번호 4자리' 풀이(예: ADH-0001 → Adapter · HTTP/HTTPS · 1번). 이전 형식(SAH-ORD-001 등)은 '이전 형식 ID'로 읽는다. */
+const explainAdapter = (v: string) => {
+  const m = /^(AD[HTKRSLJ])-(\d{4})$/.exec(v);
+  if (m) return `${typeNames[m[1]]} · ${Number(m[2])}번`;
+  return /^[ST]A[HKRTDSL]-[A-Z]{2,4}-\d{3}$/.test(v) ? '이전 형식 ID(U79 전 등록) · 그대로 유효하며 참조는 내부 키로 유지' : '';
+};
 
 export const idStandards: Readonly<Record<string, IdStandard>> = {
   adapters: {
-    label: 'SRC ID',
-    format: 'SA+프로토콜-시스템 코드-번호 3자리',
-    pattern: /^SA[HKR]-[A-Z]{2,4}-\d{3}$/,
-    example: 'SAH-ORD-001',
-    rule: 'S(수신)·A(Adapter)·프로토콜(H=HTTP·HTTPS, K=Kafka, R=RabbitMQ) + 호출하는 쪽 시스템 코드 + 번호. 프로토콜을 고르면 앞 세 글자가 자동으로 붙고, 시스템 코드만 입력하면 다음 번호를 제안합니다.',
-    sequence: seq(/^(SA[HKR]-[A-Z]{2,4})(?:-|$)/, 3),
-    explain: v => explainAdapter(v)
-  },
-  'adapters-tgt': {
-    label: 'TGT ID',
-    format: 'TA+프로토콜-시스템 코드-번호 3자리',
-    pattern: /^TA[HKR]-[A-Z]{2,4}-\d{3}$/,
-    example: 'TAH-ORD-001',
-    rule: 'T(송신)·A(Adapter)·프로토콜(H=HTTP·HTTPS, K=Kafka, R=RabbitMQ) + 대상 시스템 코드(공통 코드 SYSTEM_CODE) + 번호. 프로토콜을 고르면 앞 세 글자가 자동으로 붙습니다.',
-    sequence: seq(/^(TA[HKR]-[A-Z]{2,4})(?:-|$)/, 3),
+    label: 'Adapter ID',
+    format: 'AD+프로토콜-번호 4자리',
+    pattern: /^AD[HTKRSLJ]-\d{4}$/,
+    example: 'ADH-0001',
+    rule: 'AD(Adapter) + 프로토콜 한 글자(H=HTTP/HTTPS, T=TCP, K=Kafka, R=RabbitMQ, S=SFTP, L=로컬 디렉터리, J=JDBC) + 번호 4자리. 프로토콜을 고르면 앞 세 글자가 자동으로 붙고 다음 번호를 제안합니다. 수신·송신 구분은 ID에 넣지 않습니다(통신 설정이 정함). 무슨 시스템인지는 Adapter 이름으로 알립니다. U79 이전에 등록된 SAH·TAH 형식 ID는 읽기·수정·참조에만 그대로 쓰고, 새 등록·복사·엑셀 신규 행에는 새 AD 번호를 받습니다(이관은 원본 ID 유지). 번호는 프로토콜별 0001~9999이며 동시에 등록해도 서버가 겹치지 않게 다시 부여합니다.',
+    sequence: seq(/^(AD[HTKRSLJ])(?:-|$)/, 4),
     explain: v => explainAdapter(v)
   },
   apis: {
-    label: 'API ID',
-    format: 'API-대상 시스템 코드-번호 4자리',
-    pattern: /^API-[A-Z]{2,4}-\d{4}$/,
-    example: 'API-ORD-0004',
-    rule: 'API + 송신 대상(TGT) 시스템 코드 + 번호. 한 시스템에 API가 많아 번호만 4자리입니다. 예: 주문 시스템(TAH-ORD-001)으로 보내는 API → API-ORD-0001. API-ORD까지 입력하면 다음 번호를 제안합니다.',
-    sequence: seq(/^(API-[A-Z]{2,4})(?:-|$)/, 4),
+    label: '거래 코드',
+    format: 'TRX-대상 시스템 코드-번호 4자리',
+    pattern: /^TRX-[A-Z]{2,4}-\d{4}$/,
+    example: 'TRX-ORD-0004',
+    rule: 'TRX(거래) + 송신 대상(TGT) 시스템 코드 + 번호. 한 시스템에 거래가 많아 번호만 4자리입니다. 요청을 받는 거래든 파일·DB를 읽어 처리하는 거래든 같은 체계이며 번호는 함께 셉니다. 예: 주문 시스템(ORD)으로 보내는 거래 → TRX-ORD-0001. TRX-ORD까지 입력하면 다음 번호를 제안합니다. 실행할 때마다 실행 ID(RUN-)와 거래 ID가 따로 붙습니다.',
+    sequence: seq(/^(TRX-[A-Z]{2,4})(?:-|$)/, 4),
     explain: v => {
-      const m = /^API-([A-Z]{2,4})-(\d{4})$/.exec(v);
-      return m ? `API · 대상 시스템 ${m[1]} · ${Number(m[2])}번` : '';
+      const m = /^TRX-([A-Z]{2,4})-(\d{4})$/.exec(v);
+      return m ? `거래 · 대상 시스템 ${m[1]} · ${Number(m[2])}번` : '';
     }
   },
   'value-extraction': {
@@ -126,13 +121,41 @@ export const idStandards: Readonly<Record<string, IdStandard>> = {
     example: 'ORDER_NO',
     rule: '추출한 값을 다른 정책이 참조하는 이름입니다. 업무 항목 이름을 대문자와 밑줄로 씁니다.'
   },
-  'value-validation': typed('규칙 ID', ['VAL'], 'VAL-ORD-001', 'VAL(값 검증) + 검증하는 API의 대상 시스템 코드(공통이면 COM) + 번호.'),
-  'value-assignment': typed('정책 ID', ['FWD'], 'FWD-ORD-001', 'FWD(값 설정·전달) + 대상 시스템 코드(모든 API에 쓰는 추적 ID 등 공통이면 COM) + 번호.'),
+  'value-validation': typed('규칙 ID', ['VAL'], 'VAL-ORD-001', 'VAL(값 검증) + 검증하는 거래의 대상 시스템 코드(공통이면 COM) + 번호.'),
+  'value-assignment': typed('정책 ID', ['FWD'], 'FWD-ORD-001', 'FWD(값 설정·전달) + 대상 시스템 코드(모든 거래에 쓰는 추적 ID 등 공통이면 COM) + 번호.'),
   'response-mapping': typed('정책 ID', ['RSP'], 'RSP-ORD-001', 'RSP(응답 변환) + 대상 시스템 코드(타임아웃·거절처럼 공통이면 COM) + 번호.'),
   'traffic-control': typed('정책 ID', ['TRF'], 'TRF-ORD-001', 'TRF(호출량·부하 관리) + 보호할 대상 시스템 코드(기본 정책은 COM) + 번호.'),
   'communication-policies': typed('정책 ID', ['TMO', 'HLC', 'ASY'], 'TMO-ORD-001', '유형(TMO 타임아웃·재시도, HLC 연결 상태 검사, ASY 비동기) + 대상 시스템 코드(기본은 COM) + 번호. 유형을 고르면 앞 세 글자가 정해집니다.'),
-  'auth-policies': typed('정책 ID', ['ATH', 'TKN'], 'TKN-PTN-001', '유형(ATH 인증 서버, TKN 토큰 발급 정책) + 대상 업무 코드(기본은 COM) + 번호.'),
-  'keys-certificates': typed('키 ID', ['KEY', 'CRT'], 'CRT-ORD-001', '서명 키는 KEY-용도(예: KEY-JWT-001 = 토큰 서명), TLS 인증서는 CRT-사용하는 시스템 코드(예: CRT-ORD-001 = 주문 시스템 연결용). 교체할 때는 번호만 올립니다.'),
+  'auth-policies': typed('정책 ID', ['ATH', 'TKN', 'IDP'], 'TKN-PTN-001', '유형(ATH 인증 서버, TKN 토큰 발급 정책, IDP 업무 IdP 연계) + 대상 업무 코드(기본은 COM) + 번호.'),
+  'keys-certificates': typed('키 ID', ['KEY', 'CRT', 'SEC'], 'CRT-ORD-001', '서명 키는 KEY-용도(예: KEY-JWT-001 = 토큰 서명), TLS 인증서는 CRT-사용하는 시스템 코드(예: CRT-ORD-001 = 주문 시스템 연결용), DB·파일 서버·SMTP 접속 계정과 SSH 키는 SEC-시스템 코드(예: SEC-ERP-001 = ERP DB 접속 계정). 교체할 때는 번호만 올립니다.'),
+  // 처리 단계 거래도 같은 거래 코드 체계를 쓴다(04 U89: JOB 채번 없음, 거래 코드는 거래 정의 하나에서 한 번만 발급).
+  get jobs() {
+    return this.apis;
+  },
+  schedules: {
+    label: '스케줄 ID',
+    format: 'SCH-시스템 코드-번호 4자리',
+    pattern: /^SCH-[A-Z]{2,4}-\d{4}$/,
+    example: 'SCH-ERP-0001',
+    rule: 'SCH(스케줄) + 실행 대상 거래의 시스템 코드 + 번호. 같은 대상에 시각이 다른 스케줄을 여러 개 둘 수 있습니다.',
+    sequence: seq(/^(SCH-[A-Z]{2,4})(?:-|$)/, 4),
+    explain: v => {
+      const m = /^SCH-([A-Z]{2,4})-(\d{4})$/.exec(v);
+      return m ? `스케줄 · ${sysName(m[1])} · ${Number(m[2])}번` : '';
+    }
+  },
+  calendars: {
+    label: '캘린더 ID',
+    format: 'CAL-용도 코드-번호 4자리',
+    pattern: /^CAL-[A-Z]{2,4}-\d{4}$/,
+    example: 'CAL-COM-0001',
+    rule: 'CAL(영업일 캘린더) + 용도 코드(COM 회사 공통, FIN 금융기관, 기관 코드 등) + 번호. 해마다 새로 만들지 않고 같은 캘린더에 연도를 더합니다.',
+    sequence: seq(/^(CAL-[A-Z]{2,4})(?:-|$)/, 4),
+    explain: v => {
+      const m = /^CAL-([A-Z]{2,4})-(\d{4})$/.exec(v);
+      return m ? `영업일 캘린더 · ${m[1] === 'COM' ? '회사 공통' : '용도 ' + m[1]} · ${Number(m[2])}번` : '';
+    }
+  },
   clients: typed('Client ID', ['CLI'], 'CLI-SHOP-001', 'CLI + 호출하는 시스템 코드(목록의 \'시스템\') + 번호. 같은 시스템이 용도별로 Client를 여러 개 쓰면 번호로 구분합니다. 토큰·로그에 그대로 남습니다.'),
   scopes: {
     label: 'Scope ID',
@@ -145,7 +168,7 @@ export const idStandards: Readonly<Record<string, IdStandard>> = {
       return `시스템 ${sys.toUpperCase()} · ${perm === 'read' ? '조회' : perm === 'write' ? '변경' : '관리'} 권한`;
     }
   },
-  notifications: typed('규칙 ID', ['ALT'], 'ALT-ERR-001', 'ALT(알림) + 이벤트 분류(HLT 연결 장애, ERR 오류율, AUT 인증·보안, LOG 로그 적체, CRT 인증서 만료, CAP 용량, SYN 동기화) + 번호.', '(HLT|ERR|AUT|LOG|CRT|CAP|SYN)'),
+  notifications: typed('규칙 ID', ['ALT'], 'ALT-ERR-001', 'ALT(알림) + 이벤트 분류(HLT 연결 장애, ERR 오류율, AUT 인증·보안, LOG 로그 적체, CRT 인증서 만료, CAP 용량, SYN 적용, JOB 처리 단계 실행, SCH 스케줄 실행) + 번호.', '(HLT|ERR|AUT|LOG|CRT|CAP|SYN|JOB|SCH)'),
   'notification-recipients': {
     label: '그룹 ID',
     format: 'NTF-부서 코드',
@@ -195,8 +218,9 @@ export const idStandards: Readonly<Record<string, IdStandard>> = {
   },
   // 시스템 자동 부여 ID: 입력 칸 없이 저장 시 부여한다.
   'service-controls': {label: '통제 ID', format: 'CTL-번호 3자리', pattern: /^CTL-\d{3}$/, example: 'CTL-003', rule: 'CTL(Control, 서비스 통제) + 번호. 저장 시 자동 부여됩니다.', auto: true},
-  'api-requests': {label: '신청 ID', format: 'REQ-번호 3자리', pattern: /^REQ-\d{3,}$/, example: 'REQ-031', rule: 'REQ(Request, API 신청) + 번호. 신청 시 자동 부여됩니다.', auto: true},
-  'deployment-history': {label: '적용 ID', format: 'DEP-번호 3자리', pattern: /^DEP-\d{3,}$/, example: 'DEP-026', rule: 'DEP(Deployment, 설정 적용) + 번호. 동기화 1회마다 자동 부여됩니다.', auto: true},
+  'api-requests': {label: '신청 ID', format: 'REQ-번호 3자리', pattern: /^REQ-\d{3,}$/, example: 'REQ-031', rule: 'REQ(Request, 거래 신청) + 번호. 신청 시 자동 부여됩니다.', auto: true},
+  'deployment-history': {label: '적용 ID', format: 'DEP-번호 3자리', pattern: /^DEP-\d{3,}$/, example: 'DEP-026', rule: 'DEP(Deployment, 설정 적용) + 번호. 적용 1회마다 자동 부여됩니다.', auto: true},
+  executions: {label: '실행 ID', format: 'RUN-yyyyMMdd-인스턴스 ID-번호 4자리', pattern: /^RUN-\d{8}-[A-Z0-9][A-Z0-9_-]{0,31}-\d{4,}$/, example: 'RUN-20261213-JAG-01-0001', rule: 'RUN(실행 건) + 실행 시작일 + 실행한 인스턴스 ID + 그날 번호. 스케줄·수동·On-Demand·재처리마다 자동 부여됩니다.', auto: true},
   instances: {label: '인스턴스 ID', format: 'JAG-번호 2자리 · JAG-ADM-번호', pattern: /^JAG-(ADM-)?\d{2}$/, example: 'JAG-01', rule: '게이트웨이 인스턴스는 JAG-번호, 관리 전용 인스턴스는 JAG-ADM-번호. 설치 시 기동 설정으로 정합니다.', auto: true},
   'admin-audit': {label: '작업 ID', format: 'AUD-번호 3자리', pattern: /^AUD-\d{3,}$/, example: 'AUD-012', rule: 'AUD(Audit, 관리자 작업) + 번호. 작업마다 자동 부여됩니다.', auto: true},
   'config-transfer': {label: '패키지 ID', format: 'PKG-번호 3자리', pattern: /^PKG-\d{3,}$/, example: 'PKG-003', rule: 'PKG(Package, 설정 이관 묶음) + 번호. 내보내기 시 자동 부여됩니다.', auto: true}
@@ -212,7 +236,10 @@ export function idError(screen: string, value: string, typeCode?: string): strin
   if (!value.trim() || (typeCode && value === typeCode + '-')) return `${s.label}를 입력하세요. 예: ${typeCode ? typeCode + s.example.slice(3) : s.example}`;
   if (/\s/.test(value)) return `${s.label}에는 공백을 쓸 수 없습니다.`;
   if (typeCode && !value.startsWith(typeCode + '-')) return `${s.label} 앞 세 글자는 선택한 프로토콜에 맞게 ${typeCode}여야 합니다.`;
-  return s.pattern.test(value) ? '' : `${s.label} 형식이 맞지 않습니다. 형식: ${s.format} · 예: ${s.example}`;
+  if (!s.pattern.test(value)) return `${s.label} 형식이 맞지 않습니다. 형식: ${s.format} · 예: ${s.example}`;
+  // 일련번호는 1부터다(0000·000은 발급하지 않음). 입력·복사·엑셀·서버 검증이 같은 규칙을 쓴다.
+  if (s.sequence && /-0+$/.test(value)) return `${s.label} 번호는 1부터 시작합니다. 예: ${s.example}`;
+  return '';
 }
 
 /** 다음 일련번호 제안. 입력값(또는 예시)의 접두어로 기존 ID 중 최대 번호 + 1을 만든다. */
@@ -224,5 +251,7 @@ export function nextId(screen: string, value: string, existing: readonly string[
   if (!prefix) return null;
   const re = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-(\\d{${s.sequence.digits}})$`);
   const max = existing.reduce((m, id) => Math.max(m, Number(re.exec(id)?.[1] || 0)), 0);
+  // 번호 소진(예: ADH-9999 다음): 제안하지 않는다. 서버도 자릿수를 늘리지 않고 등록을 거절한다(04 U81 `ADAPTER_ID_EXHAUSTED`).
+  if (max + 1 >= 10 ** s.sequence.digits) return null;
   return `${prefix}-${String(max + 1).padStart(s.sequence.digits, '0')}`;
 }

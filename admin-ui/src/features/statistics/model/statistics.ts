@@ -1,5 +1,5 @@
 /**
- * API 사용 통계(04 U55·U59) 화면 계약. 서버는 거래 기록 저널을 DB에 일괄 적재하는 같은 transaction에서 시간 집계를
+ * 거래 통계(04 U55·U59) 화면 계약. 서버는 거래 기록 저널을 DB에 일괄 적재하는 같은 transaction에서 시간 집계를
  * 갱신하고(거래별 DB 쓰기 없음, 유실·중복 없음), 밤마다 일·월 집계로 굴린다. 화면은 일별·월별·연별 집계만 조회하며 거래 원본은 [거래 로그 조회]에서 본다.
  * 통계 수집이 꺼져 있으면(jag.stats.enabled=false) 메뉴가 보이지 않는다.
  * 별도 '시스템 성능 통계'는 만들지 않는다: 처리량·응답시간·오류율은 이 통계로, Adapter 장애는 TGT/SRC 기준으로 보고,
@@ -14,8 +14,13 @@
  * 시간별은 폭주 시간·피크 TPS를 보기 위한 단위다(04 U60).
  */
 export type StatPeriod = 'hour' | 'day' | 'month' | 'year';
-/** 나눠 볼 기준(집계 차원). 응답 코드는 API별 상위 코드 외에는 '기타'로 묶어 저장한다. */
-export type StatGroup = 'api' | 'src' | 'client' | 'tgt' | 'node' | 'outcome' | 'code';
+/**
+ * 나눠 볼 기준(집계 차원). 응답 코드는 거래별 상위 코드 외에는 '기타'로 묶어 저장한다.
+ * Adapter는 두 가지로 본다(04 U79 §10): 역할 기준 = SRC 통신 설정(src)·TGT 통신 설정(tgt),
+ * Adapter 기준(adapter) = 역할과 무관하게 그 Adapter가 SRC나 TGT로 관여한 거래(같은 거래가 SRC·TGT 두 Adapter 행에 모두 셈된다).
+ * 통신 설정 차원 값은 불변 내부 키 'Adapter ID#설정 키'라서 설정명을 바꿔도 과거 집계가 끊기지 않는다. 화면은 현재 설정명으로 보인다.
+ */
+export type StatGroup = 'api' | 'src' | 'client' | 'tgt' | 'adapter' | 'node' | 'trigger' | 'outcome' | 'code';
 /**
  * 처리 유형(고정 8종, 서버 enum). 응답 코드만으로는 "대상 시스템 오류"와 "게이트웨이가 막은 거래"를 구분할 수 없어
  * 거래 완료 시 게이트웨이가 판정한 유형을 함께 센다. 차단·제한(인증 거절·호출량 제한·차단·요청 검증 실패)은 TGT를 호출하지 않은 거래다.
@@ -36,16 +41,18 @@ export const blockedOutcomes: ReadonlySet<StatOutcome> = new Set(['AUTH_REJECT',
 
 export const periodLabels: Readonly<Record<StatPeriod, string>> = {hour: '시간별', day: '일별', month: '월별', year: '연별'};
 export const groupLabels: Readonly<Record<StatGroup, string>> = {
-  api: 'API',
-  src: 'SRC Adapter (IN)',
+  api: '거래',
+  src: 'SRC 통신 설정 (수신)',
   client: 'Client (호출 시스템)',
-  tgt: 'TGT Adapter (OUT)',
+  tgt: 'TGT 통신 설정 (송신)',
+  adapter: 'Adapter (역할 무관)',
   node: '인스턴스',
+  trigger: '실행 계기',
   outcome: '처리 유형',
   code: '응답 코드'
 };
 
-/** API 사용 통계 조회 조건. 빈 값은 전체. */
+/** 거래 통계 조회 조건. 빈 값은 전체. */
 export interface UsageQuery {
   period: StatPeriod;
   /** hour·day: YYYY-MM-DD · month: YYYY-MM · year: YYYY */
@@ -56,8 +63,12 @@ export interface UsageQuery {
   src: string;
   client: string;
   tgt: string;
+  /** Adapter ID(SRC·TGT 어느 쪽이든 이 Adapter가 관여한 거래). */
+  adapter: string;
   /** 인스턴스 ID(게이트웨이 역할 노드). */
   node: string;
+  /** 실행 계기(공통 코드 TRIGGER_TYPE 표시 이름: 요청 수신·메시지 수신·스케줄·수동·On-Demand·Polling·선행 거래 연계·재처리, 04 U89). */
+  trigger: string;
   /** '' 전체 · 성공 · 실패 */
   result: '' | '성공' | '실패';
 }
@@ -115,12 +126,14 @@ export interface StatHour {
 /** 시간 집계 보존 일수(서버 api_usage_hourly 파티션 보존과 같은 값). 시간별 조회·시간대 분포는 이 안에서만 된다. */
 export const HOURLY_RETENTION_DAYS = 35;
 
-/** 조건 선택지(현재 등록된 API·Adapter·Client). */
+/** 조건 선택지(현재 등록된 거래·Adapter·Client). */
 export interface StatOptions {
   apis: readonly (readonly [string, string])[];
   srcs: readonly (readonly [string, string])[];
   clients: readonly (readonly [string, string])[];
   tgts: readonly (readonly [string, string])[];
+  /** Adapter 기준 선택지 [Adapter ID, 이름]. srcs·tgts는 [통신 설정 키, 'Adapter ID · 설정명'] 이다. */
+  adapters: readonly (readonly [string, string])[];
   nodes: readonly (readonly [string, string])[];
   /** 집계가 있는 가장 최근 일자(YYYY-MM-DD, 표시 시간대). 빠른 기간의 기준일(오늘 집계가 없으면 어제)을 정한다. */
   latestDay?: string;
@@ -248,7 +261,8 @@ export function usageProblem(q: UsageQuery, today?: string): string {
   if (!(q.period in periodLabels)) return '조회 단위가 올바르지 않습니다.';
   if (!(q.group in groupLabels)) return '구분이 올바르지 않습니다.';
   if (!['', '성공', '실패'].includes(q.result)) return '처리 결과 값이 올바르지 않습니다.';
-  for (const v of [q.api, q.src, q.client, q.tgt, q.node]) if (typeof v !== 'string' || v.length > 64 || !/^[A-Za-z0-9._-]*$/.test(v)) return '필터 값이 올바르지 않습니다.';
+  // 통신 설정 키는 통신 설정 ID('ADH-0001-IN01') 형식이다.
+  for (const v of [q.api, q.src, q.client, q.tgt, q.adapter ?? '', q.node]) if (typeof v !== 'string' || v.length > 64 || !/^[A-Za-z0-9._-]*$/.test(v)) return '필터 값이 올바르지 않습니다.';
   return rangeProblem(q.period, q.from, q.to, today);
 }
 

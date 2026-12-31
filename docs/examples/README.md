@@ -2,7 +2,7 @@
 
 예제의 주소·ID·토큰은 자리 표시입니다. 실제 값으로 바꿔 사용하세요.
 
-## 1. 동기 API 호출
+## 1. 동기 거래 호출
 
 ```bash
 TOKEN=$(curl -s https://<서버>:8443/oauth2/token \
@@ -23,7 +23,7 @@ $token = (Invoke-RestMethod -Method Post "https://<서버>:8443/oauth2/token" `
 Invoke-WebRequest "https://<서버>:8443/v1/orders?channel=WEB" -Headers @{Authorization = "Bearer $token"}
 ```
 
-**거래 로그 조회**에서 API 이름과 시간으로 방금 보낸 거래를 찾을 수 있습니다.
+**거래 로그 조회**에서 거래 이름과 시간으로 방금 보낸 거래를 찾을 수 있습니다.
 
 ## 2. 업무 서버 3대 + 관리 서버 1대
 

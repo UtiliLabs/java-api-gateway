@@ -67,8 +67,13 @@ const AUDIT = ['수정자', '수정일시', '등록자', '등록일시'];
       const at = r.columns.filter(c => AUDIT.includes(c));
       if (at.length === 4 && r.columns.slice(-4).join() !== AUDIT.join())
         r.issues.push('감사열 순서 위반: ' + r.columns.slice(-4).join(','));
-      if (at.length && at.length < 4 && r.columns.includes('수정자'))
+      // 04 U82: 등록일시·수정일시는 기본 표시, 등록자만 기본 숨김이다. 기본 표시는 '수정자·수정일시·등록일시'
+      // 또는 '수정일시·등록일시'(흐름 열이 많은 거래 목록은 수정자 숨김)이고 끝 열 순서를 지킨다.
+      // 이력 목록(등록일시만)은 대상이 아니다: 수정일시가 있는 관리 목록만 본다.
+      if (r.columns.includes('수정일시') && at.length < 4 && !['수정자,수정일시,등록일시', '수정일시,등록일시'].includes(at.join()))
         r.issues.push('감사열 일부만 존재: ' + at.join(','));
+      else if (at.length && at.length < 4 && r.columns.slice(-at.length).join() !== at.join())
+        r.issues.push('감사열 순서 위반: ' + r.columns.slice(-at.length).join(','));
       // 일시 형식 검사
       const idx = r.columns.map((c, i) => (/일시$/.test(c) ? i : -1)).filter(i => i >= 0);
       if (idx.length) {
@@ -82,7 +87,9 @@ const AUDIT = ['수정자', '수정일시', '등록자', '등록일시'];
         if (wrong.length) r.issues.push(`일시 형식 위반 ${wrong.length}건 예: ${wrong.slice(0, 3).join(' / ')}`);
       }
       r.pageSizeOk = r.rows <= 10 || !!(await page.$('main .pagination, main [aria-label*="페이지"]')) ? true : false;
-      if (r.rows > 15) r.issues.push(`한 페이지 ${r.rows}행(기본 15건 초과)`);
+      // 공통 페이지 목록(페이지 번호가 있는 표)만 기본 20건(04 U90)을 검사한다. 대시보드·정책 표 같은 고정 표는 제외.
+      r.hasPager = !!(await page.$('main .page-numbers'));
+      if (r.rows > 20 && r.hasPager) r.issues.push(`한 페이지 ${r.rows}행(기본 20건 초과)`);
     } else r.notes.push('표 없음(대시보드/폼형 화면)');
     r.searchSlots = await page.$$eval('main .search-slot', s => s.length);
     if (r.searchSlots > 3) r.issues.push(`기본 검색 조건 ${r.searchSlots}개(3개 초과)`);
@@ -121,6 +128,7 @@ const AUDIT = ['수정자', '수정일시', '등록자', '등록일시'];
     if (create && (await create.isEnabled())) {
       await create.click();
       await settle();
+      // 04 U89: 거래 등록 관리의 [＋ 신규 등록]도 다른 메뉴처럼 바로 등록 양식을 연다(거래 종류 선택 없음).
       r.form = {
         inputs: await page.$$eval('main input:not([type=checkbox]):not([type=radio]), main select, main textarea', x => x.length),
         required: await page.$$eval('main [aria-required="true"], main input[required], main .required', x => x.length)

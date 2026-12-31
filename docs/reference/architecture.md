@@ -63,7 +63,7 @@ DB 저장이 끝난 뒤에만 메모리에 반영합니다. 각 인스턴스는 
 | `admin` | 관리자 계정·세션/MFA·권한 그룹/데이터 범위·메뉴/내 계정; `identity`, `rbac`, `menu` | D02/D11 |
 | `adapter` | SRC/TGT/Endpoint·Connector·HTTP 클라이언트·Kafka/RabbitMQ consumer/producer·TLS·연결 시험; `source`, `target`, `transport` | D03 |
 | `gateway` | 업무 요청 수명주기, context/deadline·중계 조립·원본/streaming·단회 종료; 도메인 권위 상태 재구현 금지 | D03/D04/D06/D07/D08/D09 |
-| `apicatalog` | API 정의/라우팅·허용 조건·별도 Client 사용권한/해지, 실제 인가 경계; `routing`, `authorization` | D06 |
+| `apicatalog` | 거래 정의/라우팅·허용 조건·별도 Client 사용권한/해지, 실제 인가 경계; `routing`, `authorization` | D06 |
 | `approval` | 신청/승인/취소/반려/재신청, snapshot/digest, 간접 변경 영향 계약; 각 도메인의 실행 계약을 호출 | D06/D10 |
 | `transfer` | 설정 이관 package·schema·참조 매핑·전건 후보 저장; 비밀 제외 및 대상별 재인가 | D06 |
 | `oauth` | 자체 인증 서버·Client·Scope·토큰·폐기, 외부 송신 인증/캐시와 인증 사건 생성; `internal`, `external`, `token` | D05 |

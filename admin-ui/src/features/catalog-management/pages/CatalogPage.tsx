@@ -27,10 +27,13 @@ import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {SyncSummary} from '../../../shared/ui/feedback/SyncSummary';
 import {CandidateActions} from '../../../shared/ui/forms/CandidateActions';
-import type {ReviewExcelProps} from '../../../app/App';
+import {SettingsWorkbook} from '../../configuration-management/components/SettingsWorkbook';
+import type {SettingsWorkbookPort, WorkbookKind} from '../../../shared/api/settings-workbook-port';
 interface Props {
   preferences?: TablePreferenceContextValue;
-  ReviewExcel?: React.ComponentType<ReviewExcelProps>;
+  /** 설정 전체 엑셀(04 U83). 미연결이면 [엑셀 업로드]·설정 전체 내려받기를 비활성 + 사유로 보인다. */
+  workbook?: SettingsWorkbookPort;
+  environment?: string;
   messages?: MessageMap;
   kind: CatalogKind;
   port: CatalogPort;
@@ -41,7 +44,9 @@ interface Props {
   onApplied: () => void;
 }
 interface State {
-  excelFile?: string;
+  excelFile?: File | null;
+  workbookKind?: WorkbookKind | null;
+  workbookIds?: readonly string[];
   excelOpen: boolean;
   snapshot: CatalogSnapshot | null;
   selected: string | null;
@@ -132,13 +137,13 @@ export class CatalogPage extends React.Component<Props, State> {
       }
     }
   };
-  private openExcel = () => {
+  private openWorkbook = (patch: Pick<State, 'excelFile' | 'workbookKind' | 'workbookIds'>) => {
     this.origin = document.activeElement as HTMLElement;
-    this.setState({excelOpen: true});
+    this.setState({...patch, excelOpen: true});
   };
   private closeExcel = () => {
     this.props.onGuard(false, false);
-    this.setState({excelOpen: false}, () => this.origin?.focus());
+    this.setState({excelOpen: false, excelFile: null, workbookKind: null}, () => this.origin?.focus());
   };
   private open = (id: string) => {
     this.origin = document.activeElement as HTMLElement;
@@ -248,19 +253,14 @@ export class CatalogPage extends React.Component<Props, State> {
       e = s.entry,
       editing = ['create', 'edit', 'copy'].includes(s.mode);
     const canWrite = !!s.snapshot?.canWrite;
-    const ReviewExcel = this.props.ReviewExcel;
+    const route = kind === 'code' ? 'common-codes' : 'common-messages';
+    const workbook = this.props.workbook?.supports(route) ? this.props.workbook : undefined;
     const rows = s.snapshot ? catalogRows(kind, s.snapshot) : [];
     return (
       <div className="component-group catalog-feature">
         <div hidden={s.mode !== 'list' || s.excelOpen}>
           {/* 화면 제목은 페이지 머리(h1)가 이미 보여 준다. 용도 설명은 [도움말](04 U49)에 둔다(제목 중복·간격 벌어짐 방지). */}
           {s.notice && <Feedback kind="success">{s.notice}</Feedback>}
-          {s.excelFile && (
-            <Feedback kind="warning">
-              선택 파일: {s.excelFile} · 엑셀 검증 서버에 연결되지 않아 반영하지 않았습니다. 저장된 내용은 없습니다.{' '}
-              <button onClick={() => this.setState({excelFile: undefined})}>닫기</button>
-            </Feedback>
-          )}
           <RecordsTable
             onSearch={() => void this.load()}
             actions={
@@ -268,14 +268,9 @@ export class CatalogPage extends React.Component<Props, State> {
                 {s.snapshot && !s.busy && (
                   <ExcelToolbar
                     canWrite={canWrite}
-                    disabledReason={ReviewExcel ? undefined : excelUnavailableReason}
-                    onFile={file => {
-                      this.setState({excelFile: file.name});
-                    }}
+                    disabledReason={workbook?.available ? undefined : excelUnavailableReason}
+                    onFile={file => this.openWorkbook({excelFile: file, workbookKind: null, workbookIds: rows.map(r => r[0])})}
                   />
-                )}
-                {ReviewExcel && new URLSearchParams(window.location.search).get('qa') === '1' && (
-                  <button onClick={this.openExcel}>Excel 계약 검토 (QA)</button>
                 )}
                 {canWrite && (
                   <button className="primary" onClick={() => this.start('create')}>
@@ -289,15 +284,25 @@ export class CatalogPage extends React.Component<Props, State> {
             messages={this.props.messages}
             columns={catalogColumns}
             rows={rows}
-            onExport={list =>
+            onExport={(list, table) =>
+              // 파일 행 집합 = 지금 검색 결과 전체(목록과 같은 원천).
               void this.props.excel
-                ?.exportList(kind === 'code' ? 'common-codes' : 'common-messages', catalogColumns, list.map(r => r[0]), '')
+                ?.exportList(kind === 'code' ? 'common-codes' : 'common-messages', table.columns, list.map(r => r[0]), '', table.values)
                 .then(
                   r => this.setState({notice: `${r.fileName} (${r.count}건)을 내려받았습니다. 고친 뒤 [엑셀 업로드]로 올리면 변경 후보로 검증합니다.`, error: ''}),
                   (e: Error) => this.setState({error: e.message})
                 )
             }
-            exportHelp={excelDownloadHelp(kind === 'code' ? 'common-codes' : 'common-messages')}
+            exportHelp={excelDownloadHelp(route)}
+            exportOptions={
+              workbook
+                ? [
+                    {label: '설정 전체', help: '항목 전체 · 고쳐서 [엑셀 업로드]', disabledReason: workbook.available ? undefined : excelUnavailableReason, onSelect: list => this.openWorkbook({workbookKind: 'EDIT', excelFile: null, workbookIds: list.map(r => r[0])})},
+                    // 등록 권한이 없으면 신규 양식 선택지는 보이지 않는다(04 U88).
+                    ...(canWrite ? [{label: '신규 등록 양식', help: '빈 양식 · 여러 건을 한 번에 등록', disabledReason: workbook.available ? undefined : excelUnavailableReason, onSelect: (list: readonly (readonly string[])[]) => this.openWorkbook({workbookKind: 'NEW', excelFile: null, workbookIds: list.map(r => r[0])})}] : [])
+                  ]
+                : undefined
+            }
             exportDisabled={this.props.excel?.available ? undefined : excelUnavailableReason}
             filters={catalogSearchFields}
             busy={s.busy && s.mode === 'list'}
@@ -305,19 +310,34 @@ export class CatalogPage extends React.Component<Props, State> {
             onOpen={r => this.open(r[0])}
           />
         </div>
-        {s.excelOpen && ReviewExcel && (
-          <ReviewExcel
-            id={kind === 'code' ? 'common-codes' : 'common-messages'}
+        {s.excelOpen && workbook && (
+          <SettingsWorkbook
+            route={route}
+            title={title}
+            environment={this.props.environment || ''}
+            ids={s.workbookIds || []}
+            port={workbook}
+            initialFile={s.excelFile}
+            initialDownload={s.workbookKind}
+            canEdit={canWrite}
+            canImport={canWrite}
+            canExport
             onGuard={this.props.onGuard}
             requestLeave={this.props.requestLeave}
             onClose={this.closeExcel}
+            onSaved={() => void this.load()}
           />
         )}{' '}
         {s.mode !== 'list' && (
           <section className="panel record-page">
             <RecordHeader
-              title={`${title} ${s.mode === 'detail' ? '상세' : s.mode === 'edit' ? '수정' : s.mode === 'copy' ? '복사등록' : '신규 등록'}`}
-              eyebrow={s.mode === 'detail' ? '상세' : s.mode === 'edit' ? '수정' : s.mode === 'copy' ? '복사등록' : '신규 등록'}
+              // 상세 제목은 다른 상세와 같이 '이름 · 식별 코드'로 보인다(04 U83). 등록·수정 화면은 행위 이름을 쓴다.
+              title={
+                s.mode === 'detail' && s.selected
+                  ? ((n = s.snapshot?.items.map(entryOf).find(x => x.id === s.selected)?.name) => (n ? `${n} · ${s.selected}` : s.selected))()
+                  : `${title} ${s.mode === 'edit' ? '수정' : s.mode === 'copy' ? '복사등록' : '신규 등록'}`
+              }
+              eyebrow={`${title} · ${s.mode === 'detail' ? '상세' : s.mode === 'edit' ? '수정' : s.mode === 'copy' ? '복사등록' : '신규 등록'}`}
               actions={
                 <button disabled={s.busy} onClick={this.close}>
                   목록으로
@@ -383,7 +403,7 @@ export class CatalogPage extends React.Component<Props, State> {
                     <label>
                       그룹
                       <input
-                        required
+                        aria-required={s.mode !== 'edit'}
                         disabled={s.mode === 'edit' || s.busy || !!s.confirm}
                         value={e.group}
                         placeholder={kind === 'code' ? 'BIZ_CATEGORY' : 'CUSTOM'}
@@ -393,7 +413,7 @@ export class CatalogPage extends React.Component<Props, State> {
                     <label>
                       식별 코드
                       <input
-                        required
+                        aria-required={s.mode !== 'edit'}
                         disabled={s.mode === 'edit' || s.busy || !!s.confirm}
                         value={e.id}
                         placeholder="GROUP.CODE"
@@ -403,7 +423,7 @@ export class CatalogPage extends React.Component<Props, State> {
                     <label>
                       이름
                       <input
-                        required
+                        aria-required="true"
                         maxLength={80}
                         disabled={s.busy || !!s.confirm}
                         value={e.name}
@@ -423,7 +443,7 @@ export class CatalogPage extends React.Component<Props, State> {
                     <label className="catalog-wide">
                       {kind === 'message' ? '표시 문구' : '설명'}
                       <textarea
-                        required
+                        aria-required="true"
                         maxLength={1000}
                         rows={4}
                         disabled={s.busy || !!s.confirm}
@@ -499,7 +519,7 @@ export class CatalogPage extends React.Component<Props, State> {
                   )}
                   {item?.candidate && s.snapshot?.canApply && (
                     <button className="primary" onClick={() => this.setState({confirm: 'apply'})}>
-                      동기화
+                      적용
                     </button>
                   )}
                 </div>

@@ -5,7 +5,16 @@
  */
 export const reviewEvents: {
   /** 변경 후보 저장 → 설정 동기화 관리·상세 '변경·적용 처리'에 후보로 등록. */
-  stage?: (route: string, id: string, name: string, created: boolean, follow?: {mode: 'request' | 'instant'; user: string}, enabled?: boolean) => string | void;
+  stage?: (
+    route: string,
+    id: string,
+    name: string,
+    created: boolean,
+    follow?: {mode: 'request' | 'instant'; user: string},
+    enabled?: boolean,
+    /** 신청 당시 현재 값과 후보 값의 차이 [항목, 현재, 변경 후](의견서 UI-13). */
+    changes?: readonly (readonly [string, string, string])[]
+  ) => string | void;
   /** 동기화 완료 → 목록의 적용 상태를 '적용 완료'로, 사용 여부를 실제 반영된 값으로 갱신. */
   applied: Set<(route: string, id: string, enabled: boolean) => void>;
   /**
@@ -13,10 +22,39 @@ export const reviewEvents: {
    * 반환값은 새 적용 ID(상세 패널의 '최근 적용' 표시용).
    */
   deployed?: (event: DeployEvent) => string;
+  /** 다른 메뉴 목록의 현재 행(검토 대역). [거래 등록 관리]가 처리 단계 거래 행을 같은 목록에 보이는 데 쓴다(04 U76). */
+  listRows?: (screen: string) => readonly (readonly string[])[];
+  /** 변경 처리 흐름 띠의 단계별 건수(04 U85). */
+  flowCounts?: () => import('../src/shared/ui/pages/ChangeFlow').ChangeFlowCounts;
+  /** 설정 전체 엑셀(04 U83): 설정 시안의 현재 항목(Adapter·거래·정책). */
+  workbookItems?: () => Record<string, import('./design-model').Item>;
+  /** 설정 전체 엑셀 저장 → 항목별 변경 후보 등록(단건 저장과 같은 후보 → 승인 → 동기화). 반환은 안내 문구. */
+  workbookStage?: (
+    route: string,
+    entries: readonly {
+      id: string;
+      name: string;
+      created: boolean;
+      enabled: boolean;
+      /** 저장 화면에서 받은 파일 공통 변경 사유. */
+      reason?: string;
+      policy?: import('./policy-review-model').PolicyDraft;
+      adapter?: import('./design-model').AdapterConfig;
+      api?: import('./messaging-model').ApiRouteDraft;
+    }[]
+  ) => string;
 } = {applied: new Set()};
 /** 동기화 결과 요약(검토 대역). 제품에서는 release·node ACK 권위 기록이 같은 정보를 제공한다. */
 export interface DeployEvent {
-  scope: '선택 항목' | '메뉴 단위' | '시스템 전체';
-  changes: {route: string; id: string; kind: '신규 등록' | '수정' | '사용 중지' | '사용 재개' | '삭제'}[];
-  nodes: {id: string; boot: number; applied: boolean}[];
+  scope: '선택 항목' | '메뉴 단위' | '시스템 전체' | '롤백';
+  changes: {route: string; id: string; kind: '신규 등록' | '수정' | '사용 중지' | '사용 재개' | '삭제' | '롤백'}[];
+  /**
+   * 인스턴스별 결과. 순차 적용이면 order(1부터)·소요시간이 있고, 앞 인스턴스가 실패하면 뒤 인스턴스는 stopped(적용하지 않음)다.
+   * reason은 실패·미적용 사유(운영자에게 그대로 보인다).
+   */
+  nodes: {id: string; boot: number; applied: boolean; order?: number; durationMs?: number; stopped?: boolean; reason?: string}[];
+  /** 적용 방식(04 U86). 없으면 전체 동시 적용. */
+  mode?: 'ALL' | 'ROLLING';
+  /** 롤백 적용이면 신청 ID와 내용을 가져올 설정 버전. */
+  rollback?: {request: string; to: string};
 }

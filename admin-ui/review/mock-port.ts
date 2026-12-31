@@ -1,7 +1,10 @@
 import {auditFor} from './audit-fixture';
 import {createTablePreferenceStore} from './table-preference-store';
-import {deploymentExamples} from './deployment-fixture';
+import {deploymentExamples, deploymentMeta} from './deployment-fixture';
+import {latestAppliedVersion, retryBlocked} from '../src/features/deployment-history/model/deployment-display';
 import type {DeploymentEvidence} from '../src/features/deployment-history/model/deployment-display';
+import {rollbackRequests} from './rollback-store';
+import {allModules} from '../src/shared/config/feature-modules';
 import {screen as screenOf} from '../src/app/router/catalog';
 import {reviewEvents} from './review-events';
 import {dashboardTrend, dashboardStatus} from './dashboard-fixture';
@@ -23,6 +26,7 @@ import {
   validateReason
 } from '../src/features/my-account/model/account';
 import {fixtures} from './fixtures';
+import {candidatesReady} from './design-model';
 import {createApprovalStore} from './approval-store';
 import {createWorkStore} from './work-store';
 import {createDetailReader} from './detail-store';
@@ -31,6 +35,7 @@ import {createPermissionStore} from './permission-store';
 import {apiReferenceTables} from './api-references';
 import {bindAppliedStatus, createRecordStore} from './record-store';
 import {createExcelStore} from './excel-store';
+import {createSettingsWorkbookStore} from './settings-workbook-store';
 import {createStatsStore} from './stats-store';
 /** 외부 호출, 실인증, 영속화가 없는 메모리 대역. 실제 배포 entry에서는 참조 금지. */
 /** 이력 화면은 발생 시각을 별도 기간 원천(history-periods)으로 표시하므로 원본 표본 문자열을 그대로 둔다. */
@@ -46,12 +51,34 @@ function fullTimestamp(screen: string, value: string): string {
   if (screen === 'tokens' && /^\d{2}:\d{2}:\d{2}$/.test(value)) return `2026-12-13 ${value}`;
   return value;
 }
+/** 행위자 열 위치(화면별). */
+const actorColumns: Readonly<Record<string, number>> = {'admin-audit': 2, approvals: 6, 'deployment-history': 2};
+/** 계정 ID 또는 이름 → '이름 (로그인 ID)'. 시스템 자동 작업은 '시스템 자동 (SYSTEM)'. 이미 표시형이면 그대로. */
+function personLabel(v: string): string {
+  if (!v || /\(.+\)$/.test(v)) return v;
+  if (v === 'SYSTEM') return '시스템 자동 (SYSTEM)';
+  const a = fixtures['admin-accounts'].find(x => x[0] === v || x[1] === v);
+  return a ? `${a[1]} (${a[0]})` : v;
+}
 export function createReviewPort(): UiPort {
   const fresh = (): Record<string, string[][]> =>
     Object.fromEntries(
       Object.entries(fixtures).map(([id, items]) => [id, items.map(r => r.map(v => fullTimestamp(id, v)))])
     );
   let rows = fresh();
+  reviewEvents.listRows = screen => rows[screen] ?? [];
+  // 변경 처리 흐름 띠(04 U85): 설정 후보 단계 + 거래 신청 승인 대기 + 최근 적용 실패를 한 원천에서 센다.
+  reviewEvents.flowCounts = () => {
+    const cands = Object.values(reviewEvents.workbookItems?.() || {}).map(i => i.candidate).filter(Boolean);
+    const history = rows['deployment-history'];
+    return {
+      save: cands.filter(c => c!.stage === '저장').length,
+      approve: cands.filter(c => c!.stage === '승인 대기').length + rows.approvals.filter(r => r[8] === '승인 대기').length + rollbackRequests.filter(r => r.stage === '승인 대기').length,
+      apply: cands.filter(c => candidatesReady(c)).length + rollbackRequests.filter(r => r.stage === '승인 완료').length,
+      // 조치가 필요한 실패만 센다: 현재 운영 버전에서 재적용할 수 있는 적용(지난 버전 실패는 최신 적용이 대체했다).
+      failed: history.filter(r => !retryBlocked(r, history)).length
+    };
+  };
   let authenticated = false;
   // 검토용 계정 상태만 메모리에 둔다. 새로고침 시 원본으로 복원한다.
   let password = '!1q2w3e4r',
@@ -125,19 +152,54 @@ export function createReviewPort(): UiPort {
   bindAppliedStatus(() => rows);
   // 동기화 1회 = 설정 적용 이력 1건(새 설정 버전). 인스턴스별 결과·시각을 남기고, 적용된 게이트웨이 인스턴스의 설정 버전을 맞춘다.
   const liveDeployments: DeploymentEvidence[] = [];
+  // 이번 검토 중 [적용]으로 만든 기록은 실제 인스턴스 결과(liveDeployments)를, 나머지 행은 표본 결과를 쓴다(같은 ID 중복 없음).
+  const allEvidence = (): DeploymentEvidence[] => {
+    const live = new Set(liveDeployments.map(e => e.id));
+    return [...liveDeployments, ...deploymentExamples(rows['deployment-history'].filter(r => !live.has(r[0])))];
+  };
   reviewEvents.deployed = e => {
     const actor = rows['admin-accounts'].find(r => r[0] === who())?.[1] || '시스템 관리자';
     const history = rows['deployment-history'];
+    const fromVersion = String(latestAppliedVersion(history));
     const version = Math.max(...history.map(r => Number(r[1]) || 0)) + 1;
     const id = `DEP-${String(Math.max(...history.map(r => Number(r[0].slice(4)) || 0)) + 1).padStart(3, '0')}`;
     const now = Date.now() + 9 * 3600_000;
     const stamp = (sec: number) => new Date(now + sec * 1000).toISOString().slice(0, 19);
     const applied = e.nodes.filter(n => n.applied).length;
+    const failed = e.nodes.some(n => !n.applied && (n.stopped || /실패/.test(n.reason || '')));
     const label = (c: (typeof e.changes)[number]) => `${screenOf(c.route).title} ${c.id} ${c.kind}`;
-    const changes = e.changes.length > 2 ? `${label(e.changes[0])} 외 ${e.changes.length - 1}건 (${e.scope})` : `${e.changes.map(label).join(', ')} (${e.scope})`;
-    history.unshift([id, String(version), actor, stamp(0).slice(5).replace('T', ' '), `${applied}/${e.nodes.length}`, applied === e.nodes.length ? '완료' : '일부 실패']);
+    const changes = e.rollback
+      ? `롤백(${e.rollback.request}): 설정 버전 ${e.rollback.to}의 내용으로 새 버전 ${version} 적용`
+      : e.changes.length > 2
+        ? `${label(e.changes[0])} 외 ${e.changes.length - 1}건 (${e.scope})`
+        : `${e.changes.map(label).join(', ')} (${e.scope})`;
+    // 예약보다 새 적용이 먼저 실행되면 예약은 자동 취소한다(지난 내용으로 최신 설정을 덮어쓰지 않게, 04 U85).
+    for (const r of history)
+      if (r[5] === '예약') {
+        r[5] = '예약 취소';
+        deploymentMeta.set(r[0], {...(deploymentMeta.get(r[0]) || {}), cancelled: true});
+      }
+    // 순차 적용이 중간에 멈추면 '부분 적용'(실패 인스턴스만 재적용 또는 롤백), 롤백이 모두 적용되면 '롤백 완료'.
+    const status =
+      applied === e.nodes.length ? (e.rollback ? '롤백 완료' : '전체 적용 완료') : failed ? (applied ? '부분 적용' : '적용 실패') : '적용 진행 중';
+    history.unshift([id, String(version), actor, stamp(0).slice(5).replace('T', ' '), `${applied}/${e.nodes.length}`, status]);
+    const nodeState = (n: (typeof e.nodes)[number]) => (n.applied ? 'APPLIED' : n.stopped || /실패/.test(n.reason || '') ? 'FAILED' : 'PENDING') as 'APPLIED' | 'FAILED' | 'PENDING';
+    const nodeReason = (n: (typeof e.nodes)[number]) =>
+      n.applied ? undefined : n.reason || (n.stopped ? '앞 인스턴스 실패로 순차 적용 중단 · 이전 버전 유지' : '인스턴스 Drain·점검 중 · 복귀 시 자동 적재');
+    deploymentMeta.set(id, {
+      kind: e.rollback ? 'ROLLBACK' : undefined,
+      rollbackTo: e.rollback?.to,
+      mode: e.mode,
+      fromVersion,
+      changes,
+      nodes: e.nodes.map(n => ({id: n.id, state: nodeState(n), reason: nodeReason(n), order: n.order, durationMs: n.applied ? n.durationMs : undefined}))
+    });
     liveDeployments.unshift({
       id,
+      kind: e.rollback ? 'ROLLBACK' : undefined,
+      rollbackTo: e.rollback?.to,
+      mode: e.mode,
+      fromVersion,
       environment: '개발',
       version: String(version),
       changes,
@@ -148,11 +210,13 @@ export function createReviewPort(): UiPort {
         id: n.id,
         boot: String(n.boot),
         targetVersion: String(version),
-        actualVersion: n.applied ? String(version) : undefined,
+        actualVersion: n.applied ? String(version) : nodeState(n) === 'FAILED' ? fromVersion : undefined,
         appliedAt: n.applied ? stamp(i + 1) + '+09:00' : undefined,
-        state: n.applied ? 'APPLIED' : 'PENDING',
-        verified: n.applied,
-        reason: n.applied ? undefined : '인스턴스 Drain·점검 중 · 복귀 시 자동 적재'
+        state: nodeState(n),
+        verified: n.applied || nodeState(n) === 'FAILED',
+        reason: nodeReason(n),
+        order: n.order,
+        durationMs: n.applied ? n.durationMs : undefined
       })),
       sample: true
     });
@@ -195,7 +259,6 @@ export function createReviewPort(): UiPort {
   const dbLog = createDbLogStore(assertSession, () => ['proc.read', ...(has('log-settings:edit') ? ['proc.edit'] : []), ...(has('log-settings:request') ? ['proc.validate'] : [])]);
   const dbException = createDbExceptionStore(assertSession, dbLog, () => [
     ...rows.adapters.map(r => ({kind: 'Adapter' as const, id: r[0], label: r[0]})),
-    ...rows['adapters-tgt'].map(r => ({kind: 'Adapter' as const, id: r[0], label: r[0]})),
     ...rows.apis.map(r => ({kind: 'API' as const, id: r[0], label: r[0]}))
     ], () => ['proc.read', ...(has('log-settings:edit') ? ['proc.create', 'proc.edit'] : []), ...(has('log-settings:request') ? ['proc.validate'] : [])]);
   return {
@@ -207,12 +270,18 @@ export function createReviewPort(): UiPort {
     menus,
     dbLog,
     dbException,
-    readDetail: createDetailReader(() => rows, id => accounts.security(id)),
+    readDetail: createDetailReader(
+      () => rows,
+      id => accounts.security(id),
+      (screen, id) => records.read(screen, id).then(r => r.values).catch(() => null),
+      group => perms.grants(group)
+    ),
     adminAccounts: accounts,
     records,
     excel: createExcelStore(() => ({...rows, 'notification-recipients': recipientRows}), who),
+    workbook: createSettingsWorkbookStore({rows: () => rows, user: who, can: has, records, catalog, dbException, codes: () => catalog.activeCodes()}),
     approvals: createApprovalStore(() => rows, who, has, () => authenticated && groupOf(current) === 'ADMIN'),
-    work: createWorkStore(() => rows, who, has, () => keys().some(k => k.endsWith(':sync')), () => authenticated && groupOf(current) === 'ADMIN', () => [...liveDeployments, ...deploymentExamples()]),
+    work: createWorkStore(() => rows, who, has, () => keys().some(k => k.endsWith(':sync')), () => authenticated && groupOf(current) === 'ADMIN', () => allEvidence()),
     roleGrants: perms,
     statistics: createStatsStore(() => rows, true, a => has('statistics:' + a)),
     tablePreferences: createTablePreferenceStore(),
@@ -237,7 +306,9 @@ export function createReviewPort(): UiPort {
         displayName: maskName(account[0] === 'admin' ? name : account[1]),
         permissions: keys(),
         // 시스템 관리자 자격(AP01). 대역은 보호 그룹 ADMIN 소속으로 판단한다(실제는 서버의 관리자 자격 값).
-        selfApproval: account[2] === 'ADMIN'
+        selfApproval: account[2] === 'ADMIN',
+        // 기능 모듈(04 U71). 대역은 전체 모듈을 켜고, 주소에 ?modules=GATEWAY,TCP 처럼 주면 그 설치를 흉내 낸다.
+        modules: reviewModules()
       };
     },
     async signOut() {
@@ -285,7 +356,7 @@ export function createReviewPort(): UiPort {
       if (target.current) throw new AccountError('FORBIDDEN');
       sessions = sessions.filter(s => s.id !== id);
     },
-    /** 동일 API ID로 두 정본 표를 연결한다. 신규 후보에는 가짜 참조를 생성하지 않는다. */
+    /** 동일 거래 코드로 두 정본 표를 연결한다. 신규 후보에는 가짜 참조를 생성하지 않는다. */
     async listApiReferences() {
       assertSession();
       const policies = new Map(apiReferenceTables[1].slice(1).map(r => [r[0], r[1]]));
@@ -302,7 +373,7 @@ export function createReviewPort(): UiPort {
     },
     async readDashboardDefaults() {
       assertSession();
-      return ['TAH-ORD-001', 'TAH-ERP-001', 'TAH-PAY-001'];
+      return ['ADH-0010 · 운영 서버군', 'ADH-0011 · 운영 서버군', 'ADH-0012 · 운영 서버군'];
     },
     async readDashboardTrend(window, ids) {
       assertSession();
@@ -310,7 +381,7 @@ export function createReviewPort(): UiPort {
         ![1, 3, 5].includes(window) ||
         ids.length > 6 ||
         new Set(ids).size !== ids.length ||
-        ids.some(id => !fixtures['adapters-tgt'].some(r => r[0] === id))
+        ids.some(id => !(fixtures['adapter-channels'] || []).some(r => r[0] === id && r[5] === '송신'))
       )
         throw Error('조회 범위 오류');
       return dashboardTrend(window, ids);
@@ -327,9 +398,14 @@ export function createReviewPort(): UiPort {
       assertSession();
       return historyContext(screen);
     },
+    async changeFlow() {
+      assertSession();
+      return reviewEvents.flowCounts?.() || {};
+    },
     async readDeploymentEvidence() {
       assertSession();
-      return {environment: '개발', records: [...liveDeployments, ...deploymentExamples()]};
+      // 목록의 요청자 표시('이름 (ID)')와 같은 값으로 맞춰야 적용 증거가 같은 행으로 이어진다.
+      return {environment: '개발', records: allEvidence().map(e => ({...e, requestedBy: personLabel(e.requestedBy)}))};
     },
     async listWithAudit(screen) {
       // 검토 전용 감사 메타데이터. 실제 서버의 등록·수정 권위 값이 아니다.
@@ -340,12 +416,22 @@ export function createReviewPort(): UiPort {
       assertSession();
       if (screen === 'log-settings') return [...rows[screen].map(r => [...r]), ...(await dbException.listRows())];
       if (screen === 'notification-recipients') return recipientRows.map(r => [...r]);
+      // 행위자·신청자·요청자 열(공통): 계정 ID나 이름만 보이지 않게 '이름 (로그인 ID)'로 보인다. ID·이름 어느 쪽으로 검색해도 찾는다.
+      const actorColumn = actorColumns[screen];
+      if (actorColumn !== undefined && Object.prototype.hasOwnProperty.call(rows, screen))
+        return rows[screen].map(r => r.map((c, i) => (i === actorColumn ? personLabel(c) : c)));
+      // 권한 그룹은 저장값이 그룹 ID다. 목록에는 사람이 읽는 이름을 앞에, ID를 괄호로 함께 보인다(ID로 검색해도 찾음).
+      if (screen === 'admin-accounts')
+        return rows[screen].map(r => {
+          const g = rows['role-groups'].find(x => x[0] === r[2]);
+          return r.map((c, i) => (i === 2 && g ? `${g[1]} (${g[0]})` : c));
+        });
       if (!Object.prototype.hasOwnProperty.call(rows, screen)) throw new Error('정의되지 않은 화면입니다.');
       return rows[screen].map(r => [...r]);
     },
     async saveDraft(screen, previousId, values: Row) {
       assertSession();
-      if (!['adapters', 'adapters-tgt', 'apis'].includes(screen)) throw new DraftError('UI.DRAFT_UNAVAILABLE');
+      if (!['adapters', 'apis'].includes(screen)) throw new DraftError('UI.DRAFT_UNAVAILABLE');
       const existing = rows[screen];
       if (!existing) throw new DraftError('UI.DRAFT_UNAVAILABLE');
       if (values.length !== existing[0]?.length || values.some(v => !v.trim())) throw new DraftError('UI.REQUIRED');
@@ -360,4 +446,10 @@ export function createReviewPort(): UiPort {
       existing[index] = [...values];
     }
   };
+}
+
+/** 검토 대역의 기능 모듈 목록. `?modules=` 값이 있으면 그 목록, 없으면 전체 모듈(Quick Start와 같음). 서버처럼 항상 목록을 명시해 내려준다. */
+export function reviewModules(): string[] {
+  const raw = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('modules');
+  return raw ? raw.split(',').map(v => v.trim().toUpperCase()).filter(Boolean) : [...allModules];
 }

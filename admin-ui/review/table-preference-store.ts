@@ -1,4 +1,4 @@
-import {preferenceSizes, type TablePreference, type TablePreferencePort} from '../src/shared/ui/tables/table-preferences';
+import {type TablePreference, type TablePreferencePort} from '../src/shared/ui/tables/table-preferences';
 function valid(v: unknown): v is TablePreference {
   if (!v || typeof v !== 'object') return false;
   const p = v as TablePreference;
@@ -7,13 +7,13 @@ function valid(v: unknown): v is TablePreference {
     p.hidden.length <= 128 &&
     p.hidden.every(x => typeof x === 'string') &&
     (p.conditions === undefined || (Array.isArray(p.conditions) && p.conditions.length <= 8 && p.conditions.every(x => typeof x === 'string'))) &&
-    preferenceSizes.includes(p.size)
+    Number.isInteger(p.size) && p.size >= 0 && p.size <= 500
   );
 }
 /** Review-only browser cache. No business values; production hydrates an authorized per-user preference port. */
 export function createTablePreferenceStore(): TablePreferencePort {
   const memory = new Map<string, TablePreference>(),
-    prefix = 'jag-review-table-v1:';
+    prefix = 'jag-review-table-v5:';  // v5(04 U80): 설정 목록 기본 열이 바뀌어(흐름 열 표시·운영 상태 열 숨김) 이전 열 숨김 저장값을 버린다. v4(04 U78): 이전 저장값은 화면을 열기만 해도 건수가 저장돼 '직접 고름'과 구분되지 않으므로 버리고, 건수 0 = 기본값 따름으로 다시 시작
   let cache: Record<string, TablePreference> = Object.create(null);
   try {
     const raw = localStorage.getItem(prefix);

@@ -16,7 +16,7 @@ export function SyncSummary({
   onNodes?: () => void;
 }) {
   return (
-    <section className="sync-summary" aria-label="동기화 상태">
+    <section className="sync-summary" aria-label="적용 상태">
       <div>
         <b>
           <Message messages={messages} id="UI.SYNC_STATUS" />

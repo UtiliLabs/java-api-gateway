@@ -1,3 +1,4 @@
+import {adapterSample} from './adapter-catalog';
 import {
   ApprovalChange,
   ApprovalCheck,
@@ -10,32 +11,32 @@ import {
 } from '../src/features/api-approval/model/approval-request';
 import {receiveLocation, serverSummary} from './configuration-projection';
 /**
- * 검토(Mock) 전용 API 신청 승인 저장소. 목록 행과 API·Adapter·Client 표본에서 실제 업무처럼 보이는 판단 정보를 만든다.
+ * 검토(Mock) 전용 거래 신청 승인 저장소. 목록 행과 거래·Adapter·Client 표본에서 실제 업무처럼 보이는 판단 정보를 만든다.
  * 실제 승인 권위·검증 엔진이 아니며 새로고침 시 초기화된다. 승인/반려는 '승인 대기' 건만 허용한다.
  */
 type Rows = () => Record<string, string[][]>;
 const reasons: Record<ApprovalType, readonly string[]> = {
   등록: [
-    '신규 모바일 주문 채널 오픈(2027-01-05) 대응 API 등록',
-    '협력사 연계 확대에 따른 신규 조회 API 등록',
-    '배치 이관 프로젝트로 기존 파일 연계를 API로 전환'
+    '신규 모바일 주문 채널 오픈(2027-01-05) 대응 거래 등록',
+    '협력사 연계 확대에 따른 신규 조회 거래 등록',
+    '배치 이관 프로젝트로 기존 파일 연계를 거래로 전환'
   ],
   변경: [
     '연말 트래픽 증가로 응답 지연 발생(INC-2612-041) · 제한 시간 상향 요청',
-    '대상 시스템 v2 전환(2026-12-20 배포)에 따른 송신 경로 변경',
+    '대상 시스템 v2 전환(2026-12-20 배포)에 따른 대상 URI 변경',
     '보안 점검 결과 외부 구간 상호 인증(mTLS) 적용 요청',
     '정산 마감 기간 호출량 증가 대비 처리 한도 상향'
   ],
   '사용 권한': [
-    '신규 서비스 오픈을 위한 API 사용 권한 요청',
+    '신규 서비스 오픈을 위한 거래 사용 권한 요청',
     '야간 배치 정산 작업에서 조회 권한 필요',
     '고객센터 상담 화면에서 이력 조회 필요'
   ],
-  폐기: ['대체 API 전환 완료로 미사용 API 폐기']
+  폐기: ['대체 거래 전환 완료로 미사용 거래 폐기']
 };
 const changeSets = [
   (t: string) => [{field: '제한 시간', before: t, after: '8초'}],
-  (_: string, path: string) => [{field: '송신 경로', before: path, after: path.replace('/v1/', '/v2/').replace(/^\/(?!v2)/, '/v2/')}],
+  (_: string, path: string) => [{field: 'TGT Endpoint', before: path, after: path.replace('/v1/', '/v2/').replace(/^\/(?!v2)/, '/v2/')}],
   () => [
     {field: '인증 방식', before: 'OAuth', after: 'OAuth + mTLS'},
     {field: 'Client 인증서', before: '없음 (신규)', after: 'CRT-SHOP-002 (만료 2027-12-31)'}
@@ -85,12 +86,16 @@ export function createApprovalStore(
     const n = seq(id);
     const api = (data.apis || []).find(r => r[0] === apiId);
     const [method, ...uriParts] = methodUri.split(' ');
-    const srcId = (api?.[4] || 'SAH-INT-001').split(' / ')[0];
-    const [tgtId, ...pathParts] = (api?.[3] || '').split(' ');
-    const src = (data.adapters || []).find(r => r[0] === srcId);
-    const tgt = (data['adapters-tgt'] || []).find(r => r[0] === tgtId);
-    const timeout = tgt?.[4] || '시스템 30초';
-    const path = pathParts.join(' ') || '/';
+    // 거래 행: [3] 'TGT 참조(Adapter ID · 설정명) 경로', [4] SRC 참조 목록(' / ' 구분). 대기 제한은 선택한 TGT 설정의 값이다.
+    const srcRef = (api?.[4] || 'ADH-0001 · 내부 업무 수신').split(' / ')[0];
+    const [srcId, srcChannel] = srcRef.split(' · ');
+    const route = /^(.+? · .+?)(?: (\/.*))?$/.exec(api?.[3] || '');
+    const [tgtId, tgtChannel] = (route?.[1] || '').split(' · ');
+    const srcA = adapterSample(srcId), tgtA = adapterSample(tgtId);
+    const srcC = srcA?.channels.find(c => c.name === srcChannel);
+    const tgtC = tgtA?.channels.find(c => c.name === tgtChannel);
+    const timeout = tgtC?.timeout || '시스템 30초';
+    const path = route?.[2] || '/';
     const domain = apiId.split('-')[1] || '';
     const kind = type as ApprovalType;
     const clients = kind === '사용 권한' ? [(domainClients[domain] || ['CLI-EXT-001'])[n % (domainClients[domain]?.length || 1)]] : [];
@@ -98,9 +103,10 @@ export function createApprovalStore(
     const changes: ApprovalChange[] =
       kind === '등록'
         ? [
-            {field: 'Method / 수신 URI', before: '없음 (신규)', after: methodUri},
-            {field: 'SRC Adapter', before: '없음 (신규)', after: srcId},
-            {field: 'TGT Adapter / 송신 경로', before: '없음 (신규)', after: `${tgtId} ${path}`},
+            {field: 'SRC Endpoint', before: '없음 (신규)', after: methodUri},
+            {field: 'SRC 통신 설정', before: '없음 (신규)', after: srcRef},
+            {field: 'TGT', before: '없음 (신규)', after: route?.[1] || tgtId},
+            {field: 'TGT Endpoint', before: '없음 (신규)', after: path},
             {field: '제한 시간', before: '없음 (신규)', after: timeout.replace('시스템 ', '')},
             {field: '인증 방식', before: '없음 (신규)', after: 'OAuth'},
             {field: '사용 상태', before: '없음 (신규)', after: '사용'}
@@ -114,16 +120,16 @@ export function createApprovalStore(
           : kind === '폐기'
             ? [{field: '사용 상태', before: '사용', after: '폐기'}]
             : changeSets[n % changeSets.length](timeout.replace('시스템 ', ''), path);
-    const certWarn = tgtId === 'TAH-PAY-001';
+    const certWarn = tgtId === 'ADH-0012';
     const pathError = kind === '변경' && n % 9 === 8;
     const checks: ApprovalCheck[] = [
       {name: '수신 URI 중복', level: '통과', detail: `${methodUri} · 같은 SRC에 중복 없음`},
-      {name: 'SRC·TGT Adapter 상태', level: '통과', detail: `${srcId} 사용 · ${tgtId || '미지정'} 사용`},
+      {name: 'SRC·TGT 통신 설정 상태', level: '통과', detail: `${srcRef} 사용 · ${route?.[1] || '미지정'} 사용 · 방향(수신/송신)·자기 호출 검사 통과`},
       certWarn
         ? {name: 'TGT 서버 인증서', level: '주의', detail: 'CRT-PAY-002 만료 21일 전(2027-01-05) · 갱신 일정 확인 필요'}
         : {name: 'TGT 서버 인증서', level: '통과', detail: '유효 · 만료 2027-06-01'},
       pathError
-        ? {name: '송신 경로 형식', level: '실패', detail: '경로 변수 {id}가 수신 URI와 일치하지 않음'}
+        ? {name: '대상 URI 형식', level: '실패', detail: '경로 변수 {id}가 수신 URI와 일치하지 않음'}
         : {name: '정책 참조', level: '통과', detail: '호출량·응답 코드 정책 참조 유효'}
     ];
     const related = (data.apis || [])
@@ -155,17 +161,18 @@ export function createApprovalStore(
       reason: reasons[kind][n % reasons[kind].length],
       environment: '개발',
       api: {id: apiId, name: apiName, method, uri: uriParts.join(' ')},
+      // 승인 화면도 거래가 고른 통신 설정을 'Adapter ID · 설정명'으로 보인다(04 U79).
       source: {
-        id: srcId,
-        name: src?.[1] || '미확인',
-        protocol: /https/i.test(src?.[2] || '') ? 'HTTPS' : 'HTTP',
-        location: receiveLocation('HTTP', src?.[2] || '')
+        id: srcC ? srcRef : srcId,
+        name: srcA?.name || '미확인',
+        protocol: 'HTTPS',
+        location: receiveLocation('HTTP', srcC?.endpoint || '')
       },
       target: {
-        id: tgtId || '미지정',
-        name: tgt?.[1] || '미확인',
-        protocol: 'HTTPS',
-        location: tgt ? serverSummary(tgt.slice(2, 4)) : '미확인',
+        id: route?.[1] || '미지정',
+        name: tgtA?.name || '미확인',
+        protocol: /^http:/i.test(tgtC?.endpoint || '') ? 'HTTP' : 'HTTPS',
+        location: tgtC ? serverSummary(tgtC.endpoint.split(',')) : '미확인',
         path,
         timeout
       },

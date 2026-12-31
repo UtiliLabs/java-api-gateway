@@ -6,10 +6,10 @@
 
 | 소유 소스 | 책임 | Codex 실제 연결 |
 |---|---|---|
-| `admin-ui/src/features/menu-management/model/menu-contract.ts` | 화면 모델, command, 후보/권위 표시 변환 | 승인된 API/권한 모델에 매핑; 로컬 권한 이름을 서버 계약으로 확정하지 않음 |
+| `admin-ui/src/features/menu-management/model/menu-contract.ts` | 화면 모델, command, 후보/권위 표시 변환 | 승인된 거래/권한 모델에 매핑; 로컬 권한 이름을 서버 계약으로 확정하지 않음 |
 | `admin-ui/src/features/menu-management/pages/MenuPage.tsx` | 목록/그룹, 상세, 편집, 후보 검증, 확인 및 복귀 | UI 재사용, 서버 인가 및 실패 분류 연동 |
 | `admin-ui/review/menu-store.ts` | 메모리 권위·입력/보호/CAS 시험 대역 | 운영 제외; 실제 저장/감사/참조/권한 트랜잭션 구현 |
-| `admin-ui/src/features/history-query/components/HistorySearch.tsx` | 기간/조건 입력, 확정 조회, 오류 시 결과 보존 | 서버 요청 DTO와 연결, 결과/검색 기준 원자적 갱신 |
+| `admin-ui/src/features/history-query/components/HistorySearch.tsx` | 기간/조건 입력, 확정 조회, 오류 시 결과 보존(목록 패널 맨 위 검색 줄에 배치, 04 U90) | 서버 요청 DTO와 연결, 결과/검색 기준 원자적 갱신 |
 | `admin-ui/src/features/history-query/model/history-query.ts` | KST 기간 및 로컬 검토 필터 | 기간 형식 검증 재사용; 실제 검색·인가·정렬·페이지는 서버 |
 | `admin-ui/review/history-periods.ts` | 고정 검토 시각/원본 표본 시각 연결 | 운영 제외; 서버 기록 당시 시각 및 값으로 교체 |
 | `admin-ui/src/shared/ui/tables/RecordsTable.tsx` | 공통 표시, 검색, 페이지, 복귀 | 승인된 조회 계약별 정확/부분 일치 및 서버 페이지 연결 |
@@ -25,12 +25,12 @@
 
 - 02 원천 표 387/428/429의 각 30행을 사용한다. 검토 시각은 2026-12-13 00:31 KST이다. 기본 1시간, 최대 24시간, 시작 포함/종료 제외. 실제 서버 현재 시각 및 저장 타임스탬프 기준을 적용한다. 현행 검토 UI의 고정 기준 시각은 운영에서 제거한다.
 - 입력과 확정 검색을 구분하고 유효하지 않은 기간이면 이전 결과를 유지한다. 새 조회는 첫 페이지, 상세 복귀는 확정 조건과 선택 위치를 유지한다.
-- Client·행위자·API ID는 정확 일치, 결과 및 상태 조건은 AND. API 이름/URI는 검토 모드에서 로컬 API 목록을 사용하므로 역사적 변경을 재현하지 못한다. 실제 서버의 기록 당시 값/승인된 검색 원천과 기간·권한 범위를 사용한다.
+- Client·행위자·거래 코드는 정확 일치, 결과 및 상태 조건은 AND. 거래 이름/URI는 검토 모드에서 로컬 거래 목록을 사용하므로 역사적 변경을 재현하지 못한다. 실제 서버의 기록 당시 값/승인된 검색 원천과 기간·권한 범위를 사용한다.
 - 보호 필드, 상세 전용 값, 내려받기, 실제 페이지/정렬/권한 및 이력 보존에 대한 원천 계약과 시험은 추가 구현 대상이다. 목록 필터의 정상 실행으로 전체 이력 업무를 합격 처리하지 않는다.
 
 ## 검수
 
-`docs/artifacts/ui-review/menu-acceptance.py`, `menu-port-test.cjs`, `history-acceptance.py`, `policy-list-acceptance.py`와 현재 공통 회귀를 유지한다. 실제 API 연결 시 권한·보호·동시성·오류·감사·DB·다중 노드 조건을 별도로 검증한다. 현재 검토 UI는 실제 운영 수용 증거가 아니다.
+`docs/artifacts/ui-review/menu-acceptance.py`, `menu-port-test.cjs`, `history-acceptance.py`, `policy-list-acceptance.py`와 현재 공통 회귀를 유지한다. 실제 거래 연결 시 권한·보호·동시성·오류·감사·DB·다중 노드 조건을 별도로 검증한다. 현재 검토 UI는 실제 운영 수용 증거가 아니다.
 
 **C246~C248 공통 연계:** [메뉴별 승인·개별 Adapter 제어](operational-ui-contract.md#메뉴별-승인-및-서버별-adapter-운영-제어-c246c248)의 AP01~LC02 및 D246을 적용한다. 기존 승인·동기화·검증·감사 공통 기능 재사용, 서버별 상태/정책은 파생 표출, 거래별 추가 DB 접근 금지.
 

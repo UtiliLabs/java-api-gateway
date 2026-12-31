@@ -5,6 +5,8 @@ interface Props {
   messages?: MessageMap;
   title: string;
   message: string;
+  /** 메시지 아래 추가 내용(예: 보존 기간 단축 시 예상 삭제 대상과 확인 체크). 확인 가능 여부는 confirmDisabled로 묶는다. */
+  details?: React.ReactNode;
   confirmLabel: string;
   busy?: boolean;
   confirmDisabled?: boolean;
@@ -64,7 +66,8 @@ export class ConfirmDialog extends React.Component<Props> {
       if (!this.props.busy) this.props.onCancel();
     }
     if (e.key === 'Tab') {
-      const buttons = this.root?.querySelectorAll<HTMLElement>('button:not([disabled])');
+      // 추가 내용의 체크 상자도 탭 순환에 포함한다.
+      const buttons = this.root?.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled])');
       if (!buttons?.length) return;
       const first = buttons[0],
         last = buttons[buttons.length - 1];
@@ -95,6 +98,7 @@ export class ConfirmDialog extends React.Component<Props> {
           </header>
           <div className="modal-body">
             <p>{this.props.message}</p>
+            {this.props.details}
           </div>
           <footer className="modal-footer">
             <div className="grow" />

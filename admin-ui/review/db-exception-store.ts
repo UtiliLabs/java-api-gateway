@@ -73,7 +73,7 @@ export function createDbExceptionStore(
           r.values.id,
           `${r.values.kind} · ${r.values.targetId}`,
           `${modeLabel[request]} / ${modeLabel[response]}`,
-          `${resolved.retentionDays}일`,
+          `상세 ${resolved.retentionDays}일`,
           resolved.cleanupTime,
           '후보 · 미적용'
         ];

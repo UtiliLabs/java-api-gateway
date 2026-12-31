@@ -11,9 +11,9 @@ JAG 서버 개발을 맡은 사람(또는 AI)이 **첫날 읽는 문서**입니�
 | 순서 | 문서 | 여기서 얻는 것 |
 |---|---|---|
 | 1 | [AGENTS.md](../../AGENTS.md) | 지켜야 할 규칙, 완료 기준 |
-| 2 | [REQUIREMENTS §0.1](../../REQUIREMENTS.md#01-개발-실행-계획--통합-시험-묶음-i0i8-재작업-최소화-2026-12-19) | 묶음별 범위와 통합 시험 |
+| 2 | [REQUIREMENTS §0.1](../../REQUIREMENTS.md#01-개발-실행-계획--단계-07과-통합-시험-묶음-u71-2026-12-30) | 지금 단계, 다음 작업, 단계별 완료 조건 |
 | 3 | [아키텍처](../reference/architecture.md) | 전체 그림과 패키지 위치 |
-| 4 | [런타임 아키텍처](../reference/runtime-architecture.md) §3.5 · §5.10 · §7 | 만들 클래스와 쓸 라이브러리 |
+| 4 | [런타임 아키텍처](../reference/runtime-architecture.md) §2.1 · §2.2 · §3.5 · §5.10 · §7 | 쓸 라이브러리(좌표), 중복 금지, 만들 클래스 |
 | 5 | [핵심 엔진 설계](../reference/core-engine-design.md) §0과 해당 모듈 | 안정성 원칙, 상태·오류·자원 |
 | 6 | [개발 표준](../reference/development-standards.md) §2.3 · §3 | 코드 그룹, 동기화, 서버 재검증 |
 
@@ -26,7 +26,7 @@ JAG 서버 개발을 맡은 사람(또는 AI)이 **첫날 읽는 문서**입니�
 | 준비물 | 위치 | 쓰임 |
 |---|---|---|
 | 운영 콘솔 화면(목록·검색·상세·등록·통계·로그) | `admin-ui/src/` | 다시 만들지 않고 포트만 서버에 연결 |
-| 조작 화면(API·Adapter 편집, TLS, 가상 응답, 승인, 동기화, 인스턴스 운영) | `admin-ui/review/*.tsx` | 화면은 완성, 위치만 검토 계층. 아래 표의 묶음에서 `src/features/`로 옮긴 뒤 연결 |
+| 조작 화면(거래·Adapter 편집, TLS, 가상 응답, 승인, 동기화, 인스턴스 운영) | `admin-ui/review/*.tsx` | 화면은 완성, 위치만 검토 계층. 아래 표의 묶음에서 `src/features/`로 옮긴 뒤 연결 |
 | 화면이 기대하는 서버 동작 | `admin-ui/review/*.ts` | 관리 API의 동작 예시(권한 거절, 버전 충돌, 승인 흐름) |
 | 공통 코드 초기 값 | `admin-ui/review/code-groups-seed.ts` | 기본 자료 migration과 Java `enum`의 원본 |
 | 권한 키 | `admin-ui/src/app/router/permissions.ts` | 서버 인가와 같은 키 |
@@ -37,8 +37,8 @@ JAG 서버 개발을 맡은 사람(또는 AI)이 **첫날 읽는 문서**입니�
 
 | 묶음 | 옮길 파일 | 옮길 곳 |
 |---|---|---|
-| I2 | `DesignWorkspace.tsx`의 Adapter·API 편집, `ApiRouteReview.tsx` | `features/configuration-management` |
-| I3 | `DesignWorkspace.tsx`의 승인·동기화·승인 정책, `ExcelReview.tsx` | `features/api-approval`, `features/deployment-history`, `shared/ui` |
+| I2 | `DesignWorkspace.tsx`의 Adapter·거래 편집, `AdapterChannelEditor.tsx`·`HttpFields.tsx`·`TcpFields.tsx`·`BatchAdapterFields.tsx`, `ApiRouteReview.tsx` | `features/configuration-management` |
+| I3 | `DesignWorkspace.tsx`의 설정 변경 승인·설정 적용(적용 방식·적용 계획·롤백)·승인 정책. 롤백 신청 예시(`rollback-store.ts`)와 적용 판정(`apply-plan.ts`는 이미 `src`)은 서버 포트로 | `features/api-approval`, `features/deployment-history` |
 | I4 | `TlsPolicyFields.tsx`, `VirtualResponseEditor.tsx` | `features/configuration-management` |
 | I5 | `PolicyReviewEditor.tsx`(추출·검증·값 설정·응답 코드·호출량) | `features/traffic-control`과 정책 feature |
 | I6 | `MessagingFields.tsx`, `MessagingOperations.tsx` | `features/configuration-management` |
@@ -78,8 +78,8 @@ I2에서 중계, 설정 동기화, 거래 기록의 뼈대가 정해집니다. �
 | 묶음 | 닫을 업무(원장 ID) | 함께 닫을 계약 |
 |---|---|---|
 | I1 | 관리자 계정 U23 · 권한 그룹 U24 · 메뉴 U29 · 공통 화면과 내 계정 U30 · 공통 코드 U31 · 공통 메시지 U32 | 인증·인가·세션 공통 경계, 관리 테이블 |
-| I2 | SRC/TGT Adapter U02 · API U03의 중계 경로 | HTTP 중계, 동기화, 거래 기록 |
-| I3 | API U03의 등록·승인 · API 신청 U04 · 승인 U26 · 설정 적용 이력 U27 · 설정 이관 U28 | 설정 수명주기, 엑셀 |
+| I2 | Adapter·통신 설정(SRC/TGT 역할) U02·U79 · 거래 U03의 중계 경로 | HTTP 중계, 동기화, 거래 기록 |
+| I3 | 거래 U03의 등록·승인 · 거래 신청 U04 · 승인 U26 · 설정 적용 이력 U27 · 설정 이관 U28 | 설정 수명주기, 엑셀 |
 | I4 | 인증 정책 U05 · 키·인증서 U06 · Client U07 · Scope U08 · 토큰 U09 · 인증 이력 U10 | 가상 응답 VR-01~08, TLS-01~10 |
 | I5 | 값 추출 U17 · 값 검증 U18 · 값 설정 U19 · 응답 코드 U20 · 호출량·부하 U21 · 서비스 통제 U13 | 용량과 장애 격리 |
 | I6 | 통신·비동기 U22 | 메시징 MSG-01~11, M01~M09 |
@@ -96,14 +96,15 @@ I2에서 중계, 설정 동기화, 거래 기록의 뼈대가 정해집니다. �
 
 | 확인할 내용 | 정해질 때까지 | 확인 시점 |
 |---|---|---|
-| 메시징, 비동기, 파일 중계에서 가상 응답을 어떻게 돌려줄지 | 일반 HTTP 동기 API에서만 허용하고 나머지는 거절 | I4 시작 전 |
+| 메시징, 비동기, 파일 중계에서 가상 응답을 어떻게 돌려줄지 | 일반 HTTP 동기 거래에서만 허용하고 나머지는 거절 | I4 시작 전 |
 | 마지막 남은 관리 접속 경로를 콘솔에서 재시작해도 되는지 | 명령을 막고 서버에서 직접 재시작하도록 안내 | I7 시작 전 |
 
 ## 6. 묶음마다 지킬 것
 
+0. **작업 기록 먼저:** 소스를 고치기 전에 ROOT `DEVELOPMENT-STATUS.md`(로컬 전용)에 이 묶음의 작업 구간 기록(상태 '진행 중', 담당, 범위, 첫 단계)을 씁니다. 세부 단계가 끝날 때, 멈추기 전, 끝났을 때마다 '멈춘 지점'과 '다음에 할 일'을 갱신합니다. 다른 작업자(사람이나 AI)가 그 문서만 보고 바로 이어서 작업할 수 있어야 합니다([AGENTS §5.1.1](../../AGENTS.md#511-작업-구간-기록--먼저-쓰고-중간에-쓰고-멈추거나-끝나면-쓴다-모든-작업자-필수)).
 1. **시작 전:** 그 묶음이 쓰는 테이블, 관리 API, 오류 코드, 권한 키를 정본과 맞춰 봅니다. 틀리거나 더 나은 방법이 있으면 사용자에게 확인하고 정본을 먼저 고칩니다.
 2. **만들 때:** 공통 엔진에 명세를 등록해 끝냅니다. 메뉴마다 저장·승인 코드를 새로 만들지 않습니다.
-3. **끝낼 때:** 실제 WAR, 실제 PostgreSQL, 실제 브라우저로 통합 시험합니다. 명령과 결과를 `.jag-local/handoff.md`에 남깁니다.
+3. **끝낼 때:** 실제 WAR, 실제 PostgreSQL, 실제 브라우저로 통합 시험합니다. 명령과 결과를 ROOT `DEVELOPMENT-STATUS.md`(로컬 전용)에 남깁니다.
 4. **문서:** 코드와 다른 문서를 같은 변경에서 고칩니다.
 
 ## 7. 자주 하는 실수

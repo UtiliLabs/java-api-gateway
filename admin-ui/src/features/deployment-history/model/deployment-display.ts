@@ -9,9 +9,28 @@ export interface NodeDeployment {
   state: DeploymentState;
   verified: boolean;
   reason?: string;
+  /** 순차 적용(04 U86)에서 이 인스턴스의 적용 순서(1부터). 전체 동시 적용이면 없다. */
+  order?: number;
+  /** 준비부터 적용 확인까지 걸린 시간(밀리초). 적용하지 않았으면 없다. */
+  durationMs?: number;
 }
+/** 적용 종류: 일반 적용, 실패·미확인 인스턴스만 다시 적용, 이전 버전 내용으로 되돌리는 새 적용. */
+export type DeploymentKind = 'APPLY' | 'RETRY' | 'ROLLBACK';
 export interface DeploymentEvidence {
   id: string;
+  /** 없으면 일반 적용(APPLY). */
+  kind?: DeploymentKind;
+  /** 예약 적용의 실행 예정 시각(ISO-8601). 실행 전에는 인스턴스 결과가 모두 대기다. */
+  scheduledAt?: string;
+  /** 예약이 실행 전에 취소됐으면 true(새 적용이 먼저 실행되면 서버가 자동 취소한다). */
+  cancelled?: boolean;
+  /** RETRY: 다시 적용한 원래 적용 ID. ROLLBACK: 내용을 가져온 설정 버전. */
+  retryOf?: string;
+  rollbackTo?: string;
+  /** 적용 방식(04 U86): 전체 동시 적용(기본) 또는 순차 적용. 없으면 전체 동시 적용. */
+  mode?: 'ALL' | 'ROLLING';
+  /** 적용 직전의 운영 설정 버전(현재 버전 → 목표 버전 표시용). */
+  fromVersion?: string;
   environment: string;
   version: string;
   changes: string;
@@ -118,13 +137,7 @@ export function deploymentDisplay(r: Row, e?: DeploymentEvidence, environment?: 
     return [r[0], '미확인', r[1], r[2], r[3], `미확인 ${total}`, total, '미확인', '미확인', '미확인', total, '상태 미확인'];
   }
   const count = (s: DeploymentState) => nodes.filter(n => n.state === s).length;
-  const status = count('FAILED')
-    ? '일부 적용 실패'
-    : count('UNKNOWN')
-      ? '상태 미확인'
-      : count('PENDING')
-        ? '적용 진행 중'
-        : '전체 적용 완료';
+  const status = deploymentStatus(e, count);
   return [
     r[0],
     e.changes,
@@ -139,4 +152,44 @@ export function deploymentDisplay(r: Row, e?: DeploymentEvidence, environment?: 
     String(count('UNKNOWN')),
     status
   ];
+}
+
+/**
+ * 적용 1건의 현재 상태(DEPLOY_STATE 표시 이름, 04 U85). 인스턴스별 실제 적용 결과로만 판정한다.
+ * 실패가 있으면 다른 인스턴스 적용 여부로 부분 적용/적용 실패를 나누고, 실패가 없을 때 미확인 → 진행 중 → 완료 순으로 본다.
+ */
+export function deploymentStatus(e: DeploymentEvidence, count: (s: DeploymentState) => number): string {
+  if (e.cancelled) return '예약 취소';
+  if (e.scheduledAt && count('APPLIED') === 0 && count('FAILED') === 0) return '예약';
+  if (count('FAILED')) return count('APPLIED') ? '부분 적용' : '적용 실패';
+  if (count('UNKNOWN')) return '상태 미확인';
+  if (count('PENDING')) return '적용 진행 중';
+  return e.kind === 'ROLLBACK' ? '롤백 완료' : '전체 적용 완료';
+}
+
+/* ── 재적용·롤백 가능 여부(목록 행 기준). 상세 버튼과 '조치 가능 여부' 안내가 같은 판정을 쓴다. ── */
+const notApplied = new Set(['예약', '예약 취소']);
+/** 실제로 적용된(예약·취소 제외) 가장 높은 설정 버전. 행: [적용 ID, 설정 버전, 요청자, 일시, 적용 현황, 상태]. */
+export const latestAppliedVersion = (rows: readonly Row[]) =>
+  Math.max(0, ...rows.filter(r => !notApplied.has(r[5])).map(r => Number(r[1]) || 0));
+/**
+ * [실패 인스턴스만 재적용] 차단 사유(빈 문자열이면 가능).
+ * 현재 운영 버전의 가장 최근 적용만 허용한다. 지난 버전을 다시 적용하면 그 뒤의 변경을 덮어쓰기 때문이다.
+ */
+export function retryBlocked(r: Row, rows: readonly Row[]): string {
+  if (r[5] === '적용 진행 중') return '적용이 진행 중입니다. 끝난 뒤 실패한 인스턴스가 있으면 재적용할 수 있습니다.';
+  if (!['부분 적용', '적용 실패', '상태 미확인'].includes(r[5])) return '실패하거나 결과를 모르는 인스턴스가 없습니다.';
+  const latest = latestAppliedVersion(rows);
+  if (Number(r[1]) < latest)
+    return `더 새 설정 버전 ${latest}이 이미 적용되어 있습니다. 이 버전을 다시 적용하면 최신 변경을 덮어쓰므로, 실패한 인스턴스는 [인스턴스 관리]에서 최신 버전을 [재적재]하세요.`;
+  const again = rows.find(x => x !== r && x[1] === r[1] && x[0] > r[0]);
+  if (again) return `${again[0]}에서 이미 다시 적용했습니다. 그 적용의 결과를 확인하세요.`;
+  return '';
+}
+/** [롤백 요청] 차단 사유: 정상 완료된 지난 버전으로만 되돌린다(현재 운영 버전 자신은 되돌릴 대상이 아니다). */
+export function rollbackBlocked(r: Row, rows: readonly Row[]): string {
+  if (!['전체 적용 완료', '롤백 완료'].includes(r[5])) return '모든 인스턴스에 정상 적용된 버전으로만 되돌릴 수 있습니다.';
+  const latest = latestAppliedVersion(rows);
+  if (latest && Number(r[1]) >= latest) return `현재 운영 중인 버전(${r[1]})입니다. 되돌릴 이전 버전의 적용 이력을 선택하세요.`;
+  return '';
 }

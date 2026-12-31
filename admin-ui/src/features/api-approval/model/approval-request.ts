@@ -1,5 +1,5 @@
 /**
- * API 신청 승인 판단용 읽기 모델(02 A절 API 신청/승인).
+ * 거래 신청 승인 판단용 읽기 모델(02 A절 거래 신청/승인).
  * 승인자가 "무엇을, 어디서 어디로, 왜, 어떤 영향으로" 바꾸는지 한 화면에서 판단하도록 필요한 정보를 묶는다.
  * 화면 전용 모델이며 외부 HTTP DTO·권한 코드를 확정하지 않는다. 승인/반려 권한·자기 승인 금지·상태 경합은
  * 서버가 최종 판정한다(UI 비활성화는 안내일 뿐 인가가 아니다).
@@ -63,7 +63,7 @@ export class ApprovalError extends Error {
     super(code);
   }
 }
-/** 실제 API 연결 전 기본 거부. */
+/** 실제 거래 연결 전 기본 거부. */
 export const unavailableApproval: ApprovalPort = {
   async read() {
     throw new ApprovalError('UNAVAILABLE');

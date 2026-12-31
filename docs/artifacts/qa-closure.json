@@ -4232,7 +4232,7 @@
         "exit": "원문 조건 전부의 현행 구현 예정 계약·실패/권한·수용 증거 확인. 미확보/불일치 0; 실물 시험은 별도 D/P.",
         "reuse": "기존 본문 대조 증거를 조건 단위로 재사용, 영향 없음을 확인",
         "evidence_kind": "current",
-        "evidence_ref": "docs/artifacts/r139-protocol-scope-result.json",
+        "evidence_ref": "docs/artifacts/r140-protocol-scope-result.json",
         "evidence": "원문 조건별 A 범위 종결 근거; 실제 제품 인수 제외"
       },
       {
@@ -4398,7 +4398,7 @@
         "exit": "원문 조건 전부의 현행 구현 예정 계약·실패/권한·수용 증거 확인. 미확보/불일치 0; 실물 시험은 별도 D/P.",
         "reuse": "기존 본문 대조 증거를 조건 단위로 재사용, 영향 없음을 확인",
         "evidence_kind": "current",
-        "evidence_ref": "docs/artifacts/r139-protocol-scope-result.json",
+        "evidence_ref": "docs/artifacts/r140-protocol-scope-result.json",
         "evidence": "원문 조건별 A 범위 종결 근거; 실제 제품 인수 제외"
       },
       {
@@ -6014,7 +6014,7 @@
     "C259": {
       "approval": "사용자 직접 승인 — API 가상 응답 및 운영 모드 보호",
       "contract": "docs/reference/virtual-response-contract.md",
-      "contract_sha256": "13cff4708c498a3067e62c83aea97e1f1eb9f8dc43f0b2fb84826fca812202a9",
+      "contract_sha256": "d8617f004b097b25ef7bafe15dbc1fe59e55b1abdc9dc3fae138f2e95e8f07f6",
       "units": [
         {
           "id": "VR-01",
@@ -6216,7 +6216,7 @@
     "C260": {
       "approval": "사용자 직접 승인 수신 mTLS 및 양방향 TLS 15절",
       "contract": "docs/reference/core-engine-design.md",
-      "contract_sha256": "141b0bbc632376fbb5b4f7591339b0fa0afa7adba40f36e44c2fd48944239404",
+      "contract_sha256": "9ad705eed8d5060d8eb464ff7a0cdeced427dad99adf9fd6b5fed6eb299e56c8",
       "units": [
         {
           "id": "TLS-01",
@@ -6513,7 +6513,7 @@
     "C261": {
       "approval": "사용자 직접 요구: 단일 컨테이너 안정성 및 장애 전파 방지 강화 9절 및 장애 보호 엔진 성능 최적화 및 필수 검수 강화 9절",
       "contract": "docs/reference/adapter-capacity-contract.md",
-      "contract_sha256": "59cfc48ac7dcdd36892af6bf5ee29731a5b0f923a8d87436b51d72df90a7262a",
+      "contract_sha256": "4bc7e1312898cd5ac906862d9ae77143f4e3f1f49ab46c4190335fe81847f706",
       "existing_units": [
         "MTR-003",
         "MTR-004",

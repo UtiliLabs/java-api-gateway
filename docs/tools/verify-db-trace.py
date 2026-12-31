@@ -25,6 +25,13 @@ for t in T[9:first]:
         for r in t.rows[1:]:
             name=r.cells[0].text.strip().replace(' (신규)','')
             if IDENT.match(name) and name not in physical: added.add(name)
+# 6.3.3처럼 문단으로 정의한 신규 테이블('job_run (신규) — …', 'a · b · c — …' 형식, 04 U69·U74)도 같은 물리 원천으로 센다.
+PARA_NEW=re.compile(r'^((?:[a-z][a-z0-9_]* · )*[a-z][a-z0-9_]*)(?: \(신규\))? — ')
+for p in doc.paragraphs:
+    m=PARA_NEW.match(p.text.strip())
+    if m:
+        for name in m.group(1).split(' · '):
+            if '_' in name and name not in physical: added.add(name)
 physical|=added
 mapping={}
 for t in map_tables:

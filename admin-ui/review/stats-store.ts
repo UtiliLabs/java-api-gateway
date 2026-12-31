@@ -1,9 +1,26 @@
 /**
- * 검토(Mock) 전용 API 사용 통계 저장소(04 U55). 표본 API·Adapter·Client로 결정적인(같은 조건이면 같은 값) 집계를 만든다.
+ * 검토(Mock) 전용 거래 통계 저장소(04 U55). 표본 거래·Adapter·Client로 결정적인(같은 조건이면 같은 값) 집계를 만든다.
  * 실제 제품은 서버의 api_usage_hourly/daily/monthly 집계 테이블을 조회한다. 원본 거래를 세지 않는다.
  */
 import {blockedOutcomes, groupLabels, HOURLY_RETENTION_DAYS, outcomeLabels, periodLabels, rate, usageProblem, type StatHour, type StatOutcome, type StatisticsPort, type StatOptions, type StatRow, type StatTrend, type UsageQuery, type UsageResult, type StatCode} from '../src/features/statistics/model/statistics';
 import {buildWorkbook} from './xlsx-writer';
+import {adapterSample, adapterSamples, sampleChannelId} from './adapter-catalog';
+import {adapterOfChannelId, channelRef, functionDirection} from '../src/shared/config/adapter-channels';
+
+/** 'Adapter ID · 설정명' → 통계 차원 키 = 통신 설정 ID(설정명이 바뀌어도 집계가 이어지는 불변 ID, 04 U80). */
+const channelKey = (ref: string) => {
+  const [id, name] = ref.split(' · ');
+  const a = adapterSample(id);
+  const c = a?.channels.find(x => x.name === name);
+  return a && c ? sampleChannelId(a, c) : id;
+};
+/** 통신 설정 ID → 설정명. 삭제된 설정이면 빈 값(과거 집계는 ID로 보존). */
+const channelName = (key: string) => {
+  const a = adapterSample(adapterOfChannelId(key));
+  return a?.channels.find(c => sampleChannelId(a, c) === key)?.name || '';
+};
+const channelOptions = (dir: 'IN' | 'OUT') =>
+  adapterSamples.flatMap(a => a.channels.filter(c => functionDirection(c.fn) === dir).map(c => [sampleChannelId(a, c), channelRef(a.id, c.name)] as const));
 
 type Rows = Record<string, string[][]>;
 const hash = (s: string) => {
@@ -18,6 +35,8 @@ interface Cell {
   client: string;
   tgt: string;
   node: string;
+  /** 실행 계기(04 U89). 요청·메시지 거래는 수신 종류, 스케줄·수동 내부 실행은 그 계기. */
+  trigger: string;
   outcome: StatOutcome;
   code: string;
   total: number;
@@ -70,30 +89,33 @@ export function createStatsStore(rows: () => Rows, enabled = true, can: (action:
     const all = (rows().clients || []).filter(r => r[5] !== '미사용').map(r => r[0]);
     return all.filter(c => hash(apiId + c) % 4 === 0).slice(0, 3).concat(all.length ? [all[hash(apiId) % all.length]] : []);
   };
-  /** 기간 한 칸의 세부 집계(API × SRC × Client × TGT × 응답 코드). 결제 TGT는 주기적으로 오류가 늘어 장애 분석을 시연한다. */
+  /** 기간 한 칸의 세부 집계(거래 × SRC × Client × TGT × 응답 코드). 결제 TGT는 주기적으로 오류가 늘어 장애 분석을 시연한다. */
   const cells = (bucket: string, scale: number): Cell[] => {
     const out: Cell[] = [];
     for (const a of apis()) {
       const [id, , , tgtPath, srcList] = a;
-      const tgt = String(tgtPath).split(' ')[0];
-      const srcs = String(srcList).split(' / ');
+      // 거래 행의 참조를 통신 설정 차원 키로 바꾼다(실제 서버는 거래 기록의 설정 키를 그대로 센다).
+      const tgt = channelKey((/^(.+? · .+?)(?: \/.*)?$/.exec(String(tgtPath))?.[1]) || String(tgtPath).split(' ')[0]);
+      const srcs = String(srcList).split(' / ').map(channelKey);
       const base = 400 + (hash(id) % 3600);
       for (const src of srcs)
         for (const client of [...new Set(clientsOf(id))]) {
           const vol = Math.round(((base * (0.6 + (hash(bucket + id + src + client) % 80) / 100)) / srcs.length / 2) * scale);
           if (vol <= 0) continue;
-          const trouble = tgt === 'TAH-PAY-001' && hash(bucket) % 5 === 0 ? 0.06 : 0.004 + (hash(id + bucket) % 10) / 1000;
+          const trouble = adapterOfChannelId(tgt) === 'ADH-0012' && hash(bucket) % 5 === 0 ? 0.06 : 0.004 + (hash(id + bucket) % 10) / 1000;
           const fails = Math.round(vol * trouble);
           const avg = 30 + (hash(tgt) % 120) + (trouble > 0.05 ? 400 : 0);
           const okCode = String(a[2]).startsWith('POST') ? '201' : '200';
+          // 실행 계기: 메시지 SRC(Kafka ADK·RabbitMQ ADR)는 메시지 수신, 나머지는 요청 수신.
+          const trigger = /^AD[KR]-/.test(adapterOfChannelId(src)) ? '메시지 수신' : '요청 수신';
           // 게이트웨이 역할 인스턴스에 고르게 나눈다(관리 전용 노드는 거래를 받지 않는다).
           nodes().forEach((node, ni) => {
             const share = (k: number) => Math.round(k * [0.4, 0.35, 0.25][ni % 3]);
-            out.push({api: id, src, client, tgt, node, outcome: 'OK', code: okCode, total: share(vol - fails), fail: 0, avg, p95: avg * 3, max: avg * 9});
+            out.push({api: id, src, client, tgt, node, trigger, outcome: 'OK', code: okCode, total: share(vol - fails), fail: 0, avg, p95: avg * 3, max: avg * 9});
             if (fails) {
               const fc = trouble > 0.05 ? '504' : codes[2 + (hash(id + client + bucket) % 6)][0];
               const f = share(fails);
-              if (f) out.push({api: id, src, client, tgt, node, outcome: outcomeOf(fc), code: fc, total: f, fail: f, avg: blockedOutcomes.has(outcomeOf(fc)) ? 4 : avg * 4, p95: blockedOutcomes.has(outcomeOf(fc)) ? 9 : avg * 10, max: blockedOutcomes.has(outcomeOf(fc)) ? 30 : avg * 30});
+              if (f) out.push({api: id, src, client, tgt, node, trigger, outcome: outcomeOf(fc), code: fc, total: f, fail: f, avg: blockedOutcomes.has(outcomeOf(fc)) ? 4 : avg * 4, p95: blockedOutcomes.has(outcomeOf(fc)) ? 9 : avg * 10, max: blockedOutcomes.has(outcomeOf(fc)) ? 30 : avg * 30});
             }
           });
         }
@@ -133,7 +155,7 @@ export function createStatsStore(rows: () => Rows, enabled = true, can: (action:
     return out;
   };
   const match = (c: Cell, q: UsageQuery) =>
-    (!q.api || c.api === q.api) && (!q.src || c.src === q.src) && (!q.client || c.client === q.client) && (!q.tgt || c.tgt === q.tgt) && (!q.node || c.node === q.node) && (!q.result || (q.result === '실패' ? c.fail > 0 : c.fail === 0));
+    (!q.api || c.api === q.api) && (!q.src || c.src === q.src) && (!q.client || c.client === q.client) && (!q.tgt || c.tgt === q.tgt) && (!q.adapter || adapterOfChannelId(c.src) === q.adapter || adapterOfChannelId(c.tgt) === q.adapter) && (!q.node || c.node === q.node) && (!q.trigger || c.trigger === q.trigger) && (!q.result || (q.result === '실패' ? c.fail > 0 : c.fail === 0));
   const add = (r: StatRow, c: Cell) => {
     const w = r.total + c.total;
     r.avgMs = w ? Math.round((r.avgMs * r.total + c.avg * c.total) / w) : 0;
@@ -153,7 +175,7 @@ export function createStatsStore(rows: () => Rows, enabled = true, can: (action:
     async options(): Promise<StatOptions> {
       const r = rows();
       const pick = (k: string) => (r[k] || []).map(x => [x[0], x[1]] as const);
-      return {apis: pick('apis'), srcs: pick('adapters'), clients: pick('clients'), tgts: pick('adapters-tgt'), nodes: nodes().map(n => [n, n] as const),
+      return {apis: pick('apis'), srcs: channelOptions('IN'), clients: pick('clients'), tgts: channelOptions('OUT'), adapters: pick('adapters'), nodes: nodes().map(n => [n, n] as const),
         // 집계가 있는 최근 일자 = 마지막 적재 시각의 날짜(자정 직후 첫 적재 전이면 어제가 된다).
         latestDay: new Date(Date.now() + 9 * 3600000 - 5000).toISOString().slice(0, 10)};
     },
@@ -166,7 +188,7 @@ export function createStatsStore(rows: () => Rows, enabled = true, can: (action:
       const data = [head, ...[r.summary, ...r.rows].map(x => [x.key, x.name, x.total, x.success, x.fail, x.blocked, rate(x.fail, x.total), x.avgMs, x.p95Ms, x.maxMs].map(String))];
       const guide = [
         ['항목', '내용'],
-        ['메뉴', 'API 사용 통계'],
+        ['메뉴', '거래 통계'],
         ['조회 조건', `${periodLabels[q.period]} ${q.from} ~ ${q.to} · 구분 ${groupLabels[q.group]}${q.result ? ' · ' + q.result : ''}`],
         ['원천', '서버 집계 테이블(api_usage_*) · 거래 원문·개인정보 미포함'],
         ['다시 올리기', '시스템이 만든 집계입니다. 올리기(업로드)는 지원하지 않습니다.']
@@ -200,11 +222,16 @@ export function createStatsStore(rows: () => Rows, enabled = true, can: (action:
           add(summary, c);
           t.fail += c.fail;
           t.success += c.total - c.fail;
-          const gk = q.group === 'code' ? c.code : c[q.group];
-          const gn =
-            q.group === 'api' ? name('apis', gk) : q.group === 'src' ? name('adapters', gk) : q.group === 'client' ? name('clients', gk) : q.group === 'tgt' ? name('adapters-tgt', gk) : q.group === 'node' ? name('instances', gk) : q.group === 'outcome' ? outcomeLabels[gk as StatOutcome] : codes.find(x => x[0] === gk)?.[1] || '';
-          if (!groups.has(gk)) groups.set(gk, empty(gk, gn));
-          add(groups.get(gk)!, c);
+          // Adapter 기준은 SRC·TGT Adapter 각각에 센다(같은 Adapter가 양쪽이면 한 번).
+          const keys = q.group === 'adapter' ? [...new Set([adapterOfChannelId(c.src), adapterOfChannelId(c.tgt)])] : [q.group === 'code' ? c.code : c[q.group]];
+          for (const gk of keys) {
+            const gn =
+              q.group === 'api' ? name('apis', gk) : q.group === 'src' || q.group === 'tgt' ? channelName(gk) : q.group === 'adapter' ? name('adapters', gk) : q.group === 'client' ? name('clients', gk) : q.group === 'node' ? name('instances', gk) : q.group === 'trigger' ? gk : q.group === 'outcome' ? outcomeLabels[gk as StatOutcome] : codes.find(x => x[0] === gk)?.[1] || '';
+            // 통신 설정 차원: 기준 값은 통신 설정 ID, 이름은 'Adapter 이름 · 설정명'.
+            const channel = q.group === 'src' || q.group === 'tgt';
+            if (!groups.has(gk)) groups.set(gk, channel ? empty(gk, [name('adapters', adapterOfChannelId(gk)), gn].filter(Boolean).join(' · ')) : empty(gk, gn));
+            add(groups.get(gk)!, c);
+          }
           codeCount.set(c.code, (codeCount.get(c.code) || 0) + c.total);
         }
         trend.push(t);

@@ -10,16 +10,21 @@ import {
   storedValue,
   RecordAuditMetadata
 } from '../../shared/ui/tables/audit-columns';
-import type {ReviewExcelProps} from '../App';
+import {SettingsWorkbook} from '../../features/configuration-management/components/SettingsWorkbook';
+import type {WorkbookKind} from '../../shared/api/settings-workbook-port';
 import {MessageMap, messageText} from '../../shared/messages/catalog';
+import {ScreenTabs} from '../../shared/ui/pages/ScreenTabs';
+import {screenTabs} from './catalog';
 import {DbLogException} from '../../features/log-settings/components/DbLogException';
 import {DbLogPolicy} from '../../features/log-settings/components/DbLogPolicy';
+import {ChangeFlow, ChangeFlowCounts} from '../../shared/ui/pages/ChangeFlow';
 import * as React from 'react';
 import {Feedback} from '../../shared/ui/feedback/Feedback';
 import {SectionToolbar} from '../../shared/ui/pages/SectionToolbar';
 import {ApiReference, Row, UiPort} from '../../shared/api/ui-port';
 import {RecordsTable, ColumnFilter, TableViewState} from '../../shared/ui/tables/RecordsTable';
 import {HistorySearch} from '../../features/history-query/components/HistorySearch';
+import {LinkedRangePicker} from '../../features/history-query/components/LinkedRangePicker';
 import {historyExtraFields} from '../../features/history-query/model/history-search-fields';
 import {fieldKey, type SearchSlot} from '../../shared/ui/search/search-conditions';
 import {
@@ -27,6 +32,7 @@ import {
   eventDisplay,
   historyRows,
   isHistory,
+  parseKst,
   HistoryContext,
   HistoryQuery
 } from '../../features/history-query/model/history-query';
@@ -47,7 +53,7 @@ import {DeploymentDetail} from '../../features/deployment-history/components/Dep
 import {deploymentSearchFields} from '../../features/deployment-history/model/deployment-search';
 import {DetailFields} from '../../shared/ui/pages/DetailFields';
 import {DetailSections} from '../../shared/ui/pages/DetailSections';
-import type {DetailView} from '../../shared/ui/pages/detail-view';
+import type {DetailView, RouteTo} from '../../shared/ui/pages/detail-view';
 import {ApprovalRequestDetail} from '../../features/api-approval/components/ApprovalRequestDetail';
 import {RecordPage} from '../../shared/ui/pages/RecordPage';
 import {excelDownloadHelp, excelMode, excelNeedsReason} from '../../shared/config/excel-policy';
@@ -73,7 +79,7 @@ interface Props {
   /** 시스템 관리자 자격(AP01): 본인 신청 건 자체 승인 가능. */
   selfApproval?: boolean;
   /**
-   * 다른 화면에서 넘어올 때 미리 채울 이력 추가 조건(예: API 사용 통계 → 거래 로그 조회, 04 U55).
+   * 다른 화면에서 넘어올 때 미리 채울 이력 추가 조건(예: 거래 통계 → 거래 로그 조회, 04 U55).
    * 조건 이름은 검색 항목 표시 이름이며, 없는 항목은 무시한다. 기간은 기본(최대 24시간) 그대로 둔다.
    */
   initialConditions?: readonly {label: string; value: string}[];
@@ -83,25 +89,37 @@ interface Props {
   detailOperations?: (row: Row) => React.ReactNode;
   /** 상세 조치·입력 저장 후 증가. 변경되면 목록과 열린 상세를 다시 조회한다(검색·페이지 상태는 유지). */
   revision?: number;
-  ReviewExcel?: React.ComponentType<ReviewExcelProps>;
   messages?: MessageMap;
   initialView?: TableViewState;
   onViewChange?: (state: TableViewState) => void;
   screen: ScreenMeta;
   port: UiPort;
-  route: (id: string) => void;
+  route: RouteTo;
   onGuard: (dirty: boolean, saving: boolean) => void;
   requestLeave: (action: () => void) => void;
   children?: (rows: readonly Row[]) => React.ReactNode;
+  /** 탭 화면을 이 설치·사용자가 쓸 수 있는가(기능 모듈, 04 U71·U76). 없으면 모두 보인다. */
+  tabAvailable?: (id: string) => boolean;
+  /** 상세를 닫았을 때 이 화면 대신 보일 상위 목록으로 이동(하위 화면 전용). */
+  onListReturn?: () => void;
 }
 interface State {
-  excelFile?: string;
+  /** [엑셀 업로드]로 고른 파일(설정 전체 엑셀 작업창이 이어받아 바로 검증). */
+  excelFile?: File | null;
+  /** [엑셀 다운로드 ▾]에서 고른 설정 전체·신규 양식 내려받기. */
+  workbookKind?: WorkbookKind | null;
+  /** 설정 전체 내려받기 대상(목록 검색 결과 전체의 ID). */
+  workbookIds?: readonly string[];
   /** 사유가 필요한 내려받기의 대상 식별자(사유 입력 중). */
   exportAsk?: readonly string[];
   exportReason?: string;
   exportError?: string;
   exportBusy?: boolean;
   deployment: {environment: string; records: readonly DeploymentEvidence[]} | null;
+  /** 변경 처리 흐름 띠 건수(승인·적용 관리, 04 U85). */
+  flow?: ChangeFlowCounts | null;
+  /** 파일 로그 환경 공통 보존·정리 요약(목록 위 안내). */
+  fileRetention?: string;
   audit: ReadonlyMap<Row, RecordAuditMetadata | undefined>;
   excelOpen: boolean;
   exceptionCreate: boolean;
@@ -113,6 +131,8 @@ interface State {
   historyRevision: number;
   /** 이력 검색 패널에서 적용한 추가 조건. */
   historyExtra: SearchSlot[];
+  /** 연관 이동이 넘긴 원래 기간이 24시간을 넘을 때 그 기간(구간 선택 표시용, 04 U83). */
+  linkedRange?: {from: string; to: string} | null;
   references: readonly ApiReference[];
   rows: readonly Row[];
   busy: boolean;
@@ -121,6 +141,9 @@ interface State {
   dialog: null | {mode: 'detail' | 'create' | 'edit' | 'copy'; row: Row | null};
   /** 열린 상세의 업무 읽기 모델(서버 제공). 실패·미제공이면 기본 상세를 사용한다. */
   detailView?: DetailView | null;
+  /** 상세 조회 상태. loading·error는 행 요약으로 조용히 대신하지 않고 그대로 보인다. */
+  detailStatus?: 'idle' | 'loading' | 'error';
+  detailError?: string;
 }
 /** 라우트 조립 전용. 공통 표시 컴포넌트와 기능별 조회·편집 포트를 결합하며 shared UI에 업무 분기를 역류시키지 않는다. */
 export class ScreenPage extends React.Component<Props, State> {
@@ -143,8 +166,8 @@ export class ScreenPage extends React.Component<Props, State> {
     message: '',
     dialog: null
   };
-  /** 이 화면 행위 권한이 없을 때의 이유(04 U52). 빈 문자열이면 허용. */
-  private deny = (a: PermAction) => this.props.permissions?.why(this.props.screen.id, a) ?? '';
+  /** 이 화면의 행위 권한(04 U52). 권한이 없는 버튼은 그리지 않는다(04 U88). 서버가 실행 직전에 다시 판정한다. */
+  private can = (a: PermAction) => !!this.props.permissions?.can(this.props.screen.id, a);
   private origin: HTMLElement | null = null;
   private alive = false;
   private generation = 0;
@@ -154,8 +177,10 @@ export class ScreenPage extends React.Component<Props, State> {
     this.alive = true;
     void this.load();
   }
-  componentDidUpdate(prev: Props) {
+  componentDidUpdate(prev: Props, prevState: State) {
     if (prev.revision !== this.props.revision) void this.refresh();
+    // 상세에서 목록으로 돌아갈 때 상위 메뉴 목록이 따로 있으면 그쪽으로 간다(처리 단계 거래 → 거래 등록 관리).
+    if (this.props.onListReturn && prevState.dialog?.mode === 'detail' && !this.state.dialog) this.props.onListReturn();
   }
   componentWillUnmount() {
     this.alive = false;
@@ -169,17 +194,36 @@ export class ScreenPage extends React.Component<Props, State> {
     const key = this.detailKey(d.row);
     const row = this.state.rows.find(r => this.detailKey(r) === key);
     if (!row) {
-      this.setState({dialog: null, detailView: null});
+      this.detailSeq++;
+      this.setState({dialog: null, detailView: null, detailStatus: 'idle', message: `${key} 항목이 삭제되었거나 더 이상 조회할 수 없습니다.`});
       return;
     }
     this.setState({dialog: {...d, row}});
-    if (this.props.port.readDetail)
-      this.props.port
-        .readDetail(this.props.screen.id, key)
-        .then(view => {
-          if (this.state.dialog?.row && this.detailKey(this.state.dialog.row) === key) this.setState({detailView: view});
-        })
-        .catch(() => undefined);
+    this.loadDetail(key);
+  };
+  /** 상세 요청 순번. 마지막 요청의 응답만 반영한다(화면 상태가 아직 반영되지 않았어도 순번으로 판정). */
+  private detailSeq = 0;
+  /**
+   * 상세를 읽는 단일 경로. 목록 클릭·알림·연관 링크(openId)·재조회가 모두 이 함수를 쓴다.
+   * 같은 화면·같은 ID면 진입점과 응답 속도에 관계없이 같은 상세가 뜬다.
+   */
+  private loadDetail = (id: string) => {
+    const seq = ++this.detailSeq;
+    if (!id || !this.props.port.readDetail) {
+      this.setState({detailStatus: 'idle', detailError: ''});
+      return;
+    }
+    this.setState({detailStatus: 'loading', detailError: ''});
+    this.props.port
+      .readDetail(this.props.screen.id, id)
+      .then(view => {
+        // 다른 행·메뉴로 이동한 뒤 늦게 도착한 응답은 버린다.
+        if (this.alive && seq === this.detailSeq) this.setState({detailView: view, detailStatus: 'idle'});
+      })
+      .catch(e => {
+        if (this.alive && seq === this.detailSeq)
+          this.setState({detailStatus: 'error', detailError: e instanceof Error ? e.message : '상세를 읽지 못했습니다.'});
+      });
   };
   /** 페이지 이동 이후 도착한 응답을 무시한다. */
   private load = async () => {
@@ -187,7 +231,8 @@ export class ScreenPage extends React.Component<Props, State> {
     this.setState({busy: true, error: ''});
     try {
       const id = this.props.screen.id;
-      const [records, references, history, exception, deployment] = await Promise.all([
+      const flowStep = id === 'approvals' ? 'approve' : id === 'deployment-history' ? 'result' : null;
+      const [records, references, history, exception, deployment, fileCommon, flow] = await Promise.all([
         (managedAuditScreens.has(id) || logRegistrationScreens.has(id)) && this.props.port.listWithAudit
           ? this.props.port.listWithAudit(id)
           : this.props.port.list(id).then(rows => rows.map(row => ({row, audit: undefined}))),
@@ -196,12 +241,19 @@ export class ScreenPage extends React.Component<Props, State> {
         id === 'log-settings' ? this.props.port.dbException.read().catch(() => null) : Promise.resolve(null),
         id === 'deployment-history' && this.props.port.readDeploymentEvidence
           ? this.props.port.readDeploymentEvidence().catch(() => null)
-          : Promise.resolve(null)
+          : Promise.resolve(null),
+        // 파일 로그 보존·정리는 환경 공통 한 곳에서 정한다: 목록 위에 요약해 어디서 바꾸는지 보인다(FL04).
+        id === 'log-settings-file' && this.props.port.records
+          ? this.props.port.records.read('log-settings-file', 'JAG-GATEWAY').then(r => r.values).catch(() => null)
+          : Promise.resolve(null),
+        flowStep && this.props.port.changeFlow ? this.props.port.changeFlow().catch(() => null) : Promise.resolve(null)
       ]);
       const rows = records.map(r => r.row);
       const audit = new Map(records.map(r => [r.row, r.audit]));
       if (isHistory(id) && !history) throw Error('기간 조회 기준을 확인하지 못했습니다.');
-      const historyQuery = history ? this.state.historyQuery || defaultHistory(history) : null;
+      const period = history && !this.state.historyQuery ? this.linkedPeriod(history) : null;
+      const linkedRange = period ? period.range : this.state.linkedRange;
+      const historyQuery = history ? this.state.historyQuery || period?.query || defaultHistory(history) : null;
       const linked = history && isHistory(id) && !this.state.historyQuery ? this.linkedConditions(id) : this.state.historyExtra;
       if (history && historyQuery) historyRows(rows, history, historyQuery);
       if (this.alive && g === this.generation)
@@ -212,9 +264,18 @@ export class ScreenPage extends React.Component<Props, State> {
           history,
           historyQuery,
           historyExtra: linked,
+          linkedRange,
           deployment,
+          flow,
+          fileRetention: fileCommon
+            ? `파일 보존 ${fileCommon.retentionDays || '30'}일 · 인스턴스별 총 ${fileCommon.totalGb || '20'} GB 상한 · 지난 파일 압축 ${fileCommon.compress || '사용'} · 매일 ${fileCommon.cleanupTime || '03:00'} 정리`
+            : undefined,
           busy: false,
-          exceptionCanCreate: !!exception?.permissions.includes('proc.create')
+          exceptionCanCreate: !!exception?.permissions.includes('proc.create'),
+          message:
+            [this.droppedConditions().length && !this.state.historyQuery ? `이 화면에서 검색할 수 없는 조건은 적용하지 않았습니다: ${this.droppedConditions().join(', ')}` : '']
+              .filter(Boolean)
+              .join(' ') || this.state.message
         });
       // 알림 종에서 넘어온 항목은 기간 필터와 무관하게 전체 행에서 찾아 한 번만 연다.
       const ask = this.props.openId;
@@ -254,15 +315,7 @@ export class ScreenPage extends React.Component<Props, State> {
   private open = (dialog: State['dialog']) => {
     this.origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.setState({dialog, message: '', detailView: null});
-    const id = dialog?.mode === 'detail' && dialog.row ? this.detailKey(dialog.row) : '';
-    if (id && this.props.port.readDetail)
-      this.props.port
-        .readDetail(this.props.screen.id, id)
-        .then(view => {
-          // 다른 행으로 이동한 뒤 늦게 도착한 응답은 버린다.
-          if (this.state.dialog?.row && this.detailKey(this.state.dialog.row) === id) this.setState({detailView: view});
-        })
-        .catch(() => undefined);
+    this.loadDetail(dialog?.mode === 'detail' && dialog.row ? this.detailKey(dialog.row) : '');
   };
   /** 상세 식별 키: 원본 행 첫 열(거래 로그는 거래 ID). */
   private detailKey = (row: Row) => row[0] || '';
@@ -298,7 +351,7 @@ export class ScreenPage extends React.Component<Props, State> {
   private renderReferences = (row: Row) => {
     const r = this.referenceFor(row);
     return (
-      <section className="api-references" aria-label="API 참조 관계">
+      <section className="api-references" aria-label="거래 참조 관계">
         <h3>등록 참조 관계</h3>
         {r ? (
           <dl className="reference-grid">
@@ -321,8 +374,52 @@ export class ScreenPage extends React.Component<Props, State> {
       </section>
     );
   };
-  /** 이력 [조회]: 조건 적용과 함께 서버 최신 기록을 다시 읽는다. */
-  /** 넘겨받은 조건(표시 이름)을 추가 조건 칸의 키로 바꾼다. 이 화면에 없는 조건은 버린다. */
+  /**
+   * 일반 목록의 연관 조회 조건(표시 이름 → 이 화면 검색 칸 키). 검색 항목 이름은 목록 열 이름과 같으므로(04 U61)
+   * 다른 화면이 열 이름으로 조건을 넘기면 그대로 채워 조회한다. 이 화면에 없는 조건은 버린다.
+   */
+  private listConditions(): SearchSlot[] {
+    const asks = this.props.initialConditions || [];
+    if (!asks.length || isHistory(this.props.screen.id)) return [];
+    const fields = this.listFields();
+    return asks.flatMap(a => {
+      const f = fields.find(x => x.label === a.label);
+      return f && a.value ? [{field: fieldKey(f), value: a.value}] : [];
+    });
+  }
+  /** 이 화면 목록의 검색 항목(설정 적용 이력은 표시 스키마 전용 항목). */
+  private listFields() {
+    return this.props.screen.id === 'deployment-history' ? deploymentSearchFields : this.props.screen.filters || [];
+  }
+  /**
+   * 넘겨받은 조건 중 이 화면이 검색할 수 없는 것. 자동으로 전체 검색으로 바꾸지 않고 빠진 사실을 목록 위에 알린다.
+   */
+  private droppedConditions(): string[] {
+    const asks = (this.props.initialConditions || []).filter(a => a.value && a.label !== '기간');
+    if (!asks.length) return [];
+    const id = this.props.screen.id;
+    const labels = isHistory(id)
+      ? historyExtraFields(id, [...(id === 'transaction-logs' ? transactionColumns : this.props.screen.columns), '등록일시']).map(f => f.label)
+      : this.listFields().map(f => f.label);
+    return asks.filter(a => !labels.includes(a.label)).map(a => `${a.label}=${a.value}`);
+  }
+  /**
+   * 연관 이동이 넘긴 기간('기간' = 'yyyy-MM-ddTHH:mm:ss~yyyy-MM-ddTHH:mm:ss'). 조회 상한(24시간, 04 U56)을 넘으면
+   * 원래 기간을 range로 함께 돌려주고 마지막 24시간을 기본 제안 구간으로 연다. 화면은 구간 선택(LinkedRangePicker)으로
+   * 원래 기간과 지금 구간을 보이고 사용자가 다른 24시간을 고른다(04 U83: 자동 축소 금지).
+   */
+  private linkedPeriod(c: HistoryContext): {query: HistoryQuery; range: {from: string; to: string} | null} | null {
+    const p = (this.props.initialConditions || []).find(a => a.label === '기간')?.value;
+    if (!p) return null;
+    const [from, to] = p.split('~').map(x => x.trim());
+    const a = parseKst(from), b = parseKst(to);
+    if (!Number.isFinite(a) || !Number.isFinite(b) || a > b) return null;
+    const day = 24 * 3600000;
+    const kst = (ms: number) => new Date(ms + 9 * 3600000).toISOString().slice(0, 19);
+    if (b - a <= day) return {query: {...defaultHistory(c), from, to}, range: null};
+    return {query: {...defaultHistory(c), from: kst(b - day), to}, range: {from, to}};
+  }
+  /** 넘겨받은 조건(표시 이름)을 추가 조건 칸의 키로 바꾼다. 이 화면에 없는 조건은 droppedConditions가 알린다. */
   private linkedConditions(id: string): SearchSlot[] {
     const asks = this.props.initialConditions || [];
     if (!asks.length || !isHistory(id)) return [];
@@ -333,12 +430,16 @@ export class ScreenPage extends React.Component<Props, State> {
       return f && a.value ? [{field: fieldKey(f), value: a.value}] : [];
     });
   }
+  /** 이력 [조회]: 조건 적용과 함께 서버 최신 기록을 다시 읽는다. */
   private applyHistory = (query: HistoryQuery, historyExtra: SearchSlot[]) => {
     this.setState(s => ({historyQuery: query, historyExtra, historyRevision: s.historyRevision + 1}));
     void this.load();
   };
   /** 엑셀 다운로드(02 UI-48): 사유가 필요한 메뉴는 사유를 먼저 받는다. 서버가 식별자로 다시 조회해 파일을 만든다. */
-  private exportIds = (ids: readonly string[]) => {
+  /** 마지막으로 누른 내려받기의 목록 열·표시 행(파일 열 = 목록 열, 파일 행 = 검색 결과 전체). */
+  private exportTable?: {columns: readonly string[]; values: readonly (readonly string[])[]};
+  private exportIds = (ids: readonly string[], table?: {columns: readonly string[]; values: readonly (readonly string[])[]}) => {
+    this.exportTable = table;
     if (excelNeedsReason(this.props.screen.id)) this.setState({exportAsk: ids, exportReason: '', exportError: ''});
     else void this.runExport(ids, '');
   };
@@ -347,7 +448,8 @@ export class ScreenPage extends React.Component<Props, State> {
     if (!excel?.available) return;
     this.setState({exportBusy: true, exportError: ''});
     try {
-      const r = await excel.exportList(this.props.screen.id, this.props.screen.columns, ids, reason);
+      const t = this.exportTable;
+      const r = await excel.exportList(this.props.screen.id, t?.columns || this.props.screen.columns, ids, reason, t?.values);
       this.setState({exportBusy: false, exportAsk: undefined, message: `${r.fileName} (${r.count}건)을 내려받았습니다.`});
     } catch (e) {
       const text = e instanceof Error ? e.message : '내려받기에 실패했습니다.';
@@ -355,13 +457,14 @@ export class ScreenPage extends React.Component<Props, State> {
       else this.setState({exportBusy: false, error: text});
     }
   };
-  private openExcel = () => {
+  /** 설정 전체 엑셀 작업창을 연다(업로드 파일·내려받기 종류·대상 ID를 이어받음). 닫으면 원래 버튼으로 초점을 돌린다. */
+  private openWorkbook = (patch: Pick<State, 'excelFile' | 'workbookKind' | 'workbookIds'>) => {
     this.origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    this.setState({excelOpen: true});
+    this.setState({...patch, excelOpen: true});
   };
   private closeExcel = () => {
     this.props.onGuard(false, false);
-    this.setState({excelOpen: false}, () => this.origin?.focus());
+    this.setState({excelOpen: false, excelFile: null, workbookKind: null}, () => this.origin?.focus());
   };
   private resetHistory = () => {
     if (this.state.history)
@@ -373,7 +476,8 @@ export class ScreenPage extends React.Component<Props, State> {
       }));
   };
   render() {
-    const {screen, port, ReviewExcel} = this.props;
+    const {screen, port} = this.props;
+    const workbook = port.workbook?.supports(screen.id) ? port.workbook : undefined;
     const d = this.state.dialog;
     const history = this.state.history,
       query = this.state.historyQuery;
@@ -396,7 +500,6 @@ export class ScreenPage extends React.Component<Props, State> {
         trade || deployment || history ? shown.find(r => r[0] === row[trade ? transactionIdentity : 0]) || row : row
       );
     const edit = screen.editable;
-    const adapter = screen.id === 'adapters' || screen.id === 'adapters-tgt';
     const isDb = screen.id === 'log-settings';
     const exceptionDetail = isDb && d?.row && d.row[0] !== 'LOG-DEFAULT';
     const logs = screen.id === 'log-settings' || screen.id === 'log-settings-file';
@@ -409,70 +512,101 @@ export class ScreenPage extends React.Component<Props, State> {
       >
         <div hidden={!!d || this.state.exceptionCreate || this.state.excelOpen} className="list-region">
           {this.props.children?.(this.state.rows)}
-          {(adapter || logs) && (
-            <div className="tabs" role="tablist" aria-label="업무 구분">
-              {(adapter
-                ? [
-                    ['adapters', 'SRC Adapter 관리'],
-                    ['adapters-tgt', 'TGT Adapter 관리']
-                  ]
-                : [
-                    ['log-settings', 'DB 로그'],
-                    ['log-settings-file', '파일 로그']
-                  ]
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  className={id === screen.id ? 'selected' : ''}
-                  role="tab"
-                  aria-selected={id === screen.id}
-                  onClick={() => this.props.route(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+          {(screen.id === 'approvals' || screen.id === 'deployment-history') && (
+            <ChangeFlow
+              current={screen.id === 'approvals' ? 'approve' : 'result'}
+              counts={this.state.flow}
+              canGo={r => this.props.tabAvailable?.(r) ?? true}
+              go={r => this.props.requestLeave(() => this.props.route(r))}
+            />
           )}
+          <ScreenTabs
+            current={screen.id}
+            tabs={screenTabs[screen.id]}
+            route={id => this.props.route(id)}
+            available={this.props.tabAvailable}
+            counts={{'sync-management': this.state.flow?.apply}}
+          />
           <SectionToolbar title={null} />
           {screen.id === 'log-settings' && (
-            <p className="muted">공통 정책과 실제 등록된 예외만 표시합니다. 미등록 대상은 공통 정책을 상속합니다.</p>
+            <p className="muted">보존: 최소 거래 이력과 상세 로그를 따로 정합니다(LOG-DEFAULT 상세). 공통 정책과 실제 등록된 예외만 표시합니다. 미등록 대상은 공통 정책을 상속합니다. 최소 거래 이력(거래 ID·결과·SRC·TGT·실행 ID 등)은 항상 기록되며, 여기서는 Header·Body 등 상세 로그 저장 방식만 정합니다(04 U81).</p>
+          )}
+          {(screen.id === 'role-groups' || screen.id === 'admin-accounts') && (
+            <p className="muted list-summary">
+              권한 설정 순서: ① [권한 그룹 관리] 그룹 상세의 <b>메뉴·버튼 권한</b> 표에서 메뉴별 버튼(조회·등록·승인·적용 등)을 허용 → ② [관리자 계정
+              관리]에서 계정마다 권한 그룹을 지정. 계정별 개별 권한은 없습니다.{' '}
+              {screen.id === 'admin-accounts' ? (
+                <button type="button" className="link" onClick={() => this.props.route('role-groups')}>
+                  권한 그룹 관리로
+                </button>
+              ) : (
+                <button type="button" className="link" onClick={() => this.props.route('admin-accounts')}>
+                  관리자 계정 관리로
+                </button>
+              )}
+            </p>
+          )}
+          {screen.id === 'log-settings-file' && this.state.fileRetention && (
+            <p className="muted list-summary">
+              {this.state.fileRetention} — 환경 공통(JAG-GATEWAY) 상세의 [수정]에서 바꿉니다. 레벨은 대상별로, 보존은 모든 인스턴스 공통입니다.{' '}
+              <button type="button" className="link" onClick={() => { const row = this.state.rows.find(r => r[0] === 'JAG-GATEWAY'); if (row) this.open({mode: 'detail', row}); }}>
+                보존 설정 보기
+              </button>
+            </p>
           )}
           {this.state.message && <Feedback kind="success">{this.state.message}</Feedback>}
-          {history && query && (
-            <HistorySearch
-              key={this.state.historyReset}
-              context={history}
-              rows={this.state.rows}
-              query={query}
-              extraFields={historyFields}
-              extraApplied={this.state.historyExtra}
-              displayRows={displayRows}
-              valueAt={(r, c) => r[c] || ''}
-              onApply={this.applyHistory}
-              defaults={searchDefaults(this.props.preferences)}
+          {history && query && this.state.linkedRange && (
+            <LinkedRangePicker
+              range={this.state.linkedRange}
+              current={query}
+              onPick={w =>
+                // 구간을 바꾸면 검색 패널을 새 기간으로 다시 그리고(추가 조건 유지) 그 구간으로 조회한다.
+                this.setState(
+                  s => ({
+                    historyQuery: {...(s.historyQuery || query), from: w.from, to: w.to},
+                    historyReset: s.historyReset + 1,
+                    historyRevision: s.historyRevision + 1
+                  }),
+                  () => void this.load()
+                )
+              }
+              onClose={() => this.setState({linkedRange: null})}
             />
           )}
           <RecordsTable
+            // 기간 필수 이력 화면(거래 로그 조회·인증 이력·관리자 작업 이력)도 다른 목록과 같은 자리(목록 패널 맨 위 검색 줄)에
+            // 검색 조건을 둔다. 따로 떨어진 '검색 조건' 패널을 만들지 않는다(04 U90).
+            searchControls={
+              history && query ? (
+                <HistorySearch
+                  key={this.state.historyReset}
+                  context={history}
+                  rows={this.state.rows}
+                  query={query}
+                  extraFields={historyFields}
+                  extraApplied={this.state.historyExtra}
+                  displayRows={displayRows}
+                  valueAt={(r, c) => r[c] || ''}
+                  onApply={this.applyHistory}
+                  defaults={searchDefaults(this.props.preferences)}
+                />
+              ) : undefined
+            }
             actions={
               <span className="toolbar-action-group">
-                {excelMode(screen.id) === 'both' && (
+                {excelMode(screen.id) === 'both' && this.can('import') && (
                   <ExcelToolbar
-                    disabledReason={this.deny('import') || (ReviewExcel ? undefined : excelUnavailableReason)}
-                    onFile={file => {
-                      this.setState({excelFile: file.name});
-                    }}
+                    disabledReason={workbook?.available ? undefined : excelUnavailableReason}
+                    onFile={file => this.openWorkbook({excelFile: file, workbookKind: null, workbookIds: this.state.rows.map(r => r[0])})}
                   />
                 )}
-                {ReviewExcel && new URLSearchParams(window.location.search).get('qa') === '1' && (
-                  <button onClick={this.openExcel}>Excel 계약 검토 (QA)</button>
-                )}
-                {isDb && this.state.exceptionCanCreate && (
-                  <button className="primary" disabled={!!this.deny('edit')} title={this.deny('edit') || undefined} onClick={() => this.startException()}>
+                {isDb && this.state.exceptionCanCreate && this.can('edit') && (
+                  <button className="primary" onClick={() => this.startException()}>
                     ＋ 예외 등록
                   </button>
                 )}
-                {edit && (
-                  <button className="primary" disabled={!!this.deny('edit')} title={this.deny('edit') || undefined} onClick={() => this.open({mode: 'create', row: null})}>
+                {edit && this.can('edit') && (
+                  <button className="primary" onClick={() => this.open({mode: 'create', row: null})}>
                     ＋ 신규 등록
                   </button>
                 )}
@@ -480,23 +614,45 @@ export class ScreenPage extends React.Component<Props, State> {
                   <button
                     key={a.label}
                     className={a.danger ? 'danger' : 'primary'}
-                    disabled={!!(a.disabledReason || this.deny('edit'))}
-                    title={a.disabledReason || this.deny('edit') || undefined}
+                    disabled={!!a.disabledReason}
+                    title={a.disabledReason || undefined}
                     onClick={a.run}
                   >
                     ＋ {a.label}
                   </button>
                 ))}
                 {!edit && !this.props.createActions && this.props.onCreate && (
-                  <button className="primary" disabled={!!this.deny('edit')} title={this.deny('edit') || undefined} onClick={this.props.onCreate}>
+                  <button className="primary" onClick={this.props.onCreate}>
                     ＋ 신규 등록
                   </button>
                 )}
               </span>
             }
-            onExport={excelMode(screen.id) !== 'none' ? rows => this.exportIds(rows.map(r => r[trade ? transactionIdentity : 0])) : undefined}
+            onExport={excelMode(screen.id) !== 'none' && this.can('export') ? (rows, table) => this.exportIds(rows.map(r => r[trade ? transactionIdentity : 0]), table) : undefined}
             exportHelp={excelDownloadHelp(screen.id)}
-            exportDisabled={this.deny('export') || (this.props.port.excel?.available ? undefined : excelUnavailableReason)}
+            exportOptions={
+              workbook
+                ? [
+                    {
+                      label: '설정 전체',
+                      help: '상세 설정·하위 설정(1:N) 전체 · 고쳐서 [엑셀 업로드]',
+                      disabledReason: workbook.available ? workbook.editUnavailable(screen.id) || undefined : excelUnavailableReason,
+                      onSelect: rows => this.openWorkbook({workbookKind: 'EDIT', excelFile: null, workbookIds: rows.map(r => r[0])})
+                    },
+                    ...(this.can('edit')
+                      ? [
+                          {
+                            label: '신규 등록 양식',
+                            help: '빈 양식 · 여러 건을 한 번에 등록',
+                            disabledReason: workbook.available ? undefined : excelUnavailableReason,
+                            onSelect: (rows: readonly Row[]) => this.openWorkbook({workbookKind: 'NEW', excelFile: null, workbookIds: rows.map(r => r[0])})
+                          }
+                        ]
+                      : [])
+                  ]
+                : undefined
+            }
+            exportDisabled={this.props.port.excel?.available ? undefined : excelUnavailableReason}
             preferences={this.props.preferences}
             preferenceScreen={screen.id}
             className={trade ? 'transaction-table' : ''}
@@ -512,6 +668,7 @@ export class ScreenPage extends React.Component<Props, State> {
             identityColumn={trade ? transactionIdentity : 0}
             hideSearch={trade || !!history}
             externalConditions={history ? this.state.historyExtra : undefined}
+            initialConditions={history ? undefined : this.listConditions()}
             filters={historyFields || (deployment ? deploymentSearchFields : screen.filters)}
             defaultHidden={
               deployment
@@ -520,7 +677,12 @@ export class ScreenPage extends React.Component<Props, State> {
                   ? transactionListHidden
                   : screen.id === 'common-codes' || screen.id === 'common-messages'
                     ? ['그룹']
-                    : undefined
+                    : screen.id === 'executions'
+                      ? ['거래 코드', '실행 인스턴스']
+                      : screen.id === 'schedules'
+                        ? // 다음 실행이 캘린더를 반영한 결과라 캘린더·수정자는 [컬럼 설정]·상세에서 본다(한 화면에 들어오게, 04 U80).
+                          ['캘린더', '수정자']
+                        : undefined
             }
             unsortableColumns={screen.id === 'admin-accounts' ? ['직원명'] : undefined}
             columns={displayColumns}
@@ -570,18 +732,22 @@ export class ScreenPage extends React.Component<Props, State> {
             </div>
           </form>
         )}
-        {this.state.excelFile && (
-          <Feedback kind="warning">
-            선택 파일: {this.state.excelFile} · 엑셀 검증 서버에 연결되지 않아 반영하지 않았습니다. 저장된 내용은 없습니다.{' '}
-            <button onClick={() => this.setState({excelFile: undefined})}>닫기</button>
-          </Feedback>
-        )}
-        {this.state.excelOpen && ReviewExcel ? (
-          <ReviewExcel
-            id={screen.id}
+        {this.state.excelOpen && workbook ? (
+          <SettingsWorkbook
+            route={screen.id}
+            title={screen.title}
+            environment={this.props.environment || ''}
+            ids={this.state.workbookIds || []}
+            port={workbook}
+            initialFile={this.state.excelFile}
+            initialDownload={this.state.workbookKind}
+            canEdit={this.can('edit')}
+            canImport={this.can('import')}
+            canExport={this.can('export')}
             onGuard={this.props.onGuard}
             requestLeave={this.props.requestLeave}
             onClose={this.closeExcel}
+            onSaved={() => void this.load()}
           />
         ) : this.state.exceptionCreate ? (
           <DbLogException
@@ -628,7 +794,7 @@ export class ScreenPage extends React.Component<Props, State> {
                       port={port.approvals}
                       id={d.row[0]}
                       decidable={screen.id === 'approvals'}
-                      denied={this.props.permissions?.why('api-requests', 'approve')}
+                      canApprove={!!this.props.permissions?.can('api-requests', 'approve')}
                       user={this.props.user}
                       selfApproval={this.props.selfApproval}
                       onDecided={() => void this.load()}
@@ -638,9 +804,19 @@ export class ScreenPage extends React.Component<Props, State> {
                       row={d.row}
                       evidence={this.deploymentFor(d.row)}
                       environment={this.props.environment}
+                      rows={this.state.rows}
                     />
+                  ) : this.state.detailStatus === 'loading' && !this.state.detailView ? (
+                    <p className="rv-caption" role="status">상세를 읽는 중입니다…</p>
+                  ) : this.state.detailStatus === 'error' ? (
+                    <div className="notice warning-notice" role="alert">
+                      상세를 읽지 못했습니다: {this.state.detailError}{' '}
+                      <button type="button" className="text-link" onClick={() => d.row && this.loadDetail(this.detailKey(d.row))}>
+                        다시 읽기
+                      </button>
+                    </div>
                   ) : this.state.detailView ? (
-                    <DetailSections view={this.state.detailView} route={this.props.route} hideTitle />
+                    <DetailSections view={this.state.detailView} route={this.props.route} linkDenied={r => this.props.permissions?.why(r, 'view') ?? ''} hideTitle />
                   ) : trade ? (
                     <div>
                       <h3>거래 요약</h3>
@@ -663,6 +839,7 @@ export class ScreenPage extends React.Component<Props, State> {
                   <DbLogPolicy
                     onCopy={this.state.exceptionCanCreate ? () => this.startException(true) : undefined}
                     port={port.dbLog}
+                    route={this.props.route}
                     onGuard={this.props.onGuard}
                     requestLeave={this.props.requestLeave}
                   />

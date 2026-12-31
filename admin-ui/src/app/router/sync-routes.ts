@@ -1,7 +1,6 @@
 /** 설정 변경 화면의 공통 동기화 상태 진입점. 실행 인가는 서버가 소유한다. */
 export const syncRoutes = [
   'adapters',
-  'adapters-tgt',
   'apis',
   'api-requests',
   'auth-policies',

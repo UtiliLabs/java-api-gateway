@@ -27,12 +27,14 @@ interface Props {
 }
 /**
  * 상세 제목은 화면명이 아니라 레코드 자체(이름 · ID)로 표시한다(모든 메뉴 공통).
- * 두 번째 열이 이름류(이름·명)일 때 "이름 · ID", 아니면 식별 열 값만 사용한다.
+ * 앞쪽 열(2~4번째) 중 처음 나오는 이름류(이름·명·범위·제목) 열 값으로 "이름 · ID"를 만들고, 없으면 식별 열 값만 쓴다.
+ * 예: 거래 승인 신청 '거래 이름'(3번째 열) · 로그 설정 '범위'(환경 공통).
  */
 export function recordTitle(columns: readonly string[], row: Row | null): string {
   if (!row) return '';
   const id = row[0] || '';
-  const name = /(이름|명)$/.test(columns[1] || '') ? row[1] : '';
+  const at = columns.slice(1, 4).findIndex(c => /(이름|명|범위|제목)$/.test(c));
+  const name = at >= 0 ? row[at + 1] : '';
   return name && name !== id ? `${name} · ${id}` : id;
 }
 /** 독립 상세/등록/수정/복사 페이지. 목록 표본 필드는 실제 저장 DTO가 아니다. */
@@ -127,6 +129,7 @@ export class RecordPage extends React.Component<
                     {c}
                     <input
                       required
+                      aria-required={!(i === 0 && this.props.mode === 'edit')}
                       readOnly={i === 0 && this.props.mode === 'edit'}
                       disabled={this.state.busy || this.state.confirm}
                       value={this.state.values[i]}

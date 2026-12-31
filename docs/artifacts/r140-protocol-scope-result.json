@@ -1,0 +1,65 @@
+{
+  "scope": "A 범위(설계·화면·모델) 판정. 실제 소켓·브로커 연계·권위·성능은 D03/P02/D12 실물 인수 대상. r139(9조합) 근거를 승계하고 04 U66 16개 조합으로 확장.",
+  "source_files": [
+    {
+      "path": "JAG-01-Functional-Spec.docx",
+      "sha256": "b43daa17954ef0ba2cfa48f0d3d57675753f01f6499029dcaf4b2e973995daaa"
+    },
+    {
+      "path": "JAG-03-Database-Design.docx",
+      "sha256": "bb533c5fb7fcd5033c06ba03949105e55166d910b448f9f891e7336290ab1c73"
+    },
+    {
+      "path": "docs/reference/core-engine-design.md",
+      "sha256": "c5b561b6657c522a3708c3d50653397ce833f2c525cecbcaf280baf89608bc6a"
+    },
+    {
+      "path": "docs/reference/runtime-architecture.md",
+      "sha256": "39fd476bfa8df9fd5d1cfef61a6b083df56a83ccb4102f57bdfe0013ab4be67b"
+    },
+    {
+      "path": "docs/reference/db-ui-mapping.md",
+      "sha256": "2e30ae48110c074921394f0a36d6b5a361d9e7918932404a4d5bbbc2186bca22"
+    }
+  ],
+  "conditions": {
+    "SCP-006.P0416": {
+      "judgment": "PASS_A_SCOPE",
+      "basis": "01 p513(16개 조합·TCP 1차, 04 U66)과 핵심 엔진 §2.2.1 16행 조합표·§2.2.2 TCP 계약, 03 프로토콜 코드 HTTP/HTTPS/TCP/KAFKA/RABBITMQ, db-ui-mapping M01 TCP typed 필드. 96 ID·MSG-01~11 추적 유지, 기존 TCP Health 유지.",
+      "paragraph": 515,
+      "source_sha256": "c23698fe5709a06b00406060f1a85087bf85a2da3310ae502353adbfe70fc89a"
+    },
+    "SCP-006.P0417": {
+      "judgment": "PASS_A_SCOPE",
+      "basis": "16개 조합·값 검증 모델 85/85(처리 방식·접수 확인 전문·원천 식별·미지원 거절·TCP 오류 응답 전문·명령코드별 검증과 4개 원천 실패 계약, r140-protocol-16), TCP 브라우저 흐름 14/14(SRC/TGT 등록·부정 입력·승인·동기화·TCP→TCP·HTTP→TCP·전문 코드 충돌·결과 불명 상세·명령코드별 값 검증 샘플 시험(04 U67), Mock), 기존 9조합 브라우저 근거 r139 유지. 실제 연결·실패·유실/중복·순서·다중 노드·자원 격리·HTTP 회귀는 D03/P02/D12 실물 인수.",
+      "paragraph": 516,
+      "source_sha256": "550d0a746b48503dfccf40e8261860b9e4c0e9b5229b0d4545c5a0d99ed3af66"
+    },
+    "MSG-01.P0418": {
+      "judgment": "PASS_A_SCOPE",
+      "basis": "핵심 엔진 §2.2.1 4×4 조합표와 M01/M02, AMQP 0-9-1, 기타 메시징 제품 제외, TCP 업무 중계는 §2.2.2(Netty 4.2 NIO, 런타임 §3.6), 내부 DB 큐 대체 금지·무 broker HTTP 기동 유지. 조합 모델 r140-protocol-16, 화면 흐름 tcp-flow(Mock).",
+      "paragraph": 517,
+      "source_sha256": "b8774e100d2fb63f9b3bb0d3fecc880d2b315638218ebbfe6cbebcc8a0ffb1df"
+    }
+  },
+  "tests": [
+    {
+      "path": "docs/artifacts/r140-protocol-16-result.json",
+      "sha256": "5aeb990bfce5b6790376a31b382b8da6c333529703d4e0f338a599ea1b677489",
+      "passed": 85,
+      "total": 85
+    },
+    {
+      "path": ".jag-local/qa-runtime/tcp-flow.cjs",
+      "kind": "local Mock browser",
+      "passed": 14,
+      "total": 14
+    },
+    {
+      "path": "docs/artifacts/r139-protocol-scope-result.json",
+      "sha256": "02351cd668ba9670c2b85e37345c324d8ecc9aba977bbf09b8a48a47ac75cce2",
+      "kind": "prior 9-combination evidence retained"
+    }
+  ],
+  "remaining": "실제 TCP 소켓·Kafka/RabbitMQ 브로커 16개 조합 연계 시험, 장애 주입, 성능(D03/D12 NOT_RUN)."
+}

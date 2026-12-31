@@ -43,17 +43,19 @@ export function initialMenus(): MenuNode[] {
     base('DASHBOARD', '대시보드', null, 10, 'dashboard', true),
     // 매일 보는 거래 로그를 대시보드 바로 아래에 둔다(04 U33).
     base('TRANSACTION-LOGS', '거래 로그 조회', null, 20, 'transaction-logs', true),
-    // API 사용 통계(04 U55)는 보호 메뉴가 아니다: 수집을 끄거나 쓰지 않으면 메뉴 관리에서 숨길 수 있다.
-    base('STATISTICS', 'API 사용 통계', null, 25, 'statistics', true, false),
-    base('API', 'API 연계 관리', null, 30, null, true),
+    // 거래 통계(04 U55)는 보호 메뉴가 아니다: 수집을 끄거나 쓰지 않으면 메뉴 관리에서 숨길 수 있다.
+    base('STATISTICS', '거래 통계', null, 25, 'statistics', true, false),
+    base('API', '거래 연계 관리', null, 30, null, true),
     base('SYSTEM', '시스템 관리', null, 40, null, true)
   ];
+  // 04 U79: [Adapter 관리]는 탐색 그룹이 아니라 '거래 연계 관리' 바로 아래 업무 화면이다(section 없음).
   const groupIds: Record<string, string> = {
-    'Adapter 관리': 'ADAPTER-GROUP',
-    'API 관리': 'API-GROUP',
+    '거래 관리': 'TRX-GROUP',
+    // 04 U69 파일·DB·스케줄 처리 단계 거래 실행. 실행 모듈이 꺼진 설치에서는 메뉴가 보이지 않는다(04 U71 기능 모듈).
+    '거래 실행 관리': 'JOB-GROUP',
     '인증·보안 관리': 'OAUTH-GROUP',
     '운영 관리': 'OPS-GROUP',
-    'API 정책 관리': 'POLICY-GROUP',
+    '거래 정책 관리': 'POLICY-GROUP',
     '권한 관리': 'ADMIN-GROUP',
     '승인·적용 관리': 'CHANGE-GROUP',
     '공통 설정 관리': 'CATALOG-GROUP'
@@ -66,9 +68,10 @@ export function initialMenus(): MenuNode[] {
   };
   for (const s of menu) {
     if (s.id === 'dashboard' || s.id === 'transaction-logs' || s.id === 'statistics') continue;
-    const root = s.group === 'API 연계 관리' ? 'API' : 'SYSTEM',
-      parent = groupIds[s.section];
-    if (!nodes.some(n => n.id === parent))
+    const root = s.group === '거래 연계 관리' ? 'API' : 'SYSTEM',
+      // section이 없는 화면은 최상위 그룹 바로 아래 업무 화면(2단계)으로 둔다.
+      parent = s.section ? groupIds[s.section] : root;
+    if (s.section && !nodes.some(n => n.id === parent))
       nodes.push(
         base(
           parent,
@@ -164,14 +167,14 @@ export function candidate(s: MenuSnapshot, c: MenuCommand): MenuSnapshot {
       fail(422, '자식·권한 참조가 없는 사용자 탐색 그룹만 삭제할 수 있습니다.');
     next.nodes = nodes.filter(n => n.id !== id);
   } else if (c.kind === 'visibility') {
-    // 보호되지 않은 최상위 화면(API 사용 통계)은 숨김·표시만 허용한다. 최상위 그룹·보호 메뉴는 거절한다.
+    // 보호되지 않은 최상위 화면(거래 통계)은 숨김·표시만 허용한다. 최상위 그룹·보호 메뉴는 거절한다.
     if (!old || old.protected || (old.root && old.kind !== 'screen')) fail(422, '보호 메뉴의 표시 상태는 변경할 수 없습니다.');
     old.visible = c.visible;
     touch(old);
   } else {
     const f = c.fields;
     // 신규 등록·미배치 화면 등록은 서버가 상위 메뉴 기준 계층형 ID를 부여한다(입력값은 미리보기일 뿐).
-    if (c.kind === 'create') f.id = nextMenuId(nodes, f.parent);
+    if (c.kind === 'create') f.id = nextMenuId(nodes, f.parent || null);
     if (
       !/^[A-Z0-9_-]{1,64}$/.test(f.id) ||
       !f.name.trim() ||
@@ -182,19 +185,24 @@ export function candidate(s: MenuSnapshot, c: MenuCommand): MenuSnapshot {
       typeof f.visible !== 'boolean'
     )
       fail(422, '메뉴 ID·이름·표시 순서를 확인하세요.');
-    const parent = nodes.find(n => n.id === f.parent && n.kind === 'group');
-    if (!parent) fail(422, '상위 탐색 그룹을 선택하세요.');
+    // 상위 메뉴 '' = 최상위(1단계). 탐색 그룹만 최상위에 둘 수 있다(업무 화면은 그룹 아래).
+    const top = f.parent === '';
+    const parent = top ? null : nodes.find(n => n.id === f.parent && n.kind === 'group');
+    if (!top && !parent) fail(422, '상위 탐색 그룹을 선택하세요.');
+    if (top && (c.kind === 'place' || (old && old.kind !== 'group'))) fail(422, '업무 화면은 탐색 그룹 아래에 두세요.');
+    if (top && nodes.some(n => n.root && n.id !== f.id && (n.name === f.name.trim() || n.order === f.order)))
+      fail(422, '최상위 메뉴의 이름 또는 순서가 중복됩니다.');
     if (c.kind === 'create') {
       if (old) fail(422, '동일 메뉴 ID가 이미 존재합니다.');
       nodes.push({
         id: f.id,
         name: f.name.trim(),
-        parent: f.parent,
+        parent: top ? null : f.parent,
         order: f.order,
         visible: f.visible,
         kind: 'group',
         route: null,
-        root: false,
+        root: top,
         user: true,
         protected: false,
         references: 0,
@@ -205,19 +213,20 @@ export function candidate(s: MenuSnapshot, c: MenuCommand): MenuSnapshot {
         updatedAt: new Date().toISOString()
       });
     } else {
+      // 설치 시 기본 최상위 메뉴는 바꿀 수 없고, 사용자가 만든 최상위 그룹은 이름·순서·표시·위치를 바꿀 수 있다.
       if (
         !old ||
-        old.root ||
+        (old.root && !old.user) ||
         (c.kind === 'place' && (old.kind !== 'screen' || old.parent !== null)) ||
-        (c.kind === 'edit' && old.parent === null)
+        (c.kind === 'edit' && old.parent === null && !old.root)
       )
         fail(422, '변경할 수 없는 메뉴입니다.');
       if (old.protected && (old.parent !== f.parent || old.order !== f.order || old.visible !== f.visible))
         fail(422, '보호 메뉴의 이동·숨김은 허용하지 않습니다.');
-      const moved = old.parent !== f.parent;
-      Object.assign(old, {name: f.name.trim(), parent: f.parent, order: f.order, visible: f.visible});
+      const moved = (old.parent ?? '') !== f.parent;
+      Object.assign(old, {name: f.name.trim(), parent: top ? null : f.parent, order: f.order, visible: f.visible, root: top});
       // 다른 상위 메뉴로 옮기거나 미배치 화면을 배치하면 새 위치 기준 ID를 다시 부여한다(하위 메뉴 포함).
-      if (moved) recode(nodes, old, nextMenuId(nodes, f.parent, old.id));
+      if (moved) recode(nodes, old, nextMenuId(nodes, top ? null : f.parent, old.id));
       touch(old);
     }
   }

@@ -13,6 +13,10 @@ interface Props {
   saveLabel: string;
   confirmTitle: string;
   confirmMessage: string;
+  /** 확인 창 추가 내용(영향 미리보기 등). */
+  confirmDetails?: React.ReactNode;
+  /** 확인 창의 확인 버튼만 막는 사유(예: 삭제 대상 확인 체크 전). */
+  confirmBlocked?: boolean;
   confirmLabel: string;
   recovery: React.ReactNode;
   onCancel: () => void;
@@ -44,13 +48,14 @@ export function CandidateActions(p: Props) {
         <ConfirmDialog
           title={p.confirmTitle}
           message={p.confirmMessage}
+          details={p.confirmDetails}
           confirmLabel={p.confirmLabel}
           cancelLabel="계속 편집"
           busy={p.busy}
-          confirmDisabled={!p.canSave}
+          confirmDisabled={!p.canSave || !!p.confirmBlocked}
           onCancel={p.onContinue}
           onConfirm={() => {
-            if (!p.busy && p.canSave) p.onConfirm();
+            if (!p.busy && p.canSave && !p.confirmBlocked) p.onConfirm();
           }}
         />
       )}

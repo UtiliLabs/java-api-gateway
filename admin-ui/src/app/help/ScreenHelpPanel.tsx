@@ -41,13 +41,13 @@ const helpOf = (id: string) => screenHelp[id] ?? screenHelp[id === 'my-password'
 const lifecycleActions: readonly (readonly [string, string])[] = [
   ['수정', '현재 값을 고칩니다. 저장하면 변경 후보가 되고 승인 후 반영됩니다.'],
   ['복사 등록', '현재 값을 복사해 새 항목을 만듭니다(ID는 새로 정합니다).'],
-  ['사용 중지 · 사용 재개', '삭제 전 단계. 새 거래에 쓰이지 않게 하고 동기화하면 인스턴스에서 빠집니다.'],
+  ['사용 중지 · 사용 재개', '삭제 전 단계. 새 거래에 쓰이지 않게 하고 적용하면 인스턴스에서 빠집니다.'],
   ['삭제', '사용 중지가 모든 인스턴스에 적용되고 참조가 없을 때만 가능합니다.'],
-  ['검증 · 승인 신청 → 동기화', '변경 후보를 검사하고 승인 받은 뒤 인스턴스에 반영합니다. 결과는 [설정 적용 이력]에 남습니다.']
+  ['검증 · 승인 신청 → 적용', '변경 후보를 검사하고 승인 받은 뒤 인스턴스에 반영합니다. 결과는 [설정 적용 관리 › 적용 이력]에 남습니다.']
 ];
 /** 설정 동기화 대상(승인·동기화를 거쳐 인스턴스에 반영되는) 화면. */
 const lifecycleScreens = new Set([
-  'adapters', 'adapters-tgt', 'apis', 'traffic-control', 'value-extraction', 'value-validation', 'value-assignment',
+  'adapters', 'apis', 'traffic-control', 'value-extraction', 'value-validation', 'value-assignment',
   'communication-policies', 'response-mapping', 'auth-policies', 'scopes', 'clients', 'log-settings', 'common-codes', 'common-messages'
 ]);
 
@@ -152,7 +152,7 @@ export class ScreenHelpPanel extends React.Component<Props, {tab: HelpMode}> {
             <h3>엑셀</h3>
             <p className="help-note">
               {mode === 'both'
-                ? '[엑셀 다운로드]로 받은 파일이 곧 [엑셀 업로드] 양식입니다. 고쳐서 올리면 변경 후보로 검증되고, 승인·동기화 후 반영됩니다.'
+                ? '[엑셀 다운로드]로 받은 파일이 곧 [엑셀 업로드] 양식입니다. 고쳐서 올리면 변경 후보로 검증되고, 승인·적용 후 반영됩니다.'
                 : '[엑셀 다운로드]만 있습니다. 시스템이 만든 기록이라 올리기는 없습니다.'}
               {excelNeedsReason(s.id) && ' 개인정보·보안 기록이 포함될 수 있어 내려받기 전에 사유를 입력하고, 사유는 [관리자 감사 이력]에 남습니다.'}
             </p>
@@ -215,7 +215,7 @@ export class ScreenHelpPanel extends React.Component<Props, {tab: HelpMode}> {
     const generic = lifecycleScreens.has(s.id) ? lifecycleActions : [];
     return (
       <>
-        <p className="help-note">목록에서 행을 누르면 상세가 열립니다. 위에는 현재 값, 아래에는 할 수 있는 조치가 있습니다. 못 쓰는 버튼은 흐리게 보이며 마우스를 올리면 이유가 나옵니다.</p>
+        <p className="help-note">목록에서 행을 누르면 상세가 열립니다. 위에는 현재 값, 아래에는 할 수 있는 조치가 있습니다. 권한이 없는 버튼은 보이지 않고, 지금 상태 때문에 못 쓰는 버튼은 흐리게 보이며 마우스를 올리면 이유가 나옵니다.</p>
         {this.pairs('상세 화면에서 보는 것', h?.detail ?? [])}
         {this.pairs('상세 화면 조치', [...actions, ...generic])}
         {!actions.length && !generic.length && !h?.detail?.length && (
@@ -251,7 +251,7 @@ export class ScreenHelpPanel extends React.Component<Props, {tab: HelpMode}> {
             </li>
             <li>저장 전에 서버가 형식·중복·참조를 다시 검사합니다. 화면 표시만으로 허용되지 않습니다.</li>
             <li>[취소]하면 입력한 내용은 저장되지 않습니다. 고친 내용이 있으면 한 번 더 확인합니다.</li>
-            {spec?.approval !== false && lifecycleScreens.has(s.id) && <li>저장하면 바로 반영되지 않고 변경 후보가 됩니다. 승인·동기화 후 인스턴스에 적용됩니다.</li>}
+            {spec?.approval !== false && lifecycleScreens.has(s.id) && <li>저장하면 바로 반영되지 않고 변경 후보가 됩니다. 승인·적용 후 인스턴스에 적용됩니다.</li>}
           </ul>
         </section>
         {id && (

@@ -28,10 +28,10 @@ export interface ProtectionSnapshot {
 }
 export const protectionLabels: Record<ProtectionScope, string> = {
   CLIENT: 'Client',
-  SRC: 'SRC Adapter',
-  API: 'API',
-  ENDPOINT: 'TGT Endpoint',
-  TGT: 'TGT Adapter',
+  SRC: '수신 통신 설정',
+  API: '거래',
+  ENDPOINT: '대상 서버',
+  TGT: '송신 통신 설정',
   GROUP: '공유 용량 그룹',
   CONSUMER: '메시징 소비 경로',
   AUX: '관리·보조 작업',

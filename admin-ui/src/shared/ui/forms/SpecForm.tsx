@@ -5,8 +5,9 @@ import {RecordHeader} from '../pages/RecordHeader';
 import type {RecordPort, SaveFollowUp} from '../../api/record-port';
 import {RecordPortError} from '../../api/record-port';
 import {RequiredNote} from './RequiredNote';
-import {SpecFields} from './SpecFields';
-import {Lists, ScreenSpec, Values, validateValues, visibleFields} from './record-spec';
+import {SpecFields, describeReference} from './SpecFields';
+import {FieldSpec, Lists, ScreenSpec, Values, applyDerived, optionsOf, validateValues, visibleFields} from './record-spec';
+import {CodeBook, CodeBookContext} from '../../codes/code-book';
 
 interface Props {
   screen: string;
@@ -46,6 +47,8 @@ interface State {
  * 승인 대상 메뉴는 "변경 후보 저장"이며 승인·동기화 전에는 운영에 반영되지 않음을 명시한다.
  */
 export class SpecForm extends React.Component<Props, State> {
+  static contextType = CodeBookContext;
+  declare context: CodeBook;
   state: State = {values: null, lists: {}, existing: [], errors: {}, error: '', confirm: false, busy: false, dirty: false, revision: 0};
   private alive = false;
   private heading: HTMLHeadingElement | null = null;
@@ -79,19 +82,44 @@ export class SpecForm extends React.Component<Props, State> {
         if (name && values.name) values.name = values.name + ' (복사)';
       }
       Object.assign(values, variant?.preset || {});
-      this.setState({values, lists, existing, revision: current?.revision || 0}, () => this.heading?.focus());
+      this.setState({values: applyDerived(fields, values, lists), lists, existing, revision: current?.revision || 0}, () => this.heading?.focus());
     } catch (e) {
       if (this.alive) this.setState({error: e instanceof Error ? e.message : '입력 화면을 열지 못했습니다.'});
     }
   };
+  /** 등록 목록에서 고르는 칸(공통 코드가 아닌 선택). */
+  private isReference = (f: FieldSpec) => (f.kind === 'select' || f.kind === 'multi') && !f.codeGroup;
   private change = (key: string, value: string) => {
     this.props.onGuard(true, false);
-    this.setState(s => ({values: s.values ? {...s.values, [key]: value} : null, errors: {...s.errors, [key]: ''}, error: '', dirty: true}));
+    this.setState(s => {
+      if (!s.values) return null;
+      // 다른 칸에서 정해지는 값(derive)은 입력이 바뀔 때마다 다시 계산한다(04 U89).
+      const next = applyDerived(this.props.spec.form || [], {...s.values, [key]: value}, s.lists);
+      // 대상 구분처럼 다른 칸의 후보를 바꾸는 값이 바뀌면, 새 후보에 없는 종속 선택값을 비운다(이전 대상이 몰래 저장되지 않게).
+      for (const f of visibleFields(this.props.spec.form || [], next))
+        if (f.key !== key && f.kind === 'select' && this.isReference(f) && next[f.key] && f.options) {
+          const before = optionsOf(f, s.lists, this.context, s.values);
+          const after = optionsOf(f, s.lists, this.context, next);
+          if (before.includes(next[f.key]) && !after.includes(next[f.key])) next[f.key] = '';
+        }
+      return {...s, values: next, errors: {...s.errors, [key]: ''}, error: '', dirty: true};
+    });
+  };
+  /** 등록 목록 선택 칸의 값이 실제 후보인지 확인한다(미확정 입력·사라진 대상 저장 방지). 서버도 다시 검증한다. */
+  private referenceErrors = (v: Values) => {
+    const e: Record<string, string> = {};
+    for (const f of visibleFields(this.props.spec.form || [], v)) {
+      if (!this.isReference(f) || !(v[f.key] || '').trim()) continue;
+      const opts = optionsOf(f, this.state.lists, this.context, v);
+      const bad = (f.kind === 'multi' ? v[f.key].split(', ') : [v[f.key]]).filter(x => x && !opts.includes(x));
+      if (bad.length) e[f.key] = `'${bad[0]}'은(는) 고를 수 있는 등록 항목이 아닙니다. 후보 목록에서 선택하세요.`;
+    }
+    return e;
   };
   private review = () => {
     const v = this.state.values;
     if (!v) return;
-    const errors = validateValues(this.props.screen, this.props.spec.form || [], v, this.props.intent !== 'edit');
+    const errors = {...this.referenceErrors(v), ...validateValues(this.props.screen, this.props.spec.form || [], v, this.props.intent !== 'edit')};
     const keys = Object.keys(errors);
     if (keys.length) {
       this.setState({errors, error: `입력값을 확인하세요(${keys.length}건).`});
@@ -134,7 +162,7 @@ export class SpecForm extends React.Component<Props, State> {
           title={heading}
           description={
             // 반영 절차는 한 줄로만 알리고 자세한 설명은 [도움말]에 둔다(04 U49).
-            (spec.description ? spec.description + ' ' : '') + (spec.approval ? '· 승인·동기화 후 반영' : '')
+            (spec.description ? spec.description + ' ' : '') + (spec.approval ? '· 승인·적용 후 반영' : '')
           }
           headingRef={n => {
             this.heading = n;
@@ -192,7 +220,7 @@ export class SpecForm extends React.Component<Props, State> {
             <button
               className="primary"
               disabled={!values || busy || (intent === 'edit' && !this.state.dirty)}
-              title={follow.mode === 'instant' ? '저장과 동시에 승인합니다. 이력에 즉시 승인으로 남고 운영 반영은 [동기화]입니다.' : '저장과 동시에 승인을 신청합니다.'}
+              title={follow.mode === 'instant' ? '저장과 동시에 승인합니다. 이력에 즉시 승인으로 남고 운영 반영은 [적용]입니다.' : '저장과 동시에 승인을 신청합니다.'}
               onClick={() => this.setState({follow: follow.mode}, this.review)}
             >
               {follow.label}
@@ -204,7 +232,12 @@ export class SpecForm extends React.Component<Props, State> {
             title={`${heading} 확인`}
             message={
               `${values.id || values[Object.keys(values)[0]] || ''} ${values.name ? '· ' + values.name : ''} 을(를) ${mode}합니다. ` +
-              (spec.approval ? '운영 반영은 승인·동기화 후입니다.' : '저장 즉시 반영됩니다.')
+              // 고른 등록 대상은 최종 ID와 이름을 확인창에 다시 보인다(입력란과 저장 값 대조).
+              visibleFields(spec.form || [], values)
+                .filter(f => f.kind === 'select' && this.isReference(f) && values[f.key])
+                .map(f => `${f.label}: ${values[f.key]}${describeReference(this.state.lists, values[f.key]) ? ' · ' + describeReference(this.state.lists, values[f.key]) : ''}. `)
+                .join('') +
+              (spec.approval ? '운영 반영은 승인·적용 후입니다.' : '저장 즉시 반영됩니다.')
             }
             confirmLabel={confirmLabel}
             busy={busy}

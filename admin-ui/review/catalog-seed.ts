@@ -4,7 +4,7 @@ import type {Entry} from '../src/features/catalog-management/model/catalog-contr
 /** 03 §6.1 표준 값의 검토용 전사. 그룹 세분화 이름과 표시명은 검토 모델이며 실제 DB의 고정 ID/참조 수가 아니다. */
 const source = [
   ['OBJECT_KIND', 'ADAPTER', 'Adapter', '설정 대상 유형 · 표준 코드'],
-  ['OBJECT_KIND', 'API', 'API', '설정 대상 유형 · 표준 코드'],
+  ['OBJECT_KIND', 'API', '거래', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'VALUE_ITEM', '값 항목', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'CEL', '조건식', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'FORWARD', '전달 규칙', '설정 대상 유형 · 표준 코드'],
@@ -36,6 +36,7 @@ const source = [
   ['PROTOCOL', 'HTTPS', 'HTTPS', '프로토콜 · 표준 코드'],
   ['PROTOCOL', 'KAFKA', 'Kafka', '프로토콜 · 표준 코드'],
   ['PROTOCOL', 'RABBITMQ', 'RabbitMQ', '프로토콜 · 표준 코드'],
+  ['PROTOCOL', 'TCP', 'TCP', '프로토콜 · 표준 코드'],
   ['PURPOSE', 'GENERAL', '일반', '용도 · 표준 코드'],
   ['PURPOSE', 'UPLOAD', '업로드', '용도 · 표준 코드'],
   ['PURPOSE', 'DOWNLOAD', '다운로드', '용도 · 표준 코드'],
@@ -80,7 +81,7 @@ const source = [
   ['TRAFFIC_SCOPE', 'SOURCE', '수신 Adapter', '처리량 제어 범위 · 표준 코드'],
   ['TRAFFIC_SCOPE', 'CLIENT', 'Client', '처리량 제어 범위 · 표준 코드'],
   ['TRAFFIC_SCOPE', 'SUBJECT', '사용자', '처리량 제어 범위 · 표준 코드'],
-  ['TRAFFIC_SCOPE', 'API', 'API', '처리량 제어 범위 · 표준 코드'],
+  ['TRAFFIC_SCOPE', 'API', '거래', '처리량 제어 범위 · 표준 코드'],
   ['TRAFFIC_SCOPE', 'ADAPTER', 'Adapter', '처리량 제어 범위 · 표준 코드'],
   ['TRAFFIC_SCOPE', 'CAPACITY_GROUP', '용량 그룹', '처리량 제어 범위 · 표준 코드'],
   ['TRAFFIC_ACTION', 'WAIT', '대기', '초과 시 처리 · 표준 코드'],
@@ -126,7 +127,7 @@ const source = [
   ['JOB', 'CALLBACK', '결과 통보', '작업 유형 · 표준 코드'],
   ['JOB', 'NOTIFY', '알림', '작업 유형 · 표준 코드'],
   ['JOB', 'DEPLOY', '배포', '작업 유형 · 표준 코드'],
-  ['JOB', 'SYNC', '설정 동기화', '작업 유형 · 표준 코드'],
+  ['JOB', 'SYNC', '설정 적용', '작업 유형 · 표준 코드'],
   ['JOB', 'RETENTION', '보존 정리', '작업 유형 · 표준 코드'],
   ['JOB', 'IMPORT', '가져오기', '작업 유형 · 표준 코드'],
   ['RIGHT', 'ALLOW', '허용', '권한 · 표준 코드'],
@@ -142,9 +143,13 @@ const entry = (group: string, code: string, name: string, text: string, isProtec
   variables: [],
   references: 0
 });
-/** 표준 코드 + 화면 선택 상자용 코드 그룹(04 U61). */
+/**
+ * 표준 코드 + 화면 선택 상자용 코드 그룹(04 U61). 식별 코드(그룹.코드)는 유일하다: 두 원천에 같은 코드가 있으면
+ * 화면 선택 값(표시 이름이 화면과 같음)을 쓰고 표준 코드 전사는 버린다. 중복 행은 목록·엑셀 왕복을 깨뜨린다.
+ */
+const uiCodeIds = new Set(uiCodeRows.map(([group, code]) => group + '.' + code));
 export const codeSeed: Entry[] = [
-  ...source.map(([group, code, name, text]) => entry(group, code, name, text, true)),
+  ...source.filter(([group, code]) => !uiCodeIds.has(group + '.' + code)).map(([group, code, name, text]) => entry(group, code, name, text, true)),
   ...uiCodeRows.map(([group, code, name, text, p]) => entry(group, code, name, text, p))
 ];
 export const messageSeed: Entry[] = Object.entries(defaults).map(([id, text]) => ({

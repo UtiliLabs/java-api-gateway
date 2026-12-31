@@ -1,0 +1,406 @@
+{
+  "scope": "처리 단계 거래 실행 모델(review/execution-model.ts)과 핵심 엔진 §8(04 U69·U70) 시나리오 대조: 거래 ID 채번·로그 필수 필드·선점 경쟁·소유권 fence·레코드별 SRC 반영·커밋 불명·SRC 갱신만 재실행·파일 CHK·영업일·스케줄·멱등·선행/후행·정의 검증. 실제 DB·파일 서버·다중 노드 시험 아님(개발 후 P12 실물 인수 대상).",
+  "sources": [
+    {
+      "path": "admin-ui/review/execution-model.ts",
+      "sha256": "34ecfa5f9ac9b815a89fe0f336e452c52544a173a92025989e06b5b240e771c0"
+    },
+    {
+      "path": "admin-ui/review/batch-adapter-model.ts",
+      "sha256": "090d6d27d8fe6530de91409b807d9296ccef2663f006cd10a3bb796ee39fe515"
+    },
+    {
+      "path": "docs/reference/core-engine-design.md",
+      "sha256": "a9bfee520199769eb4595b56efdc1ab1b47f277f854b6f96c366c63fdb87e318"
+    },
+    {
+      "path": "docs/reference/runtime-architecture.md",
+      "sha256": "1f8cf457020bbad51790efcff26b31722855eaaba29d5e05b9d7f714fea4551f"
+    }
+  ],
+  "total": 76,
+  "passed": 76,
+  "failed": 0,
+  "results": [
+    {
+      "id": "TX-01 형식 YYYYMMDDHH24MISSsss-인스턴스-SEQ5",
+      "pass": true,
+      "detail": "20261214002955123-JAG-01-00000"
+    },
+    {
+      "id": "TX-02 순번 99,999 초과 시 다음 밀리초까지 대기 · 중복 0",
+      "pass": true,
+      "detail": "unique=150000 waits=99998"
+    },
+    {
+      "id": "TX-03 시간 역행 시 뒤로 가지 않음 + WARN 이벤트",
+      "pass": true,
+      "detail": "20261214003000125-JAG-01-00000 < 20261214003000125-JAG-01-00001 CLOCK_BACK 2999ms"
+    },
+    {
+      "id": "TX-04 재기동 후 이전 부팅 ID와 겹치지 않음",
+      "pass": true,
+      "detail": "20261214003105122-JAG-01-00000"
+    },
+    {
+      "id": "TX-05 다중 인스턴스 동시 채번 중복 0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TX-06 파싱: 가운데 인스턴스 ID에 - 가 있어도 분해",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TX-07 미설정 단독 = DEFAULT",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TX-08 미설정 다중 = 기동 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TX-09 중복 ID(대소문자 무시) 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TX-10 형식 위반(--, 끝 -, 33자) 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "TX-11 고정 오프셋 KST 표기",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "LOG-01 INFO에서도 TX= 포함",
+      "pass": true,
+      "detail": "2026-12-13T15:29:55.123Z INFO TX=20261214002955123-JAG-01-00042 EXT=ORD202612130001 EXEC=RUN-20261214-JAG-01-0007 STAGE=TGT_COMMIT RESULT=SUCCESS"
+    },
+    {
+      "id": "LOG-02 DEBUG 비활성 시 메시지 조립 0",
+      "pass": true,
+      "detail": "built=1"
+    },
+    {
+      "id": "LOG-03 ERROR 수준에서도 TX= 포함",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "LOG-04 거래 없는 사건은 TX= 없이 INST·EVT",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "LOG-05 Adapter DEBUG → 종료 시각 후 INFO 자동 복귀",
+      "pass": true,
+      "detail": "DEBUG/INFO"
+    },
+    {
+      "id": "LOG-06 한 Adapter DEBUG가 다른 Adapter·환경에 영향 없음",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "LOG-07 단계 코드 고정 목록에 핵심 단계 포함",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "CLM-01 두 실행자 동시 선점 · 같은 레코드 이중 확보 0",
+      "pass": true,
+      "detail": "dup=0 claimed=1000"
+    },
+    {
+      "id": "CLM-02 읽기 전용 SRC: 업무 키 장부로 중복 처리 0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "CLM-03 같은 실행 키 두 번째 생성 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "CLM-04 임대 만료 후 다른 노드 인계 · epoch 증가",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "CLM-05 이전 실행자(epoch 1)의 늦은 SRC 갱신 차단",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "CLM-06 이전 실행자 임대 갱신 실패",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "REC-01 1,000건 중 980 성공 · 20 실패, 레코드별 SRC 반영",
+      "pass": true,
+      "detail": "{\"total\":1000,\"success\":980,\"failed\":20,\"unknown\":0,\"srcPending\":0}"
+    },
+    {
+      "id": "REC-02 실패 20건은 각자 실패 원인 코드",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "REC-03 SQL 성공이어도 롤백된 청크는 전부 TGT 실패",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "REC-04 배치 결과 불충분 → 레코드 단위 분리 재실행으로 실패 1건만 가려냄",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "REC-05 커밋 결과 불명 → 대사로 확정, 확정 못 한 건은 결과 불명(SRC 미기록)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "REC-06 TGT 성공 후 SRC 갱신 실패 = 독립 상태(후행 처리 재시도 대기)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "REC-07 후행 SQL만 재실행: TGT 재호출 0, SRC만 다시 갱신",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "REC-08 결과 반영 미사용 업무는 SRC 갱신 호출 0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "REC-09 검증 실패 레코드는 TGT로 보내지 않음",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "REC-10 처리 완료 레코드 재반영 전이 금지",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "REC-11 증분 기준값은 진행 중 레코드 앞에서 멈춤(실패·미확정 누락 0)",
+      "pass": true,
+      "detail": "K0002"
+    },
+    {
+      "id": "FIL-01 전송 완료 후 CHK 생성 실패 → 데이터 전송 완료·CHK 미생성, 원본 유지",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "FIL-02 CHK만 재생성(재전송 0), 완료 후 원본 처리",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "FIL-03 이미 성공한 파일 중복 처리 0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "FIL-04 부분 전송 → 실패, 원본 삭제 안 함",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "FIL-05 실패 파일만 재처리하면 완료",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "FIL-06 최종 이름 전환 결과 불명 → 결과 불명(원본 유지)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "FIL-07 수집 완료 확인 전에는 처리하지 않음",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "FIL-08 SFTP 호스트 키 없으면 저장 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "FIL-09 FTP 프로토콜 거절(U72)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "FIL-10 로컬 경로 탈출(..) 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "CAL-01 2026 설날·추석·대체공휴일 반영",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "CAL-02 첫 영업일 2026-01: 01-02(금)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "CAL-03 마지막 영업일 2026-02: 02-27(금)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "CAL-04 직전 영업일: 2026-09-26(토,추석) → 09-23",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "CAL-05 확정 캘린더는 자동 갱신으로 바뀌지 않고 변경 제안만",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "SCH-01 영업일만: 설 연휴 건너뜀",
+      "pass": true,
+      "detail": "2026-02-13 02:00,2026-02-19 02:00,2026-02-20 02:00"
+    },
+    {
+      "id": "SCH-02 매월 말일 → 휴일이면 직전 영업일",
+      "pass": true,
+      "detail": "2026-01-30 23:00,2026-02-27 23:00,2026-03-31 23:00"
+    },
+    {
+      "id": "SCH-03 마지막 영업일(9월)",
+      "pass": true,
+      "detail": "2026-09-30 18:00"
+    },
+    {
+      "id": "SCH-04 다음 영업일로 보정 · 겹친 회차는 한 번만",
+      "pass": true,
+      "detail": "2026-09-28 09:00,2026-09-29 09:00"
+    },
+    {
+      "id": "SCH-05 Cron 평일 09~10시 30분 간격",
+      "pass": true,
+      "detail": "2026-12-14 09:00,2026-12-14 09:30,2026-12-14 10:00,2026-12-14 10:30"
+    },
+    {
+      "id": "SCH-06 Cron 형식 검사(6필드 · 5필드 거절)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "SCH-07 캘린더 미사용 스케줄은 날짜 보정 없음",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "SCH-08 같은 회차를 3노드가 확보 → 1노드만 실행",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "RUN-01 스케줄·수동·외부 동시 요청 → 1건만 실행(중복 실행 금지 기본)",
+      "pass": true,
+      "detail": "STARTED,SKIPPED,SKIPPED"
+    },
+    {
+      "id": "RUN-02 On-Demand 같은 멱등 키 → 같은 실행 건, 본문 다르면 409",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "RUN-03 멱등 키 없으면 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "DEP-01 순환 참조 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "DEP-02 같은 선행 결과로 후행 중복 실행 0",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "DEP-03 이전 업무일자 결과는 선행 조건으로 인정 안 함",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "DEP-04 연결 깊이 계산(최대 8 검사용)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "JOB-01 최소 설정(조회+반영 2단계)만으로 저장 가능",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "JOB-02 선행·후행 SQL 미사용도 정상(빈 SQL 강제 없음)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "JOB-03 조회 SQL 없는 DB 업무 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "JOB-04 결과 반영 사용 시 레코드 식별 열 필수",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "JOB-05 결과 반영 꺼짐 + 후행 SQL → 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "JOB-06 병렬 실행은 분리 키·동시 수 필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "JOB-07 다문장·DDL·문자열 치환 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "JOB-08 단계별 문장 종류(조회 단계에 UPDATE 금지)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "JOB-09 조건부 UPDATE 선점은 선점 SQL 필요",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "JOB-10 파일·DB Adapter는 API 조합 거절",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "JOB-11 JDBC URL에 비밀번호 거절 · DB 종류 불일치 거절",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

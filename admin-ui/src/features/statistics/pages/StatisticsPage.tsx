@@ -1,7 +1,7 @@
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {paginationItems} from '../../../shared/ui/tables/RecordsTable';
-import {preferenceSizes} from '../../../shared/ui/tables/table-preferences';
+import {defaultPageSize, preferenceSizes} from '../../../shared/ui/tables/table-preferences';
 import {SearchConditions} from '../../../shared/ui/search/SearchConditions';
 import type {SearchField, SearchSlot} from '../../../shared/ui/search/search-conditions';
 import {TrendChart} from '../components/TrendChart';
@@ -27,18 +27,18 @@ import {
 } from '../model/statistics';
 
 /**
- * API 사용 통계 화면(04 U55). 일별·월별·연별로 거래 건수·성공·실패·응답시간을 보고, API·SRC(IN)·Client·TGT(OUT)·응답 코드
+ * 거래 통계 화면(04 U55). 일별·월별·연별로 거래 건수·성공·실패·응답시간을 보고, 거래·SRC(IN)·Client·TGT(OUT)·응답 코드
  * 기준으로 나눠 본다. 행을 누르면 같은 조건으로 [거래 로그 조회]로 이동해 원본 거래를 확인한다.
  * 집계는 서버의 시간·일·월 집계 테이블만 읽는다(원본 거래 로그를 다시 세지 않음).
  */
 interface Props {
   port: StatisticsPort;
-  /** 엑셀 다운로드 권한이 없으면 이유(빈 문자열이면 허용). */
-  exportDenied?: string;
+  /** 엑셀 다운로드 권한(04 U52). 없으면 [엑셀 다운로드] 버튼이 보이지 않는다(04 U88). */
+  canExport: boolean;
   /** 오늘 날짜(YYYY-MM-DD, 표시 시간대). */
   today: string;
   /** [거래 로그 조회]로 이동(조건 전달). */
-  openLogs?: (filter: {api?: string; src?: string; client?: string; tgt?: string; node?: string; result?: string}) => void;
+  openLogs?: (conditions: readonly {label: string; value: string}[]) => void;
 }
 interface State {
   /** 입력 중인 조건(초안). [조회]·Enter·빠른 기간에서만 적용한다(공통 검색 규칙). */
@@ -53,7 +53,7 @@ interface State {
   busy: boolean;
   error: string;
   notice: string;
-  /** 구분별 표의 현재 페이지·페이지당 건수(공통 목록과 같은 10/15/20/50/100, 기본 15). */
+  /** 구분별 표의 현재 페이지·페이지당 건수(공통 목록과 같은 공통 코드 LIST_PAGE_SIZE 선택지·LIST_PAGE_DEFAULT 기본값, 04 U78). */
   page: number;
   size: number;
   /** 초기화 시 추가 조건 입력을 다시 그리기 위한 토큰. */
@@ -61,30 +61,48 @@ interface State {
 }
 
 /**
- * 행을 눌러 거래 로그로 이동할 수 있는 기준. 응답 코드·처리 유형은 거래 로그 조건과 1:1이 아니고,
- * Client는 거래 로그 검색 조건이 아니므로 이동하지 않는다(대신 기준을 API로 바꿔 좁힌다).
+ * 행을 눌러 거래 로그로 이동할 수 있는 기준. 응답 코드·처리 유형은 거래 로그 조건과 1:1이 아니라 이동하지 않는다
+ * (대신 기준을 거래로 바꿔 좁힌다).
  */
-const drillable = (g: StatGroup) => g === 'api' || g === 'src' || g === 'tgt' || g === 'node';
+const drillable = (g: StatGroup) => g === 'api' || g === 'src' || g === 'tgt' || g === 'node' || g === 'client' || g === 'trigger';
+/** 통계 조건 → 거래 로그 조건 이름. Adapter(역할 무관)는 거래 로그에 같은 조건이 없어 넘기지 않고 안내한다. */
+const logLabels: Readonly<Record<string, string>> = {api: '거래 코드', src: 'SRC 통신 설정', tgt: 'TGT 통신 설정', client: 'Client ID', node: '인스턴스 ID', trigger: '실행 계기'};
+/** 통계 기간(시·일·월·연) → 거래 로그 기간 'yyyy-MM-ddTHH:mm:ss~yyyy-MM-ddTHH:mm:ss'(종료 제외). 24시간을 넘으면 거래 로그가 원래 기간을 보이고 24시간 구간을 고르게 한다. */
+function logPeriod(q: UsageQuery): string {
+  const lastDay = (ym: string) => {
+    const [y, m] = ym.split('-').map(Number);
+    return `${ym}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0')}`;
+  };
+  const from = q.period === 'year' ? `${q.from}-01-01` : q.period === 'month' ? `${q.from}-01` : q.from;
+  const to = q.period === 'year' ? `${q.to}-12-31` : q.period === 'month' ? lastDay(q.to) : q.to;
+  // 거래 로그 구간은 시작 포함·종료 제외다. 마지막 날 전체를 넣도록 종료는 다음 날 00:00:00이다(23:59:59.5 같은 기록도 빠지지 않게).
+  const next = new Date(Date.parse(`${to}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  return `${from}T00:00:00~${next}T00:00:00`;
+}
+/** 통신 설정 차원(src·tgt): 서버는 내부 키로 세고, 화면 행·선택지는 'Adapter ID · 설정명'으로 보인다(조회 때 키로 바꾼다). */
+const channelGroup = (g: string) => g === 'src' || g === 'tgt';
 const n = (v: number) => v.toLocaleString('ko-KR');
 const ms = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(2)}초` : `${v}ms`);
 const bytes = (v: number) => (v >= 1 << 30 ? `${(v / (1 << 30)).toFixed(1)} GB` : v >= 1 << 20 ? `${(v / (1 << 20)).toFixed(1)} MB` : `${Math.round(v / 1024)} KB`);
 /** 추가 조건 키 → 조회 조건 필드. 선택지는 `ID · 이름`이며 서버에는 ID만 보낸다. */
-type FilterKey = 'api' | 'src' | 'client' | 'tgt' | 'node' | 'result';
+type FilterKey = 'api' | 'src' | 'client' | 'tgt' | 'adapter' | 'node' | 'trigger' | 'result';
 const filterLabels: Readonly<Record<FilterKey, string>> = {
-  api: 'API',
-  src: 'SRC Adapter (IN)',
+  api: '거래',
+  src: 'SRC 통신 설정',
   client: 'Client',
-  tgt: 'TGT Adapter (OUT)',
+  tgt: 'TGT 통신 설정',
+  adapter: 'Adapter',
   node: '인스턴스',
+  trigger: '실행 계기',
   result: '처리 결과'
 };
 const idOf = (v: string) => v.split(' · ')[0].trim();
 /** 표시 시간대(Asia/Seoul) 현재 시 'HH'. 시간별 추이의 진행 중 칸을 표시한다. */
 const kstHour = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(11, 13);
 /** [이것만 보기]가 가능한 기준과 좁힌 뒤 보여 줄 기준. */
-type NarrowGroup = 'api' | 'src' | 'client' | 'tgt' | 'node';
-const narrowable = (g: StatGroup): g is NarrowGroup => g === 'api' || g === 'src' || g === 'client' || g === 'tgt' || g === 'node';
-const nextGroup: Readonly<Record<NarrowGroup, StatGroup>> = {api: 'src', src: 'api', client: 'api', tgt: 'api', node: 'api'};
+type NarrowGroup = 'api' | 'src' | 'client' | 'tgt' | 'adapter' | 'node' | 'trigger';
+const narrowable = (g: StatGroup): g is NarrowGroup => g !== 'outcome' && g !== 'code';
+const nextGroup: Readonly<Record<NarrowGroup, StatGroup>> = {api: 'src', src: 'api', client: 'api', tgt: 'api', adapter: 'api', node: 'api', trigger: 'api'};
 /** 응답 코드 계열(첫 자리) 묶음. 1xx·3xx는 중계에서 드물어 따로 묶지 않는다. */
 const codeClasses = [
   {digit: '2', label: '정상 응답 (2xx)', tone: 'ok'},
@@ -131,7 +149,7 @@ export class StatisticsPage extends React.Component<Props, State> {
   constructor(props: Props) {
     super(props);
     const q = this.initial();
-    this.state = {draft: q, extra: [], applied: q, appliedExtra: [], options: null, result: null, busy: false, error: '', notice: '', page: 1, size: preferenceSizes[1], resetToken: 0};
+    this.state = {draft: q, extra: [], applied: q, appliedExtra: [], options: null, result: null, busy: false, error: '', notice: '', page: 1, size: defaultPageSize, resetToken: 0};
   }
   /** 빠른 기간의 기준일: 오늘 집계가 있으면 오늘, 없으면 어제(서버가 알려 준 최근 집계 일자 기준). */
   private anchor(options = this.state?.options): string {
@@ -141,9 +159,9 @@ export class StatisticsPage extends React.Component<Props, State> {
   private anchorFor(period: StatPeriod): string {
     return period === 'hour' ? this.props.today : this.anchor();
   }
-  /** 기본 조건: 일별 최근 14일(기준일까지), API별, 추가 조건 없음. */
+  /** 기본 조건: 일별 최근 14일(기준일까지), 거래별, 추가 조건 없음. */
   private initial(options = this.state?.options): UsageQuery {
-    return {period: 'day', ...defaultRange('day', this.anchor(options)), group: 'api', api: '', src: '', client: '', tgt: '', node: '', result: ''};
+    return {period: 'day', ...defaultRange('day', this.anchor(options)), group: 'api', api: '', src: '', client: '', tgt: '', adapter: '', node: '', trigger: '', result: ''};
   }
   componentDidMount() {
     // 선택지와 최근 집계 일자를 먼저 받아 기준일을 정한 뒤 첫 조회를 한다(오늘 집계가 없으면 어제까지).
@@ -160,26 +178,34 @@ export class StatisticsPage extends React.Component<Props, State> {
   componentWillUnmount() {
     this.alive = false;
   }
-  /** 추가 조건 칸 정의. 선택지는 현재 등록된 API·Adapter·Client·인스턴스(서버 제공). */
+  /** 추가 조건 칸 정의. 선택지는 현재 등록된 거래·Adapter·Client·인스턴스(서버 제공). */
   private fields(): SearchField[] {
     const o = this.state.options;
     const opts = (list: readonly (readonly [string, string])[] = []) => list.map(([id, name]) => `${id} · ${name}`);
+    // 통신 설정 선택지는 내부 키를 보이지 않고 'Adapter ID · 설정명'만 보인다(조회 때 키로 바꾼다).
+    const refs = (list: readonly (readonly [string, string])[] = []) => list.map(([, ref]) => ref);
     return [
       {key: 'api', label: filterLabels.api, kind: 'select', options: opts(o?.apis)},
-      {key: 'src', label: filterLabels.src, kind: 'select', options: opts(o?.srcs)},
+      {key: 'src', label: filterLabels.src, kind: 'select', options: refs(o?.srcs)},
       {key: 'client', label: filterLabels.client, kind: 'select', options: opts(o?.clients)},
-      {key: 'tgt', label: filterLabels.tgt, kind: 'select', options: opts(o?.tgts)},
+      {key: 'tgt', label: filterLabels.tgt, kind: 'select', options: refs(o?.tgts)},
+      {key: 'adapter', label: filterLabels.adapter, kind: 'select', options: opts(o?.adapters)},
       {key: 'node', label: filterLabels.node, kind: 'select', options: opts(o?.nodes)},
+      // 실행 방식별 조회(04 U89). 값은 공통 코드 TRIGGER_TYPE.
+      {key: 'trigger', label: filterLabels.trigger, kind: 'select', codeGroup: 'TRIGGER_TYPE'},
       {key: 'result', label: filterLabels.result, kind: 'select', codeGroup: 'OUTCOME'}
     ];
   }
   /** 기본 조건 + 추가 조건 칸을 하나의 조회 조건으로 합친다(빈 칸은 전체). */
   private compose(base: UsageQuery, extra: readonly SearchSlot[]): UsageQuery {
-    const q: UsageQuery = {...base, api: '', src: '', client: '', tgt: '', node: '', result: ''};
+    const q: UsageQuery = {...base, api: '', src: '', client: '', tgt: '', adapter: '', node: '', trigger: '', result: ''};
+    const o = this.state.options;
     for (const slot of extra) {
       const v = typeof slot.value === 'string' ? slot.value : '';
       if (!v) continue;
       if (slot.field === 'result') q.result = v as UsageQuery['result'];
+      else if (slot.field === 'trigger') q.trigger = v;
+      else if (channelGroup(slot.field)) q[slot.field as 'src' | 'tgt'] = (slot.field === 'src' ? o?.srcs : o?.tgts)?.find(x => x[1] === v)?.[0] || '';
       else if (slot.field in filterLabels) q[slot.field as Exclude<FilterKey, 'result'>] = idOf(v);
     }
     return q;
@@ -255,19 +281,33 @@ export class StatisticsPage extends React.Component<Props, State> {
   private drill = (row: StatRow) => {
     const g = this.state.applied.group;
     if (!this.props.openLogs || !drillable(g)) return;
-    // 거래 로그의 API 조건은 이름 검색이므로 API는 이름을, Adapter·Client는 ID를 넘긴다.
-    this.props.openLogs({[g]: g === 'api' ? row.name : row.key, result: this.state.applied.result || undefined});
+    // 같은 거래 코드·조건·기간을 넘긴다(거래 이름은 같을 수 있어 코드로 구분). 값은 모두 ID다(통신 설정 ID·Client ID 등).
+    const a = this.state.applied;
+    const conds: {label: string; value: string}[] = [{label: '기간', value: logPeriod(a)}];
+    for (const k of ['api', 'src', 'tgt', 'client', 'node', 'trigger'] as const) {
+      const v = k === g ? row.key : a[k];
+      if (v) conds.push({label: logLabels[k], value: v});
+    }
+    if (a.result) conds.push({label: '처리 결과', value: a.result});
+    // Adapter 조건도 그대로 넘긴다. 거래 로그에서 검색할 수 없는 조건이면 도착 화면이 '적용하지 않은 조건'으로 알려 결과 차이를 설명한다(의견서 UI-09).
+    if (a.adapter) conds.push({label: 'Adapter', value: a.adapter});
+    this.props.openLogs(conds);
+  };
+  /** 통신 설정 ID → 서버가 준 선택지의 참조('Adapter ID · 설정명'). 없으면 ID 그대로. */
+  private channelRefOf = (g: string, id: string) => {
+    const o = this.state.options;
+    return (g === 'src' ? o?.srcs : o?.tgts)?.find(x => x[0] === id)?.[1] || id;
   };
   /**
    * [이것만 보기]: 이 행(대상 하나)으로 조건을 좁히고 다음에 궁금한 기준으로 바꿔 바로 조회한다.
-   * TGT·SRC·Client·인스턴스 → API별(무슨 API가 오갔나), API → SRC별(어디서 호출했나).
+   * TGT·SRC·Client·인스턴스 → 거래별(무슨 거래가 오갔나), 거래 → SRC별(어디서 호출했나).
    * 같은 조건이 이미 있으면 값만 바꾼다. 결과는 검색 패널 조건과 같아 [초기화]로 되돌린다.
    */
   private narrow = (row: StatRow) => {
     const g = this.state.applied.group;
     if (!narrowable(g)) return;
     const options = this.fields().find(f => f.key === g)?.options || [];
-    const value = options.find(o => idOf(o) === row.key) || `${row.key} · ${row.name}`;
+    const value = channelGroup(g) ? this.channelRefOf(g, row.key) : options.find(o => idOf(o) === row.key) || `${row.key} · ${row.name}`;
     const extra = [...this.state.appliedExtra.filter(x => x.field !== g), {field: g, value}];
     const draft = {...this.state.applied, group: nextGroup[g]};
     this.setState(s => ({draft, extra, resetToken: s.resetToken + 1}));
@@ -286,7 +326,7 @@ export class StatisticsPage extends React.Component<Props, State> {
     const {draft: d, applied: q, options, result, busy, error, notice} = this.state;
     // 기간·입력 오류는 입력 즉시 보이고 [조회]를 막는다. 서버도 같은 규칙으로 다시 거절한다(04 U56).
     const problem = usageProblem(this.compose(d, this.state.extra), this.props.today);
-    const exportDenied = this.props.exportDenied || (this.props.port.exportUsage ? '' : '엑셀 서버에 연결되지 않아 사용할 수 없습니다.');
+    const exportDenied = this.props.port.exportUsage ? '' : '엑셀 서버에 연결되지 않아 사용할 수 없습니다.';
     const s = result?.summary;
     // 진행 중인 칸(오늘·이번 달·올해): 아직 다 쌓이지 않았음을 차트에 표시한다.
     const today = this.props.today;
@@ -500,13 +540,14 @@ export class StatisticsPage extends React.Component<Props, State> {
           <section className="panel stat-group-panel" aria-label={`${groupLabels[q.group]}별 집계`}>
               <div className="stat-head">
                 <h2>{groupLabels[q.group]}별</h2>
-                <span className="muted">{drillable(q.group) ? '행을 누르면 같은 조건의 거래 로그로 이동합니다(최대 24시간).' : `거래 로그로 보려면 기준을 API로 바꿔 좁히세요.`}</span>
+                <span className="muted">{drillable(q.group) ? '행을 누르면 같은 조건의 거래 로그로 이동합니다(최대 24시간).' : `거래 로그로 보려면 기준을 거래로 바꿔 좁히세요.`}</span>
               </div>
               <div className="list-meta">
                 <span>
                   검색 결과 <b>{result.rows.length}</b>건
                 </span>
                 <div className="table-actions">
+                  {this.props.canExport && (
                   <button
                     disabled={busy || !result.rows.length || !!exportDenied}
                     title={exportDenied || (!result.rows.length ? '내려받을 검색 결과가 없습니다.' : '적용된 조건의 집계 표를 서버가 다시 집계해 내려받습니다.')}
@@ -514,6 +555,7 @@ export class StatisticsPage extends React.Component<Props, State> {
                   >
                     엑셀 다운로드
                   </button>
+                  )}
                   <label>
                     페이지당{' '}
                     <select aria-label="페이지당 건수" value={size} onChange={e => this.setState({size: Number(e.target.value), page: 1})}>

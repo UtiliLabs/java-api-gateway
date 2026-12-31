@@ -174,18 +174,18 @@
       "gate": "G07",
       "id": "SCP-006",
       "evidence_kind": "current",
-      "evidence_file": "docs/artifacts/r139-protocol-scope-result.json",
-      "sha256": "02351cd668ba9670c2b85e37345c324d8ecc9aba977bbf09b8a48a47ac75cce2",
-      "basis": "01 정확 문단·03 추적표·공통 실행기/M01/M02/설치 계약 및 조합/경계 UI·모델 증거",
+      "evidence_file": "docs/artifacts/r140-protocol-scope-result.json",
+      "sha256": "70105b280eb9415ca4c1333aca2a2b7a6094cba88c32de0b53d06173a751b5ca",
+      "basis": "01 정확 문단(16개 조합)·핵심 엔진 §2.2.1/§2.2.2·03 프로토콜 코드·16조합 모델 및 TCP 화면 흐름(Mock) 증거",
       "scope": "A 범위 계약만 종결; 실제 연계·권위·성능 및 MSG-02~10 전체 종결 아님"
     },
     {
       "gate": "G07",
       "id": "MSG-01",
       "evidence_kind": "current",
-      "evidence_file": "docs/artifacts/r139-protocol-scope-result.json",
-      "sha256": "02351cd668ba9670c2b85e37345c324d8ecc9aba977bbf09b8a48a47ac75cce2",
-      "basis": "01 정확 문단·03 추적표·공통 실행기/M01/M02/설치 계약 및 조합/경계 UI·모델 증거",
+      "evidence_file": "docs/artifacts/r140-protocol-scope-result.json",
+      "sha256": "70105b280eb9415ca4c1333aca2a2b7a6094cba88c32de0b53d06173a751b5ca",
+      "basis": "01 정확 문단(16개 조합)·핵심 엔진 §2.2.1/§2.2.2·03 프로토콜 코드·16조합 모델 및 TCP 화면 흐름(Mock) 증거",
       "scope": "A 범위 계약만 종결; 실제 연계·권위·성능 및 MSG-02~10 전체 종결 아님"
     }
   ]

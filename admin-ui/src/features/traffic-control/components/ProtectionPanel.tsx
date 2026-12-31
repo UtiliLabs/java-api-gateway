@@ -165,7 +165,7 @@ export class ProtectionPanel extends React.Component<Props, State> {
                     <input
                       aria-label="대상 검색"
                       value={s.query}
-                      placeholder="대상 ID, API, 원인"
+                      placeholder="대상 ID, 거래, 원인"
                       onChange={e => this.setState({query: e.target.value, selected: null})}
                     />
                   </label>
@@ -240,7 +240,7 @@ export class ProtectionPanel extends React.Component<Props, State> {
                       </dd>
                       <dt>다음 복구 확인 (해제 아님)</dt>
                       <dd>{selected.fresh ? this.date(selected.nextProbe) : '미확인'}</dd>
-                      <dt>영향받는 API</dt>
+                      <dt>영향받는 거래</dt>
                       <dd>
                         {!selected.fresh || selected.affectedCount === null ? '미확인' : `${selected.affectedCount}개`}
                         {selected.fresh && selected.affectedApis.length ? ' · ' + selected.affectedApis.join(', ') : ''}

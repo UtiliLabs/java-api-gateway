@@ -21,12 +21,11 @@ for (const f of walk(path.join(root, 'src')).filter(f => /\.tsx?$/.test(f))) {
   }
 }
 
-/** 값이 아닌 안내 항목: 전체 조회·미선택·상위 설정 따름. */
-const guide = /^(전체|선택|선택하세요|상속|기존 값 유지|직접 입력|.+ 선택|기존 연결 정책 사용|환경 기본값 상속.*)$/;
+/** 값이 아닌 안내 항목: 전체 조회·미선택·상위 설정 따름·상위 없음(메뉴 최상위, 빈 값으로 저장). */
+const guide = /^(전체|선택|선택하세요|상속|기존 값 유지|직접 입력|.+ 선택|기존 연결 정책 사용|환경 기본값 상속.*|최상위 \(.+\))$/;
 /** 업무 데이터가 아니라 화면 조작 방식인 선택(저장·전송 값이 아님). 늘리려면 이유를 적는다. */
 const uiOnly = {
   'DashboardPage.tsx': /^최근 \d분$/, // 보는 시간 폭
-  'ConfigurationWorkbook.tsx': /^(신규 등록|기존 설정 수정)$/, // 올리기 방식
   'AccountPage.tsx': /^(새 값 입력|삭제)$/, // 입력 방식
   'DesignWorkspace.tsx': /^(환경 기본값 상속 \(80개\)|직접 설정|Adapter|기본 Gateway 로그|직접)$/, // 직접 입력 여부·보기 대상
   'ExcelReview.tsx': /.*/ // 검토 시나리오 선택기(운영 번들에 없음)
@@ -59,7 +58,9 @@ for (const dir of ['src', 'review'])
     for (const f of s.filters || []) {
       if (!f.codeGroup || f.column === undefined) continue;
       const list = names(f.codeGroup);
-      for (const v of new Set((fixtures[s.id] || []).map(r => r[f.column]))) {
+      // countList 열('Server 2 · Client 1')은 화면 검색과 같은 규칙으로 이름만 떼어 비교한다(search-conditions.ts).
+      const cell = v => (f.projection === 'countList' ? String(v || '').split(' · ').map(x => x.replace(/\s+\d+$/, '').trim()).filter(Boolean) : [v]);
+      for (const v of new Set((fixtures[s.id] || []).flatMap(r => cell(r[f.column])))) {
         values++;
         if (v && !list.some(n => codeMatches(v, n))) problems.push(`${s.title} · ${f.label}: 목록 값 '${v}'이(가) ${f.codeGroup}에 없음`);
       }

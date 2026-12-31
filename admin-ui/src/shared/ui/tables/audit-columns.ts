@@ -12,7 +12,6 @@ export interface RecordAuditMetadata {
 export const auditColumns = ['수정자', '수정일시', '등록자', '등록일시'] as const;
 export const managedAuditScreens = new Set([
   'adapters',
-  'adapters-tgt',
   'apis',
   'auth-policies',
   'keys-certificates',
@@ -34,7 +33,10 @@ export const managedAuditScreens = new Set([
   'role-groups',
   'menu-management',
   'common-codes',
-  'common-messages'
+  'common-messages',
+  'jobs',
+  'schedules',
+  'calendars'
 ]);
 /** 이력 목록의 등록일시는 거래/사건 발생시각과 다른 DB 최초 저장 시각이다. */
 export const logRegistrationScreens = new Set([

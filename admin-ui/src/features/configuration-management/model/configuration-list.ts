@@ -1,6 +1,6 @@
 import type {RecordAuditMetadata} from '../../../shared/ui/tables/audit-columns';
 /** W03 화면 전용 조회 모델. 현재 활성값과 미적용 후보를 분리한다. 서버 DTO/권한이 아니다. */
-export const configurationRoutes = ['adapters', 'adapters-tgt', 'apis'] as const;
+export const configurationRoutes = ['adapters', 'apis'] as const;
 export type ConfigurationRoute = (typeof configurationRoutes)[number];
 export const isConfigurationRoute = (id: string): id is ConfigurationRoute => configurationRoutes.some(r => r === id);
 export interface ConfigurationListRow {
@@ -18,6 +18,8 @@ export interface ConfigurationListRow {
   readonly syncStatus: string;
   readonly referenceSearch: readonly string[];
   readonly virtualStatus?: string;
+  /** 거래 목록의 처리 방식(공통 코드 TRADE_KIND 표시 이름, 04 U89). 거래 목록이 아니면 비어 있다. */
+  readonly tradeKind?: string;
 }
 export function displayRow(row: ConfigurationListRow): readonly string[] {
   return [

@@ -7,8 +7,11 @@ interface Props {
   port: RoleGrantPort;
   /** 상세에서 연 권한 그룹 ID. */
   group: string;
-  /** 권한 그룹을 바꿀 수 없는 이유(로그인한 사람의 권한). 빈 문자열이면 저장 가능. */
-  denied: string;
+  /**
+   * 로그인한 사람의 '권한 그룹 관리 > 등록·수정' 권한(04 U52). 없으면 표는 조회 전용으로 보이고
+   * 켜기·끄기 버튼과 저장 영역이 보이지 않는다(04 U88). 서버가 저장 직전에 다시 판정한다.
+   */
+  canEdit: boolean;
   onGuard: (dirty: boolean, saving: boolean) => void;
 }
 interface State {
@@ -34,7 +37,7 @@ const sectionOf = (m: (typeof menus)[number]) => m.group + (m.section ? ' > ' + 
  * - 이 그룹 권한: 메뉴(행) × 행위(열). 칸을 누를 때마다 미부여 → 허용 → 거부 → 미부여로 바뀐다(거부는 다른 그룹 허용보다 우선, AP03).
  *   행 이름을 누르면 그 메뉴 전체, 열 머리를 누르면 그 행위 전체를 허용/해제한다. 메뉴에 없는 행위 칸은 빗금으로 비어 있다.
  *   조회 허용을 끄면 그 메뉴의 다른 허용도 꺼진다(보이지 않는 메뉴의 버튼은 의미가 없다).
- * - 그룹 비교: 행위 하나를 골라 메뉴마다 어느 그룹이 할 수 있는지 본다(예: API 등록 관리 승인은 누가?).
+ * - 그룹 비교: 행위 하나를 골라 메뉴마다 어느 그룹이 할 수 있는지 본다(예: 거래 등록 관리 승인은 누가?).
  * 저장은 사유와 함께 DB에 먼저 저장되고 보안 세대를 올려 모든 인스턴스에 즉시 반영된다(재시작 없음). 서버가 다시 검사한다.
  */
 export class PermissionMatrix extends React.Component<Props, State> {
@@ -60,7 +63,7 @@ export class PermissionMatrix extends React.Component<Props, State> {
     }
   };
   private current = () => this.state.all?.find(g => g.group === this.props.group);
-  private locked = () => !!this.current()?.locked || !!this.props.denied;
+  private locked = () => !!this.current()?.locked || !this.props.canEdit;
   /** 저장된 값과 다른 칸 수. */
   /** 칸 상태: 허용·거부·미부여. */
   private cell = (k: string, allow = this.state.draft, deny = this.state.deny) => (allow.has(k) ? 'allow' : deny.has(k) ? 'deny' : 'none');
@@ -152,9 +155,13 @@ export class PermissionMatrix extends React.Component<Props, State> {
                 <th className="perm-menu">메뉴</th>
                 {permActions.map(a => (
                   <th key={a.id} title={a.buttons}>
+                    {!this.props.canEdit ? (
+                      a.label
+                    ) : (
                     <button type="button" className="perm-col" disabled={locked} title={locked ? '시스템 관리자 그룹은 항상 전체 권한이라 바꿀 수 없습니다.' : `모든 메뉴의 '${a.label}' 권한 켜기·끄기`} onClick={() => this.toggleColumn(a.id)}>
                       {a.label}
                     </button>
+                    )}
                   </th>
                 ))}
               </tr>
@@ -170,9 +177,13 @@ export class PermissionMatrix extends React.Component<Props, State> {
                     .map(m => (
                       <tr key={m.id}>
                         <th className="perm-menu">
+                          {!this.props.canEdit ? (
+                            m.title
+                          ) : (
                           <button type="button" className="perm-row" disabled={locked} title={locked ? '시스템 관리자 그룹은 항상 전체 권한이라 바꿀 수 없습니다.' : '이 메뉴의 권한 전체 켜기·끄기'} onClick={() => this.toggleRow(m.id)}>
                             {m.title}
                           </button>
+                          )}
                         </th>
                         {permActions.map(a => {
                           if (!m.actions.includes(a.id)) return <td key={a.id} className="perm-na" aria-label={`${m.title} ${a.label} 없음`} />;
@@ -182,6 +193,11 @@ export class PermissionMatrix extends React.Component<Props, State> {
                           const text = state === 'allow' ? '허용' : state === 'deny' ? '거부' : '';
                           return (
                             <td key={a.id} className={changed ? 'perm-changed' : ''}>
+                              {!this.props.canEdit ? (
+                                <span className={'perm-cell ' + state} aria-label={`${m.title} ${a.label}: ${text || '미부여'}`}>
+                                  {text}
+                                </span>
+                              ) : (
                               <button
                                 type="button"
                                 className={'perm-cell ' + state}
@@ -192,6 +208,7 @@ export class PermissionMatrix extends React.Component<Props, State> {
                               >
                                 {text}
                               </button>
+                              )}
                             </td>
                           );
                         })}
@@ -313,7 +330,7 @@ export class PermissionMatrix extends React.Component<Props, State> {
           </div>
         </header>
         {g?.locked && <Feedback kind="warning">시스템 관리자 그룹은 항상 모든 권한을 가지며 바꿀 수 없습니다(마지막 관리자 보호).</Feedback>}
-        {!g?.locked && this.props.denied && <Feedback kind="warning">{this.props.denied}</Feedback>}
+        {!g?.locked && !this.props.canEdit && <p className="muted">조회 전용 · 권한을 바꾸는 버튼은 '권한 그룹 관리 &gt; 등록·수정' 권한이 있을 때 보입니다.</p>}
         {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
         {this.state.message && <Feedback kind="success">{this.state.message}</Feedback>}
         {this.state.all && (this.state.view === 'group' ? this.groupView() : this.compareView())}

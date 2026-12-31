@@ -310,12 +310,15 @@ export class MessagingOperations extends React.Component<Props, State> {
                       ? '실제 상태 미관측 · 실행 차단'
                       : '가정 실행 · 다른 노드 및 업무 영향 확인 필요'}
         </div>
+        {/* 제어 권한이 없으면 제어 확인·버튼이 보이지 않는다(04 U88). */}
+        {s.controlAllowed && (
+        <>
         <div className="rv-toolbar">
           <label className="rv-check">
             <input
               type="checkbox"
               checked={s.safeControl}
-              disabled={!s.sample || !ready || !s.controlAllowed}
+              disabled={!s.sample || !ready}
               onChange={e => this.setState({safeControl: e.target.checked})}
             />
             잔존 용량·공유 자원·종료 증거 확인 가정
@@ -357,6 +360,8 @@ export class MessagingOperations extends React.Component<Props, State> {
             </button>
           ))}
         </div>
+        </>
+        )}
         <div className="rv-edit">
           <h3>실패·미확정 메시지 조회</h3>
           <div className="rv-toolbar">
@@ -432,7 +437,7 @@ export class MessagingOperations extends React.Component<Props, State> {
                 {row.outcome === 'FAILED' && (
                   <div className="rv-fragment">
                     <dt>{kafka ? 'DLT' : 'DLQ'} 참조</dt>
-                    <dd>{item.adapter?.messaging?.deadLetter || '미설정'}</dd>
+                    <dd>{item.adapter?.channels.find(c => c.messaging?.deadLetter)?.messaging?.deadLetter || '미설정'}</dd>
                     <dt>격리 전송 결과</dt>
                     <dd>{row.quarantine === 'CONFIRMED' ? '확인 가정' : '미확인 · 원천 완료 금지'}</dd>
                   </div>
@@ -454,6 +459,8 @@ export class MessagingOperations extends React.Component<Props, State> {
               {row.outcome === 'CONFIRMED' && (
                 <Feedback kind="warning">대상 송신 재실행 금지. 원천 완료 확인·복구만 검토합니다.</Feedback>
               )}
+              {/* 재처리 권한이 없으면 처리 버튼이 보이지 않는다(04 U88). */}
+              {s.allowed && (
               <div className="rv-actions">
                 <button
                   disabled={!canOperate || row.outcome !== 'UNKNOWN' || !!row.result}
@@ -493,7 +500,7 @@ export class MessagingOperations extends React.Component<Props, State> {
                 </button>
                 {row.outcome === 'FAILED' && (
                   <button
-                    disabled={!canRecover || !item.adapter?.messaging?.deadLetter || row.quarantine !== 'CONFIRMED'}
+                    disabled={!canRecover || !item.adapter?.channels.find(c => c.messaging?.deadLetter)?.messaging?.deadLetter || row.quarantine !== 'CONFIRMED'}
                     onClick={() =>
                       this.confirm(
                         '격리 메시지 재처리 검토',
@@ -530,6 +537,7 @@ export class MessagingOperations extends React.Component<Props, State> {
                   원천 완료 복구 검토
                 </button>
               </div>
+              )}
             </div>
           )}
         </div>

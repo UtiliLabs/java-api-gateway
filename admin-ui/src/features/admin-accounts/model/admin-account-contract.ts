@@ -200,7 +200,10 @@ export function validateDraft(d: AccountDraft, creating: boolean): Partial<Recor
 export const reasonError = (reason: string) =>
   !reason.trim() ? '처리 사유를 입력하세요.' : reason.trim().length > 500 ? '처리 사유는 500자 이내로 입력하세요.' : '';
 
-/** 현재 상태에서 조치 버튼을 사용할 수 있는지와 불가 사유. 불가 버튼은 숨기지 않고 사유를 보여 준다. */
+/**
+ * 현재 상태에서 조치 버튼을 사용할 수 있는지와 불가 사유. 화면은 권한이 없는 조치를 그리지 않고(04 U88),
+ * 상태 때문에 못 쓰는 조치는 숨기지 않고 사유를 보여 준다. 권한 사유는 실행 직전 재확인용으로 남긴다.
+ */
 export function actionBlock(a: AccountAction, s: AccountSecurity): string {
   if (!s.permissions.includes(accountActions[a].permission)) return '권한이 없습니다.';
   if (s.restricted) return s.restricted;

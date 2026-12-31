@@ -151,10 +151,13 @@ export class MenuPage extends React.Component<Props, State> {
     if (!s) return;
     if (!this.state.selected)
       this.origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    // 신규 탐색 그룹은 1단계 메뉴 아래에 둔다. 기본 상위 메뉴는 '시스템 관리', 기본 위치는 맨 뒤.
+    // 신규 탐색 그룹의 기본 상위 메뉴는 '시스템 관리'(바꿔서 최상위 1단계로도 만들 수 있음), 기본 위치는 맨 뒤.
+    // 최상위 그룹을 수정할 때 상위 메뉴 값은 ''(최상위)이다.
     const parent =
-      node?.parent || s.nodes.find(n => n.root && n.kind === 'group' && n.name === '시스템 관리')?.id || '';
-    const last = (childrenOf(s.nodes, parent).slice(-1)[0]?.order ?? 0) + 10;
+      kind === 'create' && !copy
+        ? s.nodes.find(n => n.root && n.kind === 'group' && n.name === '시스템 관리')?.id || ''
+        : node?.parent || '';
+    const last = (childrenOf(s.nodes, parent || null).slice(-1)[0]?.order ?? 0) + 10;
     const fields: MenuFields = {
       id: kind === 'create' ? '' : node!.id,
       name: kind === 'create' ? '' : node!.name,
@@ -186,7 +189,7 @@ export class MenuPage extends React.Component<Props, State> {
     // 상위 메뉴를 바꾸면 표시 위치는 새 상위 메뉴의 맨 뒤로 맞춘다.
     const extra: Partial<MenuFields> =
       key === 'parent' && this.state.snapshot
-        ? {order: (childrenOf(this.state.snapshot.nodes, String(value)).slice(-1)[0]?.order ?? 0) + 10}
+        ? {order: (childrenOf(this.state.snapshot.nodes, String(value) || null).slice(-1)[0]?.order ?? 0) + 10}
         : {};
     this.setState(s => ({
       editor: s.editor ? {...s.editor, fields: {...s.editor.fields, [key]: value, ...extra}} : null,
@@ -410,8 +413,8 @@ export class MenuPage extends React.Component<Props, State> {
           {row && !e && (
             <section className="panel record-page" aria-label="메뉴 상세">
               <RecordHeader
-                eyebrow="상세"
-                title="메뉴 상세"
+                eyebrow="메뉴 관리 · 상세"
+                title={`${menuRows(nodes).find(r => r[0] === row.id)?.[1] || row.id} · ${row.id}`}
                 headingRef={n => {
                   this.focusTarget = n;
                 }}
@@ -446,8 +449,13 @@ export class MenuPage extends React.Component<Props, State> {
               </div>
               <footer className="record-footer">
                 <div className="grow" />
-                {active && !row.root && can(s, 'menu.edit') && (
-                  <button disabled={disabled} onClick={() => this.start('edit', row)}>
+                {/* 권한이 없으면 버튼이 보이지 않고, 상태 때문에 못 쓰면 비활성 + 사유로 보인다(AGENTS §1.2, 04 U88). */}
+                {active && can(s, 'menu.edit') && (
+                  <button
+                    disabled={disabled || row.root}
+                    title={row.root ? '최상위 기본 메뉴는 제품이 정한 구성이라 수정할 수 없습니다. 하위 메뉴 묶음에서 이름·순서를 바꾸세요.' : undefined}
+                    onClick={() => this.start('edit', row)}
+                  >
                     수정
                   </button>
                 )}
@@ -456,8 +464,8 @@ export class MenuPage extends React.Component<Props, State> {
                     복사등록
                   </button>
                 )}
-                {/* 보호되지 않은 최상위 화면(예: API 사용 통계, 04 U55)도 숨김·표시할 수 있다. 이동은 하지 않는다. */}
-                {active && !row.protected && (row.parent || (row.root && row.kind === 'screen')) && can(s, 'menu.edit') && (
+                {/* 보호되지 않은 최상위 화면(예: 거래 통계, 04 U55)도 숨김·표시할 수 있다. 이동은 하지 않는다. */}
+                {active && !row.protected && (row.parent || (row.root && (row.kind === 'screen' || row.user))) && can(s, 'menu.edit') && (
                   <button
                     disabled={disabled}
                     onClick={() =>
@@ -522,9 +530,9 @@ export class MenuPage extends React.Component<Props, State> {
                         disabled
                         value={
                           e.kind === 'create'
-                            ? nextMenuId(nodes, form.parent)
-                            : nodes.find(n => n.id === form.id)?.parent !== form.parent
-                              ? `${form.id} → ${nextMenuId(nodes, form.parent, form.id)} (이동 시 새로 부여)`
+                            ? nextMenuId(nodes, form.parent || null)
+                            : (nodes.find(n => n.id === form.id)?.parent ?? '') !== form.parent
+                              ? `${form.id} → ${nextMenuId(nodes, form.parent || null, form.id)} (이동 시 새로 부여)`
                               : form.id
                         }
                       />
@@ -548,6 +556,10 @@ export class MenuPage extends React.Component<Props, State> {
                         disabled={disabled || (!!row?.protected && e.kind === 'edit')}
                         onChange={x => this.field('parent', x.target.value)}
                       >
+                        {/* 탐색 그룹은 최상위(1단계)에도 둘 수 있다. 업무 화면은 그룹 아래에만 둔다. */}
+                        {(e.kind === 'create' || nodes.find(n => n.id === form.id)?.kind === 'group') && (
+                          <option value="">최상위 (1단계 메뉴로 새로 만듦)</option>
+                        )}
                         {groups
                           .filter(g =>
                             e.kind === 'create' || nodes.find(n => n.id === form.id)?.kind === 'group'

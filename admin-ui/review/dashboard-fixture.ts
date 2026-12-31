@@ -1,15 +1,16 @@
 import {DashboardStatus, DashboardTrend, WindowMinutes} from '../src/features/dashboard/model/dashboard-contract';
 import {fixtures} from './fixtures';
-/** 02 Word 표16에 보이는 3 TGT/2 node의 시각 표본을 재현하는 가상 값. 실제 관측이나 다른 대상의 값으로 사용 금지. */
+/** 송신 통신 설정(TGT) 처리량·노드 부하 시각 표본(04 U79: 차트 대상은 'Adapter ID · 설정명'). 실제 관측이나 다른 대상의 값으로 사용 금지. */
 export function dashboardTrend(window: WindowMinutes, ids: readonly string[]): DashboardTrend {
   const end = Date.parse('2026-12-13T00:30:55+09:00'),
     n = window * 12;
   const all = Array.from({length: 60}, (_, i) => i);
   const points = all.slice(-n).map(i => new Date(end - (59 - i) * 5000).toISOString());
   const tps: Record<string, number[]> = {
-    'TAH-ORD-001': [25, 28, 26, 33, 34, 38, 41, 36, 40, 46, 43, 47, 44],
-    'TAH-ERP-001': [18, 20, 22, 19, 25, 28, 26, 29, 28, 31, 34, 32, 36],
-    'TAH-PAY-001': [12, 14, 14, 13, 15, 17, 16, 17, 16, 12, 8, 3, 0]
+    'ADH-0010 · 운영 서버군': [25, 28, 26, 33, 34, 38, 41, 36, 40, 46, 43, 47, 44],
+    'ADH-0011 · 운영 서버군': [18, 20, 22, 19, 25, 28, 26, 29, 28, 31, 34, 32, 36],
+    'ADH-0012 · 운영 서버군': [12, 14, 14, 13, 15, 17, 16, 17, 16, 12, 8, 3, 0],
+    'ADT-0001 · 계정계 전문 송신': [30, 31, 29, 33, 32, 30, 18, 17, 19, 18, 20, 19, 21]
   };
   const series = (a: readonly number[]) =>
     all
@@ -23,7 +24,7 @@ export function dashboardTrend(window: WindowMinutes, ids: readonly string[]): D
     const a = tps[id];
     return {
       id,
-      name: fixtures['adapters-tgt'].find(r => r[0] === id)?.[1] || id,
+      name: (fixtures['adapter-channels'] || []).find(r => r[0] === id)?.[2] || id,
       tps: a ? series(a) : points.map(() => null),
       completed: a ? series(a.map((x, i) => Math.round(x * 5 - (i % 3)))).map(Math.round) : points.map(() => null)
     };
@@ -58,8 +59,8 @@ export function dashboardStatus(): DashboardStatus {
   const observed = fixtures.dashboard.map(r => [...r]);
   const known = new Set(observed.map(r => r[0]));
   const missing = [
-    ...fixtures['adapters-tgt'].map(r => [r[0], r[1], 'TGT']),
-    ...fixtures.adapters.map(r => [r[0], r[1], 'SRC'])
+    // 관측값이 없는 통신 설정(사용 중인 설정 전체 중 위 표본에 없는 것).
+    ...(fixtures['adapter-channels'] || []).filter(r => r[8] !== '사용 중지').map(r => [r[0], r[2], r[5] === '수신' ? 'SRC' : 'TGT'])
   ]
     .filter(r => !known.has(r[0]))
     .sort((a, b) => a[0].localeCompare(b[0]))

@@ -124,26 +124,29 @@ const slots = page => page.$$eval('main .list-search .search-slot', s => s.lengt
 
   // 8. 페이지 번호 10개 단위 묶음
   await open(page, '공통 코드 관리');
-  // 기본 15건(사용자 결정 2026-12-18): 페이지 수 = ceil(전체/15), 번호는 최대 10개 단위로 묶는다.
+  // 기본 20건(04 U90, U78 대체): 페이지 수 = ceil(전체/20), 번호는 최대 10개 단위로 묶는다.
   const pages = await page.$$eval('main .page-numbers button', b => b.map(x => x.textContent.trim()).filter(t => /^\d+$/.test(t)));
   const codeTotal = await count(page);
-  const expected = Math.min(10, Math.ceil(codeTotal / 15));
+  const expected = Math.min(10, Math.ceil(codeTotal / 20));
   const sizeNow = await page.$eval('main select[aria-label="페이지당 건수"]', s => s.value);
-  check('S09 기본 15건·페이지 번호 10개 단위', sizeNow === '15' && pages.length === expected && pages[0] === '1', {sizeNow, codeTotal, pages});
+  check('S09 기본 20건·페이지 번호 10개 단위', sizeNow === '20' && pages.length === expected && pages[0] === '1', {sizeNow, codeTotal, pages});
 
   // 9. 설정 목록에는 동기화 버튼을 두지 않는다(사용자 결정 2026-12-18). 해당 항목은 상세의 [동기화],
   //    시스템 전체·메뉴 전체·다건 선택은 시스템 관리 > 설정 동기화 관리에서만 수행한다.
-  await open(page, 'SRC Adapter 관리');
+  await open(page, 'Adapter 관리');
   const listSync = await page.$$eval('main button, main select', e =>
-    e.filter(x => /동기화/.test(x.textContent || '') || /동기화/.test(x.getAttribute('aria-label') || '')).map(x => x.textContent.trim())
+    e.filter(x => /^적용$|동기화/.test(x.textContent || '') || /동기화/.test(x.getAttribute('aria-label') || '')).map(x => x.textContent.trim())
   );
   check('S10 설정 목록 동기화 버튼 없음(상세·설정 동기화 관리 전용)', listSync.length === 0, listSync);
 
   // 10. 신규 등록 → 후보 저장 → 승인 신청 → 자체 승인 → 상세 단건 동기화
   await page.click('main button:text-is("＋ 신규 등록")');
-  await page.fill('input[aria-label="Adapter ID"]', 'SAH-TST-090');
+  await page.fill('input[aria-label="Adapter ID"]', 'ADH-0890');
   await page.fill('input[aria-label="Adapter 이름"]', '검수 수신');
-  await page.fill('[aria-label="연결 주소"]', '0.0.0.0:9443');
+  await page.click('main button:text-is("＋ Server 추가")');
+  await page.waitForTimeout(150);
+  await page.fill('main article.adapter-channel.in input[aria-label="설정명"]', '검수 수신');
+  await page.selectOption('main article.adapter-channel.in select[aria-label="연결 주소"]', '0.0.0.0:8443'); // 04 U87 BE-05: HTTP Server는 업무 Connector 선택
   const flow = [];
   const press = async label => {
     const b = page.locator(`main button:text-is("${label}"), [role="alertdialog"] button:text-is("${label}")`).last();
@@ -161,7 +164,7 @@ const slots = page => page.$$eval('main .list-search .search-slot', s => s.lengt
   await press('신청');
   await press('관리자 자체 승인');
   await press('승인');
-  const syncButton = await page.$('main button:text-is("동기화")');
+  const syncButton = await page.$('main button:text-is("적용")');
   check('S11 상세 단건 동기화 버튼(관리자)', !!syncButton, flow);
   if (syncButton) {
     await syncButton.click();
@@ -175,12 +178,14 @@ const slots = page => page.$$eval('main .list-search .search-slot', s => s.lengt
   }
 
   // 11. 설정 동기화 관리: 범위·메뉴 선택·후보 목록
-  await open(page, '설정 동기화 관리');
-  const scopes = await page.$$eval('main select[aria-label="동기화 범위"] option', o => o.map(x => x.textContent));
-  await page.selectOption('main select[aria-label="동기화 범위"]', 'DOMAIN');
+  await open(page, '설정 적용 관리');
+  const scopes = await page.$$eval('main select[aria-label="적용 범위"] option', o => o.map(x => x.textContent));
+  await page.selectOption('main select[aria-label="적용 범위"]', 'DOMAIN');
   const menus = await page.$$eval('main select[aria-label="대상 메뉴"] option', o => o.length);
-  const syncState = await page.$eval('main button:text-is("동기화")', b => b.disabled).catch(() => 'missing');
-  check('S13 설정 동기화 관리 범위·메뉴 선택', scopes.length === 3 && menus >= 10 && syncState === true, {scopes, menus, syncDisabledWithoutCandidates: syncState});
+  const syncState = await page.$eval('main button:text-is("적용")', b => b.disabled).catch(() => 'missing');
+  // 적용 버튼은 승인된 대상이 0건이면 비활성, 있으면 활성(검토 표본 후보가 있을 수 있다, 04 U85).
+  const targets = Number(((await page.textContent('main [aria-label="적용 범위"] .rv-caption').catch(() => '')) || '').match(/적용 대상 (\d+)건/)?.[1] ?? -1);
+  check('S13 설정 적용 관리 범위·메뉴 선택', scopes.length === 3 && menus >= 10 && targets >= 0 && syncState === (targets === 0), {scopes, menus, targets, syncDisabled: syncState});
 
   check('S14 콘솔 오류 없음', errors.length === 0, errors.slice(0, 5));
   await browser.close();

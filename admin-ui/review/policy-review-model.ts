@@ -50,15 +50,24 @@ export const ruleDefaults = (kind: PolicyRoute): Fields =>
       }
     : kind === 'value-validation'
       ? {
+          commands: '',
           item: '',
-          expression: '',
-          errorCode: '',
-          message: '',
           condition: '필수',
+          allowed: '',
+          dataType: '문자열',
+          exact: '',
           min: '0',
           max: '80',
           unit: '문자',
-          regex: ''
+          regex: '',
+          logic: '모두 만족 (AND)',
+          terms: '',
+          whenItem: '',
+          whenOp: '같음',
+          whenValue: '',
+          expression: '',
+          errorCode: '',
+          message: ''
         }
       : kind === 'value-assignment'
         ? {
@@ -86,7 +95,7 @@ export function newPolicy(
     kind === 'value-extraction'
       ? {type: '문자열', maxLength: '80', required: '선택', sensitivity: '일반', purpose: '검증', override: '상속'}
       : kind === 'value-validation'
-        ? {cost: '', sampleMethod: 'GET', sampleStatus: '200'}
+        ? {cost: '1000', commandItem: '', sampleProtocol: 'HTTP'}
         : kind === 'value-assignment'
           ? {base: '안전 기본 전달', transfer: '일반 HTTP'}
           : kind === 'response-mapping'
@@ -229,24 +238,7 @@ export function validatePolicy(kind: PolicyRoute, d: PolicyDraft): string[] {
       else if (!['고정길이', '구분자'].includes(r.source) && !r.selector.trim()) e.push(tag + '추출 위치 입력 필요.');
     });
   }
-  if (kind === 'value-validation') {
-    if (!pos(f.cost)) e.push('비용 한도: 양의 정수(승인 상한은 서버 검증).');
-    d.rules.forEach((r, i) => {
-      if (!r.item || !r.expression.trim() || !r.errorCode.trim() || !r.message.trim())
-        e.push(`검증 조건 ${i + 1}: 항목·CEL·오류 코드·메시지 필수.`);
-      if (r.condition === '길이' && (!nonneg(r.min) || !nonneg(r.max) || Number(r.min) > Number(r.max)))
-        e.push(`검증 조건 ${i + 1}: 최소/최대 길이 확인.`);
-      if (r.condition === '정규식') {
-        if (!r.regex.trim()) e.push(`검증 조건 ${i + 1}: 패턴 필수.`);
-        else
-          try {
-            new RegExp(r.regex);
-          } catch {
-            e.push(`검증 조건 ${i + 1}: 패턴 형식 오류.`);
-          }
-      }
-    });
-  }
+  if (kind === 'value-validation') e.push(...validationIssues(d));
   if (kind === 'value-assignment')
     d.rules.forEach((r, i) => {
       const tag = `값 설정 ${i + 1}: `;
@@ -337,7 +329,7 @@ export function validatePolicy(kind: PolicyRoute, d: PolicyDraft): string[] {
   return e;
 }
 /** Review output is intentionally not a successful server compile/test. No user code evaluation or outbound calls. */
-export function previewPolicy(kind: PolicyRoute, d: PolicyDraft): string {
+export function previewPolicy(kind: PolicyRoute, d: PolicyDraft, items?: Readonly<Record<string, ExtractionItem>>): string {
   const f = d.fields;
   // 입력 검증과 미리보기의 동일 보호 경계. 시험용 입력은 저장하지 않는다.
   const issues = validatePolicy(kind, {
@@ -365,11 +357,7 @@ export function previewPolicy(kind: PolicyRoute, d: PolicyDraft): string {
       q = Number(f.sampleQueue);
     return `정상 노드 가정 ${f.sampleNodes}대 · 업무 상한 ${limit}건 · 추가 1대 장애 상한 ${Math.min(Math.max(0, Number(f.sampleNodes) - 1) * Number(f.local), Number(f.global))}건\n${Number(f.sampleNodes) === 0 ? '허가 불가 (가동 노드 없음)' : rate >= Number(f.rate) ? '429 제한 예시 (호출량 상한)' : active >= limit ? (q >= Number(f.queue) ? '503 거절 예시 (대기열 포화)' : '대기 예시 (동시 처리 포화)') : '신규 허가 가능 예시'}\n권위 점유·rolling·공유 교집합·실제 외부 응답은 검증하지 않았습니다.`;
   }
-  if (kind === 'value-validation')
-    return (
-      '입력 구조는 입력 검증 버튼에서 별도 확인합니다. CEL 컴파일/비용/실제 판정은 서버 전용입니다. 이 시안은 임의 CEL을 실행하거나 성공으로 표시하지 않습니다.\n예상 결과: ' +
-      (d.expected || '미입력')
-    );
+  if (kind === 'value-validation') return sampleValidation(d, items || {});
   if (kind === 'response-mapping' && f.kind === '오류 메시지')
     return (
       '렌더링 전 템플릿: ' +
@@ -412,4 +400,388 @@ export function previewPolicy(kind: PolicyRoute, d: PolicyDraft): string {
         : `가상 첫 위치 결과: ${String(v)}\n실제 전체 후보·길이·타입·민감도 판정은 서버 소유.`;
   }
   return `원본 가상 입력\n${d.sample || '미입력'}\n변경 예정 규칙 ${d.rules.length}건: ${d.rules.map(r => `${r.action} ${r.destination} ${r.selector}`).join(', ')}\n실제 전후 전문 비교·보호·충돌·타입은 서버 시험에서 확인합니다. 원본/운영 상태는 변경하지 않습니다.`;
+}
+
+// ───────────────────────── 값 검증: 명령코드별 선택형 규칙 (04 U67) ─────────────────────────
+/**
+ * 검증 규칙은 관리자가 CEL을 쓰지 않고 선택형으로 만든다. 서버는 같은 구조를 CEL 프로그램으로 한 번 컴파일하고
+ * 명령코드 → 규칙 목록 맵으로 스냅샷에 넣는다(거래 중 DB 조회·재컴파일·정규식 재컴파일 없음).
+ * 이 파일의 celOf는 서버 컴파일 결과를 사람이 확인하도록 보여 주는 같은 규칙의 표현이며, 시안은 CEL을 실행하지 않는다.
+ */
+export interface ExtractionItem {
+  id: string;
+  /** 값 추출 항목의 추출 위치(위에서부터 처음 찾은 값). 샘플 시험에서 같은 추출 결과를 재사용한다. */
+  rules?: readonly Fields[];
+}
+/** 복합 조건 한 줄: 항목 · 비교 · 값. terms 필드에 줄바꿈으로 묶고 항목·비교·값은 탭으로 나눈다. */
+export interface Term {
+  item: string;
+  op: string;
+  value: string;
+}
+export const parseTerms = (raw: string): Term[] =>
+  raw
+    .split('\n')
+    .filter(Boolean)
+    .map(line => {
+      const [item = '', op = '같음', value = ''] = line.split('\t');
+      return {item, op, value};
+    });
+export const formatTerms = (terms: readonly Term[]) => terms.map(t => [t.item, t.op, t.value].join('\t')).join('\n');
+/** 비교 연산자(공통 코드 COMPARE_OP 표시명) 중 값이 필요 없는 것. */
+export const noValueOps = ['비어 있음', '비어 있지 않음'];
+const MAX_TERMS = 5,
+  MAX_ALLOWED = 100,
+  MAX_REGEX = 256;
+/** 명령코드 목록. 빈 값 = 명령코드와 무관하게 모든 거래에 적용. */
+export const commandList = (raw: string) =>
+  raw
+    .split(',')
+    .map(v => v.trim())
+    .filter(Boolean);
+const q = (v: string) => "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + "'";
+const ref = (item: string) => `v.${item}`;
+/** 형식 검사용 고정 패턴(서버 기본 제공, 관리자 입력 아님). */
+const typePattern: Record<string, string> = {
+  정수: '^-?[0-9]+$',
+  소수: '^-?[0-9]+(\\.[0-9]+)?$',
+  '숫자 문자열': '^[0-9]+$',
+  'Boolean': '^(true|false)$'
+};
+function termCel(t: Term): string {
+  const v = ref(t.item);
+  switch (t.op) {
+    case '같음':
+      return `${v} == ${q(t.value)}`;
+    case '다름':
+      return `${v} != ${q(t.value)}`;
+    case '포함':
+      return `${v}.contains(${q(t.value)})`;
+    case '시작':
+      return `${v}.startsWith(${q(t.value)})`;
+    case '비어 있음':
+      return `(!has(${v}) || ${v} == '')`;
+    case '비어 있지 않음':
+      return `(has(${v}) && ${v} != '')`;
+    case '큼':
+      return `double(${v}) > ${Number(t.value)}`;
+    case '작음':
+      return `double(${v}) < ${Number(t.value)}`;
+    case '이상':
+      return `double(${v}) >= ${Number(t.value)}`;
+    case '이하':
+      return `double(${v}) <= ${Number(t.value)}`;
+    default:
+      return 'false';
+  }
+}
+/** 길이 식: 문자 = 문자 수(size), byte = 추출 항목 인코딩 기준 byte 수(jag.byteLen, 추출 단계의 원본 byte 길이 재사용). */
+const lenOf = (r: Fields) => (r.unit === '문자' ? `size(${ref(r.item)})` : `jag.byteLen(${ref(r.item)})`);
+/** 규칙 → CEL 표현(읽기 전용 미리보기). 필수 외 검사는 값이 없으면 건너뛴다(필수 규칙이 따로 판정). */
+export function celOf(r: Fields): string {
+  if (r.condition === 'CEL 직접 작성 (고급)') return r.expression;
+  const v = ref(r.item);
+  const present = `has(${v}) && ${v} != ''`;
+  let check: string;
+  switch (r.condition) {
+    case '필수':
+      check = present;
+      break;
+    case '허용값':
+      check = `${v} in [${commandList(r.allowed).map(q).join(', ')}]`;
+      break;
+    case '데이터 타입':
+      check =
+        r.dataType === '날짜 (yyyyMMdd)'
+          ? `jag.isDate(${v}, 'yyyyMMdd')`
+          : r.dataType === '일시 (yyyyMMddHHmmss)'
+            ? `jag.isDate(${v}, 'yyyyMMddHHmmss')`
+            : typePattern[r.dataType]
+              ? `${v}.matches(${q(typePattern[r.dataType])})`
+              : 'true';
+      break;
+    case '정확한 길이':
+      check = `${lenOf(r)} == ${Number(r.exact)}`;
+      break;
+    case '길이 범위':
+      check = `${lenOf(r)} >= ${Number(r.min)} && ${lenOf(r)} <= ${Number(r.max)}`;
+      break;
+    case '정규식':
+      check = `${v}.matches(${q(r.regex)})`;
+      break;
+    case '복합': {
+      const terms = parseTerms(r.terms).map(termCel);
+      check = '(' + terms.join(r.logic.startsWith('하나') ? ' || ' : ' && ') + ')';
+      break;
+    }
+    default:
+      check = 'false';
+  }
+  const body = r.condition === '필수' || r.condition === '복합' ? check : `!has(${v}) || ${v} == '' || (${check})`;
+  return r.whenItem ? `!(${termCel({item: r.whenItem, op: r.whenOp, value: r.whenValue})}) || (${body})` : body;
+}
+/**
+ * 정규식 안전 검사. 서버는 RE2(선형 시간) 문법으로 컴파일하므로 RE2가 지원하지 않는 역참조·전후방 탐색은 저장 단계에서 거절한다.
+ * 길이 상한으로 컴파일 비용도 묶는다.
+ */
+export function regexIssue(p: string): string | null {
+  if (!p.trim()) return '정규식 패턴을 입력하세요.';
+  if (p.length > MAX_REGEX) return `정규식은 ${MAX_REGEX}자 이하로 입력하세요.`;
+  if (/\\[1-9]|\(\?<?[=!]|\(\?P?<[A-Za-z]/.test(p)) return '역참조·전후방 탐색은 쓸 수 없습니다(RE2 문법).';
+  try {
+    new RegExp(p);
+  } catch {
+    return '정규식 형식 오류입니다.';
+  }
+  return null;
+}
+function validationIssues(d: PolicyDraft): string[] {
+  const e: string[] = [],
+    f = d.fields;
+  if (!pos(f.cost) || Number(f.cost) > 100000) e.push('비용 한도: 1~100,000 정수(승인 상한은 서버 검증).');
+  if (!['HTTP', 'HTTPS', 'TCP', 'Kafka', 'RabbitMQ'].includes(f.sampleProtocol || 'HTTP')) e.push('샘플 프로토콜 확인.');
+  const seen = new Set<string>();
+  d.rules.forEach((r, i) => {
+    const tag = `검증 규칙 ${i + 1}: `;
+    if (!r.item) e.push(tag + '검증할 항목을 고르세요.');
+    if (!r.errorCode.trim() || !/^[A-Za-z0-9_.-]{1,32}$/.test(r.errorCode.trim())) e.push(tag + '오류 코드: 영문·숫자·._- 1~32자.');
+    if (!r.message.trim() || r.message.length > 200 || !safe(r.message)) e.push(tag + '실패 메시지: 1~200자.');
+    const cmds = commandList(r.commands || '');
+    if (!f.commandItem && cmds.length) e.push(tag + '명령코드 항목을 고르지 않으면 적용 명령코드를 비워 두세요.');
+    if (cmds.length > 50 || cmds.some(c => !/^[A-Za-z0-9_.:-]{1,64}$/.test(c)) || new Set(cmds).size !== cmds.length)
+      e.push(tag + '적용 명령코드: 영문·숫자·._:- 1~64자, 쉼표 구분, 중복 없이 50개 이하.');
+    switch (r.condition) {
+      case '필수':
+        break;
+      case '허용값': {
+        const a = commandList(r.allowed);
+        if (!a.length || a.length > MAX_ALLOWED || new Set(a).size !== a.length || a.some(x => x.length > 128 || !safe(x)))
+          e.push(tag + `허용값: 쉼표로 구분한 1~${MAX_ALLOWED}개, 중복 없이.`);
+        break;
+      }
+      case '데이터 타입':
+        if (!['문자열', '정수', '소수', '숫자 문자열', '날짜 (yyyyMMdd)', '일시 (yyyyMMddHHmmss)', 'Boolean'].includes(r.dataType))
+          e.push(tag + '데이터 타입을 고르세요.');
+        break;
+      case '정확한 길이':
+        if (!pos(r.exact) || Number(r.exact) > 65536) e.push(tag + '정확한 길이: 1~65,536 정수.');
+        if (!['문자', 'byte'].includes(r.unit)) e.push(tag + '길이 단위(문자·byte)를 고르세요.');
+        break;
+      case '길이 범위':
+        if (!nonneg(r.min) || !pos(r.max) || Number(r.min) > Number(r.max) || Number(r.max) > 65536)
+          e.push(tag + '최소 ≤ 최대, 최대 1~65,536 정수.');
+        if (!['문자', 'byte'].includes(r.unit)) e.push(tag + '길이 단위(문자·byte)를 고르세요.');
+        break;
+      case '정규식': {
+        const x = regexIssue(r.regex);
+        if (x) e.push(tag + x);
+        break;
+      }
+      case '복합': {
+        const t = parseTerms(r.terms);
+        if (t.length < 2 || t.length > MAX_TERMS) e.push(tag + `복합 조건은 2~${MAX_TERMS}줄입니다.`);
+        t.forEach((x, j) => {
+          if (!x.item) e.push(tag + `조건 ${j + 1}의 항목을 고르세요.`);
+          if (!noValueOps.includes(x.op) && !x.value.trim()) e.push(tag + `조건 ${j + 1}의 값을 입력하세요.`);
+          if (['큼', '작음', '이상', '이하'].includes(x.op) && !/^-?\d+(\.\d+)?$/.test(x.value)) e.push(tag + `조건 ${j + 1}: 크기 비교 값은 숫자.`);
+        });
+        break;
+      }
+      case 'CEL 직접 작성 (고급)':
+        if (!r.expression.trim() || r.expression.length > 2000) e.push(tag + 'CEL 식: 1~2,000자(컴파일·비용은 서버 검증).');
+        break;
+      default:
+        e.push(tag + '검사 유형을 고르세요.');
+    }
+    if (r.whenItem && !noValueOps.includes(r.whenOp) && !r.whenValue.trim()) e.push(tag + '적용 조건의 값을 입력하세요.');
+    const key = [cmds.join(','), r.item, r.condition, celOf(r)].join('|');
+    if (seen.has(key)) e.push(tag + '같은 명령코드·항목·조건의 규칙이 이미 있습니다.');
+    seen.add(key);
+  });
+  return e;
+}
+
+/** 문자셋 기준 byte 길이. UTF-8은 실제 인코딩, EUC-KR·MS949는 비ASCII 2byte, 그 밖의 1byte 문자셋은 1byte. */
+export function byteLength(v: string, charset = 'UTF-8'): number {
+  if (/^utf-?8$/i.test(charset)) return new TextEncoder().encode(v).length;
+  if (/^(euc-kr|ms949|cp949)$/i.test(charset)) return [...v].reduce((n, c) => n + (c.charCodeAt(0) < 0x80 ? 1 : 2), 0);
+  return v.length;
+}
+/** 샘플 전문: 위쪽 `이름: 값` 줄은 Header(또는 메시지 속성), 빈 줄 뒤는 Body(TCP는 전문 본문). Header가 없으면 전체가 Body. */
+function splitSample(sample: string): {headers: Record<string, string>; body: string} {
+  const m = /^((?:[!#$%&'*+.^_`|~0-9A-Za-z-]+:[^\n]*\n)+)\n([\s\S]*)$/.exec(sample.replace(/\r\n/g, '\n'));
+  if (!m) return {headers: {}, body: sample};
+  const headers: Record<string, string> = {};
+  for (const line of m[1].split('\n').filter(Boolean)) {
+    const i = line.indexOf(':');
+    headers[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim();
+  }
+  return {headers, body: m[2]};
+}
+/** byte 단위 고정길이 자르기(시안: UTF-8은 실제 byte, 2byte 문자셋은 비ASCII 2byte로 셈). */
+function sliceBytes(body: string, offset: number, length: number, charset: string): string {
+  let pos = 0,
+    out = '';
+  for (const c of body) {
+    const w = byteLength(c, charset);
+    if (pos >= offset && pos + w <= offset + length) out += c;
+    pos += w;
+    if (pos >= offset + length) break;
+  }
+  return out;
+}
+/** 추출 항목의 위치 정의로 샘플에서 값을 찾는다(처음 찾은 위치). 실제 제품은 거래당 한 번 추출한 결과를 검증·설정이 공유한다. */
+export function extractSample(item: ExtractionItem | undefined, sample: {headers: Record<string, string>; body: string}): {value?: string; charset: string; note?: string} {
+  if (!item?.rules?.length) return {charset: 'UTF-8', note: '추출 위치 정의 없음'};
+  let json: unknown;
+  for (const r of item.rules) {
+    const charset = r.encoding && r.encoding !== '기타 승인 인코딩' ? r.encoding : 'UTF-8';
+    if (r.source === 'Header') {
+      const v = sample.headers[r.selector.toLowerCase()];
+      if (v !== undefined) return {value: v, charset};
+    } else if (r.source === 'JSON') {
+      if (json === undefined)
+        try {
+          json = JSON.parse(sample.body);
+        } catch {
+          json = null;
+        }
+      const path = /^\$((?:\.[A-Za-z0-9_]+)+)$/.exec(r.selector);
+      if (path && json && typeof json === 'object') {
+        let cur: unknown = json;
+        for (const k of path[1].slice(1).split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[k] : undefined;
+        if (cur !== undefined && cur !== null && typeof cur !== 'object') return {value: String(cur), charset};
+      }
+    } else if (r.source === '고정길이') {
+      const off = Number(r.offset),
+        len = Number(r.length);
+      const v = r.unit === '문자' ? [...sample.body].slice(off, off + len).join('') : sliceBytes(sample.body, off, len, charset);
+      if (v) return {value: v, charset};
+    } else if (r.source === '구분자') {
+      const parts = sample.body.split(r.delimiter || ',');
+      const v = parts[Number(r.index) - 1];
+      if (v !== undefined) return {value: v, charset};
+    } else if (r.source === 'TEXT') {
+      return {value: sample.body, charset};
+    } else return {charset, note: `${r.source} 위치는 서버 시험에서 확인`};
+    if (r.missing === '오류') break;
+  }
+  return {charset: 'UTF-8'};
+}
+const num = (v: string) => (/^-?\d+(\.\d+)?$/.test(v) ? Number(v) : NaN);
+function termHolds(t: Term, values: Record<string, string | undefined>): boolean {
+  const v = values[t.item];
+  const empty = v === undefined || v === '';
+  switch (t.op) {
+    case '비어 있음':
+      return empty;
+    case '비어 있지 않음':
+      return !empty;
+    case '같음':
+      return v === t.value;
+    case '다름':
+      return v !== t.value;
+    case '포함':
+      return !!v && v.includes(t.value);
+    case '시작':
+      return !!v && v.startsWith(t.value);
+    case '큼':
+      return num(v || '') > Number(t.value);
+    case '작음':
+      return num(v || '') < Number(t.value);
+    case '이상':
+      return num(v || '') >= Number(t.value);
+    case '이하':
+      return num(v || '') <= Number(t.value);
+  }
+  return false;
+}
+function isDate(v: string, withTime: boolean): boolean {
+  const m = (withTime ? /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/ : /^(\d{4})(\d{2})(\d{2})$/).exec(v);
+  if (!m) return false;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)));
+  return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] && +(m[4] || 0) < 24 && +(m[5] || 0) < 60 && +(m[6] || 0) < 60;
+}
+/** 규칙 하나의 시안 판정(구조화된 규칙 직접 평가 — CEL 실행 아님). */
+export function judgeRule(r: Fields, values: Record<string, string | undefined>, charsets: Record<string, string>): {pass: boolean; reason: string} {
+  const v = values[r.item],
+    empty = v === undefined || v === '';
+  if (r.condition === 'CEL 직접 작성 (고급)') return {pass: true, reason: '고급 CEL은 서버 시험에서 판정'};
+  if (r.condition === '필수') return empty ? {pass: false, reason: '값 없음'} : {pass: true, reason: '값 있음'};
+  if (r.condition === '복합') {
+    const t = parseTerms(r.terms).map(x => termHolds(x, values));
+    const ok = r.logic.startsWith('하나') ? t.some(Boolean) : t.every(Boolean);
+    return {pass: ok, reason: `조건 ${t.map(x => (x ? '참' : '거짓')).join(' · ')}`};
+  }
+  if (empty) return {pass: true, reason: '값 없음 → 건너뜀(필수 규칙이 판정)'};
+  const val = v as string;
+  const len = r.unit === '문자' ? [...val].length : byteLength(val, charsets[r.item]);
+  const u = r.unit === '문자' ? '문자' : `byte(${charsets[r.item] || 'UTF-8'})`;
+  switch (r.condition) {
+    case '허용값': {
+      const ok = commandList(r.allowed).includes(val);
+      return {pass: ok, reason: ok ? '허용값' : `허용값 아님: ${val}`};
+    }
+    case '데이터 타입': {
+      const ok = r.dataType.startsWith('날짜')
+        ? isDate(val, false)
+        : r.dataType.startsWith('일시')
+          ? isDate(val, true)
+          : typePattern[r.dataType]
+            ? new RegExp(typePattern[r.dataType]).test(val)
+            : true;
+      return {pass: ok, reason: ok ? `${r.dataType} 형식` : `${r.dataType} 형식 아님`};
+    }
+    case '정확한 길이':
+      return {pass: len === Number(r.exact), reason: `길이 ${len}${u} / 기준 ${r.exact}`};
+    case '길이 범위':
+      return {pass: len >= Number(r.min) && len <= Number(r.max), reason: `길이 ${len}${u} / 기준 ${r.min}~${r.max}`};
+    case '정규식': {
+      const ok = new RegExp(r.regex).test(val);
+      return {pass: ok, reason: ok ? '패턴 일치' : '패턴 불일치'};
+    }
+  }
+  return {pass: false, reason: '검사 유형 확인'};
+}
+/** 프로토콜별 검증 실패 처리(TGT 미송신). 핵심 엔진 §2.6.1과 같은 문구를 쓴다. */
+export const failureAction: Record<string, string> = {
+  HTTP: 'TGT 미송신 · HTTP 400 + 공통 오류 본문(오류 코드·메시지·추적 ID), 응답 코드 관리 매핑이 있으면 그 상태',
+  HTTPS: 'TGT 미송신 · HTTP 400 + 공통 오류 본문(오류 코드·메시지·추적 ID), 응답 코드 관리 매핑이 있으면 그 상태',
+  TCP: 'TGT 미송신 · SRC Adapter의 오류 응답 전문({CODE} 자리에 오류 코드)을 같은 연결로 반환, 연결 유지',
+  Kafka: 'TGT 미송신 · 응답 없음 → 원본을 실패 정책의 DLT로 보내고 offset commit(같은 메시지 재시도 안 함)',
+  RabbitMQ: 'TGT 미송신 · 응답 없음 → 원본을 실패 정책의 DLQ로 보내고 ACK(같은 메시지 재시도 안 함)'
+};
+/** 샘플 시험: 추출 → 명령코드로 규칙 선택 → 규칙별 판정 → 첫 실패의 오류 코드와 프로토콜별 처리. */
+export function sampleValidation(d: PolicyDraft, items: Readonly<Record<string, ExtractionItem>>): string {
+  const issues = validationIssues(d);
+  if (issues.length) return '입력 검증 필요: ' + issues.join(' / ');
+  if (!d.sample.trim()) return '샘플 전문을 입력하세요. Header가 있으면 `이름: 값` 줄 뒤에 빈 줄을 두고 Body를 적습니다.';
+  if (d.sample.length > 16384) return '샘플은 16,384자 이하로 입력하세요.';
+  const sample = splitSample(d.sample);
+  const ids = new Set([d.fields.commandItem, ...d.rules.flatMap(r => [r.item, r.whenItem, ...parseTerms(r.terms || '').map(t => t.item)])].filter(Boolean));
+  const values: Record<string, string | undefined> = {},
+    charsets: Record<string, string> = {},
+    lines: string[] = [];
+  for (const id of ids) {
+    const x = extractSample(items[id], sample);
+    values[id] = x.value;
+    charsets[id] = x.charset;
+    lines.push(`  ${id} = ${x.value === undefined ? '(없음)' : JSON.stringify(x.value)}${x.note ? ' · ' + x.note : ''}`);
+  }
+  const cmd = d.fields.commandItem ? values[d.fields.commandItem] : undefined;
+  const out = ['추출 결과(거래당 1회, 검증·설정이 같은 결과 사용)', ...lines, d.fields.commandItem ? `명령코드 ${d.fields.commandItem} = ${cmd ?? '(없음)'}` : '명령코드 구분 없음', ''];
+  let first: Fields | undefined;
+  d.rules.forEach((r, i) => {
+    const cmds = commandList(r.commands || '');
+    if (cmds.length && (!cmd || !cmds.includes(cmd))) return void out.push(`규칙 ${i + 1} · ${r.item} · 해당 없음(명령코드 ${cmds.join(',')})`);
+    if (r.whenItem && !termHolds({item: r.whenItem, op: r.whenOp, value: r.whenValue}, values))
+      return void out.push(`규칙 ${i + 1} · ${r.item} · 해당 없음(적용 조건 불일치)`);
+    const j = judgeRule(r, values, charsets);
+    out.push(`규칙 ${i + 1} · ${r.item} · ${r.condition} · ${j.pass ? '통과' : '실패'} · ${j.reason}`);
+    if (!j.pass && !first) first = r;
+  });
+  const proto = d.fields.sampleProtocol || 'HTTP';
+  out.push('', first ? `판정: 실패 · ${first.errorCode} ${first.message}\n처리(${proto}): ${failureAction[proto] || failureAction.HTTP}` : '판정: 통과 · TGT로 송신');
+  out.push('시안 판정입니다. 실제 CEL 컴파일·비용·판정은 서버 시험에서 확인합니다.');
+  return out.join('\n');
 }

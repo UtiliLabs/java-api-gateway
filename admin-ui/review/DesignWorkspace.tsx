@@ -5,9 +5,12 @@ import {VirtualResponseEditor} from './VirtualResponseEditor';
 import {runtimeMode, VirtualAuthority, validateVirtual} from './virtual-response-model';
 import * as React from 'react';
 import {CodeOptions} from '../src/shared/codes/CodeOptions';
+import {CodeBookContext} from '../src/shared/codes/code-book';
 import {
   Protocol,
   isProtocol,
+  isAdapterProtocol,
+  type AdapterProtocol,
   MessagingFields as MessagingValues,
   defaultMessaging,
   protocolName,
@@ -17,37 +20,58 @@ import {
   validateRoute,
   routeConflict,
   apiSourceIds,
-  topicNames
+  topicNames,
+  validateCombination
 } from './messaging-model';
 import {MessagingFields} from './MessagingFields';
+import {TcpFields} from './TcpFields';
+import {BatchAdapterFields} from './BatchAdapterFields';
+import {defaultFile, defaultJdbc, fileEnvironment, isJobProtocol, normalizedFile, validateFile, validateJdbc, type FileFields as FileValues, type JdbcFields as JdbcValues} from './batch-adapter-model';
+import {defaultTcp, normalizedTcp, validateTcp, type TcpFields as TcpValues} from './tcp-model';
 import {MessagingOperations} from './MessagingOperations';
 import {reviewEvents} from './review-events';
 import {IdField} from '../src/shared/ui/forms/IdField';
-import {adapterSystem, adapterTypeCode, idError} from '../src/shared/config/id-standards';
+import {adapterTypeCode, idError} from '../src/shared/config/id-standards';
+import {AdapterChannelEditor, fromDraft, toDraft, type ChannelDraft} from './AdapterChannelEditor';
+import {channelCommand, commandLabel, connectionTest, noCommandReason, testable, type ConnectionTestResult} from './connection-test';
+import {channelState, serverStates} from './protocol-detail';
+import {familyChannels, functionLabel} from '../src/shared/config/adapter-channels';
 import {ApiRouteReview, RouteOption} from './ApiRouteReview';
 import {fixtures} from './fixtures';
 import {RecordsTable, type TableViewState} from '../src/shared/ui/tables/RecordsTable';
-import {Permissions, type PermAction} from '../src/app/router/permissions';
+import {Permissions, permissionMenus, type PermAction} from '../src/app/router/permissions';
 import {ExcelToolbar} from '../src/shared/ui/ExcelToolbar';
 import {ConfigurationList} from '../src/features/configuration-management/components/ConfigurationList';
-import {
-  ConfigurationWorkbook,
-  unconnectedWorkbook
-} from '../src/features/configuration-management/components/ConfigurationWorkbook';
+import type {SettingsWorkbookPort, WorkbookKind} from '../src/shared/api/settings-workbook-port';
+import type {ExcelPort} from '../src/shared/api/excel-port';
+import {excelMode} from '../src/shared/config/excel-policy';
 import {isConfigurationRoute} from '../src/features/configuration-management/model/configuration-list';
 import {projectConfiguration, receiveLocation, wireProtocol} from './configuration-projection';
 import {DetailSections} from '../src/shared/ui/pages/DetailSections';
-import type {DetailView} from '../src/shared/ui/pages/detail-view';
+import type {DetailSection, DetailView, RouteTo} from '../src/shared/ui/pages/detail-view';
+import {auditColumns, auditValues} from '../src/shared/ui/tables/audit-columns';
+import {managedAudit} from './audit-fixture';
+import {adapterView, apiView, candidateDiff} from './protocol-detail';
 import {apiReferenceTables} from './api-references';
-import {ExcelReview} from './ExcelReview';
-import {excelSpecs} from './excel-contract';
+import {SettingsWorkbook} from '../src/features/configuration-management/components/SettingsWorkbook';
 import {PolicyReviewEditor} from './PolicyReviewEditor';
 import {isPolicy, newPolicy, PolicyDraft, PolicyRoute, labels} from './policy-review-model';
 import {policySeed} from './detail-store';
-import {screens} from '../src/app/router/catalog';
+import {openCreateWith, screens, screenTabs} from '../src/app/router/catalog';
+import {ScreenTabs} from '../src/shared/ui/pages/ScreenTabs';
+import {ChangeFlow} from '../src/shared/ui/pages/ChangeFlow';
+import {ApplyMode, applyImpactNotes, restartRule, rollingBlockers, type ApplyChange} from '../src/features/deployment-history/model/apply-plan';
+import {latestAppliedVersion} from '../src/features/deployment-history/model/deployment-display';
+import {notifyRollback, rollbackListeners, rollbackRequests, type RollbackRequest} from './rollback-store';
+import {processSources} from '../src/app/router/record-specs';
+import type {Lists} from '../src/shared/ui/forms/record-spec';
+import {batchTradeRows} from './batch-trade-rows';
+import {effectiveModules, menuEnabled} from '../src/shared/config/feature-modules';
+import {reviewModules} from './mock-port';
 import {Feedback} from '../src/shared/ui/feedback/Feedback';
 import {ConfirmDialog} from '../src/shared/ui/dialogs/ConfirmDialog';
 import {
+  type AdapterConfig,
   ack,
   adapterFamily,
   affectedApis,
@@ -77,17 +101,41 @@ import {
   NodeSample,
   adapterSeed,
   apiSeed,
-  decisionText
+  decisionText,
+  apiSourceRefs,
+  bindConflictWith,
+  channelLabel,
+  channelOf,
+  channelPairError,
+  channelUsers,
+  orderChannels,
+  channelIdFor,
+  isInbound,
+  parseTradeRow,
+  resolveRef,
+  validateChannels,
+  issuedSeq
 } from './design-model';
 /** TGT 원천 표본(02 표 385)의 전체 필드. 목록 '등록 서버' 요약과 달리 상세는 개별 서버를 모두 보여 준다. */
-const label = (id: string) => screens.find(s => s.id === id)?.title || id;
+/**
+ * 같은 메뉴 안의 하위 유형(의견서 UI-17). 승인 정책·승인 목록이 같은 메뉴 이름을 두 번 보이거나 내부 키를 드러내지 않게
+ * [메뉴 이름, 하위 유형]으로 나눠 보인다. 정책 키(route)는 그대로다.
+ */
+const subTypes: Readonly<Record<string, readonly [string, string]>> = {
+  apis: ['거래 등록 관리', '요청·메시지 거래'],
+  jobs: ['거래 등록 관리', '처리 단계 거래'],
+  notifications: ['알림 설정 관리', '발송 규칙'],
+  'notification-recipients': ['알림 설정 관리', '수신 대상'],
+  'log-settings': ['로그 설정 관리', 'DB 로그 · 파일 로그']
+};
+const label = (id: string) => screens.find(s => s.id === id)?.title || subTypes[id]?.[0] || id;
+const subLabel = (id: string) => subTypes[id]?.[1] || '전체';
 const support = new Set<string>([
   ...releaseRoutes,
-  ...Object.keys(excelSpecs),
   'instances',
   'approval-policies',
-  'approvals',
-  'sync-management'
+  'sync-management',
+  'change-approvals'
 ]);
 const policyOptions = [
   {id: 'TRF-ORD-001', local: 60, global: 100},
@@ -107,7 +155,11 @@ interface Props {
   active: boolean;
   qaMode?: boolean;
   selectedRow?: readonly string[];
-  route: (id: string) => void;
+  /** 연관 조회로 넘어왔을 때 바로 열 항목 ID. 이 화면에 없는 ID면 목록을 그대로 둔다. */
+  openId?: string;
+  /** 연관 조회로 넘어온 검색 조건(목록 열 이름 기준). 이 화면에 없는 조건은 버린다. */
+  initialConditions?: readonly {label: string; value: string}[];
+  route: RouteTo;
   onGuard: (dirty: boolean, saving: boolean) => void;
   requestLeave: (action: () => void) => void;
   /**
@@ -120,6 +172,10 @@ interface Props {
   onEdit?: (intent: 'edit' | 'copy') => void;
   /** 입력 화면 취소·저장 후 원래 목록/상세로 복귀한다. */
   onExit?: () => void;
+  /** 설정 전체 엑셀 포트(04 U83). 없으면 [엑셀 다운로드 ▾]에 설정 전체 항목을 두지 않는다. */
+  workbook?: SettingsWorkbookPort;
+  /** 목록 엑셀 포트. 보이는 열 그대로 현재 조회 결과를 내려받는다. */
+  excel?: ExcelPort;
 }
 /**
  * 검토 세션 공유 상태. 상세에 포함된 처리 영역과 전용 입력 화면이 같은 후보·승인·적용 상태를 보도록
@@ -129,24 +185,24 @@ const sharedKeys = ['items', 'nodes', 'modes', 'history', 'env', 'observed', 'ex
 let sharedSession: Partial<Record<(typeof sharedKeys)[number], unknown>> | null = null;
 const sharedListeners = new Set<(s: Partial<Record<(typeof sharedKeys)[number], unknown>>) => void>();
 /**
- * 표본 SRC Adapter의 수신 보안(C260 · 수신 mTLS). 상세 원천이 없는 표시 행도 운영자가 전송 보안·인증서 요청 정책을 보게 한다.
+ * 표본 Server 설정('Adapter ID · 설정명')의 수신 보안(C260 · 수신 mTLS). 상세 원천이 없는 표시 행도 운영자가 전송 보안·인증서 요청 정책을 보게 한다.
  * 실제 제품은 Adapter TLS 정책(TlsPolicy) 원본을 그대로 표시한다.
  */
 const sampleInbound: Record<string, [short: string, full: string]> = {
-  'SAH-INT-001': ['HTTPS · 인증서 선택', 'HTTPS · Client 인증서 선택 요청(HTTPS·mTLS 공용) · mTLS 필수 API는 인증서로 다시 판정'],
-  'SAH-BAT-001': ['HTTPS · 인증서 선택', 'HTTPS · Client 인증서 선택 요청 · ERP 배치 Client는 인증서 결박'],
-  'SAH-EXT-001': ['mTLS + OAuth', 'mTLS 필수(신뢰 CA CRT-EXT-001 체인) + OAuth 추가 필수 · 인증서 미제공 연결은 TLS 단계에서 거절'],
-  'SAH-FIN-001': ['mTLS 필수', 'mTLS 필수(신뢰 CA CRT-FIN-001 체인) · 인증서 폐기 확인 HARD_FAIL'],
-  'SAH-GOV-001': ['mTLS 필수', 'mTLS 필수(신뢰 CA CRT-GOV-001 체인)'],
-  'SAH-PTN-001': ['mTLS + OAuth', 'mTLS 필수 + OAuth 추가 필수 · 인증서와 Client ID 매핑 일치 확인']
+  'ADH-0001 · 내부 업무 수신': ['HTTPS · 인증서 선택', 'HTTPS · Client 인증서 선택 요청(HTTPS·mTLS 공용) · mTLS 필수 거래는 인증서로 다시 판정'],
+  'ADH-0003 · 배치 업무 수신': ['HTTPS · 인증서 선택', 'HTTPS · Client 인증서 선택 요청 · ERP 배치 Client는 인증서 결박'],
+  'ADH-0001 · 외부 기관 수신': ['mTLS + OAuth', 'mTLS 필수(신뢰 CA CRT-EXT-001 체인) + OAuth 추가 필수 · 인증서 미제공 연결은 TLS 단계에서 거절'],
+  'ADH-0005 · 금융 기관 수신': ['mTLS 필수', 'mTLS 필수(신뢰 CA CRT-FIN-001 체인) · 인증서 폐기 확인 HARD_FAIL'],
+  'ADH-0009 · 공공 기관 수신': ['mTLS 필수', 'mTLS 필수(신뢰 CA CRT-GOV-001 체인)'],
+  'ADH-0004 · 제휴 업무 수신': ['mTLS + OAuth', 'mTLS 필수 + OAuth 추가 필수 · 인증서와 Client ID 매핑 일치 확인']
 };
-const inboundOf = (id: string): [string, string] => sampleInbound[id] || ['HTTPS', 'HTTPS · Client 인증서 요청 안 함 · 앱 인증은 API별 OAuth 정책'];
+const inboundOf = (id: string): [string, string] => sampleInbound[id] || ['HTTPS', 'HTTPS · Client 인증서 요청 안 함 · 앱 인증은 거래별 OAuth 정책'];
 /**
  * 저장된 변경 후보를 다음 단계로 진행한다(04 U54). 화면 버튼·명세 기반 저장(reviewEvents.stage)이 같은 규칙을 쓴다.
  * - 승인 생략 메뉴: 검증 후 시스템 승인 기록.
  * - 승인 필수 + instant: 시스템 관리자의 즉시 승인(이력 '즉시 승인', 신청자=승인자 기록).
  * - 승인 필수 + 신청: 승인 대기.
- * 공통 설정이 영향을 주는 API는 같은 결정으로 함께 재승인한다. 운영 반영은 별도 [동기화]다.
+ * 공통 설정이 영향을 주는 거래는 같은 결정으로 함께 재승인한다. 운영 반영은 별도 [동기화]다.
  */
 function advanceCandidate(
   s: {items: Record<string, Item>; env: Env; modes: Record<string, Mode>},
@@ -158,7 +214,7 @@ function advanceCandidate(
   const i = s.items[k],
     c = i?.candidate;
   if (!i || !c || c.stage !== '저장') return {error: '저장된 변경 후보가 없습니다. 목록을 다시 조회하세요.'};
-  if (!qaMode && i.route === 'apis' && !apiSeed(i) && !c.api) return {error: '전체 API 경로·정책 참조가 확인되지 않아 승인할 수 없습니다.'};
+  if (!qaMode && i.route === 'apis' && !apiSeed(i) && !c.api) return {error: '전체 거래 경로·정책 참조가 확인되지 않아 승인할 수 없습니다.'};
   if (c.adapter?.autoProtection === 'AUTO') return {error: '승인된 자동 장애 통제 임계·복구 프로파일이 확인되지 않아 승인할 수 없습니다.'};
   let impacted: string[] = [];
   if (i.route !== 'apis')
@@ -179,21 +235,21 @@ function advanceCandidate(
     const a = s.items[x];
     if (a) items[x] = {...a, candidate: {target: a.enabled, stage: other, reapprovalOf: i.id, changeReason: `${i.id} 변경 영향 재승인`, requestedBy: user, ...mark}};
   }
-  const tail = bundle.length ? ` · 영향 API ${bundle.length}건 함께 ${approved ? '승인' : '재승인 신청'}` : '';
+  const tail = bundle.length ? ` · 영향 거래 ${bundle.length}건 함께 ${approved ? '승인' : '재승인 신청'}` : '';
   return {
     items,
     message: (!required
-      ? '검증 완료 · 승인 생략 메뉴라 시스템 승인으로 기록했습니다. [동기화]하면 운영에 반영됩니다.'
+      ? '검증 완료 · 승인 생략 메뉴라 시스템 승인으로 기록했습니다. [적용]하면 운영에 반영됩니다.'
       : approved
-        ? `즉시 승인 완료 · 이력에 '즉시 승인 · ${user}'로 남았습니다. [동기화]하면 운영에 반영됩니다.`
-        : '승인 신청 완료 · 승인 권한자가 승인하면 [동기화]로 반영합니다.') + tail
+        ? `즉시 승인 완료 · 이력에 '즉시 승인 · ${user}'로 남았습니다. [적용]하면 운영에 반영됩니다.`
+        : '승인 신청 완료 · 승인 권한자가 승인하면 [적용]로 반영합니다.') + tail
   };
 }
 /**
  * 명세 기반 등록(record-store)의 변경 후보 저장을 이 시안의 후보·승인·동기화 상태에 등록한다.
  * 다시 저장하면 이전 승인은 무효가 되어 '저장' 단계부터 다시 승인받는다(승인된 내용과 적용 내용 일치 보장).
  */
-reviewEvents.stage = (route, id, name, created, follow, enabled) => {
+reviewEvents.stage = (route, id, name, created, follow, enabled, changes) => {
   const fresh = init();
   const base: NonNullable<typeof sharedSession> = sharedSession || Object.fromEntries(sharedKeys.map(k => [k, fresh[k]]));
   const items = {...(base.items as Record<string, Item>)};
@@ -210,7 +266,7 @@ reviewEvents.stage = (route, id, name, created, follow, enabled) => {
     retired: false,
     acks: {}
   };
-  items[k] = {...current, candidate: {target: enabled ?? (created || current.enabled), stage: '저장', name, changeReason: created ? '신규 등록' : '수정'}};
+  items[k] = {...current, candidate: {target: enabled ?? (created || current.enabled), stage: '저장', name, changeReason: created ? '신규 등록' : '수정', changes}};
   let message = '';
   let next = items;
   if (follow) {
@@ -226,14 +282,46 @@ reviewEvents.stage = (route, id, name, created, follow, enabled) => {
   for (const l of sharedListeners) l(sharedSession);
   return message;
 };
+/** 설정 전체 엑셀(04 U83)이 읽는 현재 항목. 화면을 아직 열지 않았으면 초기 시안을 만든다(검토 대역의 서버 현재값). */
+reviewEvents.workbookItems = () => ((sharedSession?.items as Record<string, Item> | undefined) || init().items);
+/**
+ * 설정 전체 엑셀 저장: 항목마다 단건 저장과 같은 변경 후보('저장' 단계)를 만든다. 승인·동기화는 기존 흐름을 그대로 탄다.
+ * 한 번에 모두 반영해 일부만 후보가 되는 상태를 만들지 않는다(검증은 저장소가 먼저 끝낸다).
+ */
+reviewEvents.workbookStage = (route, entries) => {
+  const fresh = init();
+  const base: NonNullable<typeof sharedSession> = sharedSession || Object.fromEntries(sharedKeys.map(k => [k, fresh[k]]));
+  const items = {...(base.items as Record<string, Item>)};
+  for (const e of entries) {
+    const k = key(route, e.id);
+    const current: Item = items[k] || {route, id: e.id, name: e.name, enabled: false, rev: 0, refs: 0, hold: 0, protected: false, retired: false, acks: {}};
+    items[k] = {
+      ...current,
+      candidate: {
+        target: e.enabled,
+        stage: '저장',
+        name: e.name,
+        changeReason: (e.created ? '신규 등록(엑셀)' : '수정(엑셀)') + (e.reason ? ' · ' + e.reason : ''),
+        ...(e.policy ? {policy: e.policy} : {}),
+        ...(e.adapter ? {adapter: e.adapter} : {}),
+        ...(e.api ? {api: e.api} : {})
+      }
+    };
+  }
+  sharedSession = {...base, items};
+  for (const l of sharedListeners) l(sharedSession);
+  return `변경 후보 ${entries.length}건을 저장했습니다. 상세 또는 [승인 관리]에서 승인 신청 후 [적용]하면 운영에 반영됩니다.`;
+};
+/** Adapter 입력 양식(04 U79): 공통 정보 + 통신 설정 카드 목록. 프로토콜별 값은 카드(ChannelDraft) 안에 있다. */
 interface AdapterForm {
   autoProtection: 'INHERIT' | 'MONITOR' | 'AUTO';
-  tls?: TlsPolicy;
-  protocol: Protocol;
-  messaging: MessagingValues;
+  protocol: AdapterProtocol;
   id: string;
   name: string;
-  endpoint: string;
+  description: string;
+  channels: ChannelDraft[];
+  /** 방향별 발급 최대 순번(지운 번호 포함, 04 U83). 복사등록은 새 Adapter라 비운다. */
+  issued?: {in: number; out: number};
   inherit: boolean;
   limit: string;
   policy: string;
@@ -266,6 +354,14 @@ interface State {
   apiEdit: ApiRouteDraft | null;
   protocolFilter: string;
   excelOpen: boolean;
+  /** 목록 [엑셀 업로드]에서 고른 파일(작업창이 이어받는다, 한 번만 고름). */
+  excelFile?: File | null;
+  /** [엑셀 다운로드 ▾]에서 고른 설정 전체 양식(EDIT=현재 설정, NEW=신규 등록). 작업창이 바로 내려받는다. */
+  workbookKind?: WorkbookKind | null;
+  /** 설정 전체 엑셀 대상 ID(현재 조회 결과). */
+  workbookIds?: string[];
+  /** 목록 내려받기 결과 안내. */
+  exportNote?: string;
   policyEdit: PolicyEdit | null;
   env: Env;
   excluded: string[];
@@ -286,15 +382,27 @@ interface State {
   scope: 'OBJECT' | 'DOMAIN' | 'ALL';
   /** 설정 동기화 관리의 메뉴 단위 범위. 일반 설정 메뉴에서는 현재 메뉴를 사용한다. */
   syncRoute: string;
+  /** 마지막 적용의 적용 ID(적용 이력 상세로 바로 이동). */
+  lastDeployment?: string;
+  /** 설정 변경 승인 탭의 선택·반려 사유. 롤백 신청은 'rb:신청 ID' 키로 고른다. */
+  approvalSel?: string[];
+  rejectReason?: string;
+  /** 적용 방식(04 U86). 기본은 전체 동시 적용. */
+  applyMode?: ApplyMode;
   message: string;
   error: string;
-  confirm: null | {title: string; message: string; run: () => void; label: string; trigger: HTMLElement | null};
+  confirm: null | {title: string; message: string; run: () => void; label: string; details?: React.ReactNode; trigger: HTMLElement | null};
   portKind: 'SRC' | 'TGT' | 'ADM';
   portNode: string;
   portAdapter: string;
   shared: boolean;
   reason: string;
   portStates: Record<string, string>;
+  /** 통신 설정 운영 명령(재접속·재구동) 입력: 대상 인스턴스('' = 전체)와 사유. */
+  opsNode: string;
+  opsReason: string;
+  /** 이 세션의 통신 설정 운영 기록 [시각, Adapter · 설정, 명령, 대상, 결과](감사 이력 대역). */
+  opsLog: string[][];
   groups: Group[];
   group: Group | null;
   rightsMenu: string;
@@ -304,6 +412,10 @@ interface State {
   logAdapter: string;
   logSaved: string;
   logKind: 'gateway' | 'adapter';
+  /** DEBUG 종료 시각(선택, 최대 24시간). 지나면 각 노드가 이전 수준으로 스스로 돌아간다. */
+  logUntil: string;
+  /** DEBUG 전문(Header·Body) 기록 최대 크기 KB(기본 4, 최대 64, 0이면 기록 안 함). */
+  logBodyKb: string;
 }
 const init = (env: Env = '개발'): State => {
   const mode = runtimeMode(env);
@@ -339,10 +451,13 @@ const init = (env: Env = '개발'): State => {
     confirm: null,
     portKind: 'SRC',
     portNode: 'JAG-01',
-    portAdapter: 'SAH-INT-001',
+    portAdapter: 'ADH-0001',
     shared: false,
     reason: '',
     portStates: {},
+    opsNode: '',
+    opsReason: '',
+    opsLog: [],
     groups: [
       {id: 'SYSADMIN', name: '시스템 관리자', scope: '운영', rights: {}, assigned: 1, protected: true},
       {
@@ -359,9 +474,11 @@ const init = (env: Env = '개발'): State => {
     logNode: 'JAG-01',
     logLevel: 'INFO',
     logInherit: true,
-    logAdapter: 'SAH-INT-001',
+    logAdapter: 'ADH-0001',
     logSaved: '',
-    logKind: 'adapter'
+    logKind: 'adapter',
+    logUntil: '',
+    logBodyKb: '4'
   };
 };
 function Metric({title, value, detail}: {title: string; value: React.ReactNode; detail?: string}) {
@@ -409,24 +526,56 @@ function Status({value}: {value: string}) {
     </span>
   );
 }
+/** 상세 하단 '등록 및 수정 정보'(배치·일반 설정 상세와 같은 공통 4열). 적용 이력이 있는 설정만 값이 있다. */
+function auditSection(route: string, id: string): DetailSection {
+  const v = auditValues(managedAudit(route, id));
+  return {title: '등록 및 수정 정보', fields: auditColumns.map((c, n) => [c, v[n]] as [string, string])};
+}
+/** 후보가 실제로 바꾸는 값 요약(설정 변경 승인 '변경 내용' 열·적용 확인창 공통, 의견서 UI-13·P1). */
+function changeText(i: Item, max = 2): string {
+  const c = i.candidate!;
+  const list = c.changes || [];
+  if (list.length) return list.slice(0, max).map(([f, a, b]) => `${f}: ${a} → ${b}`).join(' · ') + (list.length > max ? ` 외 ${list.length - max}건` : '');
+  if (c.retire) return '설정 삭제';
+  if (!i.rev) return '신규 설정';
+  if (c.target !== i.enabled) return c.target ? '사용 재개' : '사용 중지';
+  return c.changes ? '바뀌는 값 없음' : '비교 정보 없음 · 상세에서 확인';
+}
 export class DesignWorkspace extends React.Component<Props, State> {
+  // 켜진 기능 모듈로 거른 공통 코드(처리 단계 SRC 후보를 모듈에 맞게 거른다, 04 U71·U89).
+  static contextType = CodeBookContext;
+  declare context: React.ContextType<typeof CodeBookContext>;
   // 상세에 포함된 처리 영역은 처음 그릴 때부터 선택한 레코드를 대상으로 한다(첫 행으로 대체 금지).
   state = {
     ...init(),
     ...((sharedSession || {}) as Partial<State>),
-    focus: this.props.selectedRow ? key(this.props.id, this.props.selectedRow[0]) : ''
+    focus: this.props.selectedRow ? key(this.props.id, this.props.selectedRow[0]) : this.linkedFocus()
   } as State;
+  /** 연관 조회의 openId를 이 화면 항목 키로 바꾼다(없는 ID는 무시). */
+  private linkedFocus(): string {
+    const id = this.props.openId;
+    if (!id) return '';
+    const k = key(this.props.id, id);
+    return (this.state?.items || init().items)[k] ? k : '';
+  }
   private fromShared = false;
   private onShared = (next: Partial<Record<(typeof sharedKeys)[number], unknown>>) => {
     this.fromShared = true;
     this.setState(next as Pick<State, keyof State>);
   };
+  /** 롤백 신청이 생기거나 결정·적용되면 승인·적용 대기 화면을 다시 그린다. */
+  private onRollback = () => this.forceUpdate();
   componentDidMount() {
     sharedListeners.add(this.onShared);
+    rollbackListeners.add(this.onRollback);
+    // 거래 코드 하나로 모든 거래를 찾는다(04 U89): 처리 단계 거래 코드로 들어오면 같은 메뉴의 그 거래 상세를 연다.
+    if (this.props.id === 'apis' && this.props.openId && !this.linkedFocus() && (reviewEvents.listRows?.('jobs') ?? []).some(r => r[0] === this.props.openId))
+      this.props.route('jobs', false, undefined, this.props.openId);
     if (this.props.active && this.props.intent) this.applyIntent();
   }
   componentWillUnmount() {
     sharedListeners.delete(this.onShared);
+    rollbackListeners.delete(this.onRollback);
   }
   /** 공유 대상 상태가 바뀌면 다른 인스턴스에 전달한다(전달받은 변경은 다시 전파하지 않는다). */
   private broadcast(previous: State) {
@@ -488,7 +637,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
         policyEdit: null,
         group: null,
         sel: [],
-        focus: this.props.active && this.props.selectedRow ? key(this.props.id, this.props.selectedRow[0]) : '',
+        focus: this.props.active && this.props.selectedRow ? key(this.props.id, this.props.selectedRow[0]) : this.props.active ? this.linkedFocus() : '',
         query: '',
         message: '',
         error: '',
@@ -578,7 +727,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
   private update = (patch: Partial<State>) => this.setState(patch as Pick<State, keyof State>);
   private notice = (message: string) => this.update({message, error: ''});
   private fail = (error: string) => this.update({error, message: ''});
-  private confirm = (title: string, message: string, run: () => void, label = '확인') => {
+  private confirm = (title: string, message: string, run: () => void, label = '확인', details?: React.ReactNode) => {
     if (this.state.confirm) return;
     this.update({
       confirm: {
@@ -586,6 +735,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
         message,
         run,
         label,
+        details,
         trigger: document.activeElement instanceof HTMLElement ? document.activeElement : null
       }
     });
@@ -603,13 +753,13 @@ export class DesignWorkspace extends React.Component<Props, State> {
   private confirmStage = (i: Item) =>
     this.confirm(
       i.enabled ? '사용 중지' : '사용 재개',
-      `${i.id} · ${i.enabled ? '신규 거래 차단은 승인·동기화 이후 적용되고 진행 거래는 안전하게 종료합니다.' : '승인·동기화 및 준비 조건 충족 후 신규 거래를 허용합니다.'} 현재 적용 상태는 [동기화] 전까지 유지됩니다.`,
+      `${i.id} · ${i.enabled ? '신규 거래 차단은 승인·적용 이후 적용되고 진행 거래는 안전하게 종료합니다.' : '승인·적용 및 준비 조건 충족 후 신규 거래를 허용합니다.'} 현재 적용 상태는 [적용] 전까지 유지됩니다.`,
       () => this.stageAndFollow(i, !i.enabled),
       this.followLabel(i.route, i.enabled ? '사용 중지' : '사용 재개')
     );
   /**
-   * 공통 설정 변경이 영향을 주는 API(참조 closure). 정책·Adapter 변경은 영향 API 전체를 같은 묶음으로 재승인해야 한다
-   * (operational-ui-contract: 모든 API 변경 재승인 · 영향 API 건수/목록 및 일괄 신청·승인 제공).
+   * 공통 설정 변경이 영향을 주는 거래(참조 closure). 정책·Adapter 변경은 영향 거래 전체를 같은 묶음으로 재승인해야 한다
+   * (operational-ui-contract: 모든 거래 변경 재승인 · 영향 거래 건수/목록 및 일괄 신청·승인 제공).
    */
   private impactedApis = (i: Item) => {
     if (i.route === 'apis') return [] as string[];
@@ -619,7 +769,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
       return [] as string[];
     }
   };
-  /** 승인 모드: 원인 메뉴 또는 API 메뉴 정책 중 하나라도 승인 필수면 묶음 전체가 수동 승인 대상이다. */
+  /** 승인 모드: 원인 메뉴 또는 거래 메뉴 정책 중 하나라도 승인 필수면 묶음 전체가 수동 승인 대상이다. */
   private bundleRequired = (i: Item, apis: string[]) =>
     effectiveMode(this.state.env, this.state.modes, i.route) === '승인 필수' ||
     (apis.length > 0 && effectiveMode(this.state.env, this.state.modes, 'apis') === '승인 필수');
@@ -630,14 +780,18 @@ export class DesignWorkspace extends React.Component<Props, State> {
       '검증 및 승인 신청',
       `${i.id} · ${mode} · 검증 후 승인 결정을 기록합니다.` +
         (apis.length
-          ? ` 영향 API ${apis.length}건(${apis.slice(0, 5).join(', ')}${apis.length > 5 ? ` 외 ${apis.length - 5}건` : ''})을 함께 재승인 신청합니다.`
+          ? ` 영향 거래 ${apis.length}건(${apis.slice(0, 5).join(', ')}${apis.length > 5 ? ` 외 ${apis.length - 5}건` : ''})을 함께 재승인 신청합니다.`
           : '') +
-        ' 실제 적용은 상세의 [동기화]로 함께 진행합니다.',
+        ' 실제 적용은 상세의 [적용]로 함께 진행합니다.',
       () => this.submit(i),
       '신청'
     );
   };
   private route = (id: string) => this.props.route(id);
+  /** 상세의 연관 조회 이동(메뉴 · 검색 조건 · 바로 열 항목). */
+  private routeTo: RouteTo = (id, keep, conditions, openId) => this.props.route(id, keep, conditions, openId);
+  /** 연관 조회 대상 메뉴의 조회 권한이 없으면 사유를 돌려준다(QA 모드·권한 미연결은 제한 없음). */
+  private linkDenied = (route: string) => (this.props.qaMode || !this.props.permissions ? '' : this.props.permissions.why(route, 'view'));
   private current = () => Object.entries(this.state.items).filter(([, i]) => i.route === this.props.id && !i.retired);
   private chosen = () => this.current().find(([k]) => k === this.state.focus)?.[1] || this.current()[0]?.[1];
   private scopePreview = () => {
@@ -648,7 +802,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
       return {
         ids: [] as string[],
         excluded: [] as string[],
-        error: e instanceof Error ? e.message : '동기화 대상 확인 실패'
+        error: e instanceof Error ? e.message : '적용 대상 확인 실패'
       };
     }
   };
@@ -696,18 +850,23 @@ export class DesignWorkspace extends React.Component<Props, State> {
   /** 저장 버튼 묶음: [후보 저장] + 역할에 맞는 한 번에 진행 버튼. */
   private saveActions = (route: string, run: (mode: 'save' | 'request' | 'instant') => void, saveLabel = '후보 저장') => {
     const required = this.approvalRequired(route);
-    const next: {mode: 'request' | 'instant'; label: string; why: string} | null = !required
-      ? {mode: 'request', label: '저장 후 검증', why: this.deny('request', route)}
+    // 승인 신청 권한이 없으면 한 번에 진행 버튼은 보이지 않고 [후보 저장]만 남는다(04 U88).
+    const next: {mode: 'request' | 'instant'; label: string} | null = !required
+      ? this.can('request', route)
+        ? {mode: 'request', label: '저장 후 검증'}
+        : null
       : !this.instantDeny(route)
-        ? {mode: 'instant', label: '저장 후 즉시 승인', why: ''}
-        : {mode: 'request', label: '저장 후 승인 신청', why: this.deny('request', route)};
+        ? {mode: 'instant', label: '저장 후 즉시 승인'}
+        : this.can('request', route)
+          ? {mode: 'request', label: '저장 후 승인 신청'}
+          : null;
     return (
       <>
         <button className={next ? undefined : 'primary'} onClick={() => run('save')}>
           {saveLabel}
         </button>
         {next && (
-          <button className="primary" disabled={!!next.why} title={next.why || (next.mode === 'instant' ? '저장과 동시에 승인합니다. 이력에 즉시 승인으로 남습니다.' : undefined)} onClick={() => run(next.mode)}>
+          <button className="primary" title={next.mode === 'instant' ? '저장과 동시에 승인합니다. 이력에 즉시 승인으로 남습니다.' : undefined} onClick={() => run(next.mode)}>
             {next.label}
           </button>
         )}
@@ -718,7 +877,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
   private followUp = (k: string, mode: 'save' | 'request' | 'instant') => {
     if (mode !== 'save') this.advance(k, mode === 'instant');
   };
-  /** 원인 설정과 함께 움직이는 재승인 API 후보 키 목록. */
+  /** 원인 설정과 함께 움직이는 재승인 거래 후보 키 목록. */
   private bundleOf = (i: Item, items = this.state.items) =>
     Object.entries(items)
       .filter(([, x]) => x.route === 'apis' && x.candidate?.reapprovalOf === i.id)
@@ -738,21 +897,31 @@ export class DesignWorkspace extends React.Component<Props, State> {
         const bundle = this.bundleOf(current);
         this.setState(s => {
           const items: Record<string, Item> = {...s.items, [key(current.route, current.id)]: {...current, candidate: {...expected, stage: '저장' as const}}};
-          // 자동으로 만든 영향 API 재승인 후보는 신청 취소와 함께 제거한다.
+          // 자동으로 만든 영향 거래 재승인 후보는 신청 취소와 함께 제거한다.
           for (const k of bundle) items[k] = {...s.items[k], candidate: undefined};
           return {items};
         });
-        this.notice('승인 신청 취소 · 후보 저장 상태' + (bundle.length ? ` · 영향 API 재승인 ${bundle.length}건 취소` : ''));
+        this.notice('승인 신청 취소 · 후보 저장 상태' + (bundle.length ? ` · 영향 거래 재승인 ${bundle.length}건 취소` : ''));
       },
       '신청 취소'
     );
   };
-  /** 행위 권한이 없을 때의 이유(04 U52). QA 시안은 권한을 가정한다. 빈 문자열이면 허용. */
+  /**
+   * 행위 권한이 없을 때의 이유(04 U52). QA 시안은 권한을 가정한다. 빈 문자열이면 허용.
+   * 화면에서는 can()으로 버튼을 그릴지 정하고(권한이 없으면 숨김, 04 U88), deny()는 실행 직전 재확인·오류 문구에만 쓴다.
+   */
   private deny = (a: PermAction, route: string = this.props.id) =>
     this.props.qaMode || !this.props.permissions ? '' : this.props.permissions.why(route, a);
-  /** 승인 불가 이유: 승인 권한 + 본인 신청 제외(업무 분리). */
-  private approveDeny = (i: Item) =>
-    this.deny('approve', i.route) ||
+  /** 행위 권한이 있는가. 없으면 그 버튼은 보이지 않는다(04 U88). */
+  private can = (a: PermAction, route: string = this.props.id) => !this.deny(a, route);
+  /** 승인 불가 이유: 승인 권한 + 본인 신청 제외(업무 분리). 화면은 승인 권한이 있을 때만 버튼을 그리고 상태 사유(approveBlocked)를 보인다. */
+  private approveDeny = (i: Item) => this.deny('approve', i.route) || this.approveBlocked(i);
+  /** 승인 권한은 있으나 지금 승인할 수 없는 이유(빈 후보·본인 신청). 빈 문자열이면 승인할 수 있다. */
+  private approveBlocked = (i: Item) =>
+    // 바뀌는 값이 전혀 없는 수정 후보는 승인하지 않는다(무엇을 승인하는지 알 수 없음, 의견서 UI-13). 신청자가 다시 확인한다.
+    (i.rev && i.candidate && !i.candidate.retire && i.candidate.target === i.enabled && i.candidate.changes && !i.candidate.changes.length
+      ? '바뀌는 값이 없는 후보입니다. 신청자에게 변경 내용을 다시 확인하도록 반려하세요.'
+      : '') ||
     (!this.props.qaMode && !this.props.permissions?.selfApproval && i.candidate?.requestedBy && i.candidate.requestedBy === this.props.user
       ? '본인이 신청한 변경은 승인할 수 없습니다. 다른 승인 권한자가 승인합니다.'
       : '');
@@ -762,14 +931,127 @@ export class DesignWorkspace extends React.Component<Props, State> {
     this.setState(s => {
       const done: Candidate['stage'] = i.candidate!.retire ? '폐기 승인 완료' : '승인 완료';
       const items: Record<string, Item> = {...s.items, [key(i.route, i.id)]: {...i, candidate: {...i.candidate!, stage: done, approvedBy: this.props.user}}};
-      // 묶음 승인: 영향 API 재승인을 같은 결정으로 기록한다.
+      // 묶음 승인: 영향 거래 재승인을 같은 결정으로 기록한다.
       for (const k of bundle) items[k] = {...s.items[k], candidate: {...s.items[k].candidate!, stage: '승인 완료', approvedBy: this.props.user}};
       return {items};
     });
     this.notice(
-      this.props.qaMode ? '관리자 자체 승인 예시 · 승인/적용 권한은 별도입니다.' : '승인 결정 기록 · 동기화 필요'
+      this.props.qaMode ? '관리자 자체 승인 예시 · 승인/적용 권한은 별도입니다.' : '승인 결정 기록 · 적용 필요'
     );
   };
+  /** 적용 후보 → 변경 구분(적용 이력·순차 가능 판정·영향 안내에 같은 값을 쓴다). */
+  private applyChanges = (ids: readonly string[]) =>
+    ids.map(k => {
+      const i = this.state.items[k];
+      const c = i.candidate!;
+      const kind = c.retire ? '삭제' : !i.rev ? '신규 등록' : c.target !== i.enabled ? (c.target ? '사용 재개' : '사용 중지') : '수정';
+      return {route: i.route, id: i.id, kind} as {route: string; id: string; kind: '신규 등록' | '수정' | '사용 중지' | '사용 재개' | '삭제'};
+    });
+  /** 현재 운영 설정 버전(마지막 적용 완료)과 이번 적용의 목표 버전. 서버 적용 이력과 같은 값을 쓴다. */
+  private versions = () => {
+    const history = reviewEvents.listRows?.('deployment-history') || [];
+    return {current: latestAppliedVersion(history), target: Math.max(0, ...history.map(r => Number(r[1]) || 0)) + 1};
+  };
+  /**
+   * 인스턴스별 적용 진행(검토 대역 모의). 전체 동시: 정상·점검 인스턴스가 함께 전환하고 Drain·적용 대기는 복귀 시 적재.
+   * 순차: 순서대로 한 대씩 적용·확인하고, 장애 인스턴스에서 실패하면 그 뒤 인스턴스는 적용하지 않는다(이전 버전 유지).
+   */
+  private applyRun = (mode: ApplyMode, nodes: State['nodes']) => {
+    let stopped = false;
+    return nodes.map((n, i) => {
+      const ok = n.state === '정상' || n.state === '점검';
+      const base = {id: n.id, boot: n.boot, order: mode === 'ROLLING' ? i + 1 : undefined, durationMs: 1200 + i * 280};
+      if (mode !== 'ROLLING') return {...base, applied: ok, reason: ok ? undefined : n.state === '장애' ? '적용 실패: 인스턴스 응답 없음' : undefined};
+      if (stopped) return {...base, applied: false, stopped: true};
+      if (ok) return {...base, applied: true};
+      if (n.state === '장애') {
+        stopped = true;
+        return {...base, applied: false, reason: '적용 실패: 인스턴스 응답 없음 · 다음 인스턴스 적용 중단'};
+      }
+      return {...base, applied: false};
+    });
+  };
+  /** 승인된 롤백 신청을 적용한다(새 적용 ID·새 설정 버전, 기존 이력 불변). 롤백은 항상 전체 동시 적용이다. */
+  private applyRollback = (r: RollbackRequest) => {
+    const deny = this.deny('sync', 'deployment-history');
+    if (deny) return this.fail(deny);
+    const v = this.versions();
+    this.confirm(
+      '롤백 적용 확인',
+      `${r.id} · 설정 버전 ${r.to}의 내용으로 새 버전 ${v.target}을(를) 만들어 게이트웨이 ${this.state.nodes.length}대에 전체 동시 적용합니다(현재 운영 버전 ${v.current}). ` +
+        `버전 ${Number(r.to) + 1}~${v.current}에서 바뀐 설정이 함께 되돌아갑니다. 처리 중인 거래는 시작할 때의 버전으로 끝나고 새 거래부터 되돌린 설정을 씁니다.`,
+      () => {
+        if (r.stage !== '승인 완료') return this.fail('승인 완료 상태의 롤백 신청만 적용할 수 있습니다. 다시 조회하세요.');
+        const id = reviewEvents.deployed?.({
+          scope: '롤백',
+          changes: [{route: 'deployment-history', id: r.id, kind: '롤백'}],
+          nodes: this.applyRun('ALL', this.state.nodes),
+          mode: 'ALL',
+          rollback: {request: r.id, to: r.to}
+        });
+        r.stage = '적용 완료';
+        r.deployment = id;
+        notifyRollback();
+        this.update({lastDeployment: id || undefined, message: `${r.id} 롤백 적용 · 적용 ID ${id} · 인스턴스별 결과는 적용 이력에서 확인`, error: ''});
+      },
+      '롤백 적용'
+    );
+  };
+  /**
+   * 적용 확인창 상세(의견서 P1): 무엇이 어떻게 바뀌는지(변경 전 → 후), 수신 중단 가능성, 실패했을 때의 복구 기준.
+   * 환경·버전·대상 인스턴스·영향 거래는 확인 문장에 있다.
+   */
+  private applyDetails(ids: readonly string[], changes: readonly ApplyChange[], mode: ApplyMode): React.ReactNode {
+    const s = this.state,
+      shown = ids.slice(0, 8);
+    const stops = [
+      ...changes.filter(c => c.kind === '삭제' || c.kind === '사용 중지').map(c => `${c.id}: ${c.kind} — 적용 후 새 요청을 거절합니다(처리 중 거래는 끝까지 처리).`),
+      ...ids
+        .filter(
+          k =>
+            s.items[k].route === 'adapters' &&
+            // 수신이 끊길 수 있는 것은 TCP Server Bind 포트뿐이다(HTTP Server는 업무 Connector를 함께 써서 유지, 04 U87 BE-05).
+            (s.items[k].candidate?.adapter || s.items[k].adapter)?.protocol === 'TCP' &&
+            (s.items[k].candidate?.changes || []).some(([f]) => /수신|포트|연결 주소/.test(f))
+        )
+        .map(k => `${s.items[k].id}: TCP 수신 포트 변경은 그 설정의 신규 연결이 잠시 거절될 수 있습니다. HTTP 수신은 업무 Connector를 함께 써서 끊기지 않습니다.`)
+    ];
+    return (
+      <div className="apply-confirm">
+        <table className="data-table compact">
+          <thead>
+            <tr>
+              <th>설정 ID</th>
+              <th>변경 구분</th>
+              <th>변경 내용 (전 → 후)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map(k => {
+              const c = changes.find(x => x.id === s.items[k].id);
+              return (
+                <tr key={k}>
+                  <td>{s.items[k].id}</td>
+                  <td>{c?.kind || '수정'}</td>
+                  <td>{changeText(s.items[k], 3)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {ids.length > shown.length && <p className="muted">외 {ids.length - shown.length}건은 [적용 대기] 목록에서 확인합니다.</p>}
+        <p>
+          <strong>수신 중단 가능성</strong> · {stops.length ? stops.join(' ') : '없음 — 연결을 끊지 않고 새 거래부터 바뀐 설정을 씁니다.'}
+        </p>
+        <p>
+          <strong>실패하면</strong> ·{' '}
+          {mode === 'ALL'
+            ? '어느 인스턴스도 바꾸지 않고 이전 버전으로 계속 처리합니다. 원인을 고친 뒤 다시 적용합니다.'
+            : '다음 인스턴스 적용을 멈추고 부분 적용으로 남깁니다. [적용 이력] 상세에서 [실패 인스턴스 재적용] 또는 [롤백 신청](승인 후 적용)을 고릅니다.'}
+        </p>
+      </div>
+    );
+  }
   private sync = () => {
     const {ids, excluded, error} = this.scopePreview(),
       s = this.state;
@@ -815,7 +1097,16 @@ export class DesignWorkspace extends React.Component<Props, State> {
       this.fail(String(e));
       return;
     }
-    const plan = JSON.stringify([ids, s.items, s.nodes, s.excluded, s.env, s.modes, s.observed, s.scope]);
+    // 04 U86: 순차 적용은 버전이 섞여도 되는 변경에만 허용한다(서버도 같은 판정으로 다시 거절).
+    const mode: ApplyMode = s.applyMode || 'ALL';
+    const changes = this.applyChanges(ids);
+    const blockers = mode === 'ROLLING' ? rollingBlockers(changes) : [];
+    if (blockers.length) {
+      this.fail('순차 적용을 할 수 없는 변경이 있습니다. 전체 동시 적용을 쓰세요. ' + blockers.join(' '));
+      return;
+    }
+    const versions = this.versions();
+    const plan = JSON.stringify([ids, s.items, s.nodes, s.excluded, s.env, s.modes, s.observed, s.scope, mode]);
     const revisions = ids
       .slice(0, 4)
       .map(k => `${s.items[k].id} 변경 버전 ${s.items[k].rev} → ${s.items[k].rev + 1}`)
@@ -825,8 +1116,9 @@ export class DesignWorkspace extends React.Component<Props, State> {
       .map(n => `${n.id}(기동 ${n.boot}회차)`)
       .join(', ');
     this.confirm(
-      '설정 동기화 확인',
-      `${s.scope === 'ALL' ? '시스템 전체' : s.scope === 'DOMAIN' ? '메뉴 전체' : '선택 레코드'} · ${ids.length}개 후보 (${revisions}${ids.length > 4 ? ' 외 ' + (ids.length - 4) + '건' : ''})${excludedText} · 대상 ${s.nodes.length}대${boots ? ' (' + boots + (s.nodes.length > 4 ? ' 외 ' + (s.nodes.length - 4) + '대' : '') + ')' : ''} · ${s.env} 환경. 영향 API ${impacts.length}건${impacts.length ? ' (' + impacts.slice(0, 4).join(', ') + (impacts.length > 4 ? ' 외 ' + (impacts.length - 4) + '건' : '') + ')' : ''} · 확인된 참조만 검증합니다. 전체 승인 서명·서버 적용 확인은 연결된 권위 서비스가 필요합니다.`,
+      '설정 적용 확인',
+      `${mode === 'ROLLING' ? '순차 적용(한 대씩 확인 후 다음, 실패 시 중단)' : '전체 동시 적용(모두 준비·검증 후 한 번에 전환)'} · 운영 설정 버전 ${versions.current} → ${versions.target} · ` +
+      `${s.scope === 'ALL' ? '시스템 전체' : s.scope === 'DOMAIN' ? '메뉴 전체' : '선택 레코드'} · ${ids.length}개 후보 (${revisions}${ids.length > 4 ? ' 외 ' + (ids.length - 4) + '건' : ''})${excludedText} · 대상 ${s.nodes.length}대${boots ? ' (' + boots + (s.nodes.length > 4 ? ' 외 ' + (s.nodes.length - 4) + '대' : '') + ')' : ''} · ${s.env} 환경. 영향 거래 ${impacts.length}건${impacts.length ? ' (' + impacts.slice(0, 4).join(', ') + (impacts.length > 4 ? ' 외 ' + (impacts.length - 4) + '건' : '') + ')' : ''} · 확인된 참조만 검증합니다. 전체 승인 서명·서버 적용 확인은 연결된 권위 서비스가 필요합니다.`,
       () => {
         const now = this.state;
         if (
@@ -839,7 +1131,8 @@ export class DesignWorkspace extends React.Component<Props, State> {
             now.env,
             now.modes,
             now.observed,
-            now.scope
+            now.scope,
+            now.applyMode || 'ALL'
           ])
         ) {
           this.fail('확인 이후 대상·설정·노드 또는 정책이 변경되었습니다. 다시 확인하세요.');
@@ -860,10 +1153,12 @@ export class DesignWorkspace extends React.Component<Props, State> {
                 kind: c.retire ? '삭제' : !now.items[k].rev ? '신규 등록' : c.target !== now.items[k].enabled ? (c.target ? '사용 재개' : '사용 중지') : '수정'
               };
             }),
-            nodes: now.nodes.map(n => ({id: n.id, boot: n.boot, applied: n.state === '정상' || n.state === '점검'}))
+            nodes: this.applyRun(mode, now.nodes),
+            mode
           });
           this.update({
             items: next,
+            lastDeployment: deployment || undefined,
             history: [
               ...now.history,
               ...ids.map(k => ({
@@ -881,8 +1176,8 @@ export class DesignWorkspace extends React.Component<Props, State> {
                 ? '설정 저장 · 대상 서버 없음 / 적용 확인 대기'
                 : ids.every(k => syncState(next[k], now.nodes) === '적용 완료')
                   ? this.props.qaMode
-                    ? '동기화 요청 완료 · 인스턴스별 적용 결과 확인'
-                    : '동기화 완료 · 인스턴스별 적용 결과 확인'
+                    ? '적용 요청 완료 · 인스턴스별 적용 결과 확인'
+                    : '적용 완료 · 인스턴스별 적용 결과 확인'
                   : '부분 적용 또는 미확인 · 실패 노드 재확인 필요',
             error: ''
           });
@@ -893,7 +1188,8 @@ export class DesignWorkspace extends React.Component<Props, State> {
           this.fail(String(e));
         }
       },
-      this.props.qaMode ? '동기화 검토' : '동기화'
+      this.props.qaMode ? '적용 검토' : '적용',
+      this.applyDetails(ids, changes, mode)
     );
   };
   private resizeNodes = (n: number) => {
@@ -904,7 +1200,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
         old[i] || {
           id: `JAG-${String(i + 1).padStart(2, '0')}`,
           boot: ++this.bootSeq,
-          state: '동기화 대기' as const,
+          state: '적용 대기' as const,
           capacity: 60
         }
     );
@@ -963,15 +1259,17 @@ export class DesignWorkspace extends React.Component<Props, State> {
       p = options.find(x => x.id === f.policy) || {id: f.policy, local: 0, global: 0};
     const limit = f.inherit ? 80 : Number(f.limit);
     const c = capacity(s.nodes, p.local, p.global);
-    const messageSource = f.protocol !== 'HTTP' && this.props.id === 'adapters';
-    const consumerSlots = valid(f.messaging.workers) ? Number(f.messaging.workers) : 0;
-    const prefetch = valid(f.messaging.prefetch) ? Number(f.messaging.prefetch) : 0;
+    // 메시징 소비 자원은 사용 중인 Consumer 설정들의 합(설정별 독립 자원, 04 U79).
+    const consumers = (f.protocol === 'KAFKA' || f.protocol === 'RABBITMQ') ? f.channels.filter(c => c.enabled && c.fn === 'CONSUMER') : [];
+    const messageSource = consumers.length > 0;
+    const consumerSlots = consumers.reduce((n, c) => n + (valid(c.messaging.workers) ? Number(c.messaging.workers) : 0), 0);
+    const prefetch = consumers.length && valid(consumers[0].messaging.prefetch) ? Number(consumers[0].messaging.prefetch) : 0;
     const ready = s.nodes.filter(n => n.state === '정상').length;
     const show = (v: number) => (s.observed && p.local ? `${v}건` : '미확인');
     const plan = valid(s.planned) && Number(s.planned) <= 20 ? Number(s.planned) : 0;
     const goal = valid(s.goal) ? Number(s.goal) : 0;
     return (
-      <Panel title="연결 및 처리 한도" desc="한 대 기준만 설정합니다. 서버 수와 적용값은 자동으로 계산됩니다.">
+      <Panel title="연결 및 처리 한도" desc="통신 설정마다 따로 적용되는 한 대 기준 상한입니다. 서버 수와 적용값은 자동으로 계산됩니다.">
         <div className="rv-node-strip">
           <span>
             <b>{s.observed ? s.nodes.length : '미확인'}</b> 등록 인스턴스
@@ -984,7 +1282,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
         <div className="rv-grid two">
           <label>
             한 대 기준{' '}
-            {f.protocol === 'HTTP' ? (this.props.id === 'adapters' ? '수신 연결' : '송신 연결 풀') : 'Broker 연결 자원'}{' '}
+            {f.protocol === 'HTTP' || f.protocol === 'TCP' ? '설정별 연결' : isJobProtocol(f.protocol) ? '설정별 연결 풀' : '설정별 Broker 연결 자원'}{' '}
             상한
             <select
               aria-label="연결 한도 방식"
@@ -1059,7 +1357,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
           <Metric title="현재 추가 1대 장애" value={show(c.additional)} />
         </div>
         <p className="rv-caption">
-          {f.protocol === 'HTTP' ? '물리 연결 합산:' : 'Broker 연결 예산 합산:'}{' '}
+          {f.protocol === 'HTTP' || f.protocol === 'TCP' ? '물리 연결 합산:' : 'Broker 연결 예산 합산:'}{' '}
           {s.observed && Number.isInteger(limit) && limit > 0
             ? `${s.nodes.length * limit}개 / 가동 ${ready * limit}개`
             : '미확인'}{' '}
@@ -1125,7 +1423,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
     }
   };
   private openForm = (i?: Item, copy = false) => {
-    if (i?.adapter && !isProtocol(i.adapter.protocol)) {
+    if (i?.adapter && !isAdapterProtocol(i.adapter.protocol)) {
       this.fail('업무 프로토콜을 확인할 수 없습니다.');
       return;
     }
@@ -1137,23 +1435,22 @@ export class DesignWorkspace extends React.Component<Props, State> {
       this.fail('기존 후보를 먼저 처리하세요.');
       return;
     }
-    const old = i ? adapterSeed(i) : undefined;
+    const old = i ? i.candidate?.adapter || adapterSeed(i) : undefined;
     this.update({
       error: '',
       message: '',
       form: {
         autoProtection: copy ? 'INHERIT' : old?.autoProtection || 'INHERIT',
-        tls: old?.tls ? (copy ? {...old.tls, serverKey: '', trustCa: '', clientKey: ''} : old.tls) : undefined,
         protocol: old?.protocol || 'HTTP',
-        messaging: old?.messaging
-          ? {...old.messaging, ...(copy ? {credentialRef: '', certificateRef: ''} : {})}
-          : defaultMessaging(),
         id: copy ? '' : i?.id || '',
         name: i?.name || '',
-        endpoint: old?.endpoint || (i ? fixtures[i.route]?.find(r => r[0] === i.id)?.[2] || '' : ''),
+        description: old?.description || '',
+        // 복사 등록은 설정 구조만 복사하고 내부 키는 새로 만든다(원본 설정과 참조가 섞이지 않게). 비밀 참조는 비운다.
+        channels: orderChannels(old?.channels || []).map(c => (copy ? {...toDraft(c, true), key: 'ch-' + Math.random().toString(36).slice(2, 10)} : toDraft(c))),
+        issued: copy || !old ? undefined : issuedSeq(old.channels, old.issued),
         inherit: old?.inherit ?? true,
         limit: old?.limit || '80',
-        policy: old?.policy || 'TRF-ORD-001',
+        policy: old?.policy || 'TRF-COM-001',
         level: old?.level || '상속',
         mode: copy ? '복사등록' : i ? '수정' : '등록'
       }
@@ -1163,38 +1460,47 @@ export class DesignWorkspace extends React.Component<Props, State> {
   };
   private saveForm = (mode: 'save' | 'request' | 'instant' = 'save') => {
     const f = this.state.form!;
-    if (
-      !f.id.trim() ||
-      f.id.length > 64 ||
-      /\s|[\x00-\x1f\x7f]/.test(f.id) ||
-      !f.name.trim() ||
-      !f.endpoint.trim() ||
-      (!f.inherit && !valid(f.limit))
-    ) {
-      this.fail('ID·이름·연결 주소 및 한도 입력을 확인하세요.');
+    if (!f.id.trim() || f.id.length > 64 || /\s|[\x00-\x1f\x7f]/.test(f.id) || !f.name.trim() || (!f.inherit && !valid(f.limit))) {
+      this.fail('Adapter ID·이름 및 한도 입력을 확인하세요.');
       return;
     }
-    if (f.mode !== '수정' && idError(this.props.id, f.id, adapterTypeCode(this.props.id, f.protocol))) {
-      this.fail(idError(this.props.id, f.id, adapterTypeCode(this.props.id, f.protocol)));
+    if (f.mode !== '수정' && !adapterTypeCode(f.protocol)) {
+      this.fail(`${f.protocol} 프로토콜은 지원 범위가 아니라 Adapter ID를 발급하지 않습니다.`);
+      return;
+    }
+    if (f.mode !== '수정' && idError(this.props.id, f.id, adapterTypeCode(f.protocol))) {
+      this.fail(idError(this.props.id, f.id, adapterTypeCode(f.protocol)));
       return;
     }
     if (!['INHERIT', 'MONITOR', 'AUTO'].includes(f.autoProtection)) {
       this.fail('자동 통제 정책을 확인하세요.');
       return;
     }
+    const channels = f.channels.map(c => fromDraft(f.protocol, c));
+    // 사용(활성화) 대상이면 사용 중인 유효 설정이 1개 이상 있어야 한다. 신규는 승인 신청·즉시 승인 때 활성화된다.
+    const target = this.state.items[key(this.props.id, f.id.trim())];
+    const activating = target ? target.enabled : mode !== 'save';
     const msgError =
-      validateTls(f.tls, this.props.id === 'adapters', f.protocol, f.endpoint) ||
-      validateMessaging(f.protocol, this.props.id === 'adapters', f.endpoint, f.messaging);
+      validateChannels(f.protocol, channels, activating) || bindConflictWith(this.state.items, {id: f.id.trim(), protocol: f.protocol, channels});
     if (msgError) {
       this.fail(msgError);
-      if (msgError.startsWith('Topic')) {
-        const field = document.querySelector<HTMLInputElement>('[aria-label="Topic"]');
-        field?.focus();
-        field?.scrollIntoView({block: 'center'});
-      }
       return;
     }
-    const data = {...f, messaging: normalizedMessaging(f.protocol, this.props.id === 'adapters', f.messaging)};
+    const data: AdapterConfig = {
+      autoProtection: f.autoProtection,
+      protocol: f.protocol,
+      id: f.id.trim(),
+      name: f.name.trim(),
+      description: f.description.trim(),
+      channels,
+      // 지운 설정의 번호도 다시 쓰지 않도록 발급 최대값을 함께 보관한다.
+      issued: issuedSeq(channels, f.issued),
+      inherit: f.inherit,
+      limit: f.limit,
+      policy: f.policy,
+      level: f.level,
+      mode: f.mode
+    };
     const policy = this.state.items[key('traffic-control', f.policy)];
     if (!policy || !policy.enabled || policy.retired || !policy.rev) {
       this.fail('현재 사용 가능한 업무 처리 정책을 선택하세요.');
@@ -1202,15 +1508,12 @@ export class DesignWorkspace extends React.Component<Props, State> {
     }
     const k = key(this.props.id, f.id.trim()),
       i = this.state.items[k];
-    if (
-      this.state.items[key(this.props.id === 'adapters' ? 'adapters-tgt' : 'adapters', f.id.trim())] ||
-      (i && (i.retired || f.mode !== '수정'))
-    ) {
+    if (i && (i.retired || f.mode !== '수정')) {
       this.fail('동일 ID가 존재합니다.');
       return;
     }
     if (i?.candidate) {
-      this.fail('기존 후보를 먼저 승인·동기화 또는 철회해야 합니다.');
+      this.fail('기존 후보를 먼저 승인·적용 또는 철회해야 합니다.');
       return;
     }
     const next: Item = i
@@ -1230,13 +1533,13 @@ export class DesignWorkspace extends React.Component<Props, State> {
         };
     this.confirm(
       'Adapter 후보 저장 확인',
-      `${f.id} · ${protocolName(f.protocol)} · ${f.mode} · 변경 버전 ${i?.rev || 0} · 승인 및 동기화 전 적용 설정은 변경되지 않습니다.`,
+      `${f.id} · ${protocolName(f.protocol)} · 통신 설정 ${channels.length}개 · ${f.mode} · 변경 버전 ${i?.rev || 0} · 승인 및 적용 전 적용 설정은 변경되지 않습니다. 바뀐 설정만 다시 만들고 다른 설정은 재시작하지 않습니다.`,
       () => {
         this.setState(s => ({
           items: {...s.items, [k]: next},
           form: null,
           focus: k,
-          message: '설정 후보 저장 · 승인 및 동기화 전에는 실제 운영에 반영되지 않습니다.',
+          message: '설정 후보 저장 · 승인 및 적용 전에는 실제 운영에 반영되지 않습니다.',
           error: ''
         }));
         this.followUp(k, mode);
@@ -1247,11 +1550,12 @@ export class DesignWorkspace extends React.Component<Props, State> {
   };
   private adapterForm = () => {
     const f = this.state.form!;
+    const current = this.state.items[key(this.props.id, f.id.trim())];
     return (
       <div className="rv-stack">
         <Panel
-          title={`${this.props.id === 'adapters' ? 'SRC' : 'TGT'} Adapter ${f.mode}`}
-          desc="연결 정보와 공통 정책을 정합니다. * 표시는 필수 입력 항목입니다."
+          title={`Adapter ${f.mode}`}
+          desc="공통 정보와 통신 설정을 정합니다. 하나의 Adapter는 프로토콜 하나만 씁니다. * 표시는 필수 입력 항목입니다."
           action={
             <button
               onClick={() =>
@@ -1266,10 +1570,23 @@ export class DesignWorkspace extends React.Component<Props, State> {
           }
         >
           <div className="rv-grid two">
+            <label>
+              프로토콜
+              <select
+                aria-label="프로토콜"
+                aria-required={f.mode !== '수정'}
+                value={f.protocol}
+                disabled={f.mode === '수정'}
+                title={f.mode === '수정' ? '등록 후에는 프로토콜을 바꿀 수 없습니다. 새 Adapter로 등록하세요.' : undefined}
+                onChange={e => this.formChange({protocol: e.target.value as AdapterProtocol, channels: []})}
+              >
+                <CodeOptions group="ADAPTER_PROTOCOL" />
+              </select>
+            </label>
             <IdField
               screen={this.props.id}
               label="Adapter ID"
-              typeCode={adapterTypeCode(this.props.id, f.protocol)}
+              typeCode={adapterTypeCode(f.protocol)}
               value={f.id}
               disabled={f.mode === '수정'}
               existing={Object.values(this.state.items)
@@ -1283,70 +1600,40 @@ export class DesignWorkspace extends React.Component<Props, State> {
               <input aria-label="Adapter 이름" aria-required="true" value={f.name} onChange={e => this.formChange({name: e.target.value})} />
             </label>
             <label>
-              프로토콜
-              <select
-                aria-label="프로토콜"
-                aria-required={f.mode !== '수정'}
-                value={f.protocol}
-                disabled={f.mode === '수정'}
-                onChange={e =>
-                  this.formChange({
-                    protocol: e.target.value as Protocol,
-                    endpoint: '',
-                    tls: undefined,
-                    messaging: defaultMessaging()
-                  })
-                }
-              >
-                <CodeOptions group="ADAPTER_PROTOCOL" />
-              </select>
-            </label>
-            <label>
-              {f.protocol !== 'HTTP'
-                ? 'Broker 주소 목록 (host:port, 쉼표 구분)'
-                : this.props.id === 'adapters'
-                  ? '수신 Bind 주소 / 포트'
-                  : '대상 Endpoint'}
-              <input
-                aria-label="연결 주소"
-                aria-required="true"
-                value={f.endpoint}
-                placeholder={
-                  f.protocol === 'KAFKA'
-                    ? 'kafka.example.invalid:9093'
-                    : f.protocol === 'RABBITMQ'
-                      ? 'rabbit.example.invalid:5671'
-                      : this.props.id === 'adapters'
-                        ? '0.0.0.0:8443'
-                        : 'https://target.example.invalid:8443'
-                }
-                onChange={e => this.formChange({endpoint: e.target.value})}
-              />
+              설명
+              <input aria-label="Adapter 설명" maxLength={200} value={f.description} placeholder="연계 대상·용도 (선택)" onChange={e => this.formChange({description: e.target.value})} />
             </label>
           </div>
           <p className="rv-caption">
-            {f.protocol === 'HTTP'
-              ? '실제 주소 유효성·포트 충돌·TLS·공유 자원 검증은 서버 권위 계약을 적용합니다.'
-              : '등록된 동일 클러스터 주소만 사용합니다. SRC는 외부 Broker에서 소비하며 포트를 열지 않습니다.'}
+            프로토콜을 바꾸면 통신 설정을 다시 입력합니다. 지원 기능: {familyChannels[f.protocol].in[1]}(수신) · {familyChannels[f.protocol].out[1]}(송신)
+            {isJobProtocol(f.protocol) ? ' · 파일·DB Adapter는 처리 단계 거래의 SRC·TGT로 씁니다.' : ''}
           </p>
         </Panel>
-        {f.protocol === 'HTTP' && (
-          <TlsPolicyFields
-            source={this.props.id === 'adapters'}
-            value={f.tls}
-            onChange={tls => this.formChange({tls})}
-          />
-        )}{' '}
-        {f.protocol !== 'HTTP' && (
-          <Panel title="메시징 설정" desc="프로토콜과 수신/송신 역할에 필요한 항목만 설정합니다.">
-            <MessagingFields
-              protocol={f.protocol}
-              source={this.props.id === 'adapters'}
-              value={f.messaging}
-              onChange={patch => this.formChange({messaging: {...f.messaging, ...patch}})}
-            />
-          </Panel>
-        )}
+        <AdapterChannelEditor
+          adapterId={f.id.trim()}
+          protocol={f.protocol}
+          channels={f.channels}
+          issued={f.issued}
+          onIssued={issued => this.formChange({issued: issuedSeq([], {in: Math.max(issued.in, f.issued?.in || 0), out: Math.max(issued.out, f.issued?.out || 0)})})}
+          onChange={channels => this.formChange({channels})}
+          usersOf={k => (current ? channelUsers(this.state.items, current.id, k) : [])}
+          canTest={this.can('edit', 'adapters')}
+          onTested={(c, r) => this.recordTest(f.id.trim() || '신규 Adapter', c.name, r)}
+          certificates={(fixtures['keys-certificates'] || []).filter(r => r[0].startsWith('CRT-')).map(r => r[0])}
+          // 용도별 인증서(키·인증서 관리의 '용도' 열). 실제 제품은 서버가 용도·유효 상태로 거른 목록을 준다.
+          certificatesFor={use => {
+            const kinds = {server: ['TLS 서버'], client: ['TLS Client'], callerCa: ['호출자 신뢰 CA'], targetCa: ['대상 신뢰 CA']}[use];
+            return (fixtures['keys-certificates'] || []).filter(r => kinds.includes(r[2])).map(r => r[0]);
+          }}
+          sendSecrets={(fixtures['keys-certificates'] || []).filter(r => r[2] === '송신 인증 비밀').map(r => r[0])}
+          brokerCredentials={(fixtures['keys-certificates'] || []).filter(r => r[2] === '브로커 접속 계정').map(r => r[0])}
+          extractions={(fixtures['value-extraction'] || []).map(r => r[0])}
+          credentials={(fixtures['keys-certificates'] || [])
+            .filter(r => (f.protocol === 'JDBC' ? r[2] === 'DB 접속 계정' : ['SSH 키', '파일 서버 계정'].includes(r[2])))
+            .map(r => r[0])}
+          drivers={dbKind => (fixtures['jdbc-drivers'] || []).filter(r => r[2] === dbKind).map(r => r[0])}
+          showError={!!this.state.error}
+        />
         {this.capacityView(f)}
         <Panel title="파일 로그" desc="공통 설정을 상속하고 필요한 경우만 개별 설정합니다.">
           <label>
@@ -1432,10 +1719,13 @@ export class DesignWorkspace extends React.Component<Props, State> {
         <div className="rv-actions">
           <button
             disabled={blocked || pending || a.groupAllowed}
+            title={
+              a.groupAllowed ? '이미 서버군 가상 응답이 허용되어 있습니다.' : pending ? '처리 중인 서버군 변경 후보가 있습니다. 먼저 승인·적용하거나 폐기하세요.' : blocked ? '실행 모드·적용 노드 조건을 확인하세요(운영 모드는 허용할 수 없습니다).' : undefined
+            }
             onClick={() =>
               this.confirm(
                 '서버군 허용 후보 저장',
-                `${mode} · ${s.nodes.length}대 · 승인 및 동기화 전 적용 허용 OFF`,
+                `${mode} · ${s.nodes.length}대 · 승인 및 적용 전 적용 허용 OFF`,
                 () => this.update({virtualGroupCandidate: true, virtualGroupStage: '저장'}),
                 '후보 저장'
               )
@@ -1445,10 +1735,13 @@ export class DesignWorkspace extends React.Component<Props, State> {
           </button>
           <button
             disabled={pending || !s.virtualGroup || mode === 'PROD'}
+            title={
+              mode === 'PROD' ? '운영 모드는 항상 차단 상태라 바꿀 것이 없습니다.' : pending ? '처리 중인 서버군 변경 후보가 있습니다. 먼저 승인·적용하거나 폐기하세요.' : !s.virtualGroup ? '이미 서버군 가상 응답이 차단되어 있습니다.' : undefined
+            }
             onClick={() =>
               this.confirm(
                 '서버군 차단 후보 저장',
-                '활성 가상 API는 실제 TGT로 전환하지 않습니다.',
+                '활성 가상 거래는 실제 TGT로 전환하지 않습니다.',
                 () => this.update({virtualGroupCandidate: false, virtualGroupStage: '저장'}),
                 '후보 저장'
               )
@@ -1462,7 +1755,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
               onClick={() =>
                 this.confirm(
                   '검증 및 승인 신청',
-                  '서버군 허용 설정 변경 · 적용은 별도 동기화',
+                  '서버군 허용 설정 변경 · 적용은 별도 적용',
                   () =>
                     this.update({
                       virtualGroupStage:
@@ -1503,7 +1796,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
                   s.virtualGroupStage
                 ]);
                 this.confirm(
-                  '서버군 설정 동기화',
+                  '서버군 설정 적용',
                   `${mode} · ${s.nodes.length}대 · ${s.virtualGroupCandidate ? '허용' : '차단'}`,
                   () => {
                     const n = this.state,
@@ -1535,11 +1828,11 @@ export class DesignWorkspace extends React.Component<Props, State> {
                       virtualGroupStage: undefined
                     });
                   },
-                  '동기화'
+                  '적용'
                 );
               }}
             >
-              동기화
+              적용
             </button>
           )}
           {pending && (
@@ -1555,16 +1848,28 @@ export class DesignWorkspace extends React.Component<Props, State> {
       </Panel>
     );
   };
-  private apiOptions = (direction: 'adapters' | 'adapters-tgt'): RouteOption[] =>
+  /**
+   * 거래 SRC/TGT 선택지(04 U79): 사용 중인 실시간 프로토콜 Adapter의 사용 중인 통신 설정 중 방향이 맞는 것만.
+   * SRC=수신 계열(Server·Consumer), TGT=송신 계열(Client·Producer). 같은 Adapter가 양쪽에 모두 나올 수 있다.
+   */
+  private apiOptions = (direction: 'IN' | 'OUT'): RouteOption[] =>
     Object.values(this.state.items)
-      .filter(i => i.route === direction && i.enabled && !i.retired && i.rev > 0 && adapterFamily(i) !== undefined)
-      .map(i => ({
-        id: i.id,
-        name: i.name,
-        protocol: adapterFamily(i)!,
-        destination: i.adapter?.messaging?.destination,
-        routingKey: i.adapter?.messaging?.routingKey
-      }));
+      .filter(i => i.route === 'adapters' && i.enabled && !i.retired && i.rev > 0 && isProtocol(adapterFamily(i)))
+      .flatMap(i =>
+        (i.adapter?.channels || [])
+          .filter(c => c.enabled && isInbound(c) === (direction === 'IN'))
+          .map(c => ({
+            id: i.id,
+            name: i.name,
+            channel: c.key,
+            channelName: c.name,
+            fnLabel: functionLabel(c.fn),
+            protocol: adapterFamily(i) as Protocol,
+            destination: c.messaging?.destination,
+            routingKey: c.messaging?.routingKey,
+            ackHex: c.tcp?.ackHex
+          }))
+      );
   private asyncOptions = () =>
     Object.values(this.state.items)
       .filter(
@@ -1576,6 +1881,21 @@ export class DesignWorkspace extends React.Component<Props, State> {
           fixtures['communication-policies']?.some(r => r[0] === i.id && r[2] === '비동기')
       )
       .map(i => ({id: i.id, name: i.name}));
+  /** 처리 단계 거래 기능 모듈(JOB)이 켜져 있고 조회 권한이 있는가. */
+  private batchOn = () =>
+    menuEnabled('jobs', effectiveModules(reviewModules())) && (!this.props.permissions || this.props.permissions.can('jobs', 'view'));
+  /** 처리 단계 거래 등록을 쓸 수 없는 이유(권한). */
+  private batchDenied = () =>
+    this.props.permissions && !this.props.permissions.can('jobs', 'edit') ? this.props.permissions.why('jobs', 'edit') : '';
+  /** 처리 단계 SRC 후보(04 U89): 배치 기능 모듈이 켜져 있고 처리 단계 거래 등록 권한이 있을 때만. */
+  private processOptions = (): {ref: string; label: string}[] => {
+    if (!this.batchOn() || this.batchDenied()) return [];
+    const l = {'adapter-channels': reviewEvents.listRows?.('adapter-channels') ?? []} as Lists;
+    return processSources(l, this.context).map(ref => {
+      const row = l['adapter-channels'].find(x => x[0] === ref)!;
+      return {ref, label: `${ref} · ${row[6]}${row[5] === '송신' && row[6] === 'TCP' ? ' Polling' : ''}`};
+    });
+  };
   private openApi = (i?: Item, copy = false) => {
     if (i && (!apiSeed(i) || i.protected || i.candidate)) {
       this.fail('상세 원천이 없거나 기존 후보가 있습니다. 기존 목록 및 원천 계약을 확인하세요.');
@@ -1616,30 +1936,46 @@ export class DesignWorkspace extends React.Component<Props, State> {
   private saveApi = (mode: 'save' | 'request' | 'instant' = 'save') => {
     const d = this.state.apiEdit;
     if (!d) return;
-    const src = this.apiOptions('adapters').find(x => x.id === d.sourceId),
-      tgt = this.apiOptions('adapters-tgt').find(x => x.id === d.targetId);
-    if (!src || !tgt) {
+    const srcA = this.apiOptions('IN').find(x => x.id === d.sourceId),
+      tgtA = this.apiOptions('OUT').find(x => x.id === d.targetId);
+    if (!srcA || !tgtA) {
       this.fail('사용 중인 SRC·TGT Adapter를 선택하세요.');
       return;
     }
-    // 추가 SRC: HTTP 계열만, 활성 SRC, 대표·서로 중복 금지(04 P15). 메시징은 원천별 API로 분리한다.
+    // 통신 설정 명시 선택·방향·자기 호출 검증(첫 설정 자동 사용 없음).
+    const pair = channelPairError(this.state.items, d.sourceId, d.sourceChannel, d.targetId, d.targetChannel);
+    if (pair) {
+      this.fail(pair);
+      return;
+    }
+    const src = this.apiOptions('IN').find(x => x.id === d.sourceId && x.channel === d.sourceChannel)!,
+      tgt = this.apiOptions('OUT').find(x => x.id === d.targetId && x.channel === d.targetChannel)!;
+    // 추가 SRC: HTTP 계열 Server 설정만, 대표·서로 중복 금지(04 P15). 메시징은 원천별 거래로 분리한다.
     const extras = d.extraSources || [];
-    const ids = apiSourceIds(d);
+    const refs = apiSourceRefs(d).map(x => x.id + '#' + x.channel);
     if (extras.length && src.protocol !== 'HTTP') {
-      this.fail('추가 수신 Adapter는 HTTP·HTTPS API에서만 사용할 수 있습니다.');
+      this.fail('추가 SRC 통신 설정은 HTTP·HTTPS 거래에서만 사용할 수 있습니다.');
       return;
     }
-    if (extras.some(x => !x.id) || new Set(ids).size !== ids.length) {
-      this.fail('추가 수신 Adapter를 선택하고 중복을 제거하세요.');
+    if (extras.some(x => !x.id || !x.channel) || new Set(refs).size !== refs.length) {
+      this.fail('추가 SRC 통신 설정을 고르고 중복을 제거하세요.');
       return;
     }
-    if (extras.some(x => this.apiOptions('adapters').find(o => o.id === x.id)?.protocol !== 'HTTP')) {
-      this.fail('추가 수신 Adapter는 활성 상태의 HTTP·HTTPS SRC만 선택할 수 있습니다.');
+    if (extras.some(x => this.apiOptions('IN').find(o => o.id === x.id && o.channel === x.channel)?.protocol !== 'HTTP')) {
+      this.fail('추가 SRC는 사용 중인 HTTP·HTTPS Server 설정만 고를 수 있습니다.');
       return;
     }
+    for (const x of extras) {
+      const e = channelPairError(this.state.items, x.id, x.channel, d.targetId, d.targetChannel);
+      if (e) {
+        this.fail(e);
+        return;
+      }
+    }
+    const srcChannel = channelOf(this.state.items[key('adapters', d.sourceId)]?.adapter, d.sourceChannel);
     const error =
       validateRoute(d, src.protocol, tgt.protocol) ||
-      validateApiSecurity(d.security, this.state.items[key('adapters', d.sourceId)]?.adapter?.tls, src.protocol) ||
+      validateApiSecurity(d.security, srcChannel?.tls, src.protocol) ||
       validateVirtual(
         d.virtualResponse,
         this.virtualAuthority(),
@@ -1664,21 +2000,26 @@ export class DesignWorkspace extends React.Component<Props, State> {
     const k = key('apis', d.id),
       i = this.state.items[k];
     if (i && (i.retired || d.mode !== '수정' || i.candidate)) {
-      this.fail('API ID 중복 또는 기존 후보 확인 필요');
+      this.fail('거래 코드 중복 또는 기존 후보 확인 필요');
+      return;
+    }
+    const combo = validateCombination(src.protocol, tgt.protocol, src.ackHex);
+    if (combo) {
+      this.fail(combo);
       return;
     }
     if (
-      src.protocol !== 'HTTP' &&
+      (src.protocol === 'KAFKA' || src.protocol === 'RABBITMQ') &&
       !(src.protocol === 'KAFKA' ? topicNames(src.destination || '') : [src.destination]).includes(d.sourcePath)
     ) {
       this.fail('등록된 원천 Topic/Queue를 선택하세요.');
       return;
     }
     if (!this.props.qaMode && legacyRouteConflict(this.state.items, d, src.protocol)) {
-      this.fail('등록된 API의 수신 경로와 충돌합니다.');
+      this.fail('등록된 거래의 SRC Endpoint와 충돌합니다.');
       return;
     }
-    // 같은 수신 Adapter에서 같은 Method·수신 경로를 쓰는 API가 있으면 어떤 API와 충돌하는지 알려 준다.
+    // 같은 수신 Adapter에서 같은 Method·수신 URI를 쓰는 거래가 있으면 어떤 거래와 충돌하는지 알려 준다.
     const clash = Object.values(this.state.items).find(
       v =>
         v.route === 'apis' &&
@@ -1689,8 +2030,8 @@ export class DesignWorkspace extends React.Component<Props, State> {
     if (clash) {
       this.fail(
         src.protocol === 'HTTP'
-          ? `${clash.id}(${clash.name})가 같은 수신 Adapter에서 ${d.method} ${d.sourcePath}를 이미 사용합니다. 수신 경로 또는 수신 Adapter를 변경하세요.`
-          : `${clash.id}(${clash.name})가 같은 수신 원천·조건을 이미 사용합니다. 경로 조건 또는 우선순위를 변경하세요.`
+          ? `${clash.id}(${clash.name}) 거래가 같은 SRC 통신 설정에서 ${d.method} ${d.sourcePath} 경로를 이미 사용합니다. 수신 URI 또는 SRC 통신 설정을 변경하세요.`
+          : `${clash.id}(${clash.name}) 거래가 같은 수신 원천·조건을 이미 사용합니다. 경로 조건 또는 우선순위를 변경하세요.`
       );
       return;
     }
@@ -1724,14 +2065,14 @@ export class DesignWorkspace extends React.Component<Props, State> {
           acks: {}
         };
     this.confirm(
-      'API 후보 저장 확인',
-      `${d.id} · ${protocolName(src.protocol)} → ${protocolName(tgt.protocol)} · 모든 변경 재승인 후 동기화${d.virtualResponse?.enabled ? ` · 가상 응답 · ${this.state.env} · 허용 Client ${d.virtualResponse.clients.join(', ')} · 실제 TGT 미호출` : ''}`,
+      '거래 후보 저장 확인',
+      `${d.id} · ${protocolName(src.protocol)} → ${protocolName(tgt.protocol)} · 모든 변경 재승인 후 적용${d.virtualResponse?.enabled ? ` · 가상 응답 · ${this.state.env} · 허용 Client ${d.virtualResponse.clients.join(', ')} · 실제 TGT 미호출` : ''}`,
       () => {
         this.setState(s => ({
           items: {...s.items, [k]: next},
           apiEdit: null,
           focus: k,
-          message: 'API 설정 후보 저장 · 실제 운영 미적용',
+          message: '거래 설정 후보 저장 · 실제 운영 미적용',
           error: ''
         }));
         this.followUp(k, mode);
@@ -1743,16 +2084,27 @@ export class DesignWorkspace extends React.Component<Props, State> {
   private apiForm = () => {
     const d = this.state.apiEdit!;
     return (
-      <Panel title={`API ${d.mode}`} desc="활성 Adapter와 수신·송신 경로를 설정합니다. * 표시는 필수 입력 항목입니다.">
+      <Panel title={`거래 ${d.mode}`} desc="SRC·TGT 통신 설정과 Endpoint를 설정합니다. * 표시는 필수 입력 항목입니다.">
         <ApiRouteReview
           draft={d}
-          sourceOptions={this.apiOptions('adapters')}
-          targetOptions={this.apiOptions('adapters-tgt')}
+          sourceOptions={this.apiOptions('IN')}
+          targetOptions={this.apiOptions('OUT')}
           asyncOptions={this.asyncOptions()}
-          existingIds={Object.values(this.state.items)
-            .filter(x => x.route === 'apis')
-            .map(x => x.id)}
+          existingIds={[
+            ...Object.values(this.state.items)
+              .filter(x => x.route === 'apis')
+              .map(x => x.id),
+            // 처리 단계 거래와 같은 거래 코드 체계(04 U89).
+            ...(reviewEvents.listRows?.('jobs') ?? []).map(r => r[0])
+          ]}
           showIdError={!!this.state.error}
+          processOptions={this.processOptions()}
+          onProcessSource={ref => {
+            // 같은 메뉴·같은 등록 흐름에서 처리 단계 입력으로 이어 간다(04 U89). 입력한 거래 코드·이름은 그대로 넘긴다.
+            this.props.onGuard(false, false);
+            this.update({apiEdit: null});
+            this.props.route('jobs', false, undefined, openCreateWith({src: ref, ...(d.id ? {id: d.id} : {}), ...(d.name ? {name: d.name} : {})}));
+          }}
           onChange={patch => {
             this.update({apiEdit: {...d, ...patch}, error: ''});
             this.props.onGuard(true, false);
@@ -1760,8 +2112,8 @@ export class DesignWorkspace extends React.Component<Props, State> {
         />
         <ApiSecurityFields
           value={d.security}
-          tls={this.state.items[key('adapters', d.sourceId)]?.adapter?.tls}
-          protocol={this.apiOptions('adapters').find(x => x.id === d.sourceId)?.protocol || ''}
+          tls={channelOf(this.state.items[key('adapters', d.sourceId)]?.adapter, d.sourceChannel)?.tls}
+          protocol={this.apiOptions('IN').find(x => x.id === d.sourceId)?.protocol || ''}
           onChange={security => {
             this.update({apiEdit: {...d, security}, error: ''});
             this.props.onGuard(true, false);
@@ -1774,7 +2126,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
             this.props.onGuard(true, false);
           }}
           authority={this.virtualAuthority()}
-          source={this.apiOptions('adapters').find(x => x.id === d.sourceId)?.protocol || ''}
+          source={this.apiOptions('IN').find(x => x.id === d.sourceId)?.protocol || ''}
           transfer={d.transferType || 'GENERAL'}
           processing={d.processingMode || 'SYNC'}
           method={d.method}
@@ -1796,7 +2148,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
           >
             취소
           </button>
-          {this.saveActions('apis', m => this.saveApi(m), 'API 후보 저장')}
+          {this.saveActions('apis', m => this.saveApi(m), '거래 후보 저장')}
         </div>
       </Panel>
     );
@@ -1891,7 +2243,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
           policyEdit: null,
           focus: k,
           sel: [],
-          message: '후보 저장 완료 · 승인 및 동기화 전까지 현재 설정 유지',
+          message: '후보 저장 완료 · 승인 및 적용 전까지 현재 설정 유지',
           error: ''
         }), () => {
           // 상세의 '수정'에서 왔으면 상세로 복귀해 '변경·적용 처리'에서 승인 신청을 이어 간다.
@@ -1950,7 +2302,44 @@ export class DesignWorkspace extends React.Component<Props, State> {
     );
   };
   /**
-   * 기존 API 표본의 상세(읽기 전용). 공통 상세 체계(DetailSections)로 수신(SRC 전체·허용 조건) → 송신(TGT) →
+   * 타입 있는 거래·Adapter 상세(04 U66). 프로토콜별로 의미 있는 값만 공통 상세 틀로 보이고(`protocol-detail.ts`),
+   * 변경 후보가 있으면 달라진 값만 [항목 · 현재 · 변경 후보] 표로 덧붙인다. 원본 HTTP 표본(legacy)은 기존 상세를 쓴다.
+   */
+  private typedDetail = (i: Item) => {
+    const s = this.state,
+      build = (x: {api?: ApiRouteDraft; adapter?: AdapterConfig} | undefined) =>
+        x?.api ? apiView(i, x.api, s.items, s.env) : x?.adapter ? adapterView(i, x.adapter, s.items) : null;
+    const active = i.rev > 0 ? build(i) : null,
+      next = build(i.candidate);
+    if (!active && !next) return null;
+    const computed = next ? candidateDiff(active, next) : [];
+    // 계산된 차이가 없으면 신청 당시 고정한 구조화 차이를 쓴다(사유 문장과 별개, 의견서 UI-13).
+    const diff = computed.length ? computed : (i.candidate?.changes || []).map(([f, a, b]) => [f, a, b]);
+    const base = active || next!;
+    const view: DetailView = {
+      ...base,
+      badges: [...(base.badges || []), ...(next ? [{label: active ? '변경 후보 있음' : '적용 전', tone: 'warning' as const}] : [])],
+      sections: [
+        ...(next
+          ? [
+              {
+                title: active ? '변경 후보 · 달라지는 값' : '적용 전 신규 설정',
+                caption: `${diff.length}건`,
+                accent: 'alert' as const,
+                table: {columns: ['항목', '현재', '변경 후보'], rows: diff},
+                note: diff.length ? '승인·적용 후 변경 후보 값이 적용됩니다.' : '값 변경 없이 사용 여부만 바뀝니다.',
+                noteTone: 'muted' as const
+              }
+            ]
+          : []),
+        ...base.sections,
+        ...(i.rev > 0 ? [auditSection(i.route, i.id)] : [])
+      ]
+    };
+    return <DetailSections view={view} route={this.routeTo} linkDenied={this.linkDenied} hideTitle />;
+  };
+  /**
+   * 기존 거래 표본의 상세(읽기 전용). 공통 상세 체계(DetailSections)로 수신(SRC 전체·허용 조건) → 송신(TGT) →
    * 인증·인가 → 적용 정책 순서로 보여 준다. 다중 SRC 원천을 단일 route draft로 강제 변환하지 않는다.
    */
   private legacyApiDetail = (i: Item) => {
@@ -1959,25 +2348,28 @@ export class DesignWorkspace extends React.Component<Props, State> {
     const ref = apiReferenceTables[0].slice(1).find(r => r[0] === i.id),
       pol = apiReferenceTables[1].slice(1).find(r => r[0] === i.id);
     const items = this.state.items;
-    const srcIds = String(row[4] || '')
-      .split(' / ')
-      .map(v => v.trim())
-      .filter(Boolean);
-    const srcRows = srcIds.map((id, n) => {
-      const x = items[key('adapters', id)],
-        endpoint = x?.adapter?.endpoint || x?.displaySource?.[2] || '';
+    // SRC·TGT는 '통신 설정' 참조('Adapter ID · 설정명')로 읽는다(04 U79 공통 해석기).
+    const parsed = parseTradeRow('apis', row);
+    const srcRefs = parsed?.sources || [];
+    const srcIds = srcRefs.map(r => resolveRef(items, r).id);
+    const srcRows = srcRefs.map((r, n) => {
+      const {id, channel} = resolveRef(items, r),
+        x = items[key('adapters', id)],
+        c = channelOf(x?.adapter, channel);
       return [
-        id + (n === 0 ? ' (대표)' : ''),
+        r + (n === 0 ? ' (대표)' : ''),
         x?.name || '미등록',
-        receiveLocation(adapterFamily(x), endpoint, x?.adapter?.messaging?.destination),
-        wireProtocol(adapterFamily(x), endpoint, x?.adapter?.tls),
-        x?.adapter?.tls ? (x.adapter.tls.mode === 'MTLS' ? 'mTLS 필수' : 'HTTPS') : inboundOf(id)[0]
+        c ? receiveLocation(adapterFamily(x), c.endpoint, c.messaging?.destination) : '미확인',
+        c ? wireProtocol(adapterFamily(x), c.endpoint, c.tls) : '미확인',
+        c?.tls ? (c.tls.mode === 'MTLS' ? 'mTLS 필수' : 'HTTPS') : inboundOf(r)[0]
       ];
     });
-    const [tgtId, ...tgtPath] = String(row[3] || '').split(' ');
-    const tgt = items[key('adapters-tgt', tgtId)];
-    const tgtSource = tgt?.displaySource || [];
-    const servers = tgt?.adapter ? [tgt.adapter.endpoint] : tgtSource.slice(2, tgtSource.length - 1);
+    const tgtRef = parsed ? resolveRef(items, parsed.target) : {id: '', channel: ''};
+    const tgtId = tgtRef.id,
+      tgtPath = [parsed?.targetPath || ''];
+    const tgt = items[key('adapters', tgtId)];
+    const tgtChannel = channelOf(tgt?.adapter, tgtRef.channel);
+    const servers = tgtChannel ? tgtChannel.endpoint.split(',').map(v => v.trim()) : [];
     const clients = String(ref?.[1] || '')
       .split(' / ')
       .map(v => /^(\S+)\s*\(([^/]+)\/([^)]+)\)$/.exec(v.trim()))
@@ -2004,17 +2396,17 @@ export class DesignWorkspace extends React.Component<Props, State> {
     const [method, ...uri] = String(row[2] || '').split(' ');
     const view: DetailView = {
       title: `${row[1]} · ${row[0]}`,
-      subtitle: `${method} ${uri.join(' ')} → ${tgtId} ${tgtPath.join(' ')}`,
+      subtitle: `${method} ${uri.join(' ')} → ${parsed?.target || tgtId} ${tgtPath.join(' ')}`,
       badges: [
         {label: i.enabled ? '사용' : '미사용'},
-        {label: srcRows.length > 1 ? `수신 Adapter ${srcRows.length}개` : '수신 Adapter 1개', tone: 'neutral'}
+        {label: `SRC 통신 설정 ${srcRows.length}개`, tone: 'neutral'}
       ],
       sections: [
         {
           title: '기본 정보',
           fields: [
-            ['API ID', row[0]],
-            ['API 이름', row[1]],
+            ['거래 코드', row[0]],
+            ['거래 이름', row[1]],
             ['Method', method || '미확인'],
             ['수신 URI', uri.join(' ') || '미확인'],
             ['응답 제한 시간', row[5] || '미확인'],
@@ -2025,10 +2417,10 @@ export class DesignWorkspace extends React.Component<Props, State> {
           title: '수신 · SRC Adapter',
           caption: `${srcRows.length}개`,
           accent: 'in',
-          table: {columns: ['수신 Adapter', '이름', '수신 위치', '프로토콜', '수신 보안'], rows: srcRows},
+          table: {columns: ['SRC 통신 설정', 'Adapter 이름', '수신 위치', '프로토콜', '수신 보안'], rows: srcRows},
           note:
             srcRows.length > 1
-              ? 'Method·수신 URI는 모든 수신 Adapter에 공통입니다.'
+              ? 'Method·수신 URI는 모든 SRC 통신 설정에 공통입니다.'
               : undefined,
           noteTone: 'muted'
         },
@@ -2037,16 +2429,17 @@ export class DesignWorkspace extends React.Component<Props, State> {
           accent: 'out',
           fields: [
             ['TGT Adapter', tgtId ? `${tgtId} · ${tgt?.name || '미등록'}` : '미확인'],
-            ['송신 경로', tgtPath.join(' ') || '등록된 TGT 목적지'],
+            ['TGT 통신 설정', tgtChannel ? `${tgtChannel.name} (${functionLabel(tgtChannel.fn)})` : '미확인'],
+            ['TGT Endpoint', tgtPath.join(' ') || '등록된 TGT 목적지'],
             ['대상 서버', servers.length ? servers.join(', ') : '미확인'],
-            ['TGT 타임아웃', tgtSource[tgtSource.length - 1] || '미확인']
+            ['TGT 응답 대기 제한', tgtChannel?.timeout || '통신 정책 상속']
           ]
         },
         {
           title: '인증 · 인가',
           caption: `허용 Client ${clients.length}개`,
           fields: [
-            ['전송 보안', 'SRC Adapter별 수신 보안을 따릅니다(위 표) · 이 API의 추가 조건 없음'],
+            ['전송 보안', 'SRC 통신 설정별 수신 보안을 따릅니다(위 표) · 이 거래의 추가 조건 없음'],
             ['Scope', ref?.[2] || '미등록'],
             ['값 추출 항목', ref?.[3] || '미등록'],
             ['가상 응답', this.state.env === '운영' ? '사용 불가 · 운영 서버는 강제 차단' : '미사용 · [수정]에서 허용 Client를 정해 켤 수 있습니다']
@@ -2058,144 +2451,185 @@ export class DesignWorkspace extends React.Component<Props, State> {
           caption: `${policies.length}개`,
           accent: 'result',
           table: {columns: ['정책 ID', '정책 메뉴'], rows: policies}
-        }
+        },
+        auditSection('apis', i.id)
       ],
       links: [
-        {label: '거래 로그 조회', route: 'transaction-logs'},
-        {label: 'Client 관리', route: 'clients'},
-        {label: 'SRC Adapter', route: 'adapters'}
+        // 거래 이름은 같을 수 있어 거래 코드로 찾는다.
+        {label: '이 거래의 로그', route: 'transaction-logs', conditions: [{label: '거래 코드', value: String(row[0])}]},
+        ...srcIds.slice(0, 1).map(id => ({label: `${id} 상세`, route: 'adapters', openId: id})),
+        ...(tgtId && tgtId !== srcIds[0] ? [{label: `${tgtId} 상세`, route: 'adapters', openId: tgtId}] : []),
+        {label: 'Client 관리', route: 'clients'}
       ]
     };
-    return <DetailSections view={view} route={id => this.route(id)} hideTitle />;
+    return <DetailSections view={view} route={this.routeTo} linkDenied={this.linkDenied} hideTitle />;
   };
+  /** 상세 상단 참조 건수. Adapter는 표본 거래 원천 참조(통신 설정 단위)까지 포함해 하단 목록과 일치시킨다. */
+  private referenceTotal = (i: Item) => referenceCount(this.state.items, i);
+  /** 접속 테스트 실행 기록(감사 이력 대역). 결과 값·비밀은 남기지 않고 실행 사실과 요약만 남긴다. */
+  private recordTest = (adapterId: string, channel: string, r: ConnectionTestResult) =>
+    this.setState(s => ({
+      opsLog: [[new Date().toISOString().slice(11, 19), `${adapterId} · ${channel}`, '접속 테스트', `대상 ${r.rows.length}개`, r.ok ? '성공' : '실패'], ...s.opsLog].slice(0, 20)
+    }));
   /**
-   * 기존 Adapter 표본의 상세(읽기 전용). 공통 상세 체계로 연결 정보 → 적용 인스턴스 → 이 Adapter를 사용하는 API
-   * 순서로 보여 준다. 목록은 서버·포트를 요약하므로 개별 값은 여기서 모두 표시한다.
+   * Adapter 상세의 통신 설정 운영(04 U79·U81): 설정별 상태와 [접속 테스트]·[재접속](송신 연결 풀·세션)·[재구동](TCP 리스너·구독 소비자).
+   * 명령은 프로토콜별 실제 연결 자원 표(channelOperation)를 따르며 HTTP Server·로컬 디렉터리에는 없다.
+   * 재접속·재구동은 '운영 명령' 반영 경로다. 설정을 바꾸지 않고 고른 인스턴스의 그 설정 자원만 새로 만든다:
+   * 진행 중 거래는 마감 시간까지 끝내고 신규 거래만 새 연결로 보낸다. 다른 설정·다른 Adapter는 영향이 없다.
+   * 권한: 재접속·재구동은 'Adapter 관리:운영 조치'(사유 필수, 감사 이력). 접속 테스트는 저장·반영이 없는 확인이라
+   * '등록·수정' 또는 '운영 조치' 중 하나면 된다(등록 담당자가 승인 신청 전에, 운영자가 장애 때 같은 버튼을 쓴다).
    */
-  /** 상세 상단 참조 건수. 기존 Adapter 표본은 실제 API 원천 참조 수를 사용해 하단 목록과 일치시킨다. */
-  private referenceTotal = (i: Item) => {
-    if ((i.route === 'adapters' || i.route === 'adapters-tgt') && i.displaySource && !i.adapter) {
-      const n = (fixtures.apis || []).filter(a =>
-        i.route === 'adapters' ? String(a[4] || '').split(' / ').includes(i.id) : String(a[3] || '').split(' ')[0] === i.id
-      ).length;
-      return Math.max(n, referenceCount(this.state.items, i));
-    }
-    return referenceCount(this.state.items, i);
-  };
-  private legacyAdapterDetail = (i: Item) => {
-    if (!i.displaySource || i.adapter) return null;
+  private channelOps = (i: Item) => {
     const s = this.state,
-      src = i.route === 'adapters',
-      row = i.displaySource;
-    const certs = fixtures['keys-certificates'] || [];
-    const nodeRows = s.nodes.map(n => [
-      n.id,
-      `기동 ${n.boot}회차`,
-      s.observed ? n.state : '미확인',
-      s.observed && (n.state === '정상' || n.state === '점검') && i.acks[n.id] === ack(n, i.rev) ? '적용 완료' : '미확인'
-    ]);
-    const apis = (fixtures.apis || []).filter(a =>
-      src ? String(a[4] || '').split(' / ').includes(i.id) : String(a[3] || '').split(' ')[0] === i.id
+      a = i.adapter;
+    if (!a || !a.channels.length || i.rev === 0) return null;
+    // 권한이 없는 버튼은 보이지 않는다(04 U88): 재접속·재구동 = 운영 조치, 접속 테스트 = 등록·수정 또는 운영 조치.
+    const canOperate = this.can('operate', 'adapters');
+    const canTest = canOperate || this.can('edit', 'adapters');
+    const reasonOk = s.opsReason.trim().length >= 2;
+    const why = (cmd: string) => (!i.enabled ? '사용 중지된 Adapter입니다.' : !reasonOk ? `${cmd} 사유를 입력하세요(2자 이상).` : '');
+    const run = (c: (typeof a.channels)[number], cmd: NonNullable<ReturnType<typeof channelCommand>>) => {
+      const name = commandLabel(cmd),
+        target = s.opsNode || '전체 인스턴스';
+      this.confirm(
+        `통신 설정 ${name}`,
+        `${i.id} · ${c.name} · 대상 ${target} · ${
+          cmd === 'RESTART'
+            ? '리스너(소비자)를 닫고 다시 엽니다. 진행 중 처리는 마감 시간(최대 30초)까지 마치고, 그동안 새 요청은 다른 인스턴스가 받습니다.'
+            : '연결 풀을 새 연결로 교체합니다. 진행 중 거래는 기존 연결로 끝내고 신규 거래만 새 연결을 씁니다.'
+        } 다른 설정·다른 Adapter는 재시작하지 않습니다.${
+          s.opsNode ? '' : ' 인스턴스마다 차례로 실행하며, 다음 인스턴스로 넘어가기 전에 다른 인스턴스가 정상인지 확인합니다(정상 인스턴스가 없으면 중단).'
+        } 같은 설정에 진행 중인 명령·설정 반영이 있으면 서버가 거절합니다. 사유: ${s.opsReason.trim()}`,
+        () =>
+          this.setState(x => ({
+            opsLog: [[new Date().toISOString().slice(11, 19), `${i.id} · ${c.name}`, name, target, '명령 전달 · 인스턴스 결과 대기'], ...x.opsLog].slice(0, 20),
+            opsReason: '',
+            message: `${i.id} · ${c.name} ${name} 명령을 ${target}에 전달했습니다. 인스턴스별 결과는 아래 운영 기록과 대시보드에서 확인합니다.`,
+            error: ''
+          })),
+        name + ' 실행'
+      );
+    };
+    const test = (c: (typeof a.channels)[number]) => {
+      const r = connectionTest(i.id, a.protocol!, c);
+      this.recordTest(i.id, c.name, r);
+      this.update({message: `${i.id} · ${c.name} 접속 테스트 ${r.ok ? '성공' : '실패'} · ${r.summary}`, error: ''});
+    };
+    return (
+      <Panel title="통신 설정 운영" desc="설정별 상태를 보고 문제가 있는 설정만 재접속·재구동합니다. 설정값은 바뀌지 않으며 승인 없이 즉시 전달되는 운영 명령입니다.">
+        {canOperate && (
+        <div className="rv-grid two">
+          <label>
+            대상 인스턴스
+            <select aria-label="운영 명령 대상 인스턴스" value={s.opsNode} onChange={e => this.update({opsNode: e.target.value})}>
+              {/* 전체: 인스턴스마다 차례로 전달해 모든 노드가 동시에 연결을 끊지 않게 한다. */}
+              <option value="">전체</option>
+              {s.nodes.map(n => (
+                <option key={n.id} value={n.id}>
+                  {n.id} · {n.state}
+                </option>
+              ))}
+            </select>
+            <small className="rv-caption">전체를 고르면 인스턴스마다 차례로 전달합니다.</small>
+          </label>
+          <label>
+            사유
+            <input aria-label="운영 명령 사유" aria-required="true" maxLength={200} value={s.opsReason} placeholder="예: 대상 서버 교체 후 재연결" onChange={e => this.update({opsReason: e.target.value})} />
+          </label>
+        </div>
+        )}
+        <table className="rv-table compact channel-ops">
+          <thead>
+            <tr>
+              {['통신 설정 ID', '설정명', '기능', '상태', '대상 서버', ...(canTest ? ['조치'] : [])].map(h => (
+                <th key={h}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {orderChannels(a.channels).map(c => {
+              const op = channelCommand(a.protocol, c),
+                cmd = op ? commandLabel(op) : '',
+                servers = isInbound(c) ? [] : serverStates(i.id, c),
+                off = !c.enabled ? '사용 중지된 설정입니다.' : '';
+              return (
+                <tr key={c.key}>
+                  <td>{channelIdFor(i.id, a.channels, c)}</td>
+                  <td>{c.name}</td>
+                  <td>
+                    {functionLabel(c.fn)} · {isInbound(c) ? '수신' : '송신'}
+                  </td>
+                  <td>
+                    <Status value={channelState(i.id, c)} />
+                  </td>
+                  <td>{servers.length ? `${servers.filter(x => x[1] === '정상').length}/${servers.length} 정상` : c.endpoint}</td>
+                  {canTest && (
+                  <td>
+                    {testable(c) && (
+                      <button disabled={!!off} title={off || '저장된 설정으로 대상마다 접속을 확인합니다(업무 전문 없음).'} onClick={() => test(c)}>
+                        접속 테스트
+                      </button>
+                    )}
+                    {!canOperate ? null : op ? (
+                      <button disabled={!!(why(cmd) || off)} title={why(cmd) || off || undefined} onClick={() => run(c, op)}>
+                        {cmd}
+                      </button>
+                    ) : (
+                      <span className="rv-caption" title={noCommandReason(a.protocol, c)}>
+                        운영 명령 없음
+                      </span>
+                    )}
+                  </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        {!!s.opsLog.length && (
+          <table className="rv-table compact" aria-label="통신 설정 운영 기록">
+            <thead>
+              <tr>
+                {['시각(UTC)', 'Adapter · 설정', '명령', '대상', '결과'].map(h => (
+                  <th key={h}>{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {s.opsLog
+                .filter(r => r[1].startsWith(i.id + ' · '))
+                .map((r, n) => (
+                  <tr key={n}>
+                    {r.map((v, m) => (
+                      <td key={m}>{v}</td>
+                    ))}
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+        )}
+      </Panel>
     );
-    // 상세는 최대 10개만 보여 주고 나머지는 API 등록 관리 검색으로 안내한다(긴 표로 화면 판단을 방해하지 않음).
-    const apiRows = apis.slice(0, 10).map(a => [a[0], a[1], a[2], src ? String(a[3]).split(' ')[0] : String(a[4])]);
-    const apiMore = apis.length > 10 ? `외 ${apis.length - 10}개는 API 등록 관리에서 ${src ? 'SRC' : 'TGT'} ${i.id}로 검색하세요.` : undefined;
-    let view: DetailView;
-    if (src) {
-      const [bind, port] = String(row[2] || '').split(' / ')[0].split(':');
-      const protocol = wireProtocol('HTTP', row[2]);
-      const cert = certs.find(c => c[1] === `${row[1]} 인증서`);
-      view = {
-        title: `${row[1]} · ${row[0]}`,
-        subtitle: `${protocol} · 포트 ${port || '미확인'}`,
-        badges: [{label: i.enabled ? '사용' : '미사용'}, {label: `API ${apis.length}개`, tone: 'neutral'}],
-        sections: [
-          {
-            title: '수신 정보',
-            accent: 'in',
-            fields: [
-              ['SRC ID', row[0]],
-              ['Adapter 이름', row[1]],
-              ['프로토콜', protocol],
-              ['수신 포트', port || '미확인'],
-              ['Bind 주소', bind === '0.0.0.0' ? '0.0.0.0 (모든 인터페이스)' : bind || '미확인'],
-              ['서버 인증서', cert ? `${cert[0]} · ${cert[1]} (만료 ${cert[4]})` : protocol.startsWith('HTTPS') ? '미확인' : '해당 없음'],
-              ['수신 보안', protocol.startsWith('HTTPS') ? inboundOf(row[0])[1] : '암호화 없음 · 내부망 전용']
-            ]
-          },
-          {
-            title: '적용 인스턴스',
-            caption: `${nodeRows.length}대`,
-            table: {columns: ['인스턴스', '기동 회차', '운영 상태', '적용 상태'], rows: nodeRows}
-          },
-          {
-            title: '이 Adapter로 수신하는 API',
-            caption: `${apis.length}개`,
-            accent: 'result',
-            table: {columns: ['API ID', 'API 이름', 'Method / 수신 URI', 'TGT'], rows: apiRows},
-            note: apis.length ? apiMore : '이 Adapter를 사용하는 API가 없습니다.',
-            noteTone: 'muted'
-          }
-        ],
-        links: [
-          {label: 'API 등록 관리', route: 'apis'},
-          {label: '키·인증서 관리', route: 'keys-certificates'},
-          {label: '인스턴스 관리', route: 'instances'}
-        ]
-      };
-    } else {
-      const servers = row.slice(2, row.length - 1);
-      const cert = certs.find(c => c[0].startsWith(`CRT-${adapterSystem(row[0])}-`));
-      view = {
-        title: `${row[1]} · ${row[0]}`,
-        subtitle: `대상 서버 ${servers.length}대 · 타임아웃 ${row[row.length - 1] || '미확인'}`,
-        badges: [{label: i.enabled ? '사용' : '미사용'}, {label: `API ${apis.length}개`, tone: 'neutral'}],
-        sections: [
-          {
-            title: '송신 정보',
-            accent: 'out',
-            fields: [
-              ['TGT ID', row[0]],
-              ['Adapter 이름', row[1]],
-              ['프로토콜', wireProtocol('HTTP', servers[0] || '')],
-              ['타임아웃', row[row.length - 1] || '미확인'],
-              ['송신 인증서', cert ? `${cert[0]} · ${cert[1]} (만료 ${cert[4]})` : '사용 안 함']
-            ]
-          },
-          {
-            title: '대상 서버',
-            caption: `${servers.length}대`,
-            table: {columns: ['순번', '서버 주소'], rows: servers.map((v, n) => [String(n + 1), v])},
-            note: servers.length > 1 ? '등록된 서버로 분산 송신하며, 연결 실패 서버는 기존 장애 정책에 따라 제외됩니다.' : undefined,
-            noteTone: 'muted'
-          },
-          {
-            title: '적용 인스턴스',
-            caption: `${nodeRows.length}대`,
-            table: {columns: ['인스턴스', '기동 회차', '운영 상태', '적용 상태'], rows: nodeRows}
-          },
-          {
-            title: '이 Adapter로 송신하는 API',
-            caption: `${apis.length}개`,
-            accent: 'result',
-            table: {columns: ['API ID', 'API 이름', 'Method / 수신 URI', '수신 Adapter'], rows: apiRows},
-            note: apis.length ? apiMore : '이 Adapter를 사용하는 API가 없습니다.',
-            noteTone: 'muted'
-          }
-        ],
-        links: [
-          {label: 'API 등록 관리', route: 'apis'},
-          {label: '키·인증서 관리', route: 'keys-certificates'},
-          {label: '인스턴스 관리', route: 'instances'}
-        ]
-      };
-    }
-    return <DetailSections view={view} route={id => this.route(id)} hideTitle />;
   };
   /**
    * 환경 전환은 QA 시뮬레이션 전용. 운영 화면의 환경은 로그인한 서버의 실행 환경(상단 표시)으로 고정되며
    * 환경 간 설정 이동은 '설정 이관 관리' 메뉴에서만 수행한다.
    */
+  /** 목록 키(route|ID, 처리 단계 거래는 jobs|ID)를 설정 ID로 바꾼다. 처리 단계 거래는 전용 화면에서 등록하므로 설정 엑셀 대상에서 뺀다. */
+  private listIds = (keys: readonly string[]) =>
+    keys.filter(k => !k.startsWith('jobs|')).map(k => this.state.items[k]?.id || k.slice(k.indexOf('|') + 1));
+  /** 목록 엑셀: 현재 조회 결과를 화면에 보이는 열 그대로 내려받는다(올리기 양식이 아님, 04 U83). */
+  private exportList = async (keys: readonly string[], table: {columns: readonly string[]; values: readonly (readonly string[])[]}) => {
+    const excel = this.props.excel;
+    if (!excel?.available) return;
+    try {
+      const ids = keys.map(k => this.state.items[k]?.id || k.slice(k.indexOf('|') + 1));
+      const r = await excel.exportList(this.props.id, table.columns, ids, '', table.values);
+      this.update({exportNote: `${r.fileName} (${r.count}건)을 내려받았습니다.`, error: ''});
+    } catch (e) {
+      this.update({error: e instanceof Error ? e.message : '내려받기에 실패했습니다.', exportNote: ''});
+    }
+  };
   private envPicker = () =>
     this.props.qaMode && (
     <label>
@@ -2220,7 +2654,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
           ([, x]) =>
             s.protocolFilter === 'ALL' ||
             (adapterFamily(x) ??
-              (isProtocol(x.candidate?.adapter?.protocol) ? x.candidate?.adapter?.protocol : undefined)) ===
+              (isAdapterProtocol(x.candidate?.adapter?.protocol) ? x.candidate?.adapter?.protocol : undefined)) ===
               s.protocolFilter
         ),
       i =
@@ -2232,20 +2666,30 @@ export class DesignWorkspace extends React.Component<Props, State> {
     const blockedAdapter =
       !!i && integrated && i.route !== 'apis' && i.route.startsWith('adapters') && !adapterSeed(i) && !i.candidate?.adapter;
     const blocked = blockedApi || blockedAdapter;
-    const adapter = this.props.id === 'adapters' || this.props.id === 'adapters-tgt';
+    // 등록·수정 권한이 없으면 수정·복사등록 버튼이 보이지 않는다(04 U88). 비활성 버튼은 항상 이유를 보인다(AGENTS §1.2):
+    // 진행 중 후보 → 보호 항목 → 전체 설정 조회 실패 순.
+    const editWhy = (copy: boolean): string => {
+      if (!i) return '';
+      if (i.candidate)
+        return `진행 중인 변경 후보(${i.candidate.stage})가 있습니다. ${copy ? '복사등록' : '수정'}하려면 먼저 후보를 적용하거나 폐기하세요.`;
+      if (!copy && i.protected) return '시스템이 관리하는 보호 항목이라 수정할 수 없습니다.';
+      if (blocked || (!this.props.qaMode && ((api && !apiSeed(i)) || (adapter && !adapterSeed(i)))))
+        return '전체 설정을 서버에서 불러오지 못해 지금은 수정·복사등록할 수 없습니다. 잠시 후 다시 여세요.';
+      return '';
+    };
+    const adapter = this.props.id === 'adapters';
     const policy = isPolicy(this.props.id),
       api = this.props.id === 'apis';
     return (
       <div className="rv-stack">
         {adapter && !(integrated && i) && (
-          <div className="rv-switch">
-            <button aria-pressed={this.props.id === 'adapters'} onClick={() => this.route('adapters')}>
-              SRC Adapter
-            </button>
-            <button aria-pressed={this.props.id === 'adapters-tgt'} onClick={() => this.route('adapters-tgt')}>
-              TGT Adapter
-            </button>
-          </div>
+          // 공통 탭 줄: SRC/TGT Adapter. 꺼진 기능 모듈·조회 권한 없는 탭은 보이지 않는다.
+          <ScreenTabs
+            current={this.props.id}
+            tabs={screenTabs[this.props.id]}
+            route={id => this.route(id)}
+            available={id => menuEnabled(id, effectiveModules(reviewModules())) && (!this.props.permissions || this.props.permissions.can(id, 'view'))}
+          />
         )}
         <div hidden={this.props.embedded || (integrated ? !!i : !!this.props.selectedRow && !i?.candidate)}>
           {integrated && isConfigurationRoute(this.props.id) ? (
@@ -2259,52 +2703,79 @@ export class DesignWorkspace extends React.Component<Props, State> {
               onViewChange={view => {
                 this.listViews[this.props.id + '|' + s.env] = view;
               }}
-              searchExtraLabel={this.props.id === 'adapters-tgt' ? '등록 서버' : undefined}
+              searchExtraLabel={adapter ? '통신 설정 ID' : undefined}
+              protocolGroup={adapter ? 'ADAPTER_PROTOCOL' : undefined}
+              initialConditions={this.props.initialConditions}
               actions={
                 <span className="toolbar-action-group">
                   {/* 검토 전용 환경 전환. 제품은 로그인 세션 환경을 사용하므로 검색 조건에 섞지 않는다. */}
                   {this.envPicker()}
-                  {excelSpecs[this.props.id] && (
-                    <ExcelToolbar disabledReason={this.deny('import') || undefined} onFile={() => this.update({excelOpen: true})} />
+                  {this.props.workbook?.supports(this.props.id) && this.can('import') && this.can('edit') && (
+                    <ExcelToolbar
+                      disabledReason={(this.props.workbook.available ? undefined : '엑셀 서버에 연결되지 않아 사용할 수 없습니다.')}
+                      onFile={file => this.update({excelOpen: true, excelFile: file, workbookKind: null, workbookIds: this.listIds(rows.map(([k]) => k))})}
+                    />
                   )}
-                  <button
-                    className="primary"
-                    disabled={!!this.deny('edit')}
-                    title={this.deny('edit') || undefined}
-                    onClick={() => (adapter ? this.openForm() : api ? this.openApi() : this.openPolicy())}
-                  >
-                    ＋ 신규 등록
-                  </button>
+                  {/* 모든 거래를 한 버튼·한 등록 화면에서 시작한다(04 U76·U89): 유형 선택 없이 SRC를 고르면 그에 맞는 입력이 이어진다. */}
+                  {this.can('edit') && (
+                    <button className="primary" onClick={() => (adapter ? this.openForm() : api ? this.openApi() : this.openPolicy())}>
+                      ＋ 신규 등록
+                    </button>
+                  )}
                 </span>
               }
               columns={screens.find(x => x.id === this.props.id)!.columns}
               filters={screens.find(x => x.id === this.props.id)!.filters}
-              rows={rows.map(([, x]) =>
-                projectConfiguration(
-                  x,
-                  this.props.id as 'adapters' | 'adapters-tgt' | 'apis',
-                  s.nodes,
-                  s.observed,
-                  s.items
-                )
-              )}
+              rows={[
+                ...rows.map(([, x]) =>
+                  projectConfiguration(
+                    x,
+                    this.props.id as 'adapters' | 'apis',
+                    s.nodes,
+                    s.observed,
+                    s.items
+                  )
+                ),
+                // 처리 단계 거래(파일·DB·TCP Polling)도 같은 거래 목록에 SRC·TGT·유형과 함께 보인다(04 U76).
+                ...(api && this.batchOn() ? batchTradeRows(reviewEvents.listRows?.('jobs') ?? [], reviewEvents.listRows?.('adapter-channels') ?? []) : [])
+              ]}
               selected={s.sel}
-              // 엑셀 다운로드: 현재 조회 결과 전체를 양식 내려받기 대상으로 넘긴다.
-              onExport={excelSpecs[this.props.id] ? keys => this.update({sel: keys, excelOpen: true}) : undefined}
-              exportDisabled={this.deny('export') || undefined}
-              onOpen={k => this.update({focus: k})}
+              // 엑셀 다운로드 ▾: ① 목록(보이는 열 그대로) ② 설정 전체(상세·하위 설정 올리기 양식) ③ 신규 등록 양식(04 U83).
+              onExport={excelMode(this.props.id) !== 'none' && this.props.excel && this.can('export') ? (keys, table) => void this.exportList(keys, table) : undefined}
+              exportOptions={
+                this.props.workbook?.supports(this.props.id)
+                  ? [
+                      {
+                        label: '설정 전체',
+                        help: '상세 설정·통신 설정 등 하위 설정(1:N) 전체 · 고쳐서 [엑셀 업로드]',
+                        disabledReason: this.props.workbook.available ? undefined : '엑셀 서버에 연결되지 않아 사용할 수 없습니다.',
+                        onSelect: keys => this.update({excelOpen: true, excelFile: null, workbookKind: 'EDIT', workbookIds: this.listIds(keys)})
+                      },
+                      ...(this.can('edit')
+                        ? [
+                            {
+                              label: '신규 등록 양식',
+                              help: '빈 양식 · 여러 건을 한 번에 등록',
+                              disabledReason: this.props.workbook.available ? undefined : '엑셀 서버에 연결되지 않아 사용할 수 없습니다.',
+                              onSelect: (keys: readonly string[]) => this.update({excelOpen: true, excelFile: null, workbookKind: 'NEW', workbookIds: this.listIds(keys)})
+                            }
+                          ]
+                        : [])
+                    ]
+                  : undefined
+              }
+              exportDisabled={this.props.excel?.available ? undefined : '엑셀 서버에 연결되지 않아 사용할 수 없습니다.'}
+              onOpen={k => (k.startsWith('jobs|') ? this.props.route('jobs', false, undefined, k.slice(5)) : this.update({focus: k}))}
             />
           ) : (
           <Panel
             title="설정 및 적용 상태"
-            desc="현재값·변경 후보·인스턴스 적용 결과를 구분합니다. 승인 완료 변경은 상세의 [동기화](해당 항목만) 또는 설정 동기화 관리(시스템 전체·메뉴 전체·다건 선택)에서 적용합니다."
+            desc="현재값·변경 후보·인스턴스 적용 결과를 구분합니다. 승인 완료 변경은 상세의 [적용](해당 항목만) 또는 설정 적용 관리(시스템 전체·메뉴 전체·다건 선택)에서 적용합니다."
             action={
-              !this.props.selectedRow && (adapter || policy || api) ? (
+              !this.props.selectedRow && (adapter || policy || api) && this.can('edit') ? (
                 <div className="rv-actions">
                   <button
                     className="primary"
-                    disabled={!!this.deny('edit')}
-                    title={this.deny('edit') || undefined}
                     onClick={() => (adapter ? this.openForm() : api ? this.openApi() : this.openPolicy())}
                   >
                     ＋ 신규 등록
@@ -2395,7 +2866,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
             title={this.props.embedded ? '변경·적용 처리' : `${i.name} · ${i.id}`}
             desc={
               this.props.embedded
-                ? `현재 변경 버전 ${i.rev} · 변경 시 ${effectiveMode(s.env, s.modes, i.route)} · 승인 완료 변경은 [동기화]로 모든 인스턴스에 적용합니다.`
+                ? `현재 변경 버전 ${i.rev} · 변경 시 ${effectiveMode(s.env, s.modes, i.route)} · 승인 완료 변경은 [적용]로 모든 인스턴스에 적용합니다.`
                 : `${label(i.route)} 상세 · 변경 버전 ${i.rev} · 변경 시 ${effectiveMode(s.env, s.modes, i.route)}`
             }
             action={
@@ -2404,39 +2875,11 @@ export class DesignWorkspace extends React.Component<Props, State> {
                 {integrated && (
                   <button onClick={() => this.update({focus: '', error: '', message: ''})}>목록으로</button>
                 )}
-                {(adapter || policy || api) && (
+                {(adapter || policy || api) && this.can('edit', i.route) && (
                   <div className="rv-actions">
                     <button
-                      title={this.deny('edit', i.route) || undefined}
-                      disabled={
-                        blocked ||
-                        !!i.candidate ||
-                        !!this.deny('edit', i.route) ||
-                        (!this.props.qaMode && api && !apiSeed(i)) ||
-                        (!this.props.qaMode && adapter && !adapterSeed(i))
-                      }
-                      onClick={() =>
-                        this.props.onEdit
-                          ? this.props.onEdit('copy')
-                          : adapter
-                            ? this.openForm(i, true)
-                            : api
-                              ? this.openApi(i, true)
-                              : this.openPolicy(i, true)
-                      }
-                    >
-                      복사등록
-                    </button>
-                    <button
-                      title={this.deny('edit', i.route) || undefined}
-                      disabled={
-                        blocked ||
-                        !!i.candidate ||
-                        i.protected ||
-                        !!this.deny('edit', i.route) ||
-                        (!this.props.qaMode && api && !apiSeed(i)) ||
-                        (!this.props.qaMode && adapter && !adapterSeed(i))
-                      }
+                      title={editWhy(false) || undefined}
+                      disabled={!!editWhy(false)}
                       onClick={() =>
                         this.props.onEdit
                           ? this.props.onEdit('edit')
@@ -2448,6 +2891,21 @@ export class DesignWorkspace extends React.Component<Props, State> {
                       }
                     >
                       수정
+                    </button>
+                    <button
+                      title={editWhy(true) || undefined}
+                      disabled={!!editWhy(true)}
+                      onClick={() =>
+                        this.props.onEdit
+                          ? this.props.onEdit('copy')
+                          : adapter
+                            ? this.openForm(i, true)
+                            : api
+                              ? this.openApi(i, true)
+                              : this.openPolicy(i, true)
+                      }
+                    >
+                      복사등록
                     </button>
                   </div>
                 )}
@@ -2469,178 +2927,32 @@ export class DesignWorkspace extends React.Component<Props, State> {
             )}
             {policy && (!this.props.embedded || !!i.candidate) && this.policyDetail(i)}
             {api && this.legacyApiDetail(i)}
-            {adapter && this.legacyAdapterDetail(i)}
-            {api && (i.api || i.candidate?.api) && (
-              <div className="rv-grid two">
-                {[
-                  {title: '현재 활성 경로', data: i.api},
-                  {title: '변경 후보 경로', data: i.candidate?.api}
-                ].map(x => (
-                  <section className="rv-edit" key={x.title}>
-                    <b>{x.title}</b>
-                    {x.data ? (
-                      <dl className="rv-policy-values">
-                        <dt>추가 인증 정책</dt>
-                        <dd>
-                          {effectiveSecurity(s.items[key('adapters', x.data.sourceId)]?.adapter?.tls, x.data.security)
-                            .mtls
-                            ? 'mTLS 필수'
-                            : '기존 전송 정책'}
-                          {effectiveSecurity(s.items[key('adapters', x.data.sourceId)]?.adapter?.tls, x.data.security)
-                            .oauth
-                            ? ' + OAuth 필수'
-                            : ''}
-                        </dd>
-                        <dt>가상 응답</dt>
-                        <dd>
-                          {x.data.virtualResponse?.enabled
-                            ? '사용 · ' + x.data.virtualResponse.clients.join(', ')
-                            : '미사용'}
-                        </dd>
-                        <dt>수신 Adapter (SRC)</dt>
-                        <dd>
-                          {apiSourceIds(x.data).map((id, n) => (
-                            <div key={id}>
-                              {id}
-                              {n === 0 ? ' (대표)' : ''} · 허용 조건{' '}
-                              {(n === 0 ? x.data!.sourceAllow : x.data!.extraSources?.[n - 1]?.allow) || '제한 없음'}
-                            </div>
-                          ))}
-                        </dd>
-                        <dt>TGT</dt>
-                        <dd>{x.data.targetId}</dd>
-                        <dt>수신 경로 / Topic·Queue</dt>
-                        <dd>
-                          {x.data.method ? x.data.method + ' ' : ''}
-                          {x.data.sourcePath || '해당 없음'}
-                        </dd>
-                        <dt>송신 상대 경로</dt>
-                        <dd>{x.data.targetPath || '등록된 TGT 목적지'}</dd>
-                        <dt>수신 조건 (메시징)</dt>
-                        <dd>
-                          {!x.data.matchKind || x.data.matchKind === 'NONE'
-                            ? '기본 경로 (조건 없음)'
-                            : `${x.data.matchKind === 'KEY' ? 'Key' : x.data.matchKind === 'HEADER' ? 'Header' : 'Property'} ${x.data.matchName || ''} = ${x.data.matchValue || ''} (우선순위 ${x.data.priority})`}
-                        </dd>
-                        <dt>전송 유형 / 처리 방식</dt>
-                        <dd>
-                          {{GENERAL: '일반', UPLOAD: '업로드', DOWNLOAD: '다운로드'}[x.data.transferType || 'GENERAL']} /{' '}
-                          {x.data.processingMode === 'ASYNC' ? '비동기' : '동기'}
-                          {x.data.asyncPolicyRef ? ' · ' + x.data.asyncPolicyRef : ''}
-                        </dd>
-                        <dt>업무 인가 참조</dt>
-                        <dd>{x.data.principalRef || '해당 없음 (HTTP는 Client 인가 적용)'}</dd>
-                      </dl>
-                    ) : (
-                      <p className="rv-caption">적용된 값 없음</p>
-                    )}
-                  </section>
-                ))}
-              </div>
-            )}
-            {adapter && (i.adapter || i.candidate?.adapter) && (
-              <div className="rv-grid two">
-                {[
-                  {title: '현재 활성 연결 설정', data: i.adapter},
-                  {title: '변경 후보 연결 설정', data: i.candidate?.adapter}
-                ].map(x => (
-                  <section className="rv-edit" key={x.title}>
-                    <b>{x.title}</b>
-                    {x.data ? (
-                      <dl className="rv-policy-values">
-                        <dt>프로토콜</dt>
-                        <dd>{protocolName(x.data.protocol)}</dd>
-                        <dt>주소</dt>
-                        <dd>{x.data.endpoint}</dd>
-                        {x.data.tls && (
-                          <div className="rv-fragment">
-                            <dt>전송 보안</dt>
-                            <dd>
-                              {x.data.tls.mode} · {x.data.tls.oauth ? 'OAuth 필수' : '기존 인증 정책'}
-                            </dd>
-                            {i.route === 'adapters' && (
-                              <div>
-                                <dt>인증서 요청</dt>
-                                <dd>{x.data.tls.listener}</dd>
-                                <dt>서버 인증서 자산</dt>
-                                <dd>{x.data.tls.serverKey || '지정 안 함'}</dd>
-                              </div>
-                            )}
-                            <dt>신뢰 CA 자산</dt>
-                            <dd>{x.data.tls.trustCa || '지정 안 함'}</dd>
-                            {i.route === 'adapters-tgt' && (
-                              <div>
-                                <dt>송신 인증서 자산</dt>
-                                <dd>{x.data.tls.clientKey || '지정 안 함'}</dd>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                        {x.data.messaging && (
-                          <div className="rv-fragment">
-                            <dt>Topic / Queue / Exchange</dt>
-                            <dd>{x.data.messaging.destination || '기본 Exchange'}</dd>
-                            <dt>인증 자산</dt>
-                            <dd>{x.data.messaging.credentialRef || '미선택'}</dd>
-                            <dt>TLS</dt>
-                            <dd>{x.data.messaging.tls ? '사용' : '미사용'}</dd>
-                            <dt>Consumer Group / Virtual host</dt>
-                            <dd>
-                              {x.data.protocol === 'KAFKA'
-                                ? x.data.messaging.group || '해당 없음'
-                                : x.data.messaging.vhost}
-                            </dd>
-                          </div>
-                        )}
-                        <dt>연결 상한</dt>
-                        <dd>{x.data.inherit ? '환경 상속' : x.data.limit}</dd>
-                        <dt>호출량 정책</dt>
-                        <dd>{x.data.policy}</dd>
-                        <dt>추가 자동 장애 통제</dt>
-                        <dd>
-                          {x.data.autoProtection === 'MONITOR'
-                            ? '관측 및 경고만'
-                            : x.data.autoProtection === 'AUTO'
-                              ? '자동 통제 요청 · 승인 프로파일 필요'
-                              : x.data.autoProtection === 'INHERIT'
-                                ? '공통 상속 · 적용값 확인 필요'
-                                : '설정 미확인'}
-                        </dd>
-                        <dt>로그 레벨</dt>
-                        <dd>{x.data.level}</dd>
-                      </dl>
-                    ) : (
-                      <p className="rv-caption">저장된 세부값 없음</p>
-                    )}
-                  </section>
-                ))}
-              </div>
-            )}
+            {(api || adapter) && this.typedDetail(i)}
+            {adapter && this.channelOps(i)}
             {(() => {
-              // 영향 API 일괄 재승인 안내: 후보 저장 단계에서는 예정 목록, 신청 이후에는 묶음 상태를 보여 준다.
+              // 영향 거래 일괄 재승인 안내: 후보 저장 단계에서는 예정 목록, 신청 이후에는 묶음 상태를 보여 준다.
               const bundle = i.candidate && i.candidate.stage !== '저장' ? this.bundleOf(i).map(k => s.items[k]) : [];
               const planned = i.candidate?.stage === '저장' ? this.impactedApis(i).map(k => s.items[k]) : [];
               const list = bundle.length ? bundle : planned;
               if (!list.length) return null;
               return (
                 <div className="rv-alert info" role="note">
-                  <b>{bundle.length ? `함께 재승인되는 API ${list.length}건` : `신청 시 함께 재승인할 영향 API ${list.length}건`}</b>
+                  <b>{bundle.length ? `함께 재승인되는 거래 ${list.length}건` : `신청 시 함께 재승인할 영향 거래 ${list.length}건`}</b>
                   {' · '}
                   {list
                     .slice(0, 8)
                     .map(a => `${a.id}${bundle.length && a.candidate ? `(${a.candidate.stage})` : ''}`)
                     .join(', ')}
-                  {list.length > 8 ? ` 외 ${list.length - 8}건` : ''} · 승인과 [동기화]는 이 묶음 전체에 함께 적용됩니다.
+                  {list.length > 8 ? ` 외 ${list.length - 8}건` : ''} · 승인과 [적용]는 이 묶음 전체에 함께 적용됩니다.
                 </div>
               );
             })()}
             <div className="rv-actions">
-              {/* 사용 중지는 숨기지 않고, 참조 중이면 비활성화하고 이유를 함께 보여 준다. */}
-              {!blocked && !i.candidate && !i.protected && (
+              {/* 사용 중지 권한이 있으면 숨기지 않고, 참조 중이면 비활성화하고 이유를 함께 보여 준다. 권한이 없으면 보이지 않는다(04 U88). */}
+              {!blocked && !i.candidate && !i.protected && this.can('status', i.route) && (
                 <button
-                  disabled={(i.enabled && this.referenceTotal(i) > 0) || !!this.deny('status', i.route) || !!this.unknownConfig(i)}
+                  disabled={(i.enabled && this.referenceTotal(i) > 0) || !!this.unknownConfig(i)}
                   title={
-                    this.deny('status', i.route) ||
                     this.unknownConfig(i) ||
                     (i.enabled && this.referenceTotal(i) > 0
                       ? `이 설정을 참조하는 항목 ${this.referenceTotal(i)}건이 있어 사용 중지할 수 없습니다. 참조를 먼저 다른 설정으로 바꾸세요.`
@@ -2651,14 +2963,14 @@ export class DesignWorkspace extends React.Component<Props, State> {
                   {i.enabled ? '사용 중지' : '사용 재개'}
                 </button>
               )}
-              {!blocked && !i.candidate && !i.protected && i.enabled && this.referenceTotal(i) > 0 && (
+              {!blocked && !i.candidate && !i.protected && this.can('status', i.route) && i.enabled && this.referenceTotal(i) > 0 && (
                 <span className="rv-caption">사용 중지 불가 · 참조 {this.referenceTotal(i)}건(아래 목록)을 먼저 정리하세요.</span>
               )}
               {i.candidate?.stage === '저장' && this.approvalRequired(i.route) && !this.instantDeny(i.route) && (
                 // 시스템 관리자: 승인 메뉴로 이동하지 않고 이 화면에서 바로 승인한다(04 U54). 이력은 '즉시 승인'.
                 <button
                   className="primary"
-                  title="승인 신청과 승인을 한 번에 기록합니다. 운영 반영은 이어서 [동기화]합니다."
+                  title="승인 신청과 승인을 한 번에 기록합니다. 운영 반영은 이어서 [적용]합니다."
                   onClick={() =>
                     this.confirm('즉시 승인', `${i.id} · 시스템 관리자 권한으로 바로 승인합니다. 이력에 '즉시 승인 · ${this.props.user || ''}'으로 남습니다.`, () => this.submit(i, true), '즉시 승인')
                   }
@@ -2666,36 +2978,31 @@ export class DesignWorkspace extends React.Component<Props, State> {
                   즉시 승인
                 </button>
               )}
-              {i.candidate?.stage === '저장' && (
+              {i.candidate?.stage === '저장' && this.can('request', i.route) && (
                 <button
                   className={this.approvalRequired(i.route) && !this.instantDeny(i.route) ? undefined : 'primary'}
-                  disabled={!!this.deny('request', i.route)}
-                  title={this.deny('request', i.route) || undefined}
                   onClick={() => this.confirmSubmit(i)}
                 >
                   검증 · 승인 신청
                 </button>
               )}
-              {integrated && i.candidate?.stage === '승인 대기' && (
-                <button
-                  disabled={!!this.deny('edit', i.route)}
-                  title={this.deny('edit', i.route) || undefined}
-                  onClick={() => this.withdraw(i)}
+              {integrated && i.candidate?.stage === '승인 대기' && this.can('edit', i.route) && (
+                <button onClick={() => this.withdraw(i)}
                 >
                   신청 취소
                 </button>
               )}
-              {i.candidate?.stage === '승인 대기' && (
+              {i.candidate?.stage === '승인 대기' && this.can('approve', i.route) && (
                 <button
                   className="primary"
-                  disabled={!!this.approveDeny(i)}
-                  title={this.approveDeny(i) || undefined}
+                  disabled={!!this.approveBlocked(i)}
+                  title={this.approveBlocked(i) || undefined}
                   onClick={() =>
                     this.confirm(
                       '승인 확인',
                       this.props.qaMode
                         ? `${i.id} · 시안 관리자 승인 권한을 가정합니다. 실제 사용자의 권한을 부여하지 않습니다.`
-                        : `${i.id} · 승인 후에도 별도 동기화가 필요합니다.`,
+                        : `${i.id} · 승인 후에도 별도 적용이 필요합니다.`,
                       () => this.approve(i),
                       '승인'
                     )
@@ -2704,22 +3011,20 @@ export class DesignWorkspace extends React.Component<Props, State> {
                   승인
                 </button>
               )}
-              {candidatesReady(i.candidate) && (
-                // 승인 완료된 이 항목만 동기화한다. 동기화 권한이 없으면 비활성 + 이유(04 U52).
+              {candidatesReady(i.candidate) && this.can('sync', i.route) && (
+                // 승인 완료된 이 항목만 적용한다. 적용 권한이 없으면 버튼이 보이지 않는다(04 U52·U88).
                 <button
                   className="primary"
-                  disabled={!!this.deny('sync', i.route)}
-                  title={this.deny('sync', i.route) || undefined}
                   onClick={() => this.setState({scope: 'OBJECT', sel: [key(i.route, i.id)]}, this.sync)}
                 >
-                  {this.props.qaMode ? '동기화 검토' : '동기화'}
+                  {this.props.qaMode ? '적용 검토' : '적용'}
                 </button>
               )}
-              {!blocked && !i.candidate && !reasons.length && s.observed && (
+              {!blocked && !i.candidate && !reasons.length && s.observed && this.can('delete', i.route) && (
                 <button
                   className="rv-danger"
-                  disabled={!!this.deny('delete', i.route) || !!this.unknownConfig(i)}
-                  title={this.deny('delete', i.route) || this.unknownConfig(i) || undefined}
+                  disabled={!!this.unknownConfig(i)}
+                  title={this.unknownConfig(i) || undefined}
                   onClick={() =>
                     this.confirm(
                       '논리 폐기 후보',
@@ -2793,7 +3098,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
             )}
           </Panel>
         )}
-        {adapter && i?.adapter?.protocol && i.adapter.protocol !== 'HTTP' && (
+        {adapter && (i?.adapter?.protocol === 'KAFKA' || i?.adapter?.protocol === 'RABBITMQ') && (
           <MessagingOperations
             key={s.env + '|' + i.route + '|' + i.id + '|' + i.rev}
             item={i}
@@ -2824,7 +3129,8 @@ export class DesignWorkspace extends React.Component<Props, State> {
       100
     ).current;
     const targets = Object.values(s.items).filter(
-      i => i.route === (s.portKind === 'TGT' ? 'adapters-tgt' : 'adapters') && !i.retired
+      // 수신 포트 제어는 Server 설정이 있는 Adapter, 송신 제어는 송신 계열 설정이 있는 Adapter(04 U79).
+      i => i.route === 'adapters' && !i.retired && !!i.adapter?.channels.some(c => isInbound(c) === (s.portKind !== 'TGT'))
     );
     const target = targets.find(i => i.id === s.portAdapter);
     const portKey = s.portNode + '|' + s.portKind + '|' + s.portAdapter;
@@ -2844,7 +3150,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
               title="설정 일치"
               value={
                 s.observed
-                  ? `${s.nodes.filter(x => x.state !== '장애' && x.state !== '동기화 대기' && nodeLag(x, s.items) === 0).length} / ${s.nodes.length}대`
+                  ? `${s.nodes.filter(x => x.state !== '장애' && x.state !== '적용 대기' && nodeLag(x, s.items) === 0).length} / ${s.nodes.length}대`
                   : '미확인'
               }
             />
@@ -2909,7 +3215,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
                         value={
                           !s.observed || x.state === '장애'
                             ? '미확인'
-                            : nodeLag(x, s.items) === 0 && x.state !== '동기화 대기'
+                            : nodeLag(x, s.items) === 0 && x.state !== '적용 대기'
                               ? '최신'
                               : `미적용 ${nodeLag(x, s.items) || '전체'}건`
                         }
@@ -2923,12 +3229,12 @@ export class DesignWorkspace extends React.Component<Props, State> {
                             <button disabled={!s.observed} onClick={() => this.nodeChange(x.id, '장애')}>
                               장애 가정
                             </button>
-                            <button disabled={!s.observed} onClick={() => this.nodeChange(x.id, '동기화 대기', true)}>
+                            <button disabled={!s.observed} onClick={() => this.nodeChange(x.id, '적용 대기', true)}>
                               재기동 가정
                             </button>
                           </div>
                         )}
-                        {!this.deny('operate', 'instances') ? (
+                        {this.can('operate', 'instances') && (
                           <button
                             disabled={!s.observed || !canResync(x, s.items)}
                             title="이 인스턴스에 현재 적용 설정을 다시 적재합니다. 승인 대기 변경은 적용하지 않습니다."
@@ -2936,8 +3242,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
                           >
                             재적재
                           </button>
-                        ) : (
-                          <span className="rv-caption">재적재 권한 없음</span>
                         )}
                       </div>
                     </td>
@@ -2992,7 +3296,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
                     portKind: kind,
                     portAdapter:
                       Object.values(s.items).find(
-                        i => i.route === (kind === 'TGT' ? 'adapters-tgt' : 'adapters') && !i.retired
+                        i => i.route === 'adapters' && !i.retired && !!i.adapter?.channels.some(c => isInbound(c) === (kind !== 'TGT'))
                       )?.id || ''
                   });
                 }}
@@ -3042,6 +3346,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
             <Status value={s.portStates[portKey] || '관측 상태 예시'} />
             <button
               disabled={blocked || !s.reason.trim()}
+              title={blocked ? '대상 노드 또는 잔존 용량 조건을 먼저 맞추세요.' : !s.reason.trim() ? '제어 사유를 입력하세요.' : undefined}
               onClick={() =>
                 this.confirm(
                   '개별 제어 확인',
@@ -3056,7 +3361,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
                 )
               }
             >
-              {target?.adapter?.protocol && target.adapter.protocol !== 'HTTP'
+              {target?.adapter?.protocol === 'KAFKA' || target?.adapter?.protocol === 'RABBITMQ'
                 ? s.portKind === 'TGT'
                   ? 'Producer 재시작 검토'
                   : 'Consumer 재시작 검토'
@@ -3099,6 +3404,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
               <thead>
                 <tr>
                   <th>메뉴</th>
+                  <th>하위 유형</th>
                   {envs.map(e => (
                     <th key={e} className={e === s.env ? 'current-env' : ''}>
                       {e}
@@ -3119,6 +3425,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
                     <td>
                       <b>{label(r)}</b>
                     </td>
+                    <td>{subLabel(r)}</td>
                     {envs.map(e => (
                       <td key={e} className={e === s.env ? 'current-env' : ''}>
                         {cell(e, r)}
@@ -3131,7 +3438,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
           </div>
         </Panel>
         <Panel
-          title={`${label(s.routePolicy)} · ${s.env} 환경 정책 변경`}
+          title={`${label(s.routePolicy)}${subTypes[s.routePolicy] ? ' · ' + subLabel(s.routePolicy) : ''} · ${s.env} 환경 정책 변경`}
           desc="현재 로그인한 환경의 정책만 변경할 수 있습니다. 이미 승인 대기 중인 요청은 자동 승인되지 않습니다."
         >
           <ol className="step-indicator" aria-label="변경 단계">
@@ -3163,10 +3470,11 @@ export class DesignWorkspace extends React.Component<Props, State> {
             </label>
             <Metric title="진행 상태" value={['저장 전', '승인 대기', '적용 대기'][s.policyStage] || '적용 완료'} />
           </div>
+          {/* 승인 정책 등록·수정 권한이 없으면 처리 버튼이 보이지 않는다(04 U88). */}
+          {this.can('edit', 'approval-policies') && (
           <div className="rv-actions">
             <button
-              disabled={s.policyStage !== 0 || !!this.deny('edit', 'approval-policies')}
-              title={this.deny('edit', 'approval-policies') || undefined}
+              disabled={s.policyStage !== 0}
               onClick={() => {
                 this.update({policyStage: 1, message: '승인 정책 변경 후보를 저장했습니다. 적용 전까지 현재 정책이 유지됩니다.', error: ''});
                 this.props.onGuard(false, false);
@@ -3175,12 +3483,12 @@ export class DesignWorkspace extends React.Component<Props, State> {
               변경 후보 저장
             </button>
             <button
-              disabled={s.policyStage !== 1 || !!this.deny('edit', 'approval-policies')}
-              title={this.deny('edit', 'approval-policies') || (s.policyStage === 0 ? '먼저 [변경 후보 저장]을 누르세요.' : s.policyStage === 2 ? '이미 검증·승인되었습니다. [적용]을 누르세요.' : undefined)}
+              disabled={s.policyStage !== 1}
+              title={(s.policyStage === 0 ? '먼저 [변경 후보 저장]을 누르세요.' : s.policyStage === 2 ? '이미 검증·승인되었습니다. [적용]을 누르세요.' : undefined)}
               onClick={() =>
                 this.confirm(
                   '승인 정책 검증 및 승인',
-                  `${label(s.routePolicy)} · ${s.env} · ${s.policyMode} 변경을 현재 정책 기준으로 검증하고 승인합니다. 적용은 다음 단계에서 합니다.`,
+                  `환경 ${s.env} / 업무 ${label(s.routePolicy)} / 하위 유형 ${subLabel(s.routePolicy)} / 변경 ${effectiveMode(s.env, s.modes, s.routePolicy)} → ${s.policyMode}. 현재 정책 기준으로 검증하고 승인합니다. 적용은 다음 단계에서 합니다.`,
                   () => this.update({policyStage: 2, message: '검증·승인 완료 · 적용 대기', error: ''}),
                   '승인'
                 )
@@ -3190,12 +3498,12 @@ export class DesignWorkspace extends React.Component<Props, State> {
             </button>
             <button
               className="primary"
-              disabled={s.policyStage !== 2 || !!this.deny('edit', 'approval-policies')}
-              title={this.deny('edit', 'approval-policies') || (s.policyStage !== 2 ? '변경 후보 저장 → 검증·승인을 마친 뒤 적용할 수 있습니다.' : undefined)}
+              disabled={s.policyStage !== 2}
+              title={(s.policyStage !== 2 ? '변경 후보 저장 → 검증·승인을 마친 뒤 적용할 수 있습니다.' : undefined)}
               onClick={() =>
                 this.confirm(
                   '승인 정책 적용',
-                  '선택한 메뉴의 현재 환경 승인 정책만 변경합니다. 이미 승인 대기 중인 요청은 자동 승인되지 않습니다.',
+                  `환경 ${s.env} / 업무 ${label(s.routePolicy)} / 하위 유형 ${subLabel(s.routePolicy)} / 변경 ${effectiveMode(s.env, s.modes, s.routePolicy)} → ${s.policyMode}. 이 환경의 이 정책만 바꿉니다. 이미 승인 대기 중인 요청은 자동 승인되지 않습니다.`,
                   this.applyPolicy,
                   '적용'
                 )
@@ -3204,100 +3512,218 @@ export class DesignWorkspace extends React.Component<Props, State> {
               적용
             </button>
           </div>
+          )}
         </Panel>
       </div>
     );
   };
-  private approvalView = () => {
-    const pending = Object.values(this.state.items).filter(i => !!i.candidate);
+  /** 승인·적용 관리 화면 머리(흐름 띠 + 탭, 04 U85). */
+  private flowHead = (step: 'approve' | 'apply') => {
+    const counts = reviewEvents.flowCounts?.();
+    const can = (r: string) => this.props.qaMode || !this.props.permissions || this.props.permissions.can(r, 'view');
     return (
-      <Panel title="변경 후보 및 승인" desc="API 설명·표시명 변경도 재승인 대상이며, 수동·시스템 결정은 구분합니다.">
-        <div className="table-scroll">
-          <table className="rv-table">
-            <thead>
-              <tr>
-                <th>대상</th>
-                <th>후보 상태</th>
-                <th>결정 주체</th>
-                <th>가능 조작</th>
-              </tr>
-            </thead>
-            <tbody>
-              {pending.map(i => (
-                <tr key={key(i.route, i.id)}>
-                  <td>
-                    {i.id}
-                    <small>{label(i.route)}</small>
-                  </td>
-                  <td>
-                    <Status value={i.candidate!.stage} />
-                  </td>
-                  <td>
-                    {decisionText(i.candidate!)}
-                  </td>
-                  <td>
-                    {i.candidate!.stage === '저장' ? (
-                      <button disabled={!!this.deny('request', i.route)} title={this.deny('request', i.route) || undefined} onClick={() => this.confirmSubmit(i)}>
-                        검증 · 신청
-                      </button>
-                    ) : i.candidate!.stage === '승인 대기' ? (
-                      <button
-                        disabled={!!this.approveDeny(i)}
-                        title={this.approveDeny(i) || undefined}
-                        onClick={() =>
-                          this.confirm(
-                            '승인 확인',
-                            `${i.id} · 승인 후에도 별도 동기화가 필요합니다.`,
-                            () => this.approve(i),
-                            '승인'
-                          )
-                        }
-                      >
-                        승인
-                      </button>
-                    ) : (
-                      <button onClick={() => this.route(i.route)}>적용 메뉴 이동</button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <>
+        <ChangeFlow current={step} counts={counts} canGo={can} go={r => this.props.requestLeave(() => this.route(r))} />
+        <ScreenTabs
+          current={this.props.id}
+          tabs={screenTabs[this.props.id]}
+          route={r => this.props.requestLeave(() => this.route(r))}
+          available={can}
+          counts={{'sync-management': counts?.apply}}
+        />
+      </>
+    );
+  };
+  /** 반려: 후보를 '저장'으로 돌려 신청자가 고쳐 다시 신청하게 한다(사유 필수). */
+  private reject = (list: Item[], reason: string) => {
+    const r = reason.trim();
+    if (!r || !list.length) return;
+    this.setState(s => {
+      const items = {...s.items};
+      for (const i of list) {
+        const cur = items[key(i.route, i.id)];
+        if (cur?.candidate?.stage !== '승인 대기') continue;
+        items[key(i.route, i.id)] = {...cur, candidate: {...cur.candidate, stage: '저장', rejectedBy: this.props.user, rejectReason: r}};
+      }
+      return {items, approvalSel: [], rejectReason: ''};
+    });
+    this.notice(`${list.length}건 반려 · 신청자가 고쳐 다시 승인 신청합니다.`);
+  };
+  /**
+   * 승인 관리 [설정 변경 승인](04 U85): 메뉴마다 흩어진 설정 변경 후보 중 승인 대기를 한곳에서 보고 승인·반려한다.
+   * 승인 권한은 대상 메뉴의 승인 권한으로 건마다 판정한다(본인 신청은 시스템 관리자만).
+   */
+  private changeApprovalView = () => {
+    const s = this.state;
+    // 행위자는 '이름 (ID)'로 보인다(공통 규칙, 04 U85).
+    const accounts = reviewEvents.listRows?.('admin-accounts') || [];
+    const person = (id?: string) => (!id ? '—' : `${accounts.find(a => a[0] === id)?.[1] || id} (${id})`);
+    // 승인 대기를 위에, 이미 결정된 변경(승인·즉시 승인·시스템 승인·반려)은 아래에 결정 주체와 함께 보인다(04 U54·U85).
+    const rank = (i: Item) => (i.candidate?.stage === '승인 대기' ? 0 : 1);
+    const pending = Object.values(s.items)
+      .filter(i => !!i.candidate && !i.candidate.reapprovalOf && (i.candidate.stage !== '저장' || !!i.candidate.rejectedBy))
+      .sort((a, b) => rank(a) - rank(b));
+    const waiting = pending.filter(i => i.candidate!.stage === '승인 대기').length;
+    const decision = (c: NonNullable<Item['candidate']>) =>
+      c.stage === '승인 대기'
+        ? '결정 전'
+        : c.stage === '저장'
+          ? `반려 · ${person(c.rejectedBy)}${c.rejectReason ? ' · ' + c.rejectReason : ''}`
+          : /시스템 승인/.test(c.stage)
+            ? '시스템 승인(승인 생략 메뉴)'
+            : `${c.instant ? '즉시 승인' : '승인'} · ${c.approvedBy || ''}`;
+    // 실제로 바뀌는 값(신청 당시 원본·후보의 차이)은 사유와 다른 열이다(의견서 UI-13). 비교 정보가 없으면 그렇게 보인다.
+    const rowOf = (i: Item) => [
+      label(i.route),
+      i.id,
+      i.candidate?.name || i.name,
+      i.candidate?.retire ? '삭제' : i.rev ? (i.candidate?.target !== i.enabled ? (i.candidate?.target ? '사용 재개' : '사용 중지') : '수정') : '신규',
+      changeText(i),
+      i.candidate?.changeReason || '—',
+      person(i.candidate?.requestedBy),
+      i.candidate!.stage === '저장' ? '반려' : i.candidate!.stage,
+      decision(i.candidate!)
+    ];
+    // 롤백 신청(04 U85·UI-04): [적용 이력 › 롤백 요청]이 만든 신청을 같은 목록에서 승인·반려한다. 승인 권한은 '설정 적용 관리:승인'.
+    const rbRows = rollbackRequests.map(r => [
+      label('sync-management'),
+      r.id,
+      `설정 버전 ${r.to}로 롤백`,
+      '롤백',
+      `운영 설정 버전 ${r.current} → 버전 ${r.to}의 내용(새 버전으로 적용)`,
+      r.reason || '—',
+      person(r.requestedBy),
+      r.stage,
+      r.stage === '승인 대기' ? '결정 전' : r.stage === '반려' ? `반려 · ${person(r.decidedBy)}${r.rejectReason ? ' · ' + r.rejectReason : ''}` : `승인 · ${r.decidedBy || ''}${r.deployment ? ' · 적용 ' + r.deployment : ''}`
+    ]);
+    const rbDeny = (r: RollbackRequest) =>
+      this.deny('approve', 'deployment-history') ||
+      (!this.props.qaMode && !this.props.permissions?.selfApproval && r.requestedBy === this.props.user ? '본인이 신청한 롤백은 승인할 수 없습니다.' : '');
+    const rbSel = rollbackRequests.filter(r => r.stage === '승인 대기' && (s.approvalSel || []).includes('rb:' + r.id));
+    const sel = (s.approvalSel || []).map(k => s.items[k]).filter((i): i is Item => !!i && i.candidate?.stage === '승인 대기');
+    const deny = sel.map(i => this.approveDeny(i)).find(Boolean) || rbSel.map(rbDeny).find(Boolean) || '';
+    const selCount = sel.length + rbSel.length;
+    // 어느 메뉴에도 승인 권한이 없으면 승인·반려 도구가 보이지 않는다(04 U88). 권한이 있는 메뉴와 없는 메뉴가 섞여 선택되면
+    // 버튼은 보이되 비활성 + 이유(선택 상태 사유)로 둔다.
+    const approver = permissionMenus().some(m => m.actions.includes('approve') && this.can('approve', m.id));
+    // 확인창에는 건수만이 아니라 실제 대상 ID를 보인다(숨은 선택 승인 방지).
+    const selIds = [...sel.map(i => i.id), ...rbSel.map(r => r.id)];
+    const selText = selIds.slice(0, 6).join(', ') + (selIds.length > 6 ? ` 외 ${selIds.length - 6}건` : '');
+    const decideRollbacks = (approve: boolean, reason = '') => {
+      for (const r of rbSel) {
+        r.stage = approve ? '승인 완료' : '반려';
+        r.decidedBy = this.props.user;
+        if (!approve) r.rejectReason = reason;
+      }
+      notifyRollback();
+    };
+    const keyOf = (r: readonly string[]) => pending.find(i => i.id === r[1] && label(i.route) === r[0]);
+    const rbOf = (r: readonly string[]) => (r[3] === '롤백' ? rollbackRequests.find(x => x.id === r[1]) : undefined);
+    return (
+      <div className="rv-stack">
+        {this.flowHead('approve')}
+        <p className="muted">
+          각 설정 메뉴에서 승인 신청한 변경입니다. 승인하면 [설정 적용 관리 › 적용 대기]로 넘어가고, 반려하면 신청자에게 사유와 함께 돌아갑니다. 승인 생략
+          메뉴의 변경은 여기에 오지 않고 바로 적용 대기가 됩니다.
+        </p>
+        {approver && (
+        <div className="rv-toolbar" role="group" aria-label="선택한 변경 처리">
+          <span className="rv-caption" role="status">
+            선택 {selCount}건
+          </span>
+          <button
+            className="primary"
+            disabled={!selCount || !!deny}
+            title={!selCount ? '승인할 변경을 선택하세요.' : deny || undefined}
+            onClick={() =>
+              this.confirm(
+                '선택한 변경 승인',
+                `${selCount}건(${selText})을 승인합니다. 적용은 [설정 적용 관리]에서 따로 합니다.`,
+                () => {
+                  sel.forEach(i => this.approve(this.state.items[key(i.route, i.id)]));
+                  decideRollbacks(true);
+                },
+                '승인'
+              )
+            }
+          >
+            선택 승인
+          </button>
+          <label className="inline-field">
+            반려 사유
+            <input
+              aria-label="반려 사유"
+              maxLength={500}
+              value={s.rejectReason || ''}
+              placeholder="예: 대상 서버 IP 확인 필요"
+              onChange={e => this.setState({rejectReason: e.target.value})}
+            />
+          </label>
+          <button
+            className="danger"
+            disabled={!selCount || !(s.rejectReason || '').trim() || !!deny}
+            title={!selCount ? '반려할 변경을 선택하세요.' : !(s.rejectReason || '').trim() ? '반려 사유를 입력하세요.' : deny || undefined}
+            onClick={() => {
+              this.reject(sel, s.rejectReason || '');
+              decideRollbacks(false, s.rejectReason || '');
+            }}
+          >
+            선택 반려
+          </button>
         </div>
-        {!pending.length && <p className="rv-caption">대기 후보 없음. 설정 메뉴에서 변경 후보를 저장하세요.</p>}
-        {this.state.history.length > 0 && (
-          <div>
-            <h3>설정 적용 이력</h3>
-            <div className="table-scroll">
-              <table className="rv-table">
-                <thead>
-                  <tr>
-                    <th>대상</th>
-                    <th>승인 결정</th>
-                    <th>적용 설정 버전</th>
-                    <th>당시 결과</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {this.state.history.map((h, i) => (
-                    <tr key={i}>
-                      <td>{h.target}</td>
-                      <td>{h.decision}</td>
-                      <td>{h.revision}</td>
-                      <td>{h.result}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
         )}
-      </Panel>
+        <RecordsTable
+          preferences={this.props.preferences}
+          preferenceEnvironment={s.env}
+          columns={['메뉴', '설정 ID', '이름', '변경 구분', '변경 내용', '변경 사유', '신청자', '후보 상태', '결정']}
+          filters={[
+            {column: 0, label: '메뉴', kind: 'select', primary: true},
+            {column: 1, label: '설정 ID', kind: 'text', primary: true},
+            {column: 7, label: '후보 상태', kind: 'select', primary: true},
+            {column: 6, label: '신청자', kind: 'text'},
+            {column: 8, label: '결정', kind: 'text'},
+            {column: 3, label: '변경 구분', kind: 'select'},
+            {column: 4, label: '변경 내용', kind: 'text'},
+            {column: 5, label: '변경 사유', kind: 'text'}
+          ]}
+          rows={[...rbRows.filter(r => r[7] === '승인 대기'), ...pending.map(rowOf), ...rbRows.filter(r => r[7] !== '승인 대기')]}
+          busy={false}
+          error=""
+          selection={{
+            label: '승인 대상',
+            purpose: '선택한 변경을 승인하거나 반려합니다',
+            isSelected: r => {
+              const rb = rbOf(r);
+              if (rb) return rb.stage === '승인 대기' && (s.approvalSel || []).includes('rb:' + rb.id);
+              const i = keyOf(r);
+              if (i?.candidate?.stage !== '승인 대기') return false;
+              return !!i && (s.approvalSel || []).includes(key(i.route, i.id));
+            },
+            onChange: (r, checked) => {
+              const rb = rbOf(r);
+              const i = rb ? undefined : keyOf(r);
+              // 이미 결정된 변경은 고를 수 없다(승인·반려 대상 아님).
+              if (rb ? rb.stage !== '승인 대기' : !i || i.candidate?.stage !== '승인 대기') return;
+              const k = rb ? 'rb:' + rb.id : key(i!.route, i!.id);
+              this.setState(st => ({approvalSel: checked ? [...new Set([...(st.approvalSel || []), k])] : (st.approvalSel || []).filter(x => x !== k)}));
+            }
+          }}
+          onOpen={r => {
+            const rb = rbOf(r);
+            // 롤백은 기준 적용 이력의 상세(되돌릴 버전의 변경 내용·인스턴스 결과)를 연다.
+            if (rb) return this.props.requestLeave(() => this.routeTo('deployment-history', false, undefined, rb.deployment || rb.from));
+            const i = keyOf(r);
+            // 변경 내용(전/후)은 그 설정 메뉴의 상세에서 본다.
+            if (i) this.props.requestLeave(() => this.routeTo(i.route, false, undefined, i.id));
+          }}
+        />
+        {!waiting && !rbRows.some(r => r[7] === '승인 대기') && <p className="rv-caption">승인 대기 중인 설정 변경이 없습니다. 아래는 최근 결정된 변경입니다.</p>}
+      </div>
     );
   };
   /**
-   * 설정 동기화 관리(r145). 일반 설정 목록에서 제거한 메뉴 단위·시스템 전체 동기화를 한 화면에서 처리한다.
-   * 후보 목록은 공통 RecordsTable을 재사용하며, 실행 버튼은 시스템 관리자에게만 제공한다(서버 인가가 최종 권위).
+   * 설정 적용 관리 [적용 대기](r145, 04 U85). 승인된 후보를 메뉴 단위·선택·전체로 실행 노드에 적용한다.
+   * 후보 목록은 공통 RecordsTable을 재사용하며, 실행 권한은 '적용' 권한 키로 판정한다(서버 인가가 최종 권위).
    */
   private syncView = () => {
     const s = this.state,
@@ -3308,7 +3734,11 @@ export class DesignWorkspace extends React.Component<Props, State> {
           .find(Boolean) || '',
       preview = this.scopePreview(),
       routes = releaseRoutes as readonly string[];
-    const pending = Object.entries(s.items).filter(([, x]) => !!x.candidate && routes.includes(x.route));
+    // 적용 가능한 후보를 먼저 보인다(대기 건수에서 들어오면 바로 처리할 행이 위에 있다). 후보 준비 상태와 현재 운영 반영 상태는 다른 열이다.
+    const pending = Object.entries(s.items)
+      .filter(([, x]) => !!x.candidate && routes.includes(x.route))
+      .sort(([, a], [, b]) => Number(candidatesReady(b.candidate)) - Number(candidatesReady(a.candidate)));
+    const ready = pending.filter(([, x]) => candidatesReady(x.candidate)).length;
     const rowKey = new Map<string, string>();
     const rows = pending.map(([k, x]) => {
       rowKey.set(x.route + '|' + x.id, k);
@@ -3318,20 +3748,61 @@ export class DesignWorkspace extends React.Component<Props, State> {
         x.rev ? x.name : x.candidate?.name || x.name,
         x.candidate?.retire ? '폐기' : x.rev ? '수정' : '신규',
         x.candidate!.stage,
-        candidatesReady(x.candidate) ? '적용 가능' : '승인 대기',
-        s.observed ? syncState(x, s.nodes) : '미확인'
+        candidatesReady(x.candidate) ? '적용 가능' : x.candidate!.stage === '저장' ? '승인 신청 전' : '승인 대기',
+        // 이 후보가 아니라 지금 운영 중인 설정(변경 버전 n)이 인스턴스에 반영됐는지다. 신규는 운영 중인 설정이 없다.
+        !x.rev ? '운영 설정 없음(신규)' : s.observed ? `현재 변경 버전 ${x.rev} · ${syncState(x, s.nodes)}` : '미확인'
       ];
     });
+    const mode: ApplyMode = s.applyMode || 'ALL';
+    const changes = this.applyChanges(preview.ids);
+    const blockers = mode === 'ROLLING' ? rollingBlockers(changes) : [];
+    const versions = this.versions();
+    const rollbacks = rollbackRequests.filter(r => r.stage === '승인 완료');
+    // 적용 권한이 어느 메뉴에도 없으면 [적용] 버튼이 보이지 않는다(04 U88). 권한 없는 메뉴가 범위에 섞이면 비활성 + 이유.
+    const applier = routes.some(r => this.can('sync', r));
+    const canRollback = this.can('sync', 'deployment-history');
     const keyOf = (r: readonly string[]) => rowKey.get((pending.find(([, x]) => x.id === r[1] && label(x.route) === r[0])?.[1].route || '') + '|' + r[1]) || '';
+    // 하려는 일(04 U88 C): 적용·복구 길이 여러 화면에 나뉘어 있어, 이 화면 위에서 목적별로 바로 간다. 조회 권한이 없는 곳은 보이지 않는다.
+    const view = (r: string) => this.props.qaMode || !this.props.permissions || this.props.permissions.can(r, 'view');
+    const tasks: {label: string; help: string; run: () => void}[] = [
+      {label: '메뉴 하나의 변경만 적용', help: "적용 범위를 '메뉴 단위'로 바꿉니다. 대상 메뉴를 고르면 그 메뉴의 승인된 변경만 적용합니다.", run: () => this.update({scope: 'DOMAIN', sel: []})},
+      {label: '고른 항목만 적용', help: "적용 범위를 '선택한 항목만'으로 바꿉니다. 아래 표에서 적용할 후보를 체크합니다.", run: () => this.update({scope: 'OBJECT', sel: []})},
+      ...(view('deployment-history')
+        ? [
+            {label: '실패한 인스턴스만 다시 적용', help: '적용 이력에서 부분 적용·적용 실패 회차를 열고 [실패 인스턴스만 재적용]을 누릅니다.', run: () => this.props.requestLeave(() => this.route('deployment-history'))},
+            {label: '이전 버전으로 되돌리기', help: '적용 이력에서 되돌릴 버전의 회차를 열고 [롤백 요청]을 누릅니다. 승인 후 이 화면에서 [롤백 적용]합니다.', run: () => this.props.requestLeave(() => this.route('deployment-history'))}
+          ]
+        : []),
+      ...(view('instances')
+        ? [{label: '인스턴스 하나 설정 맞추기', help: '인스턴스 관리에서 그 인스턴스를 열고 [재적재]합니다. 운영 버전으로 다시 맞출 뿐 새 버전을 올리지 않습니다.', run: () => this.props.requestLeave(() => this.route('instances'))}]
+        : [])
+    ];
     return (
       <div className="rv-stack">
-        <section className="rv-panel" aria-label="동기화 범위">
+        {this.flowHead('apply')}
+        <nav className="task-links" aria-label="하려는 일">
+          <span className="muted">하려는 일</span>
+          {tasks.map(t => (
+            <button key={t.label} type="button" className="text-link" title={t.help} onClick={t.run}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        {s.lastDeployment && (
+          <p className="rv-alert info" role="status">
+            적용 ID {s.lastDeployment}의 인스턴스별 결과는 적용 이력에서 확인합니다.{' '}
+            <button type="button" className="link" onClick={() => this.routeTo('deployment-history', false, undefined, s.lastDeployment)}>
+              적용 결과 보기
+            </button>
+          </p>
+        )}
+        <section className="rv-panel" aria-label="적용 범위">
           <div className="rv-toolbar">
             {this.envPicker()}
             <label>
-              동기화 범위
+              적용 범위
               <select
-                aria-label="동기화 범위"
+                aria-label="적용 범위"
                 value={s.scope}
                 onChange={e => this.update({scope: e.target.value as State['scope'], sel: []})}
               >
@@ -3350,32 +3821,107 @@ export class DesignWorkspace extends React.Component<Props, State> {
                 </select>
               </label>
             )}
+            <label>
+              적용 방식
+              <select aria-label="적용 방식" value={mode} onChange={e => this.update({applyMode: e.target.value as ApplyMode})}>
+                <CodeOptions group="APPLY_MODE" />
+              </select>
+            </label>
             <span className="rv-caption" role="status">
-              적용 대상 {preview.ids.length}건
+              적용 대상 {preview.ids.length}건{s.scope !== 'OBJECT' && ' (적용 범위 기준 · 표 검색과 무관)'}
               {preview.excluded.length > 0 && ` · 미승인/미검증 제외 ${preview.excluded.length}건`}
             </span>
+            {applier && (
             <button
               className="primary"
-              disabled={!!preview.error || !preview.ids.length || !!syncDeny}
-              title={preview.error || (!preview.ids.length ? '적용할 승인 완료 후보가 없습니다.' : syncDeny || undefined)}
+              disabled={!!preview.error || !preview.ids.length || !!syncDeny || blockers.length > 0}
+              title={
+                preview.error ||
+                (!preview.ids.length ? '적용할 승인 완료 후보가 없습니다.' : syncDeny || (blockers.length ? '순차 적용을 할 수 없는 변경이 있습니다. 전체 동시 적용을 쓰세요.' : undefined))
+              }
               onClick={this.sync}
             >
-              {this.props.qaMode ? '동기화 검토' : '동기화'}
+              {this.props.qaMode ? '적용 검토' : '적용'}
             </button>
-            {syncDeny && <span className="rv-caption">{syncDeny}</span>}
+            )}
+            {applier && syncDeny && <span className="rv-caption">{syncDeny}</span>}
           </div>
+          {/* 적용 계획(04 U86): 무엇을·어디에·어떤 순서로·버전이 어떻게 바뀌는지·서비스 영향을 적용 전에 한눈에 보인다. */}
+          <dl className="apply-plan" aria-label="적용 계획">
+            <div>
+              <dt>운영 설정 버전</dt>
+              <dd>
+                현재 <b>{versions.current}</b> → 적용 후 <b>{versions.target}</b>
+              </dd>
+            </div>
+            <div>
+              <dt>적용 인스턴스</dt>
+              <dd>
+                {mode === 'ROLLING' ? (
+                  <ol className="apply-order" aria-label="순차 적용 순서">
+                    {s.nodes.map(n => (
+                      <li key={n.id}>
+                        {n.id}
+                        {n.state !== '정상' && <small> {n.state}</small>}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <>
+                    게이트웨이 {s.nodes.length}대 동시 ({s.nodes.map(n => n.id + (n.state === '정상' ? '' : ' ' + n.state)).join(' · ')})
+                  </>
+                )}
+                <small className="muted"> · 관리 전용 인스턴스는 거래 설정을 쓰지 않아 제외 · Drain·점검 인스턴스는 복귀할 때 받음</small>
+              </dd>
+            </div>
+            <div>
+              <dt>서비스 영향</dt>
+              <dd>
+                <ul>
+                  {applyImpactNotes(mode, changes).map(t => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+              </dd>
+            </div>
+            <div>
+              <dt>재기동</dt>
+              <dd>{restartRule} 재기동은 적용이 아니므로 승인된 변경은 여기서 [적용]해야 운영에 반영됩니다.</dd>
+            </div>
+          </dl>
+          {blockers.length > 0 && (
+            <div className="rv-alert warning" role="alert">
+              <b>순차 적용 불가</b> · 아래 변경은 인스턴스마다 버전이 섞이면 거래 결과가 달라져 전체 동시 적용만 할 수 있습니다.
+              <ul>
+                {blockers.map(t => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <p className="muted apply-target">
+            한 대만 현재 운영 버전으로 다시 맞추려면{' '}
+            <button type="button" className="link" onClick={() => this.props.requestLeave(() => this.route('instances'))}>
+              인스턴스 관리 › 재적재
+            </button>
+            , 지난 적용에서 실패한 인스턴스만 다시 하려면{' '}
+            <button type="button" className="link" onClick={() => this.props.requestLeave(() => this.route('deployment-history'))}>
+              적용 이력 › 실패 인스턴스만 재적용
+            </button>
+            . 특정 인스턴스에만 새 버전을 계속 두는 적용은 없습니다(같은 거래가 인스턴스마다 다르게 처리되므로).
+          </p>
         </section>
         <RecordsTable
           preferences={this.props.preferences}
           preferenceEnvironment={s.env}
-          columns={['메뉴', '설정 ID', '이름', '변경 구분', '후보 상태', '적용 준비', '인스턴스 적용']}
+          columns={['메뉴', '설정 ID', '이름', '변경 구분', '후보 상태', '적용 준비', '현재 운영 반영']}
           filters={[
             {column: 0, label: '메뉴', kind: 'select', primary: true},
             {column: 1, label: '설정 ID', kind: 'text', primary: true},
             {column: 5, label: '적용 준비', kind: 'select', primary: true},
             {column: 3, label: '변경 구분', kind: 'select'},
             {column: 4, label: '후보 상태', kind: 'select'},
-            {column: 6, label: '인스턴스 적용', kind: 'select'}
+            {column: 6, label: '현재 운영 반영', kind: 'text'}
           ]}
           rows={rows}
           busy={false}
@@ -3383,8 +3929,8 @@ export class DesignWorkspace extends React.Component<Props, State> {
           selection={
             s.scope === 'OBJECT'
               ? {
-                  label: '동기화 대상',
-                  purpose: '선택한 승인 후보만 동기화합니다',
+                  label: '적용 대상',
+                  purpose: '선택한 승인 후보만 적용합니다',
                   isSelected: r => s.sel.includes(keyOf(r)),
                   onChange: (r, checked) => {
                     const k = keyOf(r);
@@ -3399,42 +3945,40 @@ export class DesignWorkspace extends React.Component<Props, State> {
           }
           onOpen={r => {
             const x = pending.find(([, v]) => v.id === r[1] && label(v.route) === r[0])?.[1];
-            if (x) this.route(x.route);
+            // 그 설정의 상세(변경 전·후·적용 상태)로 바로 연다. 상세의 [목록으로]로 그 메뉴 목록에 돌아간다.
+            if (x) this.props.requestLeave(() => this.routeTo(x.route, false, undefined, x.id));
           }}
         />
-        {s.history.length > 0 && (
-          <Panel title="동기화 이력" desc="검토 세션에서 실행한 적용 결과입니다. 실제 서버 적용 이력이 아닙니다.">
-            <div className="table-scroll">
-              <table className="rv-table">
-                <thead>
-                  <tr>
-                    <th>대상</th>
-                    <th>승인 결정</th>
-                    <th>적용 설정 버전</th>
-                    <th>당시 결과</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {s.history.map((h, n) => (
-                    <tr key={n}>
-                      <td>{h.target}</td>
-                      <td>{h.decision}</td>
-                      <td>{h.revision}</td>
-                      <td>{h.result}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
+        <p className="rv-caption" role="status">
+          후보 {pending.length}건 중 적용 가능 {ready}건{pending.length > ready && ` · 나머지 ${pending.length - ready}건은 승인 전이라 적용할 수 없습니다`}
+        </p>
+        {rollbacks.length > 0 && (
+          <section className="rv-panel" aria-label="승인된 롤백">
+            <h3>승인된 롤백</h3>
+            <ul className="rollback-list">
+              {rollbacks.map(r => (
+                <li key={r.id}>
+                  <span>
+                    <b>{r.id}</b> 설정 버전 {r.to}로 롤백 · 신청 당시 운영 버전 {r.current} · 승인 {r.decidedBy || '—'}
+                  </span>
+                  {canRollback && (
+                    <button className="primary" title="전체 동시 적용으로 새 설정 버전을 만듭니다." onClick={() => this.applyRollback(r)}>
+                      롤백 적용
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
+        {/* 적용 결과는 [적용 이력] 탭(인스턴스별 결과)에서 본다. 이 화면에 중복 표를 두지 않는다(04 U85). */}
       </div>
     );
   };
   private rolesView = () => {
     const s = this.state,
       g = s.group;
-    const rights = ['조회', '등록', '수정', '삭제', '승인', '동기화', '운영 제어', '민감 조회'];
+    const rights = ['조회', '등록', '수정', '삭제', '승인', '적용', '운영 제어', '민감 조회'];
     return (
       <Panel
         title="권한 그룹 관리"
@@ -3609,6 +4153,12 @@ export class DesignWorkspace extends React.Component<Props, State> {
       s.logKind === 'gateway'
         ? `logs/${s.logNode}/gateway/gateway_${today}.log`
         : `logs/${s.logNode}/adapters/${s.logAdapter}/${s.logAdapter}_${today}.log`;
+    const debug = !s.logInherit && s.logLevel === 'DEBUG';
+    // DEBUG 종료 시각은 선택이지만, 고르면 지금부터 24시간 이내여야 한다(밤새 DEBUG가 남아 디스크를 채우는 일을 막는다).
+    const untilMs = s.logUntil ? Date.parse(s.logUntil) - Date.now() : 0;
+    const untilError = debug && s.logUntil && (untilMs <= 0 || untilMs > 24 * 3600_000) ? '종료 시각은 지금부터 24시간 이내로 고르세요.' : '';
+    const bodyKb = Number(s.logBodyKb);
+    const bodyError = debug && (!/^\d+$/.test(s.logBodyKb) || bodyKb > 64) ? '전문 기록 상한은 0~64KB입니다.' : '';
     return (
       <Panel
         title="로그 파일 위치 확인"
@@ -3636,7 +4186,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
               Adapter
               <select value={s.logAdapter} onChange={e => this.update({logAdapter: e.target.value})}>
                 {Object.values(s.items)
-                  .filter(i => ['adapters', 'adapters-tgt'].includes(i.route) && !i.retired)
+                  .filter(i => i.route === 'adapters' && !i.retired)
                   .map(i => (
                     <option key={i.id}>{i.id}</option>
                   ))}
@@ -3662,6 +4212,30 @@ export class DesignWorkspace extends React.Component<Props, State> {
             </label>
           )}
         </div>
+        {debug && (
+          <div className="rv-grid two">
+            <label>
+              DEBUG 종료 시각 (선택)
+              <input
+                type="datetime-local"
+                aria-label="DEBUG 종료 시각"
+                value={s.logUntil}
+                aria-invalid={!!untilError}
+                onChange={e => this.update({logUntil: e.target.value})}
+              />
+              <small className={untilError ? 'field-error' : 'muted'}>
+                {untilError || '지나면 각 인스턴스가 이전 수준으로 스스로 돌아갑니다(재기동·DB 조회 없음). 최대 24시간.'}
+              </small>
+            </label>
+            <label>
+              전문 기록 상한
+              <input aria-label="전문 기록 상한" inputMode="numeric" value={s.logBodyKb} aria-invalid={!!bodyError} onChange={e => this.update({logBodyKb: e.target.value})} />
+              <small className={bodyError ? 'field-error' : 'muted'}>
+                {bodyError || 'KB · 기본 4, 최대 64, 0이면 Header·Body를 남기지 않습니다. 비밀번호·토큰·키는 어떤 수준에서도 기록하지 않습니다.'}
+              </small>
+            </label>
+          </div>
+        )}
         <div className="rv-path">
           <small>파일 경로 예시 · 실제 파일 존재 여부는 별도</small>
           <code>
@@ -3673,10 +4247,14 @@ export class DesignWorkspace extends React.Component<Props, State> {
           </code>
         </div>
         <p className="rv-caption">
-          적용 레벨 {s.logInherit ? 'INFO (환경 기본)' : s.logLevel} · 디스크/큐 포화 및 롤링 보존은 운영 상태에서 확인
+          적용 레벨 {s.logInherit ? 'INFO (환경 기본)' : s.logLevel}
+          {debug && s.logUntil && !untilError ? ` · ${s.logUntil.replace('T', ' ')}에 이전 수준으로 자동 복귀` : ''}
+ · 디스크/큐 포화 및 롤링 보존은 운영 상태에서 확인
           · DB 로그와 독립
         </p>
         <button
+          disabled={!!untilError || !!bodyError}
+          title={untilError || bodyError || undefined}
           onClick={() => this.update({logSaved: '파일 로그 설정 후보 검토 완료 · 실제 파일 및 적용 상태 변경 없음'})}
         >
           설정 후보 검토
@@ -3709,6 +4287,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
               title={s.confirm.title}
               message={s.confirm.message}
               confirmLabel={s.confirm.label}
+              details={s.confirm.details}
               returnFocus={s.confirm.trigger}
               onCancel={() => this.update({confirm: null})}
               onConfirm={() => {
@@ -3766,46 +4345,36 @@ export class DesignWorkspace extends React.Component<Props, State> {
             </Feedback>
           )}
           {s.error && !s.apiEdit && <Feedback kind="error">{s.error}</Feedback>}
-          {excelSpecs[id] &&
-            !this.props.selectedRow &&
-            !integrated &&
-            !s.form &&
-            !s.apiEdit &&
-            !s.policyEdit &&
-            !s.excelOpen && (
-              <div className="rv-actions">
-                <button onClick={() => this.update({excelOpen: true})}>
-                  {this.props.qaMode ? 'Excel 등록·수정 검토' : 'Excel 등록·수정'}
-                </button>
-              </div>
-            )}
-          {s.excelOpen && integrated && isConfigurationRoute(id) ? (
-            <ConfigurationWorkbook
-              route={id}
-              environment={s.env}
-              selected={s.sel.map(k => s.items[k]?.id).filter(Boolean)}
-              port={unconnectedWorkbook}
-              onGuard={this.props.onGuard}
-              requestLeave={this.props.requestLeave}
-              onClose={() => this.update({excelOpen: false})}
-            />
-          ) : s.excelOpen && excelSpecs[id] ? (
-            <ExcelReview
+          {s.exportNote && !s.excelOpen && <Feedback kind="success">{s.exportNote}</Feedback>}
+          {s.excelOpen && this.props.workbook?.supports(id) ? (
+            <SettingsWorkbook
               key={id + '|' + s.env}
               route={id}
-              spec={excelSpecs[id]}
+              title={label(id)}
+              environment={s.env}
+              ids={s.workbookIds || []}
+              port={this.props.workbook}
+              initialFile={s.excelFile}
+              initialDownload={s.workbookKind}
+              canEdit={this.can('edit')}
+              canImport={this.can('import')}
+              canExport={this.can('export')}
               onGuard={this.props.onGuard}
               requestLeave={this.props.requestLeave}
-              onClose={() => this.update({excelOpen: false})}
+              onClose={() => {
+                this.props.onGuard(false, false);
+                this.update({excelOpen: false, excelFile: null, workbookKind: null});
+              }}
+              onSaved={() => this.update({})}
             />
           ) : id === 'instances' ? (
             this.nodesView()
           ) : id === 'approval-policies' ? (
             this.policyView()
-          ) : id === 'approvals' ? (
-            this.approvalView()
           ) : id === 'sync-management' ? (
             this.syncView()
+          ) : id === 'change-approvals' ? (
+            this.changeApprovalView()
           ) : id === 'role-groups' ? (
             this.rolesView()
           ) : s.policyEdit ? (
@@ -3820,22 +4389,25 @@ export class DesignWorkspace extends React.Component<Props, State> {
                 .map(x => x.id)}
               onDirty={() => this.props.onGuard(true, false)}
               onCancel={this.closePolicy}
+              hideBack={!this.props.qaMode}
               onSave={this.savePolicy}
               actions={run => this.saveActions(this.props.id, run, '후보 저장')}
               items={Object.values(s.items)
                 .filter(i => i.route === 'value-extraction' && !i.retired && i.enabled && i.rev > 0)
-                .map(i => ({
-                  id: i.id,
-                  direction:
-                    i.policy?.direction || fixtures['value-extraction']?.find(r => r[0] === i.id)?.[2] || '요청'
-                }))}
+                .map(i => {
+                  const row = fixtures['value-extraction']?.find(r => r[0] === i.id);
+                  return {
+                    id: i.id,
+                    direction: i.policy?.direction || row?.[2] || '요청',
+                    // 샘플 시험은 값 추출 관리에 저장된 같은 추출 위치를 쓴다(검증 화면에서 위치를 다시 정의하지 않는다).
+                    rules: i.policy?.rules || (row ? policySeed('value-extraction', row)?.rules : undefined)
+                  };
+                })}
             />
           ) : s.apiEdit ? (
             this.apiForm()
           ) : s.form ? (
             this.adapterForm()
-          ) : !releaseRoutes.includes(id as (typeof releaseRoutes)[number]) ? (
-            <p className="rv-caption">Excel 등록·수정 업무를 선택하세요.</p>
           ) : (
             <div className="rv-stack">
               {id === 'log-settings-file' && this.logsView()}
@@ -3848,6 +4420,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
             title={s.confirm.title}
             message={s.confirm.message}
             confirmLabel={s.confirm.label}
+            details={s.confirm.details}
             returnFocus={s.confirm.trigger}
             onCancel={() => this.update({confirm: null})}
             onConfirm={() => {
@@ -3860,36 +4433,17 @@ export class DesignWorkspace extends React.Component<Props, State> {
     );
   }
 }
-const inlineExcelRoutes = new Set(['clients', 'service-controls', 'common-codes', 'common-messages']);
+/** 공통 화면(ScreenPage·CatalogPage)이 목록·상세를 직접 그리는 메뉴. 이 시안은 상세의 '변경·적용 처리'만 맡는다. */
+const screenPageRoutes = new Set(['clients', 'common-codes', 'common-messages']);
 /** 공통 코드·메시지는 전용 화면(CatalogPage)이 변경·적용을 직접 처리하므로 상세 '변경·적용 처리'를 겹쳐 두지 않는다. */
 const catalogRoutes = new Set(['common-codes', 'common-messages']);
-/** Excel-only 검토는 해당 업무 목록의 조작으로 제공하고 별도 구/신 화면 전환을 없앤다. */
-function InlineExcel({
-  id,
-  onGuard,
-  requestLeave,
-  onClose
-}: {
-  id: string;
-  onGuard: (dirty: boolean, saving: boolean) => void;
-  requestLeave: (action: () => void) => void;
-  onClose: () => void;
-}) {
-  return (
-    <div className="rv-workspace">
-      <ExcelReview route={id} spec={excelSpecs[id]} onGuard={onGuard} requestLeave={requestLeave} onClose={onClose} />
-    </div>
-  );
-}
 export const reviewDesign = {
   // 설정 동기화 관리는 별도 업무 목록이 없으므로 검토 구현을 화면 본문으로 직접 사용한다.
-  integrated: (id: string) => isConfigurationRoute(id) || id === 'sync-management' || id === 'approval-policies',
+  integrated: (id: string) => isConfigurationRoute(id) || id === 'sync-management' || id === 'change-approvals' || id === 'approval-policies',
   // 정책형 메뉴만 전용 입력 화면이 있다. 나머지 설정 메뉴는 상세의 변경·적용 처리와 엑셀로 변경한다.
   editable: (id: string) => isPolicy(id),
   lifecycle: (id: string) =>
     !isConfigurationRoute(id) && id !== 'log-settings' && (releaseRoutes as readonly string[]).includes(id) && !catalogRoutes.has(id),
-  supports: (id: string) => support.has(id) && !inlineExcelRoutes.has(id),
-  View: DesignWorkspace,
-  inlineExcel: (id: string) => !!excelSpecs[id],
-  ExcelView: InlineExcel
+  supports: (id: string) => support.has(id) && !screenPageRoutes.has(id),
+  View: DesignWorkspace
 };

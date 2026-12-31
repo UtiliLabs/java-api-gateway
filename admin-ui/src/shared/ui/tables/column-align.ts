@@ -8,7 +8,7 @@
 export type ColumnAlign = 'left' | 'center' | 'num';
 const NUMERIC = /^[-+]?\d[\d,]*(\.\d+)?\s?(건|개|대|회|ms|초|분|%|KB|MB|GB|TPS|건\/초)?$/;
 /** 길이가 제각각인 문자열 열(왼쪽 정렬). */
-const LEFT_NAME = /(ID|이름|명|명칭|설명|내용|주소|경로|URL|URI|서버|메시지|사유|대상|Topic|Queue|조건|코드|Method|메뉴|그룹|Adapter|API|Client|Scope|범위|항목|정책)$/;
+const LEFT_NAME = /(ID|이름|명|명칭|설명|내용|주소|경로|URL|URI|서버|메시지|사유|대상|Topic|Queue|조건|코드|Method|메뉴|그룹|Adapter|거래|Client|Scope|범위|항목|정책)$/;
 /** 짧은 값의 최대 길이. 이보다 긴 값이 섞이면 왼쪽 정렬해 줄 시작을 맞춘다. */
 const SHORT = 16;
 export function columnAlign(column: string, values: readonly string[], status: (v: string) => boolean): ColumnAlign {

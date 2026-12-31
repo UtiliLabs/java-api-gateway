@@ -27,10 +27,24 @@ export interface FieldSpec {
   readonly label: string;
   readonly kind: FieldKind;
   readonly required?: boolean;
+  /**
+   * 조건부 필수: 다른 칸의 값에 따라 필수가 된다(예: 영업일 기준 실행이면 캘린더 필수). 빈 값 처리보다 먼저 판정하고
+   * 필수 표시도 그 조건에 따라 바뀐다. 단건·복사·엑셀·이관과 서버가 같은 명세로 검증한다.
+   */
+  readonly requiredWhen?: (v: Values) => string | false;
   /** 선택 상자 값의 공통 코드 그룹(04 U61). 업무·상태 값은 반드시 이 그룹으로 받는다(값 하드코딩 금지). */
   readonly codeGroup?: CodeGroupId;
-  /** 등록 목록 참조 선택지(다른 메뉴의 등록 ID 등). 함수로만 둔다 — 고정 값 배열은 codeGroup으로 옮긴다. */
-  readonly options?: (lists: Lists) => readonly string[];
+  /**
+   * 등록 목록 참조 선택지(다른 메뉴의 등록 ID 등). 함수로만 둔다 — 고정 값 배열은 codeGroup으로 옮긴다.
+   * v는 같은 양식의 현재 값이다(예: 업무 유형에 맞는 Adapter만 고르게). 서버도 같은 함수로 허용 값을 다시 계산한다.
+   */
+  /** 등록 대상 선택지. codes는 켜진 기능 모듈로 거른 공통 코드다(모듈에 따라 고를 수 있는 조합이 달라지는 칸만 쓴다). */
+  readonly options?: (lists: Lists, v: Values, codes?: CodeBook) => readonly string[];
+  /**
+   * 다른 칸과 등록 목록에서 정해지는 값(입력 칸이 아님, 04 U89). 화면은 값이 바뀔 때마다, 서버는 저장 직전에 같은 함수로 다시 계산한다
+   * (예: 스케줄 대상 거래의 SRC 종류 → 요청 값 칸 표시). 보통 when: () => false로 숨긴다.
+   */
+  readonly derive?: (v: Values, lists: Lists) => string;
   readonly hint?: string;
   readonly placeholder?: string;
   readonly unit?: string;
@@ -55,6 +69,11 @@ export interface FieldSpec {
   /** 목록 열 위치(상세 → 수정 양식 값 채우기). */
   readonly column?: number;
   readonly wide?: boolean;
+  /**
+   * 다른 입력값과의 조합 규칙(예: PUBLIC Client는 Secret 인증 불가). 오류 문구를 돌려주면 이 칸의 오류로 보인다.
+   * 서버도 같은 규칙을 다시 검사한다(화면 검증은 안내용).
+   */
+  readonly check?: (v: Values) => string;
 }
 
 /** 다른 메뉴 목록(참조 선택지 원천). 화면은 권한 있는 조회 결과만 받는다. */
@@ -75,16 +94,27 @@ export interface ActionSpec {
   readonly reason?: boolean;
   /** 본인 비밀번호 재확인(비밀 발급·폐기·민감 조회 등). */
   readonly reauth?: boolean;
-  /** 현재 행에서 사용할 수 없는 이유. 빈 문자열이면 사용 가능. 불가 조치도 숨기지 않고 이유를 보여 준다. */
+  /** 현재 행에서 사용할 수 없는 이유. 빈 문자열이면 사용 가능. 권한은 있으나 상태 때문에 못 쓰는 조치는 숨기지 않고 이유를 보여 준다(권한이 없는 조치는 화면이 그리지 않는다, 04 U88). */
   readonly blockedBy?: (row: Row, lists: Lists) => string;
   /** 이 행에서 아예 해당 없는 조치(예: 비동기 정책 전용 시험)는 표시하지 않는다. */
   readonly appliesTo?: (row: Row) => boolean;
   /**
-   * 다른 메뉴로 이동하는 조치(예: [승인 상세], [인스턴스 관리], [API 등록 관리로 이동]). 이동은 상태를 바꾸지 않으므로
+   * 다른 메뉴로 이동하는 조치(예: [승인 상세], [인스턴스 관리], [거래 등록 관리로 이동]). 이동은 상태를 바꾸지 않으므로
    * 사유·확인창 없이 바로 이동하며, 이동한 화면에서 대상 메뉴의 조회 권한을 다시 확인한다.
    */
-  readonly route?: (row: Row) => string;
+  readonly route?: (row: Row) => string | RouteTarget;
 }
+/**
+ * 이동 대상. '대상 상세'는 openId로 한 건, '관련 N건'은 conditions로 같은 조건 목록, 메뉴만 주면 전체 목록이다.
+ * 이동한 화면이 조회 권한을 다시 확인하고, 대상이 없거나 권한 밖이면 다른 건을 대신 열지 않고 이유를 보인다.
+ */
+export interface RouteTarget {
+  readonly route: string;
+  readonly openId?: string;
+  readonly conditions?: readonly {readonly label: string; readonly value: string}[];
+}
+/** route 반환값을 이동 대상으로 맞춘다. */
+export const routeTarget = (t: string | RouteTarget): RouteTarget => (typeof t === 'string' ? {route: t} : t);
 
 /** 목록 상단 등록 버튼(유형별 등록이 여러 개인 메뉴: 점검 등록·긴급 차단, 내보내기·가져오기 등). */
 export interface CreateVariant {
@@ -110,9 +140,15 @@ export interface ScreenSpec {
 }
 
 export const visibleFields = (fields: readonly FieldSpec[], v: Values) => fields.filter(f => !f.when || f.when(v));
+/** derive 칸을 다시 계산한 새 값(04 U89). 화면·서버·엑셀 검증이 같은 함수를 쓴다. */
+export const applyDerived = (fields: readonly FieldSpec[], v: Values, lists: Lists): Values => {
+  const out = {...v};
+  for (const f of fields) if (f.derive) out[f.key] = f.derive(out, lists);
+  return out;
+};
 
-export const optionsOf = (f: FieldSpec, lists: Lists, codes: CodeBook): readonly string[] =>
-  f.codeGroup ? codeNames(codes, f.codeGroup) : f.options ? f.options(lists) : [];
+export const optionsOf = (f: FieldSpec, lists: Lists, codes: CodeBook, v: Values = {}): readonly string[] =>
+  f.codeGroup ? codeNames(codes, f.codeGroup) : f.options ? f.options(lists, v, codes) : [];
 
 /** 공통 입력 검증. 필드별 오류 문구를 돌려준다(빈 객체면 통과). */
 export function validateValues(
@@ -137,7 +173,10 @@ export function validateValues(
       continue;
     }
     if (!value) {
+      // 조건부 필수는 빈 값에서 먼저 판정한다(빈 값이면 아래 개별 검사가 실행되지 않으므로).
+      const conditional = f.requiredWhen?.(v);
       if (f.required) e[f.key] = `${f.label}을(를) ${f.kind === 'select' || f.kind === 'multi' ? '선택' : '입력'}하세요.`;
+      else if (conditional) e[f.key] = conditional;
       continue;
     }
     if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)) e[f.key] = '제어 문자는 쓸 수 없습니다.';
@@ -149,6 +188,10 @@ export function validateValues(
       else if (f.max !== undefined && n > f.max) e[f.key] = `${f.max}${f.unit || ''} 이하여야 합니다.`;
     } else if (f.pattern && !value.split('\n').every(line => !line.trim() || f.pattern!.test(line.trim())))
       e[f.key] = f.patternMessage || `${f.label} 형식을 확인하세요.`;
+    if (!e[f.key] && f.check) {
+      const problem = f.check(v);
+      if (problem) e[f.key] = problem;
+    }
   }
   return e;
 }

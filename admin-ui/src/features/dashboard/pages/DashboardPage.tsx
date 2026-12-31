@@ -2,6 +2,7 @@ import type {TablePreferenceContextValue} from '../../../shared/ui/tables/table-
 import {tableAlign} from '../../../shared/ui/tables/column-align';
 import {managedAuditScreens} from '../../../shared/ui/tables/audit-columns';
 import * as React from 'react';
+import {channelDisplayId} from '../../../shared/config/adapter-channels';
 import {Row, UiPort} from '../../../shared/api/ui-port';
 import {screen} from '../../../app/router/catalog';
 import {RecordsTable} from '../../../shared/ui/tables/RecordsTable';
@@ -13,7 +14,10 @@ import {
   WindowMinutes,
   Series,
   validDashboardTrend,
-  validDashboardStatus
+  validDashboardStatus,
+  StatusView,
+  statusByAdapter,
+  statusAdapterId
 } from '../model/dashboard-contract';
 import {ScreenPage} from '../../../app/router/ScreenPage';
 interface Props {
@@ -21,7 +25,8 @@ interface Props {
   port: UiPort;
   environment: string;
   allowed: readonly string[];
-  route: (id: string) => void;
+  /** 화면 이동. openId를 주면 이동한 목록에서 그 상세를 바로 연다(장애 설정 → Adapter 상세, 의견서 UI-14). */
+  route: (id: string, keep?: boolean, conditions?: readonly {label: string; value: string}[], openId?: string) => void;
 }
 interface State {
   targets: readonly Row[];
@@ -43,6 +48,8 @@ interface State {
   popupError: string;
   autoChart: boolean;
   autoStatus: boolean;
+  /** 'Adapter 서비스 상태' 표 보기 기준(역할 = 통신 설정 단위, Adapter = Adapter 단위 요약). */
+  view: StatusView;
 }
 const colors = ['#245eb0', '#168066', '#bb6420', '#78469d', '#287e99', '#aa4568'];
 const fmt = (n: number) => n.toLocaleString('ko-KR', {maximumFractionDigits: 1});
@@ -82,19 +89,22 @@ function TrendChart({
         <h3 title={label.includes('TPS') ? '최근 완료된 5초 구간의 TGT 송신 시도 건수 ÷ 5' : label}>{label}</h3>
         {legend && (
           <div className="mon-legend">
-            {series.map((s, i) => (
-              <button
-                key={s.id}
-                title={s.id + ' · ' + s.name}
-                disabled={!onOpen}
-                style={{color: colors[i]}}
-                onClick={() => onOpen?.(s.id)}
-              >
-                <i style={{background: colors[i]}} />
-                {s.id}
-                {s.values.every(v => v === null) ? ' · N/A' : ''}
-              </button>
-            ))}
+            {series.map((s, i) =>
+              // 인스턴스 조회 권한이 없으면 범례는 글자로만 보인다(누를 수 없는 버튼을 두지 않는다, 04 U88).
+              onOpen ? (
+                <button key={s.id} title={s.id + ' · ' + s.name} style={{color: colors[i]}} onClick={() => onOpen(s.id)}>
+                  <i style={{background: colors[i]}} />
+                  {s.id}
+                  {s.values.every(v => v === null) ? ' · N/A' : ''}
+                </button>
+              ) : (
+                <span key={s.id} className="mon-legend-item" title={s.id + ' · ' + s.name} style={{color: colors[i]}}>
+                  <i style={{background: colors[i]}} />
+                  {s.id}
+                  {s.values.every(v => v === null) ? ' · N/A' : ''}
+                </span>
+              )
+            )}
           </div>
         )}
       </div>
@@ -113,7 +123,7 @@ function TrendChart({
                 x2="1000"
                 y1={y(ceiling * v)}
                 y2={y(ceiling * v)}
-                stroke="#dce4ed"
+                className="mon-grid-line"
                 vectorEffect="non-scaling-stroke"
               />
             ))}
@@ -174,6 +184,7 @@ export class DashboardPage extends React.Component<Props, State> {
     statusError: '',
     popup: null,
     detail: null,
+    view: 'role',
     popupRows: [],
     popupBusy: false,
     popupError: '',
@@ -216,11 +227,15 @@ export class DashboardPage extends React.Component<Props, State> {
     try {
       // 기본 선택을 못 받아도 대시보드는 열려야 하므로 그 실패만 무시하고 ID 순으로 대신한다.
       const [rows, defaults] = await Promise.all([
-        this.props.port.list('adapters-tgt'),
+        // 차트 대상은 송신 통신 설정(TGT 역할)이다. 목록 행 [참조, Adapter ID, Adapter 이름, 설정명, 기능, 수신/송신, …].
+        this.props.port.list('adapter-channels'),
         this.props.port.readDashboardDefaults?.().catch(() => []) ?? []
       ]);
       if (!this.live) return;
-      const targets = [...rows].sort((a, b) => a[0].localeCompare(b[0]));
+      const targets = rows
+        .filter(r => r[5] === '송신')
+        .map(r => [r[0], r[2]])
+        .sort((a, b) => a[0].localeCompare(b[0]));
       const preferred = defaults.filter(id => targets.some(r => r[0] === id)).slice(0, 6);
       this.setState(
         {
@@ -231,7 +246,7 @@ export class DashboardPage extends React.Component<Props, State> {
         () => void this.loadChart()
       );
     } catch {
-      if (this.live) this.setState({chartError: 'Adapter 조회 실패'});
+      if (this.live) this.setState({chartError: '송신 통신 설정 조회 실패'});
     }
     void this.loadStatus();
   };
@@ -267,7 +282,7 @@ export class DashboardPage extends React.Component<Props, State> {
     this.setState({...patch, trend: null} as State, () => void this.loadChart(true));
   };
   private can = (id: string) =>
-    this.props.allowed.includes(id === 'adapters-tgt' ? 'adapters' : id === 'protection' ? 'traffic-control' : id);
+    this.props.allowed.includes(id === 'protection' ? 'traffic-control' : id);
   private close = () => {
     this.popGen++;
     this.setState({popup: null, detail: null, popupRows: [], popupBusy: false, popupError: ''});
@@ -293,11 +308,13 @@ export class DashboardPage extends React.Component<Props, State> {
         }
       );
   };
+  /** 상태 팝업을 연다. id는 통신 설정 참조('ADH-0012 · 운영 서버군') 또는 Adapter 보기의 Adapter ID다. */
   private adapter = (id: string) => {
-    const r = this.state.status?.rows.find(r => r[0] === id);
+    const rows = this.state.view === 'adapter' && !id.includes(' · ') ? statusByAdapter(this.state.status?.rows || []) : this.state.status?.rows || [];
+    const r = rows.find(r => r[0] === id);
     this.open(
       'status',
-      r || [id, this.state.targets.find(r => r[0] === id)?.[1] || id, 'TGT', '미관측', '0 / 0', '0건', '관측값 없음']
+      r || [id, this.state.targets.find(r => r[0] === id)?.[1] || id, 'TGT', '미관측', '0/0', '0', '관측값 없음']
     );
   };
   private node = (id: string) => {
@@ -325,7 +342,8 @@ export class DashboardPage extends React.Component<Props, State> {
     const s = this.state,
       t = s.trend,
       v = s.status,
-      rows = v?.rows || [],
+      rows = s.view === 'adapter' ? statusByAdapter(v?.rows || []) : v?.rows || [],
+      statusCols = s.view === 'adapter' ? ['Adapter ID', ...screen('dashboard').columns.slice(1)] : screen('dashboard').columns,
       points = t?.points || [];
     const series = (k: 'tps' | 'completed'): Series[] =>
       t?.targets.map(r => ({id: r.id, name: r.name, values: r[k]})) ||
@@ -335,7 +353,7 @@ export class DashboardPage extends React.Component<Props, State> {
     const pages = Math.max(1, Math.ceil(s.selected.length / 6));
     const title =
       s.popup === 'selection'
-        ? 'TGT Adapter 선택'
+        ? '송신 통신 설정 선택'
         : s.popup === 'status'
           ? 'Adapter 운영 상태'
           : s.popup === 'protection'
@@ -345,7 +363,9 @@ export class DashboardPage extends React.Component<Props, State> {
               : '';
     const cols =
       s.popup === 'status'
-        ? screen('dashboard').columns
+        ? s.detail && !s.detail[0].includes(' · ')
+          ? statusCols
+          : screen('dashboard').columns
         : s.popup && !['selection', 'protection', 'transaction-logs'].includes(s.popup)
           ? screen(s.popup).columns
           : [];
@@ -365,7 +385,7 @@ export class DashboardPage extends React.Component<Props, State> {
             </select>
           </label>
           <span className="mon-select">
-            TGT Adapter{' '}
+            송신 통신 설정{' '}
             <button onClick={() => this.open('selection')}>
               {s.selected.length
                 ? s.selected[0] + (s.selected.length > 1 ? ' 외 ' + (s.selected.length - 1) + '개' : '')
@@ -414,13 +434,13 @@ export class DashboardPage extends React.Component<Props, State> {
               </div>
             </div>
             <TrendChart
-              label="TGT Adapter별 TPS"
+              label="송신 통신 설정별 TPS"
               points={points}
               series={series('tps')}
               onOpen={id => this.adapter(id)}
             />
             <TrendChart
-              label="TGT Adapter별 처리 건수 (5초 구간)"
+              label="송신 통신 설정별 처리 건수 (5초 구간)"
               points={points}
               series={series('completed')}
               onOpen={id => this.adapter(id)}
@@ -441,7 +461,7 @@ export class DashboardPage extends React.Component<Props, State> {
                 points={points}
                 series={ns(key)}
                 percent
-                onOpen={id => this.node(id)}
+                onOpen={this.can('instances') ? id => this.node(id) : undefined}
               />
             ))}
           </div>
@@ -449,6 +469,18 @@ export class DashboardPage extends React.Component<Props, State> {
         <section className="panel mon-status">
           <div className="mon-status-head">
             <h2>Adapter 서비스 상태</h2>
+            <div className="seg-toggle" role="group" aria-label="상태 보기 기준">
+              {(
+                [
+                  ['role', '역할 기준'],
+                  ['adapter', 'Adapter 기준']
+                ] as const
+              ).map(([k, label]) => (
+                <button key={k} aria-pressed={s.view === k} className={s.view === k ? 'on' : ''} onClick={() => this.setState({view: k})}>
+                  {label}
+                </button>
+              ))}
+            </div>
             <label className="mon-auto">
               <input
                 type="checkbox"
@@ -463,7 +495,11 @@ export class DashboardPage extends React.Component<Props, State> {
           </div>
           <div className="mon-status-meta">
             <span>
-              {v ? `전체 ${v.total}건 · 장애 우선 ${rows.length}건 · 확인된 상태 ${v.observed}건` : '상태 미관측'}
+              {v
+                ? s.view === 'adapter'
+                  ? `관측된 통신 설정 ${v.rows.length}건을 Adapter ${rows.length}개로 요약 · 일부 설정만 장애면 '주의'`
+                  : `통신 설정 전체 ${v.total}건 · 장애 우선 ${rows.length}건 · 확인된 상태 ${v.observed}건`
+                : '상태 미관측'}
             </span>
             <span>
               {s.statusBusy
@@ -475,8 +511,8 @@ export class DashboardPage extends React.Component<Props, State> {
             <table>
               <thead>
                 <tr>
-                  {screen('dashboard').columns.map((c, j) => (
-                    <th key={c} className={tableAlign(screen('dashboard').columns, rows)[j]}>
+                  {statusCols.map((c, j) => (
+                    <th key={c} className={tableAlign(statusCols, rows)[j]}>
                       {c}
                     </th>
                   ))}
@@ -486,14 +522,18 @@ export class DashboardPage extends React.Component<Props, State> {
                 {rows.map(r => (
                   <tr key={r[0]}>
                     {r.map((c, i) => (
-                      <td key={i} className={tableAlign(screen('dashboard').columns, rows)[i]}>
-                        {i === 0 ? (
+                      <td key={i} className={tableAlign(statusCols, rows)[i]}>
+                        {i === 0 && !this.can('adapters') ? (
+                          // Adapter 관리 조회 권한이 없으면 상태 팝업 링크 없이 ID만 보인다(04 U88).
+                          <span title={c}>{channelDisplayId(c)}</span>
+                        ) : i === 0 ? (
                           <button
                             className="text-link"
-                            disabled={!this.can('adapters')}
                             onClick={() => this.adapter(r[0])}
+                            title={c}
                           >
-                            {c}
+                            {/* 통신 설정 ID만 보이고 설정명은 마우스를 올리면 보인다(04 U80). Adapter 이름은 옆 열에 있다. */}
+                            {channelDisplayId(c)}
                           </button>
                         ) : i === 3 ? (
                           <span
@@ -517,19 +557,12 @@ export class DashboardPage extends React.Component<Props, State> {
           </div>
           <div className="mon-status-foot">
             <small>오류 건수는 최근 5분 완료 관측 구간 기준</small>
+            {/* 조회 권한이 있는 메뉴로 가는 버튼만 보인다(04 U88). */}
             <div>
-              <button disabled={!this.can('adapters')} onClick={() => this.open('adapters')}>
-                SRC Adapter
-              </button>
-              <button disabled={!this.can('transaction-logs')} onClick={() => this.open('transaction-logs')}>
-                거래 로그
-              </button>
-              <button disabled={!this.can('instances')} onClick={() => this.open('instances')}>
-                인스턴스
-              </button>
-              <button disabled={!this.can('protection')} onClick={() => this.open('protection')}>
-                자동 통제 현황
-              </button>
+              {this.can('adapters') && <button onClick={() => this.props.route('adapters')}>Adapter 관리</button>}
+              {this.can('transaction-logs') && <button onClick={() => this.open('transaction-logs')}>거래 로그</button>}
+              {this.can('instances') && <button onClick={() => this.open('instances')}>인스턴스</button>}
+              {this.can('protection') && <button onClick={() => this.open('protection')}>자동 통제 현황</button>}
             </div>
           </div>
         </section>
@@ -550,16 +583,30 @@ export class DashboardPage extends React.Component<Props, State> {
                   적용
                 </button>
               ) : s.popup !== 'protection' ? (
-                <button
-                  onClick={() => {
-                    const id =
-                      s.popup === 'status' ? (s.detail?.[2] === 'TGT' ? 'adapters-tgt' : 'adapters') : s.popup!;
-                    this.close();
-                    this.props.route(id);
-                  }}
-                >
-                  전체 업무 화면으로 이동
-                </button>
+                <>
+                  {s.popup === 'status' && s.detail && this.can('adapters') && (
+                    // 장애 설정을 고른 상태면 그 Adapter 상세로 바로 간다(전체 목록에서 다시 찾지 않는다, UI-14).
+                    <button
+                      className="primary"
+                      onClick={() => {
+                        const id = statusAdapterId(s.detail![0]);
+                        this.close();
+                        this.props.route('adapters', false, undefined, id);
+                      }}
+                    >
+                      {statusAdapterId(s.detail[0])} 상세로 이동
+                    </button>
+                  )}
+                  <button
+                    onClick={() => {
+                      const id = s.popup === 'status' ? 'adapters' : s.popup!;
+                      this.close();
+                      this.props.route(id);
+                    }}
+                  >
+                    전체 업무 화면으로 이동
+                  </button>
+                </>
               ) : undefined
             }
           >
@@ -611,6 +658,13 @@ export class DashboardPage extends React.Component<Props, State> {
             ) : s.detail ? (
               <div>
                 <button onClick={() => this.setState({detail: null})}>목록으로</button>
+                {s.popup === 'status' && (
+                  <p className="hint">
+                    {statusAdapterId(s.detail[0])}의 통신 설정별·대상 서버별 상태는 [Adapter 관리] 상세에서 확인합니다. 장애가 이어지면
+                    상세의 [통신 설정 운영]에서 Server 설정은 [재구동], Client·Consumer·Producer 등 나머지 설정은 [재접속]을 사유와
+                    함께 요청합니다.
+                  </p>
+                )}
                 <dl className="details">
                   {cols.map((c, i) => (
                     <div key={c}>

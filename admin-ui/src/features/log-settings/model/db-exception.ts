@@ -84,7 +84,7 @@ export function validateException(cmd: ExceptionCommand, s: ExceptionSnapshot) {
   if (typeof v.id !== 'string' || !v.id.trim() || v.id !== v.id.trim() || v.id === 'LOG-DEFAULT')
     throw new DbLogError(422, '신규 정책 ID를 확인하세요.');
   if (!s.targets.some(t => t.kind === v.kind && t.id === v.targetId))
-    throw new DbLogError(422, '허용된 Adapter/API 대상을 선택하세요.');
+    throw new DbLogError(422, '허용된 Adapter/거래 대상을 선택하세요.');
   if (cmd.previousId !== null) {
     const old = s.records.find(r => r.values.id === cmd.previousId);
     if (!old) throw new DbLogError(409, '기존 예외가 없습니다.');

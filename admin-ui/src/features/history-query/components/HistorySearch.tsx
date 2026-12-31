@@ -33,7 +33,7 @@ interface State {
  * 이력·거래 조회의 기간 필수 검색(04 §11.2, 02 표 288/295/373).
  *
  * 기본 노출은 기간을 포함한 3개(기간·식별 조건·결과/상태)이며, 나머지 항목은 공통 선택형 조건을
- * 같은 패널 안에 추가한다. [조회]는 기간 검증(KST, 최대 24시간)과 추가 조건 검증을 모두 통과해야 적용되며
+ * 같은 검색 줄에 추가한다. 화면에서는 목록 패널 맨 위 검색 줄(RecordsTable searchControls)에 놓여 일반 목록과 같은 구조로 보인다. [조회]는 기간 검증(KST, 최대 24시간)과 추가 조건 검증을 모두 통과해야 적용되며
  * 실패 시 이전 조회 결과를 유지한다. 빠른 기간(최근 1·3·5·12시간·1일)은 기간만 바꿔 즉시 조회하고,
  * [초기화]는 모든 조건을 기본으로 되돌린다.
  */
@@ -77,11 +77,8 @@ export class HistorySearch extends React.Component<Props, State> {
     // 날짜 선택기에도 상·하한을 주어 24시간 밖을 고르기 어렵게 한다. 서버는 같은 규칙을 다시 검증한다(04 U56).
     const periodProblem = q.from && q.to ? validateHistory(q) : '시작과 종료 일시를 입력하세요.';
     return (
-      <section className="panel history-search" aria-label="기간 및 기본 검색">
-        <div className="history-search-head">
-          <h3>검색 조건</h3>
-          <span className="fine">Asia/Seoul (KST) · 최대 24시간</span>
-        </div>
+      // 목록 패널의 검색 줄(.list-search) 안에 그린다. 일반 목록의 검색 칸과 같은 구조이며 별도 패널·제목을 두지 않는다(04 U90).
+      <div className="history-search" role="group" aria-label="기간 및 기본 검색">
         <form
           role="search"
           aria-label="검색 조건"
@@ -140,7 +137,7 @@ export class HistorySearch extends React.Component<Props, State> {
               </select>
             </div>
             {/* 기간 뒤 조건은 모두 공통 표준 칸([항목 ▾][값])이다. 항목 목록은 이 화면의 검색 항목 전체이며 기본 항목만 화면별로 다르다
-                (거래 로그 API 이름·처리 결과, 인증 이력 Client ID·결과, 관리자 작업 이력 행위자·행위). 화면 전용 고정 칸을 두지 않는다. */}
+                (거래 로그 거래 이름·처리 결과, 인증 이력 Client ID·결과, 관리자 작업 이력 행위자·행위). 화면 전용 고정 칸을 두지 않는다. */}
             {extraFields.length > 0 && this.props.valueAt && (
               <SearchConditions
                 key={this.state.resetToken}
@@ -167,9 +164,9 @@ export class HistorySearch extends React.Component<Props, State> {
         </form>
         {(error || periodProblem) && <Feedback kind="error">{error || periodProblem} 이전 조회 결과를 유지합니다.</Feedback>}
         <div className="fine history-confirmed">
-          {auth || audit ? '발생일시' : '요청 일시(거래일자·요청시간)'} {withSeconds(confirmed.from).replace('T', ' ')} ~ {withSeconds(confirmed.to).replace('T', ' ')} · 종료 시각의 그 초까지 포함
+          {auth || audit ? '발생일시' : '요청 일시(거래일자·요청시간)'} {withSeconds(confirmed.from).replace('T', ' ')} ~ {withSeconds(confirmed.to).replace('T', ' ')} · 종료 시각의 그 초까지 포함 · Asia/Seoul (KST) · 최대 24시간
         </div>
-      </section>
+      </div>
     );
   }
 }

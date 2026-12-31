@@ -5,13 +5,34 @@ export function MessagingFields({
   protocol,
   source,
   value,
+  credentials,
+  certificates,
   onChange
 }: {
   protocol: Protocol;
   source: boolean;
   value: Values;
+  /** [키·인증서 관리]의 브로커 접속 계정 ID. */
+  credentials: readonly string[];
+  /** [키·인증서 관리]의 대상 신뢰 CA ID(TLS Trust). */
+  certificates: readonly string[];
   onChange: (patch: Partial<Values>) => void;
 }) {
+  /** 등록 목록에서 고르는 참조(직접 입력 금지, 04 U61). 값이 목록에 없으면(이전 저장값) 그 값도 선택지로 보존한다. */
+  const pick = (k: 'credentialRef' | 'certificateRef', label: string, list: readonly string[]) => (
+    <label key={k}>
+      {label}
+      <select aria-label={label} aria-required={k === 'certificateRef'} value={value[k]} onChange={e => onChange({[k]: e.target.value})}>
+        <option value="">{k === 'credentialRef' ? '선택 (인증 없음)' : '선택'}</option>
+        {[...new Set([...(value[k] ? [value[k]] : []), ...list])].map(x => (
+          <option key={x} value={x}>
+            {x}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
   const field = (k: keyof Values, label: string, placeholder = '', type = 'text') => (
     <label key={k}>
       {label}
@@ -91,8 +112,8 @@ export function MessagingFields({
             <CodeOptions group="BROKER_SECURITY" />
           </select>
         </label>
-        {field('credentialRef', '인증 자산 참조 (ID)', 'BROKER-CRED-01')}
-        {value.tls && field('certificateRef', 'TLS Trust 자산 참조 (ID)', 'BROKER-TRUST-01')}
+        {pick('credentialRef', '브로커 접속 계정', credentials)}
+        {value.tls && pick('certificateRef', 'TLS 신뢰 CA', certificates)}
       </div>
       <div className="msg-safety">
         <b>안전 처리 기본 계약</b>

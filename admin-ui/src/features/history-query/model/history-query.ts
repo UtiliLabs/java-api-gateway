@@ -9,12 +9,24 @@ export interface TransactionHistoryMetadata {
   tgtAdapter: string | null;
   /** 실제 중계인지 가상 응답인지(VR-05). 근거가 없으면 '미확인'. */
   origin?: '실제' | '가상';
+  /**
+   * 거래를 받은 수신 프로토콜 표시값(HTTP·HTTPS·TCP·Kafka·RabbitMQ, 04 U66). 기록 당시 SRC 기준이며 현재 설정으로 추정하지 않는다.
+   * 응답 코드의 뜻(HTTP 상태 / TCP 응답 전문 코드)이 이 값에 따라 달라진다.
+   */
+  protocol?: string;
+  /** 기록 당시 인증된 호출 Client ID. Client 인증이 없는 수신(TCP 전문·배치)은 '—'. */
+  clientId?: string;
+  /** 실행 계기(공통 코드 TRIGGER_TYPE 표시 이름: 요청 수신·메시지 수신·스케줄·수동·On-Demand·Polling·선행 거래 연계·재처리, 04 U89). */
+  trigger?: string;
+  /** 실행 주체: 호출 Client, 스케줄 실행 주체(SCHEDULER · 스케줄 ID), 수동·재처리 관리자. 기록 당시 값이다. */
+  actor?: string;
 }
 export interface HistoryContext {
   transactionMetadata?: Readonly<Record<string, TransactionHistoryMetadata>>;
   screen: HistoryScreen;
   anchor: string;
   timestamps: Record<string, string>;
+  /** 거래 코드 → 이름·SRC Endpoint 표시값(`routeKeyLabel`로 만든 값: `POST /v1/orders`·`전문 0101`·`토픽 x`·`큐 x`). */
   apiRefs?: Record<string, {name: string; url: string}>;
 }
 export interface HistoryQuery {
@@ -36,7 +48,7 @@ export function parseKst(value: string): number {
   return n;
 }
 export function defaultHistory(c: HistoryContext): HistoryQuery {
-  // 기본 식별 조건은 목록에 보이는 API 이름(API ID는 기본 열이 아니다).
+  // 기본 식별 조건은 목록에 보이는 거래 이름(거래 코드는 기본 열이 아니다).
   return {...recentHistory(c, 1), key: 'name', target: '', status: ''};
 }
 /** 빠른 기간 선택(시간). 최대값은 조회 상한 24시간과 같다(04 U56). */
@@ -93,9 +105,10 @@ export function parseRecordedTime(raw: string): number {
 export function historyRows(rows: readonly Row[], c: HistoryContext, q: HistoryQuery): readonly Row[] {
   const error = validateHistory(q);
   if (error) throw Error(error);
+  // 조회 구간은 시작 포함·종료 제외 [from, to)다(의견서 UI-07). 종료 시각과 같은 기록은 다음 구간에 한 번만 나온다.
+  // 서버도 같은 경계(received_at >= from AND received_at < to)로 조회·건수·내려받기를 한다.
   const from = parseKst(q.from),
-    // 종료 시각은 입력한 단위(초·분) 전체를 포함한다: 12:31:00 → 12:31:00.999까지.
-    to = parseKst(q.to) + (q.to.length === 16 ? 60000 : q.to.length === 19 ? 1000 : 0);
+    to = parseKst(q.to);
   return rows.filter(r => {
     const raw = c.timestamps[r[0]];
     if (!raw) throw Error('기록 시각이 누락되었습니다.');
@@ -106,7 +119,7 @@ export function historyRows(rows: readonly Row[], c: HistoryContext, q: HistoryQ
     if (c.screen === 'auth-history') return (!target || r[2] === target) && (!q.status || r[5] === q.status);
     if (c.screen === 'admin-audit') return (!target || r[2] === target) && (!q.status || r[3] === q.status);
     const ref = c.apiRefs?.[r[1]];
-    // 세 조건 모두 포함 검색. 서버는 카탈로그(메모리 스냅샷)에서 일치하는 API ID 목록을 먼저 구해
+    // 세 조건 모두 포함 검색. 서버는 카탈로그(메모리 스냅샷)에서 일치하는 거래 코드 목록을 먼저 구해
     // 거래 로그를 `api_id = ANY(...)`(색인)로 읽는다 — 로그 본문에 LIKE를 걸지 않는다.
     const match =
       q.key === 'id'

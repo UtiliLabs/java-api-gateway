@@ -6,16 +6,16 @@
  * 실행: node docs/tools/ui-business-flows.cjs [출력 JSON]
  *
  * F01 다건: SRC 2건 등록→승인 → 목록에 동기화 버튼 없음 → 설정 동기화 관리에서 2건 선택(전체 선택) → 확인창 2개 후보 → 적용
- * F02 다중 SRC API 등록: 대표 SRC + 추가 SRC(허용 조건) 저장 → 상세에 SRC 전체·허용 조건 표시
+ * F02 다중 SRC 거래 등록: 대표 SRC + 추가 SRC(허용 조건) 저장 → 상세에 SRC 전체·허용 조건 표시
  * F03 오류: 추가 SRC 미선택 저장 거절
- * F04 오류: 같은 Method·경로·SRC가 겹치는 API 거절
+ * F04 오류: 같은 Method·경로·SRC가 겹치는 거래 거절
  * F05 인스턴스 재적재: 권한자 버튼·최신 인스턴스 비활성
  * F06 승인 관리: 반려 사유 미입력 거절 → 사유 입력 반려 → 상태 반려
  * F07 거래 로그 상세: 요청/응답 4구간 Header·Body 표시
- * F08 메뉴: TGT Adapter 독립 메뉴·API 정책 관리 그룹
+ * F08 메뉴: TGT Adapter 독립 메뉴·거래 정책 관리 그룹
  * F09 정책 상세→수정: 상세 추출 위치와 수정 양식 규칙 일치 → 후보 저장 → 상세 복귀 → 승인 신청·자체 승인 → 상세 동기화
  * F10 승인 정책 관리: 메뉴×환경 표에서 메뉴 선택 → 후보 저장 → 검증·승인 → 적용(단계 표시)
- * F11 업무 탭: 승인 관리(API 신청 승인/설정 변경 승인)(권한 그룹 관리는 상세의 메뉴·버튼 권한 표로 통합, 04 U52) 전환, 화면 제목 옆 모드 버튼 없음
+ * F11 업무 탭: 승인 관리(거래 신청 승인/설정 변경 승인)(권한 그룹 관리는 상세의 메뉴·버튼 권한 표로 통합, 04 U52) 전환, 화면 제목 옆 모드 버튼 없음
  * F12 목록 신규 등록: 정책 목록 ＋ 신규 등록 → 양식 → 취소 시 목록 복귀
  */
 const path = require('node:path');
@@ -76,39 +76,45 @@ const check = (id, ok, evidence) => {
     );
 
   // F08 메뉴 구성
-  await open('TGT Adapter 관리');
+  // 04 U79: SRC·TGT Adapter 메뉴를 [Adapter 관리] 하나로 합쳐 거래 연계 관리 바로 아래 업무 화면으로 둔다.
+  await open('Adapter 관리');
   const crumb = await page.textContent('header').catch(() => '');
   await open('호출량·부하 관리');
   const crumb2 = await page.textContent('header').catch(() => '');
-  check('F08 TGT Adapter 독립 메뉴 · API 정책 관리 그룹', /TGT Adapter/.test(crumb) && /API 연계 관리 \/ API 정책 관리/.test(crumb2), {
+  const navText = (await page.textContent('nav[aria-label="주 메뉴"]')) || '';
+  check('F08 Adapter 관리 단일 메뉴(SRC/TGT 메뉴 없음) · 거래 정책 관리 그룹', /거래 연계 관리 \/ Adapter 관리/.test(crumb) && !/SRC Adapter 관리|TGT Adapter 관리/.test(navText) && /거래 연계 관리 \/ 거래 정책 관리/.test(crumb2), {
     tgt: crumb.slice(0, 80),
     policy: crumb2.slice(0, 80)
   });
 
   // F01 다건 등록 → 승인 → 목록 기능별 동기화
-  await open('SRC Adapter 관리');
+  await open('Adapter 관리');
   const flow = [];
   for (const [id, port] of [
-    ['SAH-TST-091', '9451'],
-    ['SAH-TST-092', '9452']
+    // 04 U87 BE-05: HTTP Server는 업무 Connector를 고른다(포트 직접 입력 없음). 같은 Connector를 여러 설정이 함께 쓴다.
+    ['ADH-0891', '8443'],
+    ['ADH-0892', '8080']
   ]) {
     await page.click('main button:text-is("＋ 신규 등록")');
     await page.fill('input[aria-label="Adapter ID"]', id);
     await page.fill('input[aria-label="Adapter 이름"]', '검수 수신 ' + id.slice(-2));
-    await page.fill('[aria-label="연결 주소"]', '0.0.0.0:' + port);
+    await page.click('main button:text-is("＋ Server 추가")');
+    await page.waitForTimeout(150);
+    await page.fill('main article.adapter-channel.in input[aria-label="설정명"]', '검수 수신');
+    await page.selectOption('main article.adapter-channel.in select[aria-label="연결 주소"]', '0.0.0.0:' + port);
     flow.push(id, await press('후보 저장'), await press('후보 저장'), await press('검증 · 승인 신청'), await press('신청'));
     flow.push(await press('관리자 자체 승인'), await press('승인'), await press('목록으로'));
   }
-  const listSync = await page.$$eval('main button', b => b.filter(x => /동기화/.test(x.textContent || '')).length);
-  await open('설정 동기화 관리');
-  await page.selectOption('main select[aria-label="동기화 범위"]', 'OBJECT');
+  const listSync = await page.$$eval('main button', b => b.filter(x => /^적용$|동기화/.test(x.textContent || '')).length);
+  await open('설정 적용 관리');
+  await page.selectOption('main select[aria-label="적용 범위"]', 'OBJECT');
   await page.waitForTimeout(150);
-  const all = page.locator('main thead input[type="checkbox"]');
-  if (await all.count()) await all.check();
+  // 검토 표본 후보(04 U85)가 함께 있으므로 이번에 만든 ADH-0891·0892 행만 고른다.
+  for (const box of await page.locator('main tbody tr:has-text("ADH-089") input[type="checkbox"]').all()) await box.check();
   await page.waitForTimeout(150);
   const selected = (await page.textContent('main .selection-info').catch(() => '')) || '';
   let dialog = '';
-  const sync = page.locator('main button:text-is("동기화")');
+  const sync = page.locator('main button:text-is("적용")');
   if ((await sync.count()) && !(await sync.isDisabled())) {
     await sync.click();
     await page.waitForTimeout(200);
@@ -120,50 +126,56 @@ const check = (id, ok, evidence) => {
     {flow, listSync, selected, dialog: dialog.slice(0, 160), notices: (await notices()).slice(0, 2)}
   );
 
-  // F02 다중 SRC API 등록
-  await open('API 등록 관리');
+  // F02 다중 SRC 거래 등록
+  await open('거래 등록 관리');
   await page.click('main button:text-is("＋ 신규 등록")');
-  await page.fill('input[aria-label="API ID"]', 'API-QA-0001');
-  await page.fill('input[aria-label="API 이름"]', '검수 다중 수신');
-  await page.selectOption('select[aria-label="수신 Adapter"]', 'SAH-INT-001');
-  await page.click('button:has-text("수신 Adapter 추가")');
+  // 04 U89: 거래 종류 선택 없이 한 등록 흐름(SRC 선택이 입력을 정한다)
+  await page.fill('input[aria-label="거래 코드"]', 'TRX-QA-0001');
+  await page.fill('input[aria-label="거래 이름"]', '검수 다중 수신');
+  await page.selectOption('select[aria-label="수신 Adapter"]', 'ADH-0001');
+  await page.selectOption('select[aria-label="수신 통신 설정"]', {label: '내부 업무 수신 · Server'});
+  await page.click('button:has-text("SRC 통신 설정 추가")');
   // F03: 추가 SRC 미선택 상태 저장 거절
-  await page.selectOption('select[aria-label="송신 Adapter"]', 'TAH-ORD-001');
-  await page.fill('input[aria-label="수신 경로"]', '/v1/qa/multi');
-  await page.fill('input[aria-label="대상 상대 경로"]', '/qa/multi');
+  await page.selectOption('select[aria-label="송신 Adapter"]', 'ADH-0010');
+  await page.selectOption('select[aria-label="송신 통신 설정"]', {label: '운영 서버군 · Client'});
+  await page.fill('input[aria-label="수신 URI"]', '/v1/qa/multi');
+  await page.fill('input[aria-label="대상 URI"]', '/qa/multi');
   await page.fill('input[aria-label="변경 사유"]', '다중 수신 검수');
   await page.locator('main button', {hasText: /후보 저장/}).last().click();
   await page.waitForTimeout(250);
   const f3 = await notices();
   check('F03 추가 SRC 미선택 저장 거절', f3.some(t => /수신 Adapter|SRC/.test(t)), f3.slice(0, 3));
-  await page.selectOption('select[aria-label="추가 수신 Adapter 1"]', 'SAH-FIN-001');
-  await page.fill('input[aria-label="추가 수신 Adapter 1 허용 호출 조건"]', '시스템=PAY, 채널=API');
+  await page.selectOption('select[aria-label="추가 수신 Adapter 1"]', 'ADH-0005#' + (await page.$$eval('select[aria-label="추가 수신 Adapter 1"] option', o => (o.find(x => x.value.startsWith('ADH-0005#')) || {value: '#'}).value.split('#')[1])));
+  await page.fill('input[aria-label="추가 수신 Adapter 1 허용 호출 조건"]', '시스템=PAY, 채널=거래');
   await page.locator('main button', {hasText: /후보 저장/}).last().click();
   await page.waitForTimeout(250);
   await confirmDialog();
   const body = (await page.textContent('main')) || '';
   check(
-    'F02 다중 SRC API 저장·상세 표시(대표·추가 SRC와 허용 조건)',
-    /SAH-INT-001 \(대표\)/.test(body) && /SAH-FIN-001/.test(body) && /시스템=PAY, 채널=API/.test(body),
+    'F02 다중 SRC 거래 저장·상세 표시(대표·추가 SRC와 허용 조건)',
+    /ADH-0001 · 내부 업무 수신 \(대표\)/.test(body) && /ADH-0005 · 금융 기관 수신/.test(body) && /시스템=PAY, 채널=거래/.test(body),
     {sample: (body.match(/수신 Adapter \(SRC\)[^]{0,160}/) || [''])[0], notices: (await notices()).slice(0, 2)}
   );
 
-  // F04 경로 충돌: 기존 API-ORD-0001(POST /v1/orders, SAH-INT-001/SAH-EXT-001)과 같은 Method·경로·SRC
+  // F04 경로 충돌: 방금 등록한 TRX-QA-0001(POST /v1/qa/multi, ADH-0001 · 내부 업무 수신)과 같은 Method·경로·SRC 통신 설정
   await press('목록으로');
-  await open('API 등록 관리');
+  await open('거래 등록 관리');
   await page.click('main button:text-is("＋ 신규 등록")');
-  await page.fill('input[aria-label="API ID"]', 'API-QA-0002');
-  await page.fill('input[aria-label="API 이름"]', '검수 충돌');
-  await page.selectOption('select[aria-label="수신 Adapter"]', 'SAH-INT-001');
+  // 04 U89: 거래 종류 선택 없이 한 등록 흐름(SRC 선택이 입력을 정한다)
+  await page.fill('input[aria-label="거래 코드"]', 'TRX-QA-0002');
+  await page.fill('input[aria-label="거래 이름"]', '검수 충돌');
+  await page.selectOption('select[aria-label="수신 Adapter"]', 'ADH-0001');
+  await page.selectOption('select[aria-label="수신 통신 설정"]', {label: '내부 업무 수신 · Server'});
   await page.selectOption('select[aria-label="HTTP Method"]', 'POST');
-  await page.fill('input[aria-label="수신 경로"]', '/v1/qa/multi');
-  await page.selectOption('select[aria-label="송신 Adapter"]', 'TAH-ORD-001');
-  await page.fill('input[aria-label="대상 상대 경로"]', '/qa/dup');
+  await page.fill('input[aria-label="수신 URI"]', '/v1/qa/multi');
+  await page.selectOption('select[aria-label="송신 Adapter"]', 'ADH-0010');
+  await page.selectOption('select[aria-label="송신 통신 설정"]', {label: '운영 서버군 · Client'});
+  await page.fill('input[aria-label="대상 URI"]', '/qa/dup');
   await page.fill('input[aria-label="변경 사유"]', '충돌 검수');
   await page.locator('main button', {hasText: /후보 저장/}).last().click();
   await page.waitForTimeout(250);
   const f4 = await notices();
-  check('F04 같은 Method·경로·SRC 중복 API 거절', f4.some(t => /충돌|중복|이미/.test(t)), f4.slice(0, 3));
+  check('F04 같은 Method·경로·SRC 중복 거래 거절', f4.some(t => /충돌|중복|이미/.test(t)), f4.slice(0, 3));
   await press('취소');
 
   // F05 인스턴스 재적재
@@ -196,7 +208,8 @@ const check = (id, ok, evidence) => {
 
   // F07 거래 로그 상세 4구간
   await open('거래 로그 조회');
-  await page.click('main tbody .record-identity');
+  // 최신순 첫 행이 처리 단계 거래 실행일 수 있으므로 HTTP 계열 요청 거래 행을 연다(처리 단계 거래는 요청·응답 전문 대신 실행 요약).
+  await page.click('main tbody tr:has-text("HTTPS") .record-identity');
   await page.waitForTimeout(400);
   const legs = await page.$$eval('main .detail-section h3', h => h.map(x => x.textContent.trim()));
   const blocks = await page.$$eval('main .detail-blocks pre', p => p.length);
@@ -230,7 +243,7 @@ const check = (id, ok, evidence) => {
   await page.waitForTimeout(300);
   const backToDetail = (await page.locator('main .record-operations').count()) > 0;
   const f9 = [await press('검증 · 승인 신청'), await confirmDialog(), await press('관리자 자체 승인'), await confirmDialog()];
-  const syncBtn = page.locator('main .record-operations button:text-is("동기화")');
+  const syncBtn = page.locator('main .record-operations button:text-is("적용")');
   const syncShown = (await syncBtn.count()) > 0;
   let d9s = '';
   if (syncShown) {
@@ -239,7 +252,7 @@ const check = (id, ok, evidence) => {
     d9s = await confirmDialog();
   }
   const after = (await page.textContent('main .record-operations').catch(() => '')) || '';
-  check('F09b 수정 후보 저장 → 상세 복귀 → 영향 API 일괄 재승인 신청 → 상세 동기화(묶음)', canEdit && /후보 저장/.test(d9) && backToDetail && /영향 API \d+건/.test(String(f9[1])) && syncShown && /CHANNEL_CODE/.test(d9s) && /API-ORD-0001/.test(d9s), {
+  check('F09b 수정 후보 저장 → 상세 복귀 → 영향 거래 일괄 재승인 신청 → 상세 동기화(묶음)', canEdit && /후보 저장/.test(d9) && backToDetail && /영향 거래 \d+건/.test(String(f9[1])) && syncShown && /CHANNEL_CODE/.test(d9s) && /TRX-ORD-0001/.test(d9s), {
     dialog: d9.slice(0, 80),
     backToDetail,
     f9: f9.map(x => String(x).slice(0, 40)),
@@ -250,14 +263,14 @@ const check = (id, ok, evidence) => {
 
   // F10 승인 정책 관리
   await open('승인 정책 관리');
-  await page.click('main .policy-matrix tbody tr:has-text("API 등록 관리")');
+  await page.click('main .policy-matrix tbody tr:has-text("거래 등록 관리")');
   await page.waitForTimeout(200);
   const title10 = (await page.textContent('main').catch(() => '')) || '';
   await page.selectOption('select[aria-label="승인 정책 후보"]', '승인 필수');
   const s10 = [await press('변경 후보 저장'), await press('검증 · 승인'), (await confirmDialog()).slice(0, 30), await press('적용'), (await confirmDialog()).slice(0, 30)];
-  const cell = (await page.textContent('main .policy-matrix tbody tr:has-text("API 등록 관리") td.current-env').catch(() => '')) || '';
+  const cell = (await page.textContent('main .policy-matrix tbody tr:has-text("거래 등록 관리") td.current-env').catch(() => '')) || '';
   const done = await page.$$eval('main .step-indicator li.done', l => l.length);
-  check('F10 승인 정책: 메뉴 선택 → 후보 저장 → 검증·승인 → 적용', /API 등록 관리 · \S+ 환경 정책 변경/.test(title10) && /승인 필수/.test(cell) && /메뉴 지정/.test(cell), {s10, cell, done});
+  check('F10 승인 정책: 메뉴 선택 → 후보 저장 → 검증·승인 → 적용', /거래 등록 관리 · (요청·메시지|처리 단계) 거래 · \S+ 환경 정책 변경/.test(title10) /* 의견서 UI-17 하위 유형 */ && /승인 필수/.test(cell) && /메뉴 지정/.test(cell), {s10, cell, done});
 
   // F11 업무 탭
   const tabs = {};

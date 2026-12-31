@@ -92,7 +92,7 @@ def overview():
 
 def request_flow():
     s = Svg(1200, 470, '거래 한 건이 지나가는 길', '모든 프로토콜이 같은 단계를 거친다. 어느 단계에서 멈춰도 이유가 기록되고 응답은 한 번만 나간다')
-    st = [('수신·식별', ['거래 UID 발급', '제한 시간 시작']), ('API 찾기', ['Method + 수신 URI', '메모리 색인 조회']), ('인증·인가', ['Client · 허용 IP', 'Scope · 사용 권한']),
+    st = [('수신·식별', ['거래 UID 발급', '제한 시간 시작']), ('거래 찾기', ['수신 경로(URI·전문 코드)', '메모리 색인 조회']), ('인증·인가', ['Client · 허용 IP', 'Scope · 사용 권한']),
           ('통제', ['점검·긴급 차단', '호출량·동시 처리']), ('요청 정책', ['값 추출·검증', '값 설정'])]
     st2 = [('송신 기록', ['저널에 먼저 보존', '(보낸 사실의 증거)']), ('대상 호출', ['Adapter별 연결 풀', 'Circuit Breaker']), ('응답 정책', ['응답 코드 변환', '원본 바이트 보존']),
            ('최종 기록', ['결과를 저널에 보존', '']), ('응답', ['한 번만 종료', '자원 회수'])]
@@ -268,8 +268,8 @@ class Hero:
         tgt = [50, 122, 194, 266, 338, 410]
         inn = lambda y: f'M-20 {y} C 230 {y}, 260 {cy}, 440 {cy}'
         out = lambda y: f'C 1020 {cy}, 1050 {y}, 1300 {y}'
-        o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="JAG Java API Gateway. 모든 흐름이 보이는 API 게이트웨이" font-family="{FONT}">',
-             '<title>JAG — Java API Gateway</title><defs>'
+        o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="JAG Java Application Gateway. 모든 거래가 보이는 통합 연계 게이트웨이" font-family="{FONT}">',
+             '<title>JAG — Java Application Gateway</title><defs>'
              f'<radialGradient id="bg" cx="50%" cy="46%" r="75%"><stop offset="0" stop-color="#1a3470"/><stop offset="0.55" stop-color="#10224a"/><stop offset="1" stop-color="{NAVY}"/></radialGradient>'
              '<linearGradient id="edge" x1="0" x2="1"><stop offset="0" stop-color="#000"/><stop offset="0.12" stop-color="#fff"/><stop offset="0.88" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>'
              f'<mask id="m"><rect width="{w}" height="{h}" fill="url(#edge)"/></mask><clipPath id="r"><rect width="{w}" height="{h}" rx="20"/></clipPath></defs>'
@@ -288,8 +288,8 @@ class Hero:
         o.append(f'<g transform="translate(488 112)"><rect width="92" height="92" rx="24" fill="{BRAND}"/><g transform="translate(5.4 5.4) scale(1.85)" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round">'
                  '<path d="M8 12.5 C 15 12.5, 15.5 22, 21 22 M8 22 H21 M8 31.5 C 15 31.5, 15.5 22, 21 22"/><path d="M26 22 H33"/><rect x="20.5" y="14" width="5.5" height="16" rx="2.75" fill="#fff" stroke="none"/><circle cx="35.5" cy="22" r="2.6" fill="#fff" stroke="none"/></g></g>')
         t = lambda x, y, z, f, wt, txt, an='middle', ls='0': f'<text x="{x}" y="{y}" font-size="{z}" fill="{f}" font-weight="{wt}" text-anchor="{an}" letter-spacing="{ls}">{escape(txt)}</text>'
-        o += [t(604, 178, 78, '#fff', 800, 'JAG', 'start', '-1'), t(607, 203, 16, '#9fb4ea', 600, 'Java API Gateway', 'start', '0.6'),
-              t(640, 262, 25, '#fff', 700, '모든 흐름이 보이는 API 게이트웨이'), t(640, 294, 15.5, '#b4c3ea', 500, '중계하고, 지키고, 끝까지 추적합니다'),
+        o += [t(604, 178, 78, '#fff', 800, 'JAG', 'start', '-1'), t(607, 203, 16, '#9fb4ea', 600, 'Java Application Gateway', 'start', '0.6'),
+              t(640, 262, 25, '#fff', 700, '모든 거래가 보이는 통합 연계 게이트웨이'), t(640, 294, 15.5, '#b4c3ea', 500, 'HTTP · TCP · 메시징 · 파일 · DB를 중계하고, 지키고, 끝까지 추적합니다'),
               t(90, 34, 13, '#8fa9ee', 700, 'SRC', 'start', '2'), t(1190, 34, 13, '#8fa9ee', 700, 'TGT', 'end', '2')]
         x = 418
         for name, cw in (('Java 25', 76), ('Tomcat 11', 92), ('Spring Boot 4.1', 128), ('PostgreSQL 17', 124)):

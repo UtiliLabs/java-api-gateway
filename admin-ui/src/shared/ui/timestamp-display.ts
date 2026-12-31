@@ -39,8 +39,8 @@ export function compareDisplayValues(a: string, b: string, field: string, asc: b
   if (missing(a) || missing(b)) return Number(missing(a)) - Number(missing(b));
   let n: number | undefined;
   if (field === '소요시간') {
-    const x = /^(\d+(?:\.\d+)?)초$/.exec(a),
-      y = /^(\d+(?:\.\d+)?)초$/.exec(b);
+    const x = /^(\d+(?:\.\d+)?)초?$/.exec(a),
+      y = /^(\d+(?:\.\d+)?)초?$/.exec(b);
     if (x && y) n = Number(x[1]) - Number(y[1]);
   }
   if (/일시$|^(?:발생시간|요청시간|응답시간|수신시간|송신시간)$/.test(field)) {

@@ -25,12 +25,12 @@ export function protectionFixture(environment: string): ProtectionSnapshot {
       id: 'endpoint-pay',
       scope: 'ENDPOINT',
       policyOrigin: 'TGT Endpoint 예외 정책',
-      target: 'TAH-PAY-001 / EP-02',
+      target: 'ADH-0012 · 운영 서버군 / EP-02',
       state: 'OPEN',
       reason: '연결 Timeout 연속 발생',
       effectiveThreshold: '연속 실패 5회 / 최소 표본 20건',
       resource: '연결 Pool 8/8',
-      affectedApis: ['API-PAY-0001'],
+      affectedApis: ['TRX-PAY-0001'],
       affectedCount: 1,
       history: [
         {at: since, description: '연결 실패로 Endpoint 자동 차단'},
@@ -46,7 +46,7 @@ export function protectionFixture(environment: string): ProtectionSnapshot {
       reason: 'Client 동시 처리 한도 도달',
       effectiveThreshold: '동시 처리 최대 32건',
       resource: '32/32건',
-      affectedApis: ['API-ORD-0001'],
+      affectedApis: ['TRX-ORD-0001'],
       affectedCount: 1
     },
     {
@@ -60,7 +60,7 @@ export function protectionFixture(environment: string): ProtectionSnapshot {
       resource: '3/4건',
       manual: true,
       affectedCount: 2,
-      affectedApis: ['API-ERP-0001', 'API-ERP-0002']
+      affectedApis: ['TRX-ERP-0001', 'TRX-ERP-0002']
     },
     {
       ...common,
@@ -89,7 +89,7 @@ export function protectionFixture(environment: string): ProtectionSnapshot {
       ...common,
       id: 'normal-acc',
       scope: 'TGT',
-      target: 'TAH-ACC-001',
+      target: 'ADH-0022',
       state: 'NORMAL',
       reason: '정상',
       effectiveThreshold: '동시 처리 최대 64건',
@@ -102,27 +102,27 @@ export function protectionFixture(environment: string): ProtectionSnapshot {
       ...common,
       id: 'src-002',
       scope: 'SRC',
-      target: 'SAH-EXT-001',
+      target: 'ADH-0001',
       state: 'WARN',
       reason: '수신 연결 사용량 증가',
       effectiveThreshold: '주의 60% / 제한 75%',
       resource: '64/100 연결',
       affectedCount: 1,
-      affectedApis: ['API-ORD-0002'],
+      affectedApis: ['TRX-ORD-0002'],
       nextProbe: null
     },
     {
       ...common,
       id: 'api-auth',
       scope: 'API',
-      target: 'API-AUTH-0001',
+      target: 'TRX-AUTH-0001',
       state: 'NORMAL',
       reason: '자동 제한 없음',
       effectiveThreshold: '동시 처리 최대 16건',
       resource: '2/16건',
       security: true,
       affectedCount: 1,
-      affectedApis: ['API-AUTH-0001'],
+      affectedApis: ['TRX-AUTH-0001'],
       since: null,
       nextProbe: null
     },

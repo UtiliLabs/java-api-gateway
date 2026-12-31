@@ -10,11 +10,10 @@
 |---|---|---|---|
 | 대시보드 | `dashboard` | 현황판 | `features/dashboard` |
 | 거래 로그 조회 | `transaction-logs` | 기간 조회 · 4구간 상세 · 조치 | `features/history-query` |
-| API 사용 통계 | `statistics` | 시간·일·월·연별 통계 | `features/statistics` |
-| SRC Adapter 관리 | `adapters` | 목록·등록·편집 · TLS · 메시징 | `features/configuration-management` + `review/DesignWorkspace, TlsPolicyFields, MessagingFields` |
-| TGT Adapter 관리 | `adapters-tgt` | 목록·등록·편집 · TLS · 메시징 | 위와 같음 |
-| API 등록 관리 | `apis` | 목록·등록·편집 · 경로 · 가상 응답 | 위와 같음 + `review/ApiRouteReview, VirtualResponseEditor` |
-| API 신청 내역 | `api-requests` | 목록·상세·취소·재신청 | `app/router/record-specs` |
+| 거래 통계 | `statistics` | 시간·일·월·연별 통계 | `features/statistics` |
+| Adapter 관리 | `adapters` | 목록·등록·편집 · 통신 설정(수신·송신 계열 0..N) · 접속 테스트 · 통신 설정 운영(재접속·재구동) · TLS · TCP · 메시징 · 파일·DB | `features/configuration-management` + `review/DesignWorkspace, AdapterChannelEditor, connection-test, TlsPolicyFields, TcpFields, MessagingFields, BatchAdapterFields` |
+| 거래 등록 관리 | `apis` | 목록·등록·편집 · 경로 · 가상 응답 | 위와 같음 + `review/ApiRouteReview, VirtualResponseEditor` |
+| 거래 신청 내역 | `api-requests` | 목록·상세·취소·재신청 | `app/router/record-specs` |
 | 호출량·부하 관리 | `traffic-control` | 정책 편집 · 예상 용량 | `review/PolicyReviewEditor` |
 | 값 추출 관리 | `value-extraction` | 정책 편집 · 시험 | `review/PolicyReviewEditor` |
 | 값 검증 관리 | `value-validation` | 정책 편집 · 시험 | `review/PolicyReviewEditor` |
@@ -32,7 +31,8 @@
 | 알림 설정 관리 | `notifications` | 규칙·수신 그룹 탭 | `features/notifications` |
 | 로그 설정 관리 | `log-settings` | DB 로그·파일 로그 탭 | `features/log-settings` |
 | 승인 관리 | `approvals` | 승인·반려·묶음 | `features/api-approval` + `review/DesignWorkspace(approvalView)` |
-| 설정 동기화 관리 | `sync-management` | 대상 선택·동기화 | `review/DesignWorkspace(syncView)` |
+| 설정 적용 관리 › 적용 대기 | `sync-management` | 대상 선택·적용·적용 결과 바로가기 | `review/DesignWorkspace(syncView)` |
+| 승인 관리 › 설정 변경 승인 | `change-approvals` | 메뉴별 승인 대기 후보 선택 승인·반려 | `review/DesignWorkspace(changeApprovalView)` |
 | 설정 적용 이력 | `deployment-history` | 이력·롤백 요청 | `features/deployment-history` |
 | 설정 이관 관리 | `config-transfer` | 내보내기·가져오기 | `app/router/record-specs` |
 | 승인 정책 관리 | `approval-policies` | 메뉴별 승인 방식 | `review/DesignWorkspace(policyView)` |
@@ -50,7 +50,7 @@
 | 기능 | 소스 | 규칙 |
 |---|---|---|
 | 검색 조건 · 내 기본 검색 항목 | `shared/ui/search` | 검색 항목 이름은 목록 열 이름과 같음(04 U61) |
-| 목록 · 정렬 · 페이지 · 컬럼 설정 | `shared/ui/tables` | 기본 15건 |
+| 목록 · 정렬 · 페이지 · 컬럼 설정 | `shared/ui/tables` | 기본 20건(04 U90) |
 | 등록 양식 · 조치 | `shared/ui/forms` + `app/router/record-specs.ts` | 새 화면은 명세만 추가 |
 | 선택 값 | `shared/codes/code-book.ts` | [개발 표준 §2.3](development-standards.md#23-선택-값-계약--하드코딩-금지-04-u61) |
 | 메뉴·버튼 권한 | `app/router/permissions.ts` | 권한 키 `메뉴 ID:행위` |

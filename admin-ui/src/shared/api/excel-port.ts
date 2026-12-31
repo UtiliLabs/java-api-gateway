@@ -11,7 +11,18 @@ export interface ExcelExportResult {
 export interface ExcelPort {
   /** false면 버튼을 비활성화하고 사유를 보여 준다. */
   readonly available: boolean;
-  exportList(screen: string, columns: readonly string[], ids: readonly string[], reason: string): Promise<ExcelExportResult>;
+  /**
+   * @param columns 목록이 보이는 열 그대로의 파일 열(감사·저장 시각 열 포함). 서버는 이 열 이름으로 같은 표시 규칙을 적용한다.
+   * @param ids 검색 결과 전체의 식별자(현재 페이지가 아니라 조회 결과 전체). 파일 행 집합 = 목록 행 집합.
+   * @param projected 검토 대역 전용: 화면이 본 표시 행. 실제 서버는 받지 않고 ids로 다시 조회해 같은 열로 만든다.
+   */
+  exportList(
+    screen: string,
+    columns: readonly string[],
+    ids: readonly string[],
+    reason: string,
+    projected?: readonly (readonly string[])[]
+  ): Promise<ExcelExportResult>;
 }
 export const unavailableExcel: ExcelPort = {
   available: false,

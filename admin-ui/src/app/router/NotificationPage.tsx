@@ -23,6 +23,11 @@ interface Props {
   notice?: string;
   /** 로그인 세션 실효 권한(04 U52). 수신 대상·발송 규칙 모두 [알림 설정 관리] 권한을 따른다. */
   permissions?: Permissions;
+  /** 처음 열 탭(링크: 수신 그룹 상세 → recipients, 규칙 조건·항목 → rules). */
+  initialTab?: 'recipients' | 'rules';
+  /** 처음 연 탭에만 넘기는 검색 조건과 바로 열 항목. */
+  initialConditions?: readonly {label: string; value: string}[];
+  openId?: string;
   /** 탭별 등록 버튼·상세 조치(명세 기반). */
   hooks?: (screenId: string) => {
     createActions?: readonly {label: string; danger?: boolean; disabledReason?: string; run: () => void}[];
@@ -32,12 +37,14 @@ interface Props {
 }
 /** 수신 대상과 발송 규칙은 독립 조회 상태를 갖고 하나의 메뉴에 속한다. 원천 인가와 발송 동작은 서버 경계에 둔다. */
 export class NotificationPage extends React.Component<Props, {tab: 'recipients' | 'rules'}> {
-  state: {tab: 'recipients' | 'rules'} = {tab: 'recipients'};
+  state: {tab: 'recipients' | 'rules'} = {tab: this.props.initialTab || 'recipients'};
   private views: Partial<Record<'recipients' | 'rules', TableViewState>> = {};
   render() {
     const tab = this.state.tab;
     const screen = tab === 'recipients' ? recipientScreen : this.props.screen;
-    const {hidden, notice, hooks, ...rest} = this.props;
+    const {hidden, notice, hooks, initialTab, initialConditions, openId, ...rest} = this.props;
+    // 링크로 받은 조건·항목은 처음 연 탭에서만 쓴다(탭을 바꾸면 각 탭의 저장된 조회 상태로 돌아감).
+    const first = tab === (initialTab || 'recipients');
     const h = hooks?.(screen.id) || {};
     return (
       <div hidden={hidden}>
@@ -52,6 +59,8 @@ export class NotificationPage extends React.Component<Props, {tab: 'recipients' 
         createActions={h.createActions}
         onCreate={h.onCreate}
         detailOperations={h.detailOperations}
+        initialConditions={first ? initialConditions : undefined}
+        openId={first ? openId : undefined}
         screen={screen}
         initialView={this.views[tab]}
         onViewChange={view => {

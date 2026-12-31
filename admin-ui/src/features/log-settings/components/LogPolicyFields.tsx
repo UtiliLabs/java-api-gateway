@@ -60,3 +60,62 @@ export function LogIntegerField(p: IntegerProps) {
     </label>
   );
 }
+
+interface RetentionProps {
+  label: string;
+  /** null = 무기한(allowUnlimited일 때만). */
+  value: number | null;
+  /** 빠른 선택(일, 표시 이름). */
+  presets: readonly (readonly [number, string])[];
+  max: number;
+  /** 무기한 허용(04 U84: 최소 거래 이력만). */
+  allowUnlimited?: boolean;
+  hint?: string;
+  onChange: (value: number | null) => void;
+}
+
+/**
+ * 보존 기간 입력(04 U84). 일수 직접 입력 + 빠른 선택 + (허용 시) 무기한. 무기한을 고르면 용량·개인정보 주의를 바로 보인다.
+ * 범위·상하 관계 검사는 모델(validateDbLog)과 서버가 한다.
+ */
+export function RetentionField(p: RetentionProps) {
+  const unlimited = p.value === null;
+  return (
+    <div className="retention-field" role="group" aria-label={p.label}>
+      <span className="retention-label" aria-hidden="true">{p.label}</span>
+      <div className="retention-row">
+        <input
+          type="number"
+          aria-label={`${p.label} (일)`}
+          aria-required="true"
+          min="1"
+          max={p.max}
+          disabled={unlimited}
+          value={unlimited || !Number.isFinite(p.value) ? '' : (p.value as number)}
+          onChange={e => p.onChange(e.target.value === '' ? NaN : Number(e.target.value))}
+        />
+        <span className="unit">일</span>
+        <span className="retention-presets">
+          {p.presets.map(([d, name]) => (
+            <button key={d} type="button" className="chip" aria-pressed={p.value === d} onClick={() => p.onChange(d)}>
+              {name}
+            </button>
+          ))}
+        </span>
+        {p.allowUnlimited && (
+          <label className="inline-check">
+            <input type="checkbox" checked={unlimited} onChange={e => p.onChange(e.target.checked ? null : 365)} />
+            무기한 (자동 정리 안 함)
+          </label>
+        )}
+      </div>
+      <small className="muted">{p.hint || `1~${p.max.toLocaleString('ko-KR')}일`}</small>
+      {unlimited && (
+        <p className="rv-alert warning" role="note">
+          무기한은 자동 정리를 하지 않아 DB 사용량이 운영 기간만큼 계속 늘어납니다. [알림 설정 관리]의 'DB 저장 용량 임계' 알림을 켜 두고
+          용량 계획을 세우세요. 최소 거래 이력에도 Client·호출 IP 같은 식별 정보가 있으므로 기관의 보존·파기 정책을 확인한 뒤 고르세요.
+        </p>
+      )}
+    </div>
+  );
+}
