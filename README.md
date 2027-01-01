@@ -10,7 +10,6 @@
 </p>
 
 <p align="center">
-  <a href="#왜-jag인가">왜 JAG인가</a> ·
   <a href="#아키텍처">아키텍처</a> ·
   <a href="#운영-콘솔">운영 콘솔</a> ·
   <a href="#시작하기">시작하기</a> ·
@@ -20,8 +19,6 @@
 </p>
 
 ---
-
-## 왜 JAG인가
 
 **JAG(Java Application Gateway)** 는 UtiliLabs의 기업용 통합 연계 미들웨어입니다. API Gateway는 JAG의 핵심 기능 모듈 중 하나이며, 같은 엔진과 콘솔로 대외 거래(FEP), 채널 통합(MCI), 기업 내부 연계(EAI) 용도까지 씁니다. 처리하는 모든 요청·메시지·파일·DB 연계를 **거래**로 등록하고 관리합니다.
 
