@@ -25,17 +25,20 @@
 업무 시스템이 늘수록 연계는 서로 얽히고, 장애가 나면 어디서 막혔는지 찾는 일부터가 어렵습니다.
 JAG는 모든 연계를 한곳으로 모아 **중계하고, 지키고, 처음부터 끝까지 보여 줍니다.**
 
-| 이런 일이 있었다면 | JAG에서는 |
-|---|---|
-| 캐시·메시지·관리 서버까지 따로 설치 | **WAR 하나 + PostgreSQL**이면 충분 |
-| 설정 하나 바꾸려고 서버 재시작 | **재시작 없이** 모든 서버에 반영 |
-| 느린 시스템 하나 때문에 전체 연계 중단 | **문제가 생긴 길만** 차단 |
-| DB가 멈추면 거래도 기록도 중단 | **일반 중계는 계속**, 기록은 디스크에 먼저 보존 |
-| "보냈다", "못 받았다"로 부서 간 다툼 | 거래 ID 하나로 **요청부터 응답까지** 확인 |
-| 누가 무엇을 바꿨는지 알 수 없음 | 승인과 작업 내용이 모두 **이력으로** 보존 |
-| 인터넷이 막힌 폐쇄망 | 설치부터 운영까지 **인터넷 불필요** |
+<table>
+  <tr><th width="480" align="left">이런 일이 있었다면</th><th width="520" align="left">JAG에서는</th></tr>
+  <tr><td>캐시·메시지·관리 서버까지 따로 설치</td><td><b>WAR 하나 + PostgreSQL</b>이면 충분</td></tr>
+  <tr><td>설정 하나 바꾸려고 서버 재시작</td><td><b>재시작 없이</b> 모든 서버에 반영</td></tr>
+  <tr><td>느린 시스템 하나 때문에 전체 연계 중단</td><td><b>문제가 생긴 길만</b> 차단</td></tr>
+  <tr><td>DB가 멈추면 거래도 기록도 중단</td><td><b>일반 중계는 계속</b>, 기록은 디스크에 먼저 보존</td></tr>
+  <tr><td>"보냈다", "못 받았다"로 부서 간 다툼</td><td>거래 ID 하나로 <b>요청부터 응답까지</b> 확인</td></tr>
+  <tr><td>누가 무엇을 바꿨는지 알 수 없음</td><td>승인과 작업 내용이 모두 <b>이력으로</b> 보존</td></tr>
+  <tr><td>인터넷이&nbsp;막힌&nbsp;폐쇄망</td><td>설치부터 운영까지 <b>인터넷 불필요</b></td></tr>
+</table>
 
 ![운영 콘솔 대시보드](.github/readme/console-dashboard.jpg)
+
+<br>
 
 ## 아키텍처
 
@@ -43,15 +46,21 @@ JAG는 모든 연계를 한곳으로 모아 **중계하고, 지키고, 처음부
 
 거래를 처리하는 부분과 관리하는 부분이 나뉘어 있습니다. 거래는 **메모리에 올라온 설정만 보고** 처리하므로, 운영 콘솔이 바쁘거나 DB가 잠시 멈춰도 업무 중계는 계속됩니다.
 
+<br>
+
 ### 거래 한 건이 지나가는 길
 
 HTTP, TCP, Kafka, RabbitMQ 어디로 들어와도 같은 열 단계를 거칩니다. 어느 단계에서 왜 멈췄는지가 거래 로그에 그대로 남습니다.
 
 ![거래 처리 10단계: 수신, 거래 찾기, 인증·인가, 통제, 요청 정책, 송신 기록, 대상 호출, 응답 정책, 최종 기록, 응답](.github/readme/request-flow.svg)
 
+<br>
+
 ### 장애를 가두는 구조
 
 ![장애 격리: 결제 시스템이 느려져도 주문과 배송 시스템으로 가는 길은 평소처럼 처리된다](.github/readme/isolation.svg)
+
+<br>
 
 ### 재시작 없는 설정 반영
 
@@ -59,25 +68,32 @@ HTTP, TCP, Kafka, RabbitMQ 어디로 들어와도 같은 열 단계를 거칩니
 
 승인은 개발자가 거래나 값 설정을 바꿀 때만 필요합니다. 승인 권한이 있으면 저장하면서 바로 승인하고, Adapter·Client·보안 같은 관리 메뉴는 저장하는 즉시 모든 서버에 반영됩니다.
 
+<br>
+
 ### 사라지지 않는 거래 기록
 
 ![거래 기록: 로컬 저널에 먼저 보존한 뒤 묶어서 PostgreSQL에 적재한다](.github/readme/journal.svg)
+
+<br>
 
 ### 검증된 기술 위에
 
 널리 쓰이는 오픈소스의 기본 기능을 먼저 쓰고, JAG는 그 사이를 잇는 정책과 운영에 집중합니다.
 
-| 영역 | 기술 | 고른 이유 |
-|---|---|---|
-| 중계 | Spring Cloud Gateway Server Web MVC | 실행 중에 거래 추가·교체 |
-| 동시 처리 | Java 25 가상 스레드 · Tomcat 11 | 단순한 코드로 많은 동시 연결 처리 |
-| HTTP 송신 | Apache HttpClient 5 | 대상별 연결 풀·TLS·제한 시간 |
-| HTTP 외 연결 | Apache Camel(Netty · Kafka · RabbitMQ · SFTP) | 켠 기능이 있을 때만 기동 |
-| 예약 실행 | Spring 스케줄러 · PostgreSQL | 서버가 여러 대여도 한 번만 실행 |
-| 장애 격리 | Resilience4j · Bucket4j | 자동 차단·복구, 호출량 제한 |
-| 거래 기록 | 내장 ActiveMQ Artemis 저널 | 별도 서버 없이 디스크에 먼저 보존 |
-| 저장 | PostgreSQL 17 | 설정·이력·통계의 단 하나의 기준 |
-| 콘솔 | React 19 · TypeScript · Ant Design 6 | WAR에 포함, 화면 서버 불필요 |
+<table>
+  <tr><th width="140" align="left">영역</th><th width="490" align="left">기술</th><th width="370" align="left">고른 이유</th></tr>
+  <tr><td>중계</td><td>Spring Cloud Gateway Server Web MVC</td><td>실행 중에 거래 추가·교체</td></tr>
+  <tr><td>동시&nbsp;처리</td><td>Java 25 가상 스레드 · Tomcat 11</td><td>단순한 코드로 많은 동시 연결 처리</td></tr>
+  <tr><td>HTTP&nbsp;송신</td><td>Apache HttpClient 5</td><td>대상별 연결 풀·TLS·제한 시간</td></tr>
+  <tr><td>HTTP&nbsp;외&nbsp;연결</td><td>Apache Camel(Netty · Kafka · RabbitMQ · SFTP)</td><td>켠 기능이 있을 때만 기동</td></tr>
+  <tr><td>예약&nbsp;실행</td><td>Spring 스케줄러 · PostgreSQL</td><td>서버가 여러 대여도 한 번만 실행</td></tr>
+  <tr><td>장애&nbsp;격리</td><td>Resilience4j · Bucket4j</td><td>자동 차단·복구, 호출량 제한</td></tr>
+  <tr><td>거래&nbsp;기록</td><td>내장 ActiveMQ Artemis 저널</td><td>별도 서버 없이 디스크에 먼저 보존</td></tr>
+  <tr><td>저장</td><td>PostgreSQL 17</td><td>설정·이력·통계의 단 하나의 기준</td></tr>
+  <tr><td>콘솔</td><td>React 19 · TypeScript · Ant Design 6</td><td>WAR에 포함, 화면 서버 불필요</td></tr>
+</table>
+
+<br>
 
 ## 운영 콘솔
 
@@ -93,16 +109,18 @@ HTTP, TCP, Kafka, RabbitMQ 어디로 들어와도 같은 열 단계를 거칩니
     <td width="50%" valign="middle">
       <b>그 밖에도</b>
       <ul>
-        <li>처리를 기다리는 승인과 장애를 모아 보여 주는 알림 종</li>
+        <li>승인 대기와 장애를 모아 보는 알림 종</li>
         <li>엑셀로 내려받아 고친 뒤 그대로 올리기</li>
         <li>자주 쓰는 검색 항목을 내 기본값으로</li>
         <li>색 두 가지만 정하면 화면 전체가 우리 회사 색으로</li>
-        <li>메뉴와 버튼 단위로 나누는 권한, 쓸 수 없는 메뉴는 아예 숨김</li>
-        <li>우리 회사 휴무일과 근무일을 엑셀로 올리는 캘린더</li>
+        <li>메뉴와 버튼 단위로 나누는 권한</li>
+        <li>휴무일을 엑셀로 올리는 캘린더</li>
       </ul>
     </td>
   </tr>
 </table>
+
+<br>
 
 ## 시작하기
 
@@ -165,19 +183,98 @@ DB 접속 정보와 비밀값은 환경 변수나 외부 보호 설정으로도 
 
 같은 WAR를 그대로 씁니다. 서버를 늘리면 콘솔에 자동으로 나타나고, 지금 쓰는 설정을 스스로 받아 갑니다.
 
+<br>
+
 ## 기능
 
-| 영역 | 제공 기능 |
-|---|---|
-| **연계** | HTTP/HTTPS · TCP · Kafka · RabbitMQ 사이 16가지 조합<br>동기·비동기 처리, Callback, 여러 대상 서버로 분산<br>TCP 전문 경계 처리(길이 헤더 · 구분자 · 고정 길이)<br>원본 바이트와 문자 인코딩 보존 |
-| **처리 단계 거래** | SRC → 처리 단계 → TGT를 거래 하나로 등록<br>DB → DB, DB → 송신, DB ↔ 파일, 파일 → 파일, TCP Polling<br>SFTP · 로컬 디렉터리 · JDBC · EDI<br>레코드별 처리 결과 기록, 실패한 것만 골라 재처리<br>수집 완료 확인과 CHK 파일 |
-| **스케줄·실행** | 예약 실행, 수동 실행, 외부 On-Demand 호출<br>근무일 캘린더, 선행·후행 거래<br>요청 미리보기와 시험 실행<br>실행 현황과 단계별 원인 분석 |
-| **정책** | 호출량·동시 처리 제한, 제한 시간, 안전한 경우에만 재시도<br>값 추출·검증·설정, 응답 코드 변환 |
-| **인증** | 내장 OAuth 인증 서버, 외부 인증 서버 연동<br>Client·Scope·토큰 관리, 허용 IP, mTLS, 키·인증서 교체 |
-| **변경 관리** | 거래 변경 승인과 즉시 승인, 관리 메뉴 저장 즉시 반영<br>여러 건 한꺼번에 적용, 예약 적용, 되돌리기<br>개발 → 운영 설정 이관, 엑셀 일괄 등록 |
-| **추적·통계** | 거래·인증·관리자 작업·설정 적용 이력<br>거래·Adapter·Client별 통계, 응답 코드 분포, 붐비는 시간대 |
-| **운영** | 대시보드, 서버별 상태, 통신 설정 재접속·재구동<br>점검 예약, 긴급 차단<br>Email · Slack · Mattermost · Webhook 알림<br>Adapter·업무별 DEBUG 로그, 로그 보존 기간과 암호화 저장 |
-| **개발 지원** | 대상 시스템 없이 정해 둔 응답을 주는 가상 응답<br>운영 환경에서는 항상 차단 |
+### 연계와 실행
+
+<table>
+  <tr><th width="140" align="left">영역&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th><th width="840" align="left">제공 기능</th></tr>
+  <tr>
+    <td><b>연계</b></td>
+    <td><ul>
+      <li>HTTP/HTTPS · TCP · Kafka · RabbitMQ 사이 16가지 조합, 여러 대상 서버로 분산</li>
+      <li>동기·비동기 처리, Callback, 원본 바이트와 문자 인코딩 보존</li>
+      <li>TCP 전문 경계 처리(길이 헤더 · 구분자 · 고정 길이)</li>
+    </ul></td>
+  </tr>
+  <tr>
+    <td><b>처리&nbsp;단계&nbsp;거래</b></td>
+    <td><ul>
+      <li>SRC → 처리 단계 → TGT를 거래 하나로 등록(SFTP · 로컬 디렉터리 · JDBC · EDI)</li>
+      <li>DB → DB, DB → 송신, DB ↔ 파일, 파일 → 파일, TCP Polling</li>
+      <li>레코드별 처리 결과 기록, 실패한 것만 골라 재처리, 수집 완료 확인과 CHK 파일</li>
+    </ul></td>
+  </tr>
+  <tr>
+    <td><b>스케줄·실행</b></td>
+    <td><ul>
+      <li>예약 실행, 수동 실행, 외부 On-Demand 호출, 근무일 캘린더, 선행·후행 거래</li>
+      <li>요청 미리보기와 시험 실행, 실행 현황과 단계별 원인 분석</li>
+    </ul></td>
+  </tr>
+</table>
+
+<br>
+
+### 정책과 인증
+
+<table>
+  <tr><th width="140" align="left">영역&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th><th width="840" align="left">제공 기능</th></tr>
+  <tr>
+    <td><b>정책</b></td>
+    <td><ul>
+      <li>호출량·동시 처리 제한, 제한 시간, 안전한 경우에만 재시도</li>
+      <li>값 추출·검증·설정, 응답 코드 변환</li>
+    </ul></td>
+  </tr>
+  <tr>
+    <td><b>인증</b></td>
+    <td><ul>
+      <li>내장 OAuth 인증 서버, 외부 인증 서버 연동</li>
+      <li>Client·Scope·토큰 관리, 허용 IP, mTLS, 키·인증서 교체</li>
+    </ul></td>
+  </tr>
+</table>
+
+<br>
+
+### 변경과 운영
+
+<table>
+  <tr><th width="140" align="left">영역&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th><th width="840" align="left">제공 기능</th></tr>
+  <tr>
+    <td><b>변경&nbsp;관리</b></td>
+    <td><ul>
+      <li>거래 변경 승인과 즉시 승인, 관리 메뉴 저장 즉시 반영</li>
+      <li>여러 건 한꺼번에 적용, 예약 적용, 되돌리기, 개발 → 운영 설정 이관, 엑셀 일괄 등록</li>
+    </ul></td>
+  </tr>
+  <tr>
+    <td><b>추적·통계</b></td>
+    <td><ul>
+      <li>거래·인증·관리자 작업·설정 적용 이력</li>
+      <li>거래·Adapter·Client별 통계, 응답 코드 분포, 붐비는 시간대</li>
+    </ul></td>
+  </tr>
+  <tr>
+    <td><b>운영</b></td>
+    <td><ul>
+      <li>대시보드, 서버별 상태, 통신 설정 재접속·재구동, 점검 예약, 긴급 차단</li>
+      <li>Email · Slack · Mattermost · Webhook 알림</li>
+      <li>Adapter·업무별 DEBUG 로그, 로그 보존 기간과 암호화 저장</li>
+    </ul></td>
+  </tr>
+  <tr>
+    <td><b>개발&nbsp;지원</b></td>
+    <td><ul>
+      <li>대상 시스템 없이 정해 둔 응답을 주는 가상 응답(운영 환경에서는 항상 차단)</li>
+    </ul></td>
+  </tr>
+</table>
+
+<br>
 
 ## 보안
 
@@ -190,6 +287,8 @@ DB 접속 정보와 비밀값은 환경 변수나 외부 보호 설정으로도 
 - **업무와 관리의 문이 다릅니다.** 업무 포트로는 운영 콘솔에 들어갈 수 없습니다.
 
 취약점을 발견했다면 공개 이슈 대신 저장소의 비공개 보안 신고(Security → Report a vulnerability)로 알려 주세요.
+
+<br>
 
 ## 자주 묻는 질문
 
@@ -249,17 +348,22 @@ DB 접속 정보와 비밀값은 환경 변수나 외부 보호 설정으로도 
 
 </details>
 
+<br>
+
 ## 문서와 기여
 
-| 문서 | 내용 |
-|---|---|
-| [사용자 가이드](docs/user-guide.md) | 용어와 자주 하는 일 |
-| [설치와 실행](docs/guide/01-getting-started.md) · [설정 참조](docs/config/configuration.md) | 준비물, 설치 명령, 설정 항목 |
-| [운영](docs/guide/03-operations.md) · [장애 대응](docs/guide/04-troubleshooting.md) | 매일 확인할 일, 증상별 원인과 조치 |
-| [예제](docs/examples/README.md) | 거래 호출, 서버 배치, 회사 색, 엑셀 등록 |
-| [아키텍처](docs/reference/architecture.md) | 구성 요소와 처리 구조 |
-| [개발 안내](docs/guide/00-development-start.md) · [개발 표준](docs/reference/development-standards.md) | 패키지 구조, 구현 순서와 기여 기준 |
-| 화면별 도움말 | 운영 콘솔 오른쪽 위 **[? 도움말]** |
+<table>
+  <tr><th width="360" align="left">문서</th><th width="640" align="left">내용</th></tr>
+  <tr><td><a href="docs/user-guide.md">사용자 가이드</a></td><td>용어와 자주 하는 일</td></tr>
+  <tr><td><a href="docs/guide/01-getting-started.md">설치와 실행</a> · <a href="docs/config/configuration.md">설정 참조</a></td><td>준비물, 설치 명령, 설정 항목</td></tr>
+  <tr><td><a href="docs/guide/03-operations.md">운영</a> · <a href="docs/guide/04-troubleshooting.md">장애 대응</a></td><td>매일 확인할 일, 증상별 원인과 조치</td></tr>
+  <tr><td><a href="docs/examples/README.md">예제</a></td><td>거래 호출, 서버 배치, 회사 색, 엑셀 등록</td></tr>
+  <tr><td><a href="docs/reference/architecture.md">아키텍처</a></td><td>구성 요소와 처리 구조</td></tr>
+  <tr><td><a href="docs/guide/00-development-start.md">개발 안내</a> · <a href="docs/reference/development-standards.md">개발 표준</a></td><td>패키지 구조, 구현 순서와 기여 기준</td></tr>
+  <tr><td>화면별&nbsp;도움말</td><td>운영 콘솔 오른쪽 위 <b>[? 도움말]</b></td></tr>
+</table>
+
+<br>
 
 ## 라이선스
 
