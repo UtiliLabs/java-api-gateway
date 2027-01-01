@@ -1,6 +1,6 @@
 <!-- 그림: docs/tools/build-diagrams.py가 만든다(직접 고치지 않음). 화면 사진: 예시 데이터. -->
 <p align="center">
-  <img src=".github/readme/hero.svg" alt="JAG Java Application Gateway — 모든 거래가 보이는 통합 연계 게이트웨이. HTTP·TCP·메시징·파일·DB를 중계하고, 지키고, 끝까지 추적합니다" width="100%">
+  <img src=".github/readme/hero.svg" alt="JAG Java Application Gateway — Every flow, in one view. Route, secure and trace enterprise integrations from a single console." width="100%">
 </p>
 
 <p align="center">
@@ -35,7 +35,8 @@ JAG는 모든 연계를 한곳으로 모아 **중계하고, 지키고, 처음부
 | 느려진 시스템 하나 때문에 전체 연계가 멈췄다 | 대상마다 연결과 한도를 나눠 **문제가 생긴 길만 닫습니다** |
 | DB가 멈추자 거래도 멈추고 기록도 사라졌다 | **일반 중계는 계속되고 기록은 서버 디스크에 먼저 남습니다.** DB가 돌아오면 이어서 저장합니다(DB 확인이 꼭 필요한 거래는 안전하게 거절, FAQ 참고) |
 | "보냈다", "못 받았다"로 부서끼리 다퉜다 | 거래 ID 하나로 **받은 요청 → 보낸 요청 → 받은 응답 → 돌려준 응답**을 모두 확인합니다 |
-| 누가 언제 무엇을 바꿨는지 알 수 없었다 | 변경은 승인을 거치고, 작업한 사람과 바꾼 내용이 **이력으로** 남습니다 |
+| 누가 언제 무엇을 바꿨는지 알 수 없었다 | 개발자가 바꾼 거래는 승인을 거치고, 모든 작업은 사람과 내용이 **이력으로** 남습니다 |
+| 인터넷이 막힌 폐쇄망이라 쓸 수 있는 제품이 없었다 | 설치, 로그인, 운영에 **인터넷이 필요 없습니다** |
 
 ![운영 콘솔 대시보드](.github/readme/console-dashboard.jpg)
 
@@ -57,7 +58,9 @@ HTTP, TCP, Kafka, RabbitMQ 어디로 들어와도 같은 열 단계를 거칩니
 
 ### 재시작 없는 설정 반영
 
-![설정 반영 6단계: 변경 후보 저장, 승인, 동기화 지시, 인스턴스별 준비, 한 번에 교체, 적용 결과 보고](.github/readme/config-sync.svg)
+![설정 반영 6단계: 변경 후보 저장, 승인, 적용, 인스턴스별 준비, 한 번에 교체, 적용 결과 보고](.github/readme/config-sync.svg)
+
+승인은 개발자가 거래나 값 설정을 바꿀 때만 필요합니다. 승인 권한이 있으면 저장하면서 바로 승인하고, Adapter·Client·보안 같은 관리 메뉴는 저장하는 즉시 모든 서버에 반영됩니다.
 
 ### 사라지지 않는 거래 기록
 
@@ -89,7 +92,7 @@ HTTP, TCP, Kafka, RabbitMQ 어디로 들어와도 같은 열 단계를 거칩니
     <td width="50%"><img src=".github/readme/console-stats.jpg" alt="거래 통계 화면"><br><b>사용 통계</b><br>시간·일·월·연 추이와 가장 붐비는 시간대까지</td>
   </tr>
   <tr>
-    <td width="50%"><img src=".github/readme/console-sync.jpg" alt="설정 적용 이력 화면"><br><b>설정 반영 확인</b><br>서버마다 어떤 버전이 언제 적용됐는지, 되돌리기까지</td>
+    <td width="50%"><img src=".github/readme/console-sync.jpg" alt="설정 적용 관리의 적용 이력 상세 화면"><br><b>설정 반영 확인</b><br>서버마다 어떤 버전이 언제 적용됐는지, 되돌리기까지</td>
     <td width="50%" valign="middle">
       <b>그 밖에도</b>
       <ul>
@@ -97,7 +100,8 @@ HTTP, TCP, Kafka, RabbitMQ 어디로 들어와도 같은 열 단계를 거칩니
         <li>엑셀로 내려받아 고친 뒤 그대로 올리기</li>
         <li>자주 쓰는 검색 항목을 내 기본값으로</li>
         <li>색 두 가지만 정하면 화면 전체가 우리 회사 색으로</li>
-        <li>메뉴와 버튼 단위로 나누는 권한</li>
+        <li>메뉴와 버튼 단위로 나누는 권한, 쓸 수 없는 메뉴는 아예 숨김</li>
+        <li>우리 회사 휴무일과 근무일을 엑셀로 올리는 캘린더</li>
       </ul>
     </td>
   </tr>
@@ -119,16 +123,20 @@ jag setup verify
 ```
 
 직접 실행할 SQL은 없습니다. 이미 있는 데이터를 지우거나 덮어쓰지 않으므로 다시 실행해도 안전합니다.
-예시 데이터로 먼저 둘러보려면 시험용 DB에서 `jag setup init --profile quickstart`를 실행하세요.
+예시 데이터로 먼저 둘러보려면 시험용 DB에서 `jag setup init --profile quickstart`를 실행하세요. Adapter 40개, 거래 30개, Client 30개가 준비됩니다.
+자세한 순서는 [설치와 실행](docs/guide/01-getting-started.md)에 있습니다.
 
 **첫 거래 연결하기**
 
-1. `https://<서버>:9443`으로 운영 콘솔에 로그인합니다.
+1. `https://<서버>:9443/jag/admin/ui/`에 최초 계정 `admin` / `admin`으로 로그인해 비밀번호를 바꾸고 MFA를 등록합니다. 이 과정을 마쳐야 다른 메뉴가 열립니다.
 2. **Adapter 관리**에서 Adapter를 등록하고 받는 쪽 **Server 설정**과 보내는 쪽 **Client 설정**을 추가합니다. Client 설정은 **접속 테스트**로 대상 서버 연결을 먼저 확인합니다.
-3. **거래**를 등록하고 승인한 뒤 **동기화**를 누릅니다.
-4. **Client**를 등록하고 거래 사용 권한을 준 뒤 호출합니다.
+3. **거래 등록 관리**에서 받는 쪽과 보내는 쪽을 이어 거래를 등록하고 **저장 후 즉시 승인**을 누릅니다. 이어서 **설정 적용 관리**에서 **적용**합니다.
+4. **Scope 관리**와 **Client 관리**에서 호출할 시스템을 등록하고 거래 사용 권한을 준 뒤, 토큰을 받아 호출합니다.
 
    ```bash
+   curl -s https://<서버>:8443/oauth2/token -u "<Client ID>:<Secret>" \
+     -d grant_type=client_credentials -d scope=ord.read
+
    curl -i https://<서버>:8443/v1/orders -H "Authorization: Bearer <토큰>"
    ```
 
@@ -136,21 +144,23 @@ jag setup verify
 
 ### 설정은 최소한으로
 
-파일에는 기동에 꼭 필요한 값만 둡니다. 나머지는 모두 운영 콘솔에서 바꿉니다.
+파일에는 기동에 꼭 필요한 값만 둡니다. `jag setup init`이 물어본 값을 `config/application.properties`에 저장하고, 나머지는 모두 운영 콘솔에서 바꿉니다.
 
-```yaml
-jag:
-  node:
-    roles: GATEWAY,ADMIN   # 겸용(기본) · GATEWAY(업무 전용) · ADMIN(콘솔 전용)
-  instance:
-    purpose: Gateway       # 화면 표기 JAG(Gateway)
-  ui:
-    theme:
-      primary: "#2f5fe3"   # 회사 대표색
-      nav: "#0c1a33"       # 왼쪽 메뉴 색
+```properties
+# 환경: DEV · TEST · PROD
+jag.environment=PROD
+# 역할: GATEWAY,ADMIN(겸용, 기본) · GATEWAY(업무 전용) · ADMIN(콘솔 전용)
+jag.node.roles=GATEWAY,ADMIN
+# 서버 이름. 두 대 이상이면 서로 다르게 정합니다
+jag.instance.id=JAG01
+# 켤 기능. 기본은 API Gateway만
+jag.modules.enabled=GATEWAY,TCP,KAFKA
+# 회사 대표색과 왼쪽 메뉴 색
+jag.ui.theme.primary=#2f5fe3
+jag.ui.theme.nav=#0c1a33
 ```
 
-DB 접속 정보와 비밀값은 환경 변수나 외부 보호 설정으로 넣습니다.
+DB 접속 정보와 비밀값은 환경 변수나 외부 보호 설정으로도 넣을 수 있습니다. 모든 항목은 [설정 참조](docs/config/configuration.md)에 있습니다.
 
 ### 한 대로 시작해서 필요한 만큼
 
@@ -164,16 +174,17 @@ DB 접속 정보와 비밀값은 환경 변수나 외부 보호 설정으로 넣
 |---|---|
 | **연계** | HTTP/HTTPS · TCP · Kafka · RabbitMQ 사이 16가지 조합, TCP 전문 경계(길이 헤더·구분자·고정 길이) 처리, 동기·비동기 처리, Callback, 여러 대상 서버로 분산, 원본 바이트와 문자 인코딩 보존 |
 | **처리 단계 거래** | 실시간·배치를 나눠 등록하지 않습니다. 거래 하나를 SRC → 처리 단계 → TGT로 정의하고 SRC를 고르면 입력이 이어집니다. DB → DB, DB → 송신, DB ↔ 파일, 파일 → 파일, TCP Polling. SFTP·로컬 디렉터리·JDBC·EDI, 레코드마다 대상 처리 결과를 원본에 되돌려 기록, 실패한 것만 골라 재처리, 수집 완료 확인과 CHK 파일 |
-| **스케줄·실행** | 공통 스케줄러가 어떤 거래든 부릅니다(요청을 받는 거래는 저장한 요청 값으로 같은 처리 로직을 내부 실행, 요청 미리보기·시험 실행). 캘린더, 수동 실행, 외부 On-Demand 호출, 선행·후행 거래, 다중 서버에서 한 번만 실행, 실행 계기·실행 주체 추적, 실행 현황과 단계별 원인 분석 |
+| **스케줄·실행** | 공통 스케줄러가 어떤 거래든 부릅니다(요청을 받는 거래는 저장한 요청 값으로 같은 처리 로직을 내부 실행, 요청 미리보기·시험 실행). 근무일 캘린더, 수동 실행, 외부 On-Demand 호출, 선행·후행 거래, 다중 서버에서 한 번만 실행, 실행 계기·실행 주체 추적, 실행 현황과 단계별 원인 분석 |
 | **정책** | 호출량·동시 처리 제한, 값 추출·검증·설정, 응답 코드 변환, 제한 시간, 안전한 경우에만 하는 재시도 |
 | **인증** | 내장 OAuth 인증 서버, 외부 인증 서버 연동, Client·Scope·토큰 관리, 허용 IP, mTLS, 키·인증서 교체 |
-| **변경 관리** | 변경 후보 → 승인 → 동기화, 여러 건 한꺼번에 적용, 되돌리기, 개발 → 운영 설정 이관, 엑셀 일괄 등록 |
+| **변경 관리** | 거래 변경 승인과 즉시 승인, 관리 메뉴 저장 즉시 반영, 여러 건 한꺼번에 적용, 예약 적용, 되돌리기, 개발 → 운영 설정 이관, 엑셀 일괄 등록 |
 | **추적·통계** | 거래·인증·관리자 작업·설정 적용 이력, 거래·Adapter·Client별 사용 통계, 응답 코드 분포, 붐비는 시간대 |
 | **운영** | 대시보드(역할 기준·Adapter 기준 상태), 서버별 상태, 통신 설정 재접속·Server 재구동, 점검 예약, 긴급 차단, Email·Slack·Mattermost·Webhook 알림, Adapter·업무별 DEBUG 로그(정한 시각에 자동 복귀), 모든 로그에 거래 ID, 로그 보존 기간과 암호화 저장 |
 | **개발 지원** | 대상 시스템이 없어도 개발·시험 환경에서 정해 둔 응답을 돌려주는 가상 응답(운영 환경에서는 항상 차단) |
 
 ## 보안
 
+- **처음부터 안전하게.** 최초 비밀번호는 첫 로그인 때 바꿔야 하고, 관리자 로그인에는 MFA를 씁니다.
 - **기본은 거부.** 등록되고 승인된 거래, 허용된 Client와 Scope만 지나갑니다.
 - **서버가 다시 확인합니다.** 화면에서 막은 것도 서버가 권한, 값, 조회 범위를 한 번 더 검사합니다.
 - **비밀은 다시 보여 주지 않습니다.** 비밀번호·토큰·개인키는 보호해 저장하고 로그와 화면에서 가립니다.
@@ -202,6 +213,14 @@ DB 접속 정보와 비밀값은 환경 변수나 외부 보호 설정으로 넣
 </details>
 
 <details>
+<summary><b>인터넷이 안 되는 폐쇄망에서도 쓸 수 있나요?</b></summary>
+<br>
+
+네. 설치와 로그인, 운영 모두 외부 인터넷에 접속하지 않습니다. 관리자 MFA 인증 앱도 오프라인으로 동작하므로 서버와 휴대 기기의 시각만 맞추면 됩니다.
+
+</details>
+
+<details>
 <summary><b>PostgreSQL이 멈추면 어떻게 되나요?</b></summary>
 <br>
 
@@ -213,7 +232,7 @@ DB 접속 정보와 비밀값은 환경 변수나 외부 보호 설정으로 넣
 <summary><b>설정을 잘못 반영하면요?</b></summary>
 <br>
 
-각 서버는 새 설정을 모두 준비한 뒤에만 바꿉니다. 준비에 실패하면 쓰던 설정을 유지합니다. 이미 적용했다면 **설정 적용 이력**에서 이전 버전으로 되돌릴 수 있습니다.
+각 서버는 새 설정을 모두 준비한 뒤에만 바꿉니다. 준비에 실패하면 쓰던 설정을 유지합니다. 이미 적용했다면 **설정 적용 관리 › 적용 이력**에서 이전 버전으로 되돌릴 수 있습니다.
 
 </details>
 
@@ -237,10 +256,14 @@ DB 접속 정보와 비밀값은 환경 변수나 외부 보호 설정으로 넣
 
 | 문서 | 내용 |
 |---|---|
-| 사용자 가이드 · 설치와 실행 · 운영과 장애 대응 | 배포 패키지의 `docs/`에 들어 있습니다 |
-| 화면별 도움말 | 운영 콘솔 오른쪽 위 **[? 도움말]** |
+| [사용자 가이드](docs/user-guide.md) | 용어와 자주 하는 일 |
+| [설치와 실행](docs/guide/01-getting-started.md) · [설정 참조](docs/config/configuration.md) | 준비물, 설치 명령, 설정 항목 |
+| [운영](docs/guide/03-operations.md) · [장애 대응](docs/guide/04-troubleshooting.md) | 매일 확인할 일, 증상별 원인과 조치 |
+| [예제](docs/examples/README.md) | 거래 호출, 서버 배치, 회사 색, 엑셀 등록 |
+| [아키텍처](docs/reference/architecture.md) | 구성 요소와 처리 구조 |
 | [개발 안내](docs/guide/00-development-start.md) · [개발 표준](docs/reference/development-standards.md) | 패키지 구조, 구현 순서와 기여 기준 |
+| 화면별 도움말 | 운영 콘솔 오른쪽 위 **[? 도움말]** |
 
 ## 라이선스
 
-[Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) · © UtiliLabs
+[Apache License 2.0](LICENSE) · [NOTICE](NOTICE) · © UtiliLabs

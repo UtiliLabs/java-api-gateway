@@ -116,8 +116,8 @@ def request_flow():
 
 
 def config_sync():
-    s = Svg(1200, 500, '설정이 반영되는 길', 'DB에 먼저 저장하고, 승인된 것만, 서버를 끄지 않고 모든 인스턴스에 반영한다')
-    for i, (t, l) in enumerate([('변경 후보 저장', ['운영 콘솔에서 입력', '서버가 다시 검증']), ('승인', ['정책에 따라 필수·생략', '시스템 관리자는 즉시 승인']), ('동기화 지시', ['한 건 · 선택 · 메뉴 · 전체', '새 설정 버전으로 commit'])]):
+    s = Svg(1200, 500, '설정이 반영되는 길', 'DB에 먼저 저장하고, 서버를 끄지 않고 모든 인스턴스에 반영한다')
+    for i, (t, l) in enumerate([('변경 후보 저장', ['운영 콘솔에서 입력', '서버가 다시 검증']), ('승인', ['거래·값 설정에만 필요', '승인 권한자는 즉시 승인']), ('적용', ['승인된 변경을 골라 적용', '관리 메뉴는 저장하면 바로'])]):
         x = 36 + i * 250
         s.box(x, 112, 218, 92, t, l, 'tint', num=i + 1)
         if i: s.arrow([(x - 30, 158), (x - 4, 158)])
@@ -268,7 +268,7 @@ class Hero:
         tgt = [50, 122, 194, 266, 338, 410]
         inn = lambda y: f'M-20 {y} C 230 {y}, 260 {cy}, 440 {cy}'
         out = lambda y: f'C 1020 {cy}, 1050 {y}, 1300 {y}'
-        o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="JAG Java Application Gateway. 모든 거래가 보이는 통합 연계 게이트웨이" font-family="{FONT}">',
+        o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="JAG Java Application Gateway. Every flow, in one view." font-family="{FONT}">',
              '<title>JAG — Java Application Gateway</title><defs>'
              f'<radialGradient id="bg" cx="50%" cy="46%" r="75%"><stop offset="0" stop-color="#1a3470"/><stop offset="0.55" stop-color="#10224a"/><stop offset="1" stop-color="{NAVY}"/></radialGradient>'
              '<linearGradient id="edge" x1="0" x2="1"><stop offset="0" stop-color="#000"/><stop offset="0.12" stop-color="#fff"/><stop offset="0.88" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>'
@@ -285,15 +285,16 @@ class Hero:
         o.append('</g>')
         # 가운데 관문(흐름이 이 뒤로 지나간다)
         o.append(f'<rect x="392" y="62" width="496" height="336" rx="26" fill="#0b1730" stroke="#5b7fe8" stroke-opacity="0.45"/>')
-        o.append(f'<g transform="translate(488 112)"><rect width="92" height="92" rx="24" fill="{BRAND}"/><g transform="translate(5.4 5.4) scale(1.85)" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round">'
+        o.append(f'<g transform="translate(478 106)"><rect width="92" height="92" rx="24" fill="{BRAND}"/><g transform="translate(5.4 5.4) scale(1.85)" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round">'
                  '<path d="M8 12.5 C 15 12.5, 15.5 22, 21 22 M8 22 H21 M8 31.5 C 15 31.5, 15.5 22, 21 22"/><path d="M26 22 H33"/><rect x="20.5" y="14" width="5.5" height="16" rx="2.75" fill="#fff" stroke="none"/><circle cx="35.5" cy="22" r="2.6" fill="#fff" stroke="none"/></g></g>')
         t = lambda x, y, z, f, wt, txt, an='middle', ls='0': f'<text x="{x}" y="{y}" font-size="{z}" fill="{f}" font-weight="{wt}" text-anchor="{an}" letter-spacing="{ls}">{escape(txt)}</text>'
-        o += [t(604, 178, 78, '#fff', 800, 'JAG', 'start', '-1'), t(607, 203, 16, '#9fb4ea', 600, 'Java Application Gateway', 'start', '0.6'),
-              t(640, 262, 25, '#fff', 700, '모든 거래가 보이는 통합 연계 게이트웨이'), t(640, 294, 15.5, '#b4c3ea', 500, 'HTTP · TCP · 메시징 · 파일 · DB를 중계하고, 지키고, 끝까지 추적합니다'),
+        o += [t(594, 172, 78, '#fff', 800, 'JAG', 'start', '-1'), t(597, 197, 16, '#9fb4ea', 600, 'Java Application Gateway', 'start', '0.6'),
+              t(640, 258, 32, '#fff', 750, 'Every flow, in one view.', ls='-0.4'),
+              t(640, 290, 14, '#b4c3ea', 500, 'Route, secure and trace enterprise integrations from a single console.'),
               t(90, 34, 13, '#8fa9ee', 700, 'SRC', 'start', '2'), t(1190, 34, 13, '#8fa9ee', 700, 'TGT', 'end', '2')]
         x = 418
         for name, cw in (('Java 25', 76), ('Tomcat 11', 92), ('Spring Boot 4.1', 128), ('PostgreSQL 17', 124)):
-            o.append(f'<rect x="{x}" y="334" width="{cw}" height="30" rx="15" fill="#fff" fill-opacity="0.08" stroke="#8fa9ee" stroke-opacity="0.3"/>' + t(x + cw / 2, 353.5, 12.8, '#d5dffa', 600, name))
+            o.append(f'<rect x="{x}" y="328" width="{cw}" height="30" rx="15" fill="#fff" fill-opacity="0.08" stroke="#8fa9ee" stroke-opacity="0.3"/>' + t(x + cw / 2, 347.5, 12.8, '#d5dffa', 600, name))
             x += cw + 8
         return ''.join(o) + '</g></svg>\n'
 
