@@ -637,7 +637,7 @@ p,
   height: 66px;
   position: sticky;
   top: 0;
-  z-index: 5;
+  z-index: 10;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
   display: flex;
@@ -1565,139 +1565,37 @@ input[aria-invalid='true'] {
   min-width: 100px;
 }
 
-/* 기존 운영 화면의 공통 읽기 전용 보호 상태 */
-.protection-panel {
-  margin: 0 0 16px;
-  min-width: 0;
-}
-.protection-head {
+/* 자동 통제 현황 팝업: 표·상태 칩·항목 표는 상세 화면의 공통 모양을 그대로 쓰고, 여기서는 배치만 정한다. */
+.protection-bar {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.protection-actions {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.protection-content {
-  padding: 0 16px 16px;
-  min-width: 0;
-}
-.protection-meta {
-  font-size: 12px;
-  color: var(--muted, #64748b);
-  margin: 8px 0;
+  justify-content: space-between;
+  gap: 10px 16px;
 }
 .protection-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin: 10px 0;
+  gap: 10px 16px;
 }
 .protection-filters label {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1 1 150px;
-  min-width: 0;
-  font-size: 12px;
-}
-.protection-filters input,
-.protection-filters select {
-  width: 100%;
-  min-width: 0;
-  box-sizing: border-box;
-  padding: 8px;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background: #fff;
-  color: color-mix(in srgb, var(--brand-nav) 92%, #fff);
-}
-.protection-table-wrap {
-  overflow-x: auto;
-  max-width: 100%;
-}
-.protection-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-  min-width: 640px;
-}
-.protection-table th {
-  text-align: left;
-  background: var(--head);
-  color: #334155;
-  white-space: nowrap;
-}
-.protection-table td,
-.protection-table th {
-  padding: 9px 10px;
-  border-bottom: 1px solid #e2e8f0;
-  vertical-align: middle;
-}
-.protection-table td:first-child small {
-  display: block;
-  color: var(--muted);
-  font-size: 11px;
-}
-.protection-link {
-  display: block;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: color-mix(in srgb, var(--brand) 92%, #000);
-  font-weight: 600;
-  text-align: left;
-}
-.protection-state {
-  display: inline-block;
-  border-radius: 4px;
-  padding: 3px 7px;
-  background: #e2e8f0;
-  color: #334155;
-  white-space: nowrap;
-}
-
-.protection-detail {
-  border: 1px solid #dbe3ed;
-  border-radius: 8px;
-  padding: 12px;
-  margin-top: 12px;
-}
-.protection-detail .section-head {
-  padding: 0;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-}
-.protection-detail dl {
-  display: grid;
-  grid-template-columns: minmax(100px, 140px) minmax(0, 1fr);
   gap: 8px;
-  font-size: 13px;
 }
-.protection-detail dt {
+.protection-note {
+  margin: 12px 0 8px;
+  font-size: var(--fs-caption);
   color: var(--muted);
 }
-.protection-detail dd {
+.protection-detail h3 {
   margin: 0;
-  overflow-wrap: anywhere;
 }
-.protection-detail ul {
-  font-size: 12px;
-  padding-left: 18px;
+.protection-detail > h3 {
+  margin: 18px 0 8px;
 }
-.protection-alert {
-  color: #991b1b;
-}
-.protection-panel button:focus-visible,
-.protection-panel input:focus-visible,
-.protection-panel select:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
+.protection-view .detail-table-box > .table-scroll {
+  max-height: min(56vh, 560px);
 }
 
 /* Product dashboard: one desktop viewport, no hidden chart/scroll clipping. */
@@ -4411,7 +4309,7 @@ th.col-num .th-label {
   position: absolute;
   top: 8px;
   left: calc(50% + 18px);
-  z-index: 5;
+  z-index: 7;
   min-width: 156px;
   padding: 10px 12px;
   border-radius: 12px;
@@ -5183,7 +5081,7 @@ button.primary {
 .ref-value small, .ref-pop small { color: var(--muted, #6b7a90); font-weight: 400; }
 .ref-clear { position: absolute; right: 6px; border: 0; background: none; cursor: pointer; font-size: 16px; color: var(--muted, #6b7a90); padding: 2px 6px; }
 .ref-picker.invalid input { border-color: var(--danger); }
-.ref-pop { position: absolute; z-index: 30; top: calc(100% + 4px); left: 0; right: 0; background: var(--surface); border: 1px solid var(--line, #dfe5ee); border-radius: 8px; box-shadow: 0 8px 24px rgba(20, 32, 60, 0.12); }
+.ref-pop { position: absolute; z-index: 9; top: calc(100% + 4px); left: 0; right: 0; background: var(--surface); border: 1px solid var(--line, #dfe5ee); border-radius: 8px; box-shadow: 0 8px 24px rgba(20, 32, 60, 0.12); }
 .ref-pop ul { list-style: none; margin: 0; padding: 4px; max-height: 280px; overflow: auto; }
 .ref-pop li { display: flex; gap: 8px; align-items: baseline; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
 .ref-pop li.active { background: color-mix(in srgb, var(--brand) 10%, #fff); }
@@ -6806,9 +6704,7 @@ dl.details > div.wide {
 .record-page > .record-head {
   position: sticky;
   top: var(--topbar-h);
-  z-index: 4;
-  border-top-left-radius: inherit;
-  border-top-right-radius: inherit;
+  z-index: 6;
 }
 .detail-section > .section-title > h3 {
   display: inline-flex;
@@ -6827,14 +6723,7 @@ dl.details > div.wide {
 .record-page > .record-footer {
   position: sticky;
   bottom: 0;
-  z-index: 4;
-  background: color-mix(in srgb, var(--brand) 6%, #fff);
-  box-shadow: 0 -6px 16px color-mix(in srgb, var(--brand-nav) 7%, transparent);
-  border-bottom-left-radius: inherit;
-  border-bottom-right-radius: inherit;
-}
-.record-page > .record-head {
-  box-shadow: 0 6px 16px color-mix(in srgb, var(--brand-nav) 5%, transparent);
+  z-index: 6;
 }
 /* 목록 '검색 결과 N건'은 표에 딸린 수치이므로 표 바로 위에 붙인다(오른쪽 버튼과 아래줄 맞춤, 표와 6px). */
 .list-panel > .list-meta,
@@ -6898,10 +6787,7 @@ dl.details > div.wide {
 .stat-page > .history-search {
   position: sticky;
   top: var(--topbar-h);
-  z-index: 3;
-}
-.stat-page > .history-search {
-  box-shadow: 0 6px 12px -10px color-mix(in srgb, var(--brand-nav) 30%, transparent);
+  z-index: 6;
 }
 
 /* 거래 통계(넓은 화면): 시간대별 분포와 응답 코드 분포를 한 줄에 나란히 두어 기본 설정(목록 5건)에서 한 화면에 들어오게 한다.
@@ -6940,41 +6826,121 @@ dl.details > div.wide {
 }
 
 /* 고정 영역 모양 유지(04 U95): 상세 머리 띠·하단 버튼 줄·목록 검색 줄·통계 검색 패널은 고정돼도 원래 간격(18px)과 둥근 테두리를 그대로 보인다.
-   첫 그림자 = 1px 테두리(둥근 모서리 따라), 둘째 = 페이지 바탕색 가림막(위·아래 틈으로 지나가는 내용과 모서리 바깥을 가린다), 셋째 = 옅은 떠 있음 그림자. */
+   뒤로 지나가는 내용이 틈과 둥근 모서리로 비치지 않게 세 겹으로 그린다(아래부터).
+   ① 요소 자신 = 페이지 바탕색의 네모 판(모서리 바깥을 가린다) ② ::before = 모서리 양옆(아래 버튼 줄은 화면 끝까지의 틈도) ③ ::after = 실제로 보이는 둥근 면과 테두리.
+   겹침 순서: 본문(0~5) < 고정 영역(6) < 그래프 말풍선(7) < 펼침 목록(9) < 상단 바(10).
+   가림막을 둥근 요소의 box-shadow로 만들면 막도 둥글게 잘려 네 귀퉁이가 샌다. 면 색은 background가 아니라 --stick-fill로 정한다. */
 :root {
   --stick-gap: 18px;
 }
 .record-page {
   overflow: visible;
 }
+.record-page > .record-head,
+.record-page > .record-footer,
+.list-panel > .list-search,
+.stat-page > .history-search {
+  --stick-radius: calc(var(--radius) - 1px);
+  overflow: visible;
+  border-radius: 0;
+  background: var(--bg);
+  /* 둘째 그림자: 상단 바 띠와 3px 겹쳐, 화면 배율이 정수가 아닐 때 둘 사이에 1px 틈이 생기지 않는다. */
+  box-shadow: 0 0 0 1px var(--bg), 0 -2px 0 1px var(--bg);
+}
+/* 모서리 양옆: 둥근 모서리 높이만 바탕색으로 넓게 깐다. 화면 배율 125%·150%에서 카드 세로 테두리가 모서리 옆에 남지 않는다. */
+.record-page > .record-head::before,
+.record-page > .record-footer::before,
+.list-panel > .list-search::before,
+.stat-page > .history-search::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -10px;
+  right: -10px;
+  top: -1px;
+  height: calc(var(--stick-radius) + 1px);
+  background: var(--bg);
+  pointer-events: none;
+}
+/* 상단 바와 고정 영역 사이 틈은 상단 바에 붙인 띠가 막는다. 카드에 붙이면 스크롤하지 않았을 때 위에 있는 다른 상자를 덮는다. */
+.shell:not(.dashboard-shell) .topbar {
+  box-shadow: 0 3px 0 var(--bg);
+}
+.shell:not(.dashboard-shell) .topbar::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  /* 100%는 바의 아래 테두리(1px) 안쪽이라 그만큼 내린다. */
+  top: calc(100% + 1px);
+  left: 0;
+  right: 0;
+  height: calc(var(--stick-gap) - 1px);
+  background: var(--bg);
+  pointer-events: none;
+}
+.record-page > .record-head::after,
+.record-page > .record-footer::after,
+.list-panel > .list-search::after,
+.stat-page > .history-search::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--stick-radius) var(--stick-radius) 0 0;
+  background: var(--stick-fill);
+  box-shadow: 0 0 0 1px var(--line);
+  pointer-events: none;
+}
 .record-page > .record-head {
+  --stick-fill: color-mix(in srgb, var(--brand) 10%, #fff);
   top: calc(var(--topbar-h) + var(--stick-gap));
-  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+}
+.record-page > .record-head::after {
   box-shadow:
     0 0 0 1px var(--line),
-    0 calc(-1 * var(--stick-gap) - 1px) 0 2px var(--bg),
-    0 6px 16px color-mix(in srgb, var(--brand-nav) 5%, transparent);
+    0 12px 12px -12px color-mix(in srgb, var(--brand-nav) 16%, transparent);
 }
 .record-page > .record-footer {
+  --stick-fill: color-mix(in srgb, var(--brand) 6%, #fff);
   bottom: var(--stick-gap);
-  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+}
+.record-page > .record-footer::before {
+  top: calc(100% - var(--stick-radius) - 1px);
+  height: calc(var(--stick-gap) + var(--stick-radius) + 2px);
+}
+.record-page > .record-footer::after {
+  border-radius: 0 0 var(--stick-radius) var(--stick-radius);
   box-shadow:
     0 0 0 1px var(--line),
-    0 calc(var(--stick-gap) + 1px) 0 2px var(--bg),
-    0 -6px 16px color-mix(in srgb, var(--brand-nav) 7%, transparent);
+    0 -12px 12px -12px color-mix(in srgb, var(--brand-nav) 18%, transparent);
 }
 .list-panel > .list-search {
+  --stick-fill: var(--filter-surface);
   top: calc(var(--topbar-h) + var(--stick-gap));
-  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
-  box-shadow:
-    0 0 0 1px var(--line),
-    0 calc(-1 * var(--stick-gap) - 1px) 0 2px var(--bg);
 }
 .stat-page > .history-search {
+  --stick-fill: var(--surface);
   top: calc(var(--topbar-h) + var(--stick-gap));
-  box-shadow:
-    0 calc(-1 * var(--stick-gap) - 1px) 0 2px var(--bg),
-    0 6px 12px -10px color-mix(in srgb, var(--brand-nav) 30%, transparent);
+  border-color: transparent;
+}
+/* 통계 검색 패널은 아래 모서리도 둥글므로 막을 패널 아래 끝까지 편다. */
+.stat-page > .history-search::before {
+  bottom: -2px;
+  height: auto;
+}
+.stat-page > .history-search::after {
+  border-radius: var(--stick-radius);
+}
+
+/* 목적별 바로가기 아래 상자들이 맞붙어 잘린 것처럼 보이지 않게 간격을 둔다(설정 적용 관리). */
+.task-links ~ .panel {
+  margin-top: 14px;
+}
+/* 좁은 화면: 화면 밖으로 나간 그래프 말풍선이 가로 스크롤을 만들지 않게 한다. */
+@media (max-width: 760px) {
+  .stat-page .trend {
+    overflow-x: clip;
+  }
 }
 
 /* 묶음 안 위계(04 U95): 한 섹션에서 항목(레이블·값) 아래 표가 이어지면 위 항목이 주 정보다.

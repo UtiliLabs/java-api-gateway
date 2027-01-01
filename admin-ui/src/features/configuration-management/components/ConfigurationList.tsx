@@ -44,6 +44,7 @@ export function ConfigurationList({
   environment,
   preferences,
   actions,
+  leadAction,
   searchControls,
   searchExtraLabel,
   protocolGroup = 'PROTOCOL',
@@ -59,6 +60,8 @@ export function ConfigurationList({
   /** 표시 열 밖 참조값 검색 조건의 표시명(예: TGT 개별 서버 주소). */
   searchExtraLabel?: string;
   actions?: React.ReactNode;
+  /** 버튼 줄 맨 앞의 조회 버튼(자동 통제 현황). */
+  leadAction?: React.ReactNode;
   searchControls?: React.ReactNode;
   preferences?: TablePreferenceContextValue;
   environment?: string;
@@ -98,6 +101,7 @@ export function ConfigurationList({
   return (
     <RecordsTable
       actions={actions}
+      leadAction={leadAction}
       searchControls={searchControls}
       preferences={preferences}
       preferenceEnvironment={environment}

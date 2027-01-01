@@ -211,7 +211,7 @@ HTTP·TCP·Kafka·RabbitMQ 거래와 설정은 같은 목록·상세 틀에서 �
 
 ## C261 공통 자동 통제 업무 표시
 
-[C261 단일 컨테이너 보호 계약](adapter-capacity-contract.md#31-단일-컨테이너-장애-전파-방지-강화-c261-cap-0112f0112op)과 기존 [운영 계약](operational-ui-contract.md#c261-자동-통제-조회-및-운영자-복구-경계)을 적용한다. 공통 read-only 컴포넌트 `features/traffic-control/components/ProtectionPanel.tsx`와 모델 `protection-observation.ts`를 기존 4개 업무군에 연결한다. 대시보드의 기존 요약/차트를 앞에 유지하고 통제 현황을 이어서 표시한다. 설정 화면에서는 접기/펼치기 및 목록 원위치 복귀, 범위·상태·대상 검색, 상세·복구 이력 및 미관측/오류/로딩을 표시한다. 운영 임계 수정·수동 통제 권한 및 승인 흐름은 기존 업무에 남긴다. `review/protection-fixture.ts`와 `review/protection-model.ts`는 오프라인 전용, 운영 UiPort 미연결은 오류 처리.
+[C261 단일 컨테이너 보호 계약](adapter-capacity-contract.md#31-단일-컨테이너-장애-전파-방지-강화-c261-cap-0112f0112op)과 기존 [운영 계약](operational-ui-contract.md#c261-자동-통제-조회-및-운영자-복구-경계)을 적용한다. 공통 read-only 컴포넌트 `features/traffic-control/components/ProtectionPanel.tsx`와 모델 `protection-observation.ts`를 기존 4개 업무군에 연결한다. 대시보드와 세 목록 화면(Adapter 관리·호출량·부하 관리·서비스 통제 관리) 모두 [자동 통제 현황] 버튼으로 같은 팝업을 연다(04 U107). 목록 화면의 버튼은 목록 버튼 줄 맨 앞에 두고, 목록 위에 별도 상자를 두지 않는다. 조회는 팝업을 열 때만 한다. 팝업에는 범위·상태·대상 검색, 상세·복구 이력 및 미관측/오류/로딩을 표시하고 공통 표·상태 칩·한국 시각을 쓴다. 운영 임계 수정·수동 통제 권한 및 승인 흐름은 기존 업무에 남긴다. `review/protection-fixture.ts`와 `review/protection-model.ts`는 오프라인 전용, 운영 UiPort 미연결은 오류 처리.
 
 ## 업무 화면 공통 규칙 (2026-12-18, U01~U28)
 

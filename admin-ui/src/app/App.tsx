@@ -2,7 +2,7 @@ import {CodeBookContext, type CodeBook} from '../shared/codes/code-book';
 import {codesForModules, effectiveModules, menuEnabled} from '../shared/config/feature-modules';
 import {registerChannelIds} from '../shared/config/adapter-channels';
 import type {TablePreferenceContextValue} from '../shared/ui/tables/table-preferences';
-import {ProtectionPanel} from '../features/traffic-control/components/ProtectionPanel';
+import {ProtectionButton} from '../features/traffic-control/components/ProtectionPanel';
 import {CatalogPage} from '../features/catalog-management/pages/CatalogPage';
 import {MessageMap, messageText} from '../shared/messages/catalog';
 import {NotificationPage} from './router/NotificationPage';
@@ -67,8 +67,8 @@ export interface ReviewViewProps {
    * '사용 중지 · 삭제' 줄, actions는 '업무 조치' 섹션과 머리말의 [복사등록]·[수정]까지다.
    */
   embedded?: 'change' | 'rows' | 'actions';
-  /** 목록 위에만 보일 내용(자동 통제 현황 등). 상세를 열면 보이지 않는다. */
-  listTop?: React.ReactNode;
+  /** 목록 버튼 줄에 더할 조회 버튼(자동 통제 현황). 상세에는 보이지 않는다. */
+  listAction?: React.ReactNode;
   intent?: 'create' | 'edit' | 'copy';
   onEdit?: (intent: 'edit' | 'copy') => void;
   onExit?: () => void;
@@ -576,9 +576,9 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
     const perms = new Permissions(session.permissions);
     const forbidden = !account && !perms.can(current.id, 'view');
     const hooks = account || forbidden ? {} : this.specHooks(current.id, perms, session.name);
-    // 자동 통제 현황은 목록 화면에만 둔다(한 건을 보는 상세에는 섞지 않는다).
+    // 자동 통제 현황은 목록의 버튼 줄에서 팝업으로 연다(한 건을 보는 상세에는 섞지 않는다).
     const protection = ['adapters', 'traffic-control', 'service-controls'].includes(current.id) && (
-      <ProtectionPanel
+      <ProtectionButton
         key={current.id}
         environment={session.environment}
         read={this.props.port.readProtection ? () => this.props.port.readProtection!() : undefined}
@@ -668,7 +668,7 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                 initialConditions={this.state.linkConditions}
                 intent={integrated ? undefined : this.state.operationIntent}
                 onExit={this.closeOperation}
-                listTop={protection}
+                listAction={protection || undefined}
                 workbook={this.props.port.workbook}
                 excel={this.props.port.excel}
                 route={this.route}
@@ -861,9 +861,8 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                     route={this.route}
                     onGuard={this.guard}
                     requestLeave={this.requestLeave}
-                  >
-                    {protection ? () => protection : undefined}
-                  </ScreenPage>
+                    listAction={protection || undefined}
+                  />
                   </div>
                 )}
               </div>

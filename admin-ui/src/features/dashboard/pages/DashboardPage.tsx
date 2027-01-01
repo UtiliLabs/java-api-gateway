@@ -646,7 +646,6 @@ export class DashboardPage extends React.Component<Props, State> {
               <ProtectionPanel
                 environment={this.props.environment}
                 read={this.props.port.readProtection ? () => this.props.port.readProtection!() : undefined}
-                initialOpen={true}
               />
             ) : s.popup === 'transaction-logs' ? (
               <ScreenPage

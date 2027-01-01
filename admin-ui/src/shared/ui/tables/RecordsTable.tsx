@@ -76,6 +76,8 @@ export interface TableViewState {
 }
 interface Props {
   actions?: React.ReactNode;
+  /** 버튼 줄 맨 앞의 조회 버튼(자동 통제 현황 등). 엑셀 내려받기·올리기 짝을 가르지 않게 따로 받는다. */
+  leadAction?: React.ReactNode;
   searchControls?: React.ReactNode;
   preferences?: TablePreferenceContextValue;
   preferenceScreen?: string;
@@ -372,6 +374,7 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
             )}
           </span>
           <div className="table-actions">
+            {this.props.leadAction}
             {this.props.onExport && !this.props.exportOptions?.length && (
               <button
                 disabled={!rows.length || !!this.props.exportDisabled}

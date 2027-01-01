@@ -111,8 +111,8 @@ interface Props {
    * - actions: rows에 섹션 틀과 머리말 버튼([복사등록]·[수정])까지 붙인 것(명세 조치가 없는 정책 메뉴).
    */
   embedded?: 'change' | 'rows' | 'actions';
-  /** 통합 목록(거래·Adapter) 위에만 보일 내용(자동 통제 현황 등). 상세에는 보이지 않는다. */
-  listTop?: React.ReactNode;
+  /** 통합 목록(거래·Adapter)의 버튼 줄에 더할 조회 버튼(자동 통제 현황). 상세에는 보이지 않는다. */
+  listAction?: React.ReactNode;
   /** 진입 즉시 열 입력 화면(목록 '신규 등록', 상세 '수정'·'복사등록'). */
   intent?: 'create' | 'edit' | 'copy';
   onEdit?: (intent: 'edit' | 'copy') => void;
@@ -2310,7 +2310,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
       this.update({excelOpen: true, excelFile: file, workbookKind: kind, workbookIds: this.listIds(keys)});
     return (
       <div hidden={hidden}>
-        {!hidden && this.props.listTop}
         {adapter && (
           // 꺼진 기능 모듈·조회 권한 없는 탭은 보이지 않는다.
           <ScreenTabs
@@ -2332,6 +2331,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
           searchExtraLabel={adapter ? '통신 설정 ID' : undefined}
           protocolGroup={adapter ? 'ADAPTER_PROTOCOL' : undefined}
           initialConditions={this.props.initialConditions}
+          leadAction={hidden ? undefined : this.props.listAction}
           actions={
             <span className="toolbar-action-group">
               {workbook && this.can('import') && this.can('edit') && (

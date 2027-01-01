@@ -101,6 +101,8 @@ interface Props {
   onGuard: (dirty: boolean, saving: boolean) => void;
   requestLeave: (action: () => void) => void;
   children?: (rows: readonly Row[]) => React.ReactNode;
+  /** 목록 버튼 줄 맨 앞에 더할 조회 버튼(자동 통제 현황 등). */
+  listAction?: React.ReactNode;
   /** 탭 화면을 이 설치·사용자가 쓸 수 있는가(기능 모듈, 04 U71·U76). 없으면 모두 보인다. */
   tabAvailable?: (id: string) => boolean;
   /** 상세를 닫았을 때 이 화면 대신 보일 상위 목록으로 이동(하위 화면 전용). */
@@ -591,6 +593,7 @@ export class ScreenPage extends React.Component<Props, State> {
                 />
               ) : undefined
             }
+            leadAction={this.props.listAction}
             actions={
               <span className="toolbar-action-group">
                 {excelMode(screen.id) === 'both' && this.can('import') && (
