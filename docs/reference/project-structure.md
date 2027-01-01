@@ -1,6 +1,6 @@
 # 프로젝트 구조·소유권 및 파일 표준
 
-REQUIREMENTS §7.1~7.6의 유일한 상세 계약. 절 번호는 기존 인계 및 정본 참조 호환을 위해 유지한다. [개발 실행 가이드](../../REQUIREMENTS.md)와 [통합 설계·개발 표준](development-standards.md)을 함께 적용한다. 파일 경로 예시는 저장소 ROOT 기준이다.
+REQUIREMENTS §7.1~7.6의 유일한 상세 계약. 절 번호는 기존 인계 및 정본 참조 호환을 위해 유지한다. [개발 시작 안내](../guide/00-development-start.md)와 [통합 설계·개발 표준](development-standards.md)을 함께 적용한다. 파일 경로 예시는 저장소 ROOT 기준이다.
 
 ### 7.1 ROOT 기준 경로와 개발 환경
 
@@ -8,9 +8,9 @@ VS Code에서 저장소 **ROOT 자체**를 `File > Open Folder`로 연다. ZIP�
 
 ```text
 ROOT/
-├── AGENTS.md                         개발 작업 규율 (공개 가능)
+├── AGENTS.md                         개발 작업 규율 (관리 저장소 전용)
 ├── README.md                         제품 소개·사용 안내 (공개 가능)
-├── REQUIREMENTS.md                    개발 실행·구조 표준 (로컬 전용)
+├── REQUIREMENTS.md                    개발 실행·구조 표준 (관리 저장소 전용)
 ├── JAG-01-Functional-Spec.docx         기능·기술 정본 (로컬 전용)
 ├── JAG-02-Admin-UI-Contract.md        관리 UI 개발 계약 (로컬 전용, 운영자 안내는 화면 도움말)
 ├── JAG-03-Database-Design.docx         DB 정본 (로컬 전용)
@@ -79,11 +79,11 @@ ROOT/
 | 상대 패키지 | 역할 | 허용 의존 |
 |---|---|---|
 | `web` | 관리자 HTTP Controller, request/response DTO, HTTP 경계 검증·에러 매핑 | 자기 `application`/`contract` 및 shared 공통 웹 규약 |
-| `application` | 업무 use case, 트랜잭션 경계·서버 권한 확인·명령/조회 조합 | 자기 domain/port, 다른 모듈의 공개 contract |
+| `application` | 업무 use case, 트랜잭션 경계·서버 권한 확인·명령/조회 조합 | 자기 domain/port, 다른 모듈의 루트 공개 타입 |
 | `domain` | 권위 비즈니스 규칙·값 객체·상태 전이·불변조건 | JDK와 허용된 공유 값 타입; Controller/DB/UI 의존 금지 |
 | `application.port` | 실제로 교체·시험·외부 연동에 필요한 소유 모듈의 인터페이스 | 자기 domain/contract |
 | `infrastructure` | JDBC/PostgreSQL, 외부 HTTP, crypto, 파일·프레임워크 구현 | 자기 port/domain/contract, 외부 승인 라이브러리 |
-| `contract` | 다른 모듈에서 소비하는 최소 공개 인터페이스·불변 DTO | 자기 공개 값 타입/shared; 내부 구현·비밀 반환 금지 |
+| `contract` | 자기 모듈 내부의 인터페이스·불변 DTO. 다른 모듈에 공개하는 타입은 업무 패키지 루트에 배치 | 자기 공개 값 타입/shared; 내부 구현·비밀 반환 금지 |
 
 **프로토콜 확장 표준(C201, SCP-006):** 1차는 HTTP/HTTPS·TCP·Kafka·RabbitMQ 업무 중계 16개 조합과 OFF/TCP/HTTP Health를 구현한다(04 U66). 메시징 client와 TCP(Camel Kafka·Spring RabbitMQ·Netty Component, 04 U73)는 해당 transport에 한정하며 외부 broker는 선택적 업무 대상이다. `adapter.transport` 내부의 프로토콜별 연결/송수신·framing/codec·인증·오류 매핑을 기존 transport port/capability로 격리하고 `gateway`의 거래 context·라우팅·admission/permit·deadline/취소·추적·종료·로그/감사를 재사용한다. HTTP 전용 URI/Method/Status/Header와 향후 프로토콜별 업무 필드는 공통 실행 계약에 무조건 강제하지 않고 capability가 검증한다. HTTP 객체를 다른 프로토콜의 공통 필드로 위장하거나 프로토콜 분기를 전역에 복제하지 않는다. TCP listener·전문 경계는 `adapter` 패키지 안의 TCP transport로만 두고, 별도 모듈·플러그인 프레임워크·운영 의존성은 만들지 않는다.
 
@@ -140,7 +140,52 @@ ROOT/
 
 D01의 실제 검사에는 Java package/module cycle(공개 contract 포함), cross-domain internal import, shared 역참조, web→repository 직접 참조, UI feature→타 feature 내부 import, shared→app/features, 중복 route/action 및 migration version을 포함한다. 각 검사마다 의도적 위반의 격리된 시험 fixture로 검사 자체가 실패하고 정상 구조는 통과하는지 증명한다. 승인 기술·라이선스·PoC 범위에서 도구를 선정하며 문서/리뷰만으로 실행 합격 처리하지 않는다. 현재는 그래프·검사 계약만 확정하며 구현 코드는 만들지 않는다.
 
+#### 기능을 늘릴 때의 하위 패키지 지도
+
+Java 패키지 루트는 `io.utililabs.jag`다. 표의 경로는 바로 위 19개 업무 안에서 책임을 찾는 기준이다. 실제 클래스가 생길 때만 폴더를 만든다. 같은 명사로 시작하더라도 **변경을 결정하는 주체**가 다르면 나눈다. 예를 들어 관리자 계정은 `admin`, 외부 업무 Client는 `oauth`, 거래 허가는 `apicatalog`가 소유한다.
+
+| 모듈 | 하위 업무와 변경을 모을 위치 |
+|---|---|
+| `bootstrap` | `setup` 명령·설치 환경, `node` 역할·모듈, `web` Connector·화면·보안 체인 조립. 제품 진입점은 상위 `JagApplication` 한 곳 |
+| `shared` | `context` 상관 ID, `time` 시간, `error` 안전 오류, `validation` 공통 값 검사, `excel` 파일 형식, `http` 클라이언트 공장 |
+| `configuration` | `installation` DB 사전 확인·migration, `catalog` 공통 코드·메시지, `revision` 후보·참조, `snapshot` 컴파일·교체, `deployment` 세대·ACK·폐기 |
+| `admin` | 아래 관리자 변경 지도 적용. 관리자 인증·세션과 업무 OAuth를 섞지 않는다. |
+| `adapter` | `source` 수신, `target` 대상, `transport` 전송 계약, `http`·`tcp`·`kafka`·`rabbitmq`·`file`·`jdbc` 구현, `health` 상태 확인 |
+| `gateway` | `core` 독립 실행 순서·시간 예산·단회 종료, `http` Servlet·SCG 연결. 프로토콜별로 공통 실행기를 만들지 않는다. |
+| `apicatalog` | `routing` 거래 매핑, `authorization` 사용 권한·해지 |
+| `approval` | `request` 신청·재신청, `decision` 승인·반려, `impact` 연관 영향 검증 |
+| `transfer` | `manifest` 묶음 스키마, `mapping` 참조 변환, `application` 대상 환경 전건 검증 |
+| `oauth` | `internal` 자체 발급, `external` 외부 IdP, `token` 폐기·갱신·세대 |
+| `keymaterial` | `mfa` 관리자 OTP, `protection` 필드 보호, `certificate` 인증서, `rotation` 버전·교체. 키를 읽고 사용하는 경계 |
+| `policy` | `extraction` 값 추출, `validation` 조건 검사, `assignment` 명시 설정, `response` 응답 매핑, `format.edi` 형식 해석 |
+| `traffic` | `admission` 수용 여부, `quota` 호출량, `permit` 점유·반환, `circuit` 장애 격리 |
+| `asyncjob` | `acceptance` 영속 접수, `delivery` 결과 전달, `execution` 실행권·체크포인트, `schedule` 회차 확보 |
+| `transaction` | `journal` 필수 기록, `ingestion` 적재, `query` 조회·추적, `statistics` 집계 |
+| `logconfig` | `db` 보호·보관 정책, `file` 분리·회전·레벨 |
+| `audit` | `admin` 관리자 변경, `event` 운영 사건. 외부는 공개 기록 계약만 호출한다. |
+| `operations` | `monitoring` 관측, `control` 통제·Drain, `instance` 노드 상태·명령 |
+| `notification` | `rule` 조건·억제, `channel` 수신 경로, `delivery` 발송·결과 |
+
+#### 관리자 변경 지도
+
+| 고칠 기능 | Java 소유 위치 | React에서 먼저 확인할 위치 | 경계 |
+|---|---|---|---|
+| 최초 관리자·로그인·비밀번호 | `admin.identity` | `features/session` 및 `features/my-account` | 설치는 같은 암호 처리기를 사용하고 기존 계정을 초기화하지 않는다. |
+| 세션·세대·로그아웃 | `admin.session` | `features/session`·`app/shell` | 쿠키는 서버 경계, 화면은 세션 전이와 늦은 응답 폐기만 수행한다. |
+| 권한 그룹·범위·부여 | `admin.rbac` | `features/admin-accounts/model`·`app/router/permissions.ts` | 서버가 요청 때 재인가한다. 버튼 표시나 역할 이름으로 인가하지 않는다. |
+| 메뉴·표시 순서·개인 설정 | `admin.menu` | `features/menu-management`·`app/router/catalog.ts` | 표시 트리와 행위 카탈로그는 분리한다. 메뉴 이동으로 권한을 바꾸지 않는다. |
+| 관리 HTTP 경계 | `admin.web` | `shared/api`와 업무별 포트 | HTTP 입력과 안전 응답만 변환한다. SQL·인증 정책·키 접근을 Controller에 두지 않는다. |
+| MFA·개인정보 | `admin.identity` → `keymaterial` | `features/session`·`features/my-account` | 인증 단계는 계정 업무가 정하고, 보호 원문·키·회전은 키 모듈이 맡는다. |
+| 필수 기록 | `admin` → `audit` | `features/history-query` | 변경과 동일 트랜잭션을 사용한다. 감사 조회 권한은 변경 권한과 분리한다. |
+
+- 작은 업무는 위 하위 패키지 안에 둔다. HTTP·SQL·외부 연동이 늘면 해당 업무 안에서 `web`, `application`, `domain`, `infrastructure` 중 책임이 생기는 경로만 추가한다. 업무마다 같은 이름의 공백 레이어를 미리 생성하지 않는다.
+- 업무 모듈 외부에서 호출할 계약은 그 모듈 루트에 둔다. 조립을 위해 하위 구현을 외부에 공개하지 않는다. 한 업무의 내부 구현은 다른 업무의 저장소를 직접 호출하지 않는다. 생성자에 필요한 포트만 전달한다.
+- 시험은 `src/test/java`에 같은 하위 패키지로 대응시킨다. 예외 입력·권한 회수·원자성·자원 해제와 화면 복귀를 한 조건으로 인계한다.
+
 ### 7.3 React 기능별 구조와 파일 표준
+
+기능 화면은 기존 `features/<업무>/pages`에 배치한다. 반복되는 입력·단계 영역은 그 기능의 `components`, 화면 상태·검증·업무 포트는 `model`, 서버 연동은 기존 API 포트 구현에 둔다. `app/main.tsx`에서 실포트를 조립하고 `app/App.tsx`에는 세션과 화면 전환만 남긴다. 서버별 URL·요청·재시도·세션 무효화는 공통 전송 경계가 맡는다. 다른 화면을 가져와 사용하는 대신 공개 모델·공통 UI·라우터를 통해 연결한다.
+
 
 공통 Select·닫기·이동·펼침·경고는 실제 벡터 또는 승인 아이콘을 재사용하고 폰트 대체 글리프에 의존하지 않는다. 제목·설명·폼·footer의 겹침/잘림과 키보드 포커스를 D11에서 전수 검사한다(UI69-01, COMMON-02/10). Client 등록·수정은 02 UI-15-01/4.09/A.09의 현행 승인 범위 및 필수 필드 사전을 공유한다.
 
@@ -235,18 +280,18 @@ admin-ui/src/features/apis/
 
 ### 7.5 개발 자료 보안 및 Git 규칙
 
-- 01~04, `REQUIREMENTS.md`는 반드시 ROOT 로컬 파일로 유지한다. 공개 저장소에는 ROOT `AGENTS.md`·`README.md`와 `docs/` 제품 매뉴얼(설치·설정·운영·장애·거래·예제)을 게시한다(AGENTS §1.1). `.gitignore`는 내부 문서 보호에 필수인 기술 설정이며 `.editorconfig` 및 이후 실제 소스·빌드·라이선스 파일은 별도 사용자 승인된 변경만 Git 대상이 될 수 있다. 현재 압축 제공은 커밋/푸시 허가가 아니다. README는 공개 저장소에서 비공개 문서 링크가 깨지지 않도록 로컬 제공 사실만 안내한다.
-- ROOT `.gitignore`로 설계 정본·REQUIREMENTS·추가 내부 Markdown·문서/압축 산출물·비밀·캐시·빌드 생성물을 제외한다. `.vscode/`는 개인 IDE 설정으로 제외한다. ROOT `docs/`(`user-guide.md`, `guide/`, `reference/`, `config/`, `examples/`)는 개발 완료 후 제공하는 정식 제품 문서이므로 디렉터리 전체를 Git 제외 대상으로 지정하지 않는다. `docs/` 안의 개발 전용 도구·검수 산출물(`docs/tools/`, `docs/artifacts/`)은 제품 매뉴얼과 구분해 공개 범위를 확인한다. 개발 진행·인계 문서 `DEVELOPMENT-STATUS.md`는 로컬 전용이며 `.git/info/exclude`로 제외한다(내부 설계 문서의 공개 금지 유지).
+- 루트의 문서 중 공개 대상은 `README.md`다. `AGENTS.md`·요구사항·설계 정본·진행 기록을 포함한 나머지 루트 Markdown과 DOCX는 별도의 비공개 관리 저장소에서 관리한다. 로컬 제품 작업 폴더에는 원본을 유지하고 공개 Git에서는 제외한다.
+- `docs/`는 두 저장소에 동일하게 공급한다. 내부 원문이나 인증 정보는 이 경로로 복사하지 않는다. 공개 안내 문서는 비공개 파일 링크에 의존하지 않는다. `.jag-local/`·개인 설정·비밀·생성 캐시는 어느 저장소에도 게시하지 않는다.
 - **기존 추적 파일 주의:** `.gitignore`는 이미 Git index에 들어간 파일을 제외하거나 과거 기록에서 지우지 못한다. ZIP을 기존 저장소에 복사하기 전에 기존 `.gitignore`를 보존하고 신규 규칙을 병합한다. 같은 경로의 기존 파일도 백업/차이를 확인한다. `git ls-files`로 추적 여부를 확인하고 `git check-ignore -v --no-index -- REQUIREMENTS.md <실제 정본 파일명>` 및 `git status --short --ignored`로 제외 상태를 검증한다. 금지 자료가 이미 추적되면 해당 Git 작업을 중단하고 사용자 승인을 받아 로컬 파일을 보존한 index 제거 계획을 제시한다. 임의 `git rm`, `git add -f`, history rewrite, commit/push 금지. 과거 원격 노출 여부는 별도 조사 대상이다.
 - Git 작업 승인 후에도 staging 전과 commit 전 `git diff --cached --name-only`에서 금지 경로/비밀이 없는지 실제 확인한다. 새 확장자/새 디렉터리의 개발 산출물도 제외 정책에 반영한다. 사설 설계 문서가 WAR나 배포 ZIP에 섞이지 않도록 build include 목록을 명시하고 검사한다. Git 제외는 접근 통제나 암호화를 대체하지 않는다.
 
 **추가 보호 범위:** 대소문자가 다른 내부 문서/압축/키 확장자, ROOT 및 하위의 `secrets/`, `local-config/`, `.jag-local/`, 비밀 키 파일(`.jwk` 등), 외부 라이브러리 원본 JAR도 기본 제외한다. Gradle Wrapper JAR만 승인 후 일반 추적 후보이다. 합법적인 공개 시험 fixture에 제외 확장자가 필요한 경우에만 사용자가 특정 경로를 검토·승인한다. 비밀·내부 정본은 예외로 공개할 수 없다. 새 내부 설계 데이터가 CSV/TXT/JSON/YAML/HTML 등 일반 소스/fixture와 같은 확장자를 사용하면 반드시 `docs/` 또는 `.jag-local/`에 둔다. 확장자만으로 임의 경로의 비밀을 탐지할 수 없으므로 기존 승인 전 index·내용 검사에 의존한다.
 
-**D01 실제 staging/배포 보호 인수:** 승인된 pre-commit/CI 또는 동등한 필수 staged-path·secret 검사로 금지 자료가 staged/index에 있으면 commit/push를 차단한다. 일반 확장자·복제 경로·이미 추적·강제 추가에 대한 부정 fixture를 임시 저장소에서 시험하고, 실제 `git diff --cached --name-only`와 staged 내용 및 최종 WAR에서 내부 정본/비밀 0개를 확인한다. 검사는 공개 문서(AGENTS.md/README.md/`docs/` 제품 매뉴얼), 승인 소스·기술 설정, 법적 의무 LICENSE/NOTICE의 승인 최소 경로를 구분한다. 개발 자료 부재를 일반 공개 CI 빌드 실패 사유로 삼지 않는다. 도구 선정·설치·실제 동작은 D01 승인 후 수행; 현재 ZIP은 Git 변경 승인이 아니다.
+**D01 실제 staging/배포 보호 인수:** 승인된 pre-commit/CI 또는 동등한 필수 staged-path·secret 검사로 금지 자료가 staged/index에 있으면 commit/push를 차단한다. 일반 확장자·복제 경로·이미 추적·강제 추가에 대한 부정 fixture를 임시 저장소에서 시험하고, 실제 `git diff --cached --name-only`와 staged 내용 및 최종 WAR에서 내부 정본/비밀 0개를 확인한다. 검사는 공개 문서(README.md와 docs/), 승인 소스·기술 설정, 법적 의무 LICENSE/NOTICE의 승인 최소 경로를 구분한다. 개발 자료 부재를 일반 공개 CI 빌드 실패 사유로 삼지 않는다. 도구 선정·설치·실제 동작은 D01 승인 후 수행; 현재 ZIP은 Git 변경 승인이 아니다.
 
 **ROOT 업데이트 표준:** 기존 저장소에는 ZIP을 임시 위치에서 해제해 `README.md`, `AGENTS.md`, `.gitignore`, `.gitattributes`, `.vscode/` 및 현재 정본을 비교한다. 개인 IDE 설정·기존 파일·Git 규칙을 무단 덮어쓰지 않는다. 기존 내부 정본 개정본은 유효한 최신 세트의 SHA-256을 확인한 뒤 로컬 `.jag-local/archive/`에 보존하고 ROOT에서는 현재 01~04 각 1개만 권위로 읽는다. 오래된 설계 정본의 내용을 무단 삭제하지 않는다. 빈 초기 디렉터리는 ZIP 항목으로 전달하며, Git은 빈 폴더를 추적하지 않는다. 저장소에 `.gitkeep`·빈 가짜 클래스·별도 npm/Gradle 프로젝트를 만들어 구조를 강제하지 않는다. 실제 기능이 추가될 때 표준 위치에 파일을 생성한다. ZIP을 풀었다는 이유로 기존 제품 코드를 삭제·재구성하거나 개발을 시작하지 않는다. r69 이전 골격을 이미 풀었다면 이전 Java namespace 경로는 빈 폴더임을 확인한 경우에만 제거한다. 파일이 존재하면 자동 삭제하지 말고 이관 대상을 확인한다. 새 운영/시험 패키지는 `io.utililabs.jag`로 통일하며 두 namespace를 혼용하지 않는다.
 
-**공개 문서와 기술 설정의 최종 확인:** 제외 규칙은 확장자/경로 기반 보조 수단이다. Git 대소문자 설정에 관계없이 공개 문서 허용 경로는 ROOT `AGENTS.md`, `README.md`와 `docs/` 제품 매뉴얼뿐이다. 다른 대소문자·하위 복제본 및 평문/JSON 등으로 변환한 내부 설계는 금지한다. 신규 문서/키 형식이 생기면 제외 규칙과 index/내용 검사를 함께 갱신한다. 명시 승인 없이 실제 저장소의 추적/이력을 변경하지 않는다.
+**공개 문서와 기술 설정의 최종 확인:** 제외 규칙은 확장자/경로 기반 보조 수단이다. Git 대소문자 설정에 관계없이 공개 문서 허용 경로는 ROOT `README.md`와 `docs/`다. 다른 대소문자·하위 복제본 및 평문/JSON 등으로 변환한 내부 설계는 금지한다. 신규 문서/키 형식이 생기면 제외 규칙과 index/내용 검사를 함께 갱신한다. 명시 승인 없이 실제 저장소의 추적/이력을 변경하지 않는다.
 
 ### 7.6 파일·하위 패키지의 신규 생성 및 확장 절차
 
@@ -255,7 +300,7 @@ admin-ui/src/features/apis/
 1. 해당 요구 ID·D 단계·02 화면/행위·03 권위 원천을 확인하고 위 표의 **소유 모듈**을 선택한다. 기존 모듈/파일/공통 컴포넌트/검증기/port 검색 후 기존 확장 가능성을 먼저 확인한다.
 2. 신규 파일은 한 가지 책임·명확한 이름·입출력 계약·권한·오류/복귀·시험 위치가 있을 때 생성한다. 하위 폴더는 여러 관련 책임을 묶거나 내부 응집 단위를 분명하게 나누는 경우에 생성한다. 승인된 feature/모듈 내부에서 기존 표준을 따르는 추가 파일·하위 폴더는 매 건 별도 사용자 승인 없이 개발할 수 있다(착수 승인 후).
 3. 새로운 **최상위 Java 모듈, admin-ui feature, source set, build module, 운영 의존성, 공통 추상화의 새 계층, 외부 거래/권한/DB/제품 범위 변경**은 기존 표준으로 처리 불가능한 근거·영향·테스트를 제시하고 PM/사용자 승인 전 확정하지 않는다. 패키지 및 디렉터리 표준 자체 변경 시 §7과 해당 매핑을 먼저 갱신하고 이동/호환성/전체 회귀를 검증한다. 기능 추가 필요를 이유로 기존 승인 범위를 임의 확대하지 않는다.
-4. 변경 후 직접 관련 시험과 의존·import·명명·권한·공통 재사용·Git 보호 검사를 수행한다. 실제 업무 시나리오/DB/브라우저까지 연결하고 D별 완료 조건의 근거를 인계한다. 미구현/미검증을 완료 표시하지 않는다. 정상 동작의 불필요한 리팩터링, 임시 중복 코드·폴더 누적을 금지한다.
+4. 변경과 함께 관련 시험과 의존·import·명명·권한·공통 재사용·Git 보호 검사를 준비한다. 시험은 전체 구현 후 마지막에 통합 실행한다. 실제 업무 시나리오/DB/브라우저까지 연결하고 D별 완료 조건의 근거를 인계한다. 미구현/미검증을 완료 표시하지 않는다. 정상 동작의 불필요한 리팩터링, 임시 중복 코드·폴더 누적을 금지한다.
 
 **정본 전달 전 선제 검수 (PM):** 사용자에게 보내기 전에 ① 승인 범위·제품 독립성·명명, ② 실제 디렉터리와 7종 문서의 경로/소유권, ③ 최초 개발·빌드·운영·시험·갱신 흐름, ④ 공통 기능 중복/누락·실패·보안 경계, ⑤ 압축 해제·Git 제외 및 내부 문서 참조·해시를 교차 대조한다. 발견한 공통 원인은 영향을 받는 곳까지 수정하며 이미 통과한 파일은 영향 없음 근거로 승계한다. 제품/설계/실행 검수 결과를 분리하고 변경 전후의 미결 조건·수정 위치·재검수 근거를 04에 기록한다. 사용자가 지적해야 할 문제를 발견만 하고 넘기지 않는다. 실제 근거가 부족하거나 정책 승인이 필요한 사항은 임의 확정하지 않으며, 그 조건만 분리하고 독립 가능한 검수를 종결한다.
 

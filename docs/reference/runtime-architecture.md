@@ -86,6 +86,8 @@
 | 거래 ID·문맥 | 공통(0) | JDK `AtomicLong`, `io.micrometer:context-propagation`, `org.slf4j:slf4j-api` MDC | JDK / Boot BOM | `TaskDecorator`, `ContextSnapshot` | 생성기 수십 줄(형식 고정, U70) | UUIDv7·Snowflake 라이브러리 |
 | 파일 로그 | 공통(0) | `ch.qos.logback:logback-classic` | Boot BOM | `SiftingAppender`, `AsyncAppender(neverBlock)`, `SizeAndTimeBasedRollingPolicy`, `LoggingSystem.setLogLevel` | 수준 자동 복귀 타이머·민감 값 마스킹 인코더 | Log4j2(백엔드 이중화) |
 | 지표 | 공통(0) | `io.micrometer:micrometer-core`, `org.hdrhistogram:HdrHistogram` | Boot BOM | `MeterRegistry`, 백분위 | 상태 보고·명령 ACK(U57) | 자체 지표 저장 |
+| 관리자 암호 | 공통(0) | Spring Security Crypto·`org.bouncycastle:bcprov-jdk18on` | Boot BOM·1.86 | `Argon2PasswordEncoder` | 암호 변경 정책과 세션 폐기 | 자체 해시·임의 하향 |
+| 보호 저장·MFA | 공통(0) | [UtiliLabs java-crypto-kit 공식 기본 JAR](https://github.com/UtiliLabs/java-crypto-kit/releases/tag/v0.2.1) | 0.2.1 | `keymaterial`을 통한 AEAD·HMAC·OTP | 사용 목적·키 참조·필드별 문맥 | 로컬 재빌드 JAR·별도 암호 구현 |
 | 키·암호 | 공통(1) | JDK JCA/JSSE, `org.bouncycastle:bcpkix-jdk18on`(PEM·CSR 범위만), `spring-security-crypto`(Argon2) | 1.x 계열 고정 / Boot BOM | `KeyStore`, `SSLContext`, `Argon2PasswordEncoder` | 없음 | 자체 암호 알고리즘 |
 | HTTP 수신·라우팅 | GATEWAY(1) | `org.springframework.cloud:spring-cloud-starter-gateway-server-webmvc` | SC BOM | `RouterFunction`, `HandlerFilterFunction`, `ProxyExchange`, `BeforeFilterFunctions` | 공통 실행기 연결·대상 선택·제한 시각(§3.2·§3.5) | SCG WebFlux, 자체 Gateway 엔진 |
 | HTTP 송신(업무·Health·Callback·OAuth·알림 공통) | GATEWAY(1) | `org.apache.httpcomponents.client5:httpclient5` + Spring `RestClient` | Boot BOM | `PoolingHttpClientConnectionManager`, `HttpComponentsClientHttpRequestFactory` | 용도별 풀 분리·송신 증거 | OkHttp·JDK `HttpClient`·HC5 Async(같은 목적) |
@@ -113,6 +115,8 @@
 | 통합 시험 | 공통(0) | `org.apache.camel:camel-test-spring-junit5`(단계 2부터), `org.testcontainers:postgresql`·`-kafka`·`-rabbitmq`·`-toxiproxy`, `org.wiremock:wiremock`, Playwright, JMeter | 승인 도구(01 T17·T26) | 실 DB·브로커·장애 주입 | 시나리오 | 내장 대역 DB(H2 등) |
 
 **설치 범위:** `jag.modules.enabled`에 없는 모듈의 Bean·스레드·풀·Listener·Consumer·스케줄 tick은 만들지 않는다(Boot `@ConditionalOnExpression`의 모듈 조건 하나로 묶는다). 라이브러리 jar는 단일 WAR에 함께 들어가지만, 클래스는 적재되지 않고 외부 접속도 하지 않는다. 그래서 API Gateway 단독 설치는 Kafka·RabbitMQ·SFTP 서버·업무 DB가 없어도 기동된다. 모듈 목록은 관리 UI 세션(`Session.modules`)에도 그대로 내려가며 화면은 같은 표(`admin-ui/src/shared/config/feature-modules.ts`)로 메뉴·선택지를 숨긴다. 꺼진 모듈의 관리 API·엑셀·이관 요청은 서버가 `MODULE_DISABLED`로 거절한다.
+
+**JCK 공급 경로** — 개발 PC와 CI는 [공식 기본 JAR](https://github.com/UtiliLabs/java-crypto-kit/releases/tag/v0.2.1)만 사용한다. `settings.gradle`에서 해당 모듈의 저장소를 배포처로 제한하고 Gradle 검증 메타데이터로 해시를 고정한다. 운영에는 WAR 안의 JAR를 사용한다. Maven POM이 없는 파일이므로 [태그의 라이선스](https://github.com/UtiliLabs/java-crypto-kit/blob/v0.2.1/LICENSE)와 릴리스 해시를 함께 대조한다. [Bouncy Castle 라이선스](https://www.bouncycastle.org/licence.html)는 원본 제공 JAR의 고지문을 보존한다. 공급처나 버전이 달라지면 해당 버전의 라이선스와 해시를 다시 결정한다.
 
 ### 2.2 같은 목적 중복 금지 표 (04 U71)
 

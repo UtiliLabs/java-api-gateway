@@ -4,7 +4,6 @@
 *.[mM][dD]
 *.[mM][aA][rR][kK][dD][oO][wW][nN]
 !/README.md
-!/AGENTS.md
 [jJ][aA][gG]-[pP][hH][aA][sS][eE]1-*
 [jJ][aA][gG]-[vV]*-[wW][oO][rR][kK][iI][nN][gG]*
 [jJ][aA][gG]-[vV]*-[vV][sS][cC][oO][dD][eE]-[rR][oO][oO][tT]*
@@ -90,18 +89,18 @@ __pycache__/
 # UI 검토용 생성 결과물은 Git에서 제외한다.
 /admin-ui/preview.html
 
-# Markdown, Word 문서 및 docs 디렉터리 Git 관리 허용
-!*.[mM][aA][rR][kK][dD][oO][wW][nN]
-!*.[dD][oO][cC]
+# docs/의 매뉴얼·도구·공유 자료는 제품과 관리 저장소에서 함께 관리한다.
 !/docs/
-# 정식 제공 경로의 제품 매뉴얼만 Markdown 제외 규칙에서 해제한다.
-!/docs/user-guide.md
-!/docs/guide/**/*.md
-!/docs/reference/**/*.md
-!/docs/config/**/*.md
-!/docs/examples/**/*.md
+!/docs/**/*.[mM][dD]
+!/docs/**/*.[mM][aA][rR][kK][dD][oO][wW][nN]
+!/docs/**/*.[dD][oO][cC]
+!/docs/**/*.[dD][oO][cC][xX]
 
-# 내부 정본과 개발 진행 기록은 로컬에만 둔다.
+# 루트 문서의 공개 예외는 README.md 하나다. 설정 대신 Git 색인도 함께 확인한다.
+/*.[mM][dD]
+/*.[dD][oO][cC][xX]
+!/README.md
+/AGENTS.md
 /JAG-0[1-4]-*
 /REQUIREMENTS.md
 /DEVELOPMENT-STATUS.md

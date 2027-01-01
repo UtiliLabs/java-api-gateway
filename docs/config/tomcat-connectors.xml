@@ -1,0 +1,29 @@
+<!-- Tomcat 11의 동일 Service에 아래 자식을 넣는다. Executor는 사용하는 Connector보다 먼저 선언한다.
+     역할에 해당하는 쌍만 사용한다. 기본 주소는 로컬 전용이며 외부 사용 시 WAR 설정도 같은 IP로 변경한다.
+     인증서와 비밀번호 파일은 Tomcat 계정만 읽을 수 있는 외부 경로에 둔다. -->
+<Service name="Catalina">
+  <Executor name="jagBusiness" className="org.apache.catalina.core.StandardVirtualThreadExecutor"
+            namePrefix="jag-business-" />
+  <Executor name="jagAdmin" className="org.apache.catalina.core.StandardThreadExecutor"
+            namePrefix="jag-admin-" minSpareThreads="2" maxThreads="32" maxQueueSize="64" />
+  <Connector address="127.0.0.1" port="8443" executor="jagBusiness"
+             protocol="org.apache.coyote.http11.Http11NioProtocol" SSLEnabled="true"
+             scheme="https" secure="true" maxConnections="1024" acceptCount="128"
+             connectionTimeout="10000" keepAliveTimeout="15000" maxHttpRequestHeaderSize="16384">
+    <SSLHostConfig protocols="TLSv1.2,TLSv1.3">
+      <Certificate certificateKeystoreFile="${catalina.base}/conf/business.p12"
+                   certificateKeystorePasswordFile="${catalina.base}/conf/business.pass"
+                   certificateKeystoreType="PKCS12" />
+    </SSLHostConfig>
+  </Connector>
+  <Connector address="127.0.0.1" port="9443" executor="jagAdmin"
+             protocol="org.apache.coyote.http11.Http11NioProtocol" SSLEnabled="true"
+             scheme="https" secure="true" maxConnections="128" acceptCount="32"
+             connectionTimeout="10000" keepAliveTimeout="15000" maxHttpRequestHeaderSize="16384">
+    <SSLHostConfig protocols="TLSv1.2,TLSv1.3">
+      <Certificate certificateKeystoreFile="${catalina.base}/conf/admin.p12"
+                   certificateKeystorePasswordFile="${catalina.base}/conf/admin.pass"
+                   certificateKeystoreType="PKCS12" />
+    </SSLHostConfig>
+  </Connector>
+</Service>

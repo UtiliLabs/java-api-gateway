@@ -11,6 +11,8 @@ JAG가 어떻게 이루어져 있고 코드를 어디에 두는지 한 번에 �
 | 화면 공통 규칙 | [관리 UI 아키텍처](admin-ui-architecture.md) |
 | 테이블과 화면의 연결 | [DB–UI 연결](db-ui-mapping.md) |
 
+개발을 이어갈 때는 [전체 구현 순서](../guide/00-development-start.md#전체-구현-순서)와 [기능별 구현 절차](development-standards.md#기능을-추가하는-순서)를 함께 사용합니다.
+
 ## 1. 전체 구성
 
 ![전체 구성](../images/overview.svg)
