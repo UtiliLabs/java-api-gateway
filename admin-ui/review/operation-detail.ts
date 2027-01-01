@@ -148,18 +148,25 @@ export function accountDetail(r: Row, d: Rows, sec: AccountSecurity | null, gran
         fields: [
           ['로그인 ID', id],
           ['직원명', name],
-          ['계정 상태', {status: state}],
-          ['권한 그룹', {text: `${group} (${nameOf(d, 'role-groups', group) || '미등록'})`, route: 'role-groups', openId: group}],
           ['사번', sec ? sec.employeeNo.replace(/\d{3}$/, '***') : '—'],
           ['부서', sec?.department || '—'],
           ['이메일', sec?.email || '—'],
-          ['휴대폰', sec?.phone || '미등록'],
-          ['권한 유효기간', sec ? `${sec.validFrom} ~ ${sec.validTo || '종료일 없음'}` : '종료일 없음']
+          ['휴대폰', sec?.phone || '미등록']
+        ]
+      },
+      {
+        title: '권한',
+        fields: [
+          ['권한 그룹', {text: `${group} (${nameOf(d, 'role-groups', group) || '미등록'})`, route: 'role-groups', openId: group}],
+          ['사용 여부', {status: (sec ? sec.enabled : state !== '중지') ? '사용' : '미사용'}],
+          ['권한 시작일', sec?.validFrom || '—'],
+          ['권한 종료일', sec?.validTo || '없음']
         ]
       },
       {
         title: '로그인·보안',
         fields: [
+          ['계정 상태', {status: state}],
           ['최근 로그인', /\d/.test(last) ? `${full(last)} (10.10.5.${num(id, 10, 90)})` : last],
           ['계정 잠금', sec?.locked ? `잠김 (로그인 실패 ${sec.failures}회)` : '해제'],
           ['로그인 세션', sec?.sessions ? `${sec.sessions}개` : '없음'],

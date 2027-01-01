@@ -23,12 +23,20 @@ export interface PolicyDraft {
   expected: string;
   example: boolean;
 }
+/** 메뉴마다 다른 ID·이름 항목 이름. 목록 열·상세·입력 화면·오류 문구가 함께 쓴다. */
+export const policyIdLabels: Record<PolicyRoute, readonly [string, string]> = {
+  'value-extraction': ['항목 ID', '항목 이름'],
+  'value-validation': ['규칙 ID', '규칙 이름'],
+  'value-assignment': ['정책 ID', '정책 이름'],
+  'response-mapping': ['정책 ID', '정책 이름'],
+  'traffic-control': ['정책 ID', '정책 이름']
+};
 export const labels: Record<PolicyRoute, string> = {
   'value-extraction': '값 추출 항목',
   'value-validation': '값 검증 규칙',
   'value-assignment': '값 설정 정책',
-  'response-mapping': '응답 코드 관리',
-  'traffic-control': '호출량·부하 관리'
+  'response-mapping': '응답 코드 정책',
+  'traffic-control': '호출량·부하 정책'
 };
 const copy = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 export const ruleDefaults = (kind: PolicyRoute): Fields =>
@@ -205,7 +213,7 @@ export function validatePolicy(kind: PolicyRoute, d: PolicyDraft): string[] {
   const f = d.fields;
   if (!d.id.trim() || !safe(d.id) || /\s/.test(d.id) || d.id.length > 64)
     e.push('식별 코드: 1~64자, 공백·제어문자 없는 값을 입력하세요.');
-  if (!d.name.trim() || d.name.trim().length > 80 || !safe(d.name)) e.push('명칭: 1~80자, 제어문자 금지.');
+  if (!d.name.trim() || d.name.trim().length > 80 || !safe(d.name)) e.push(`${policyIdLabels[kind][1]}: 1~80자, 제어문자 금지.`);
   if (!d.reason.trim() || d.reason.trim().length > 500) e.push('변경 사유: 1~500자.');
   if (kind !== 'traffic-control' && !(kind === 'response-mapping' && f.kind === '오류 메시지') && !d.rules.length)
     e.push('최소 한 개 규칙을 입력하세요.');
@@ -316,7 +324,7 @@ export function validatePolicy(kind: PolicyRoute, d: PolicyDraft): string[] {
     if (Number(f.local) > Number(f.global)) e.push('한 대 처리 상한이 서버군 상한보다 큽니다.');
     if (Number(f.connect) > Number(f.total) || Number(f.idle) > Number(f.total))
       e.push('연결/idle 제한은 전체 deadline 이내.');
-    if (Number(f.probe) > Number(f.local)) e.push('Half-open probe는 한 대 동시 한도 이내.');
+    if (Number(f.probe) > Number(f.local)) e.push('재개 확인 호출은 한 대 동시 처리 한도 이내여야 합니다.');
     if (f.thresholdType === '비율' && Number(f.failure) > 100) e.push('실패 비율 0~100%.');
     if (!nonneg(f.retry) || (Number(f.retry) > 0 && (!pos(f.backoff) || !f.idempotency.trim())))
       e.push('재시도 횟수·백오프·멱등 조건 확인.');

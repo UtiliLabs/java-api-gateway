@@ -6,15 +6,28 @@ import {defineConfig} from 'vite';
  */
 export default defineConfig({
   base: './',
+  publicDir: false,
   server: {host: '127.0.0.1'},
   build: {rollupOptions: {input: 'product.html'}},
   plugins: [{
     name: 'product-entry-name',
+    apply: 'build',
+    // 난독화 뒤의 문자열 검사만으로는 대역 코드가 섞인 사실을 알 수 없어 실제 입력도 제한한다.
+    moduleParsed(module) {
+      const path = module.id.replaceAll('\\', '/').split('?')[0];
+      if (!path.includes('/node_modules/') &&
+          /(?:^|\/)(?:review|__mocks__|fixtures?|__tests__)(?:\/|$)|(?:^|[\/.\-])(?:mock|fixture)(?:[.\-]|$)|\.(?:test|spec)\./i.test(path)) {
+        this.error('운영 화면 입력에 검토·시험 모듈이 포함됐습니다.');
+      }
+    },
     // Vite HTML 플러그인이 product.html을 내보낸 뒤 실행되어야 하므로 post 단계에 둔다.
     enforce: 'post',
     generateBundle(_options, bundle) {
       const entry = bundle['product.html'];
-      if (entry) { delete bundle['product.html']; entry.fileName = 'index.html'; bundle['index.html'] = entry; }
+      if (!entry || bundle['index.html']) this.error('운영 HTML 진입점은 하나여야 합니다.');
+      delete bundle['product.html'];
+      entry.fileName = 'index.html';
+      bundle['index.html'] = entry;
     }
   }]
 });

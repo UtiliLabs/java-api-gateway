@@ -1,4 +1,3 @@
-import * as React from 'react';
 import {rate, type StatHour} from '../model/statistics';
 
 /**

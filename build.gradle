@@ -1,0 +1,91 @@
+plugins {
+    id 'war'
+    alias(libs.plugins.boot)
+    alias(libs.plugins.cyclonedx)
+}
+
+group = 'io.utililabs'
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(libs.versions.java.get())
+}
+
+dependencies {
+    implementation platform(libs.boot.bom)
+    implementation platform(libs.cloud.bom)
+    implementation platform(libs.camel.bom)
+    implementation libs.web
+    implementation libs.validation
+    implementation libs.jdbc
+    implementation libs.security
+    implementation libs.jck
+    runtimeOnly libs.bcprov
+    implementation libs.context
+    implementation libs.flyway.core
+    runtimeOnly libs.flyway.postgresql
+    // 설정 변경 알림(LISTEN)을 받는 API는 드라이버에만 있어 컴파일에도 사용한다.
+    implementation libs.postgresql
+    // 외부 컨테이너가 제공한다. 동일 WAR의 설치 명령에만 lib-provided를 노출한다.
+    providedRuntime libs.tomcat
+    testImplementation libs.test.spring
+    testImplementation libs.test.archunit
+    testRuntimeOnly libs.test.launcher
+}
+
+dependencyLocking {
+    lockAllConfigurations()
+    lockMode = LockMode.STRICT
+}
+
+// 실제로 사용하는 클래스 경로와 플러그인의 검증 파일을 버전 변경 때만 갱신한다.
+tasks.register('resolveDependencies') {
+    def targets = configurations.toList().findAll { it.canBeResolved }
+    doLast {
+        targets.each { it.resolve() }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs.add('-parameters')
+}
+tasks.withType(Javadoc).configureEach {
+    options.encoding = 'UTF-8'
+}
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    systemProperty 'file.encoding', 'UTF-8'
+    systemProperty 'user.timezone', 'UTC'
+}
+
+springBoot {
+    mainClass = 'io.utililabs.jag.JagApplication'
+    // 실행 중인 제품 버전을 프로그램이 읽는다. 빌드 시각은 같은 소스의 결과가 달라지므로 넣지 않는다.
+    buildInfo {
+        excludes = ['time']
+    }
+}
+tasks.named('jar') { enabled = false }
+tasks.named('bootJar') { enabled = false }
+tasks.named('war') { enabled = false }
+tasks.named('bootWar') {
+    archiveFileName = 'jag.war'
+    from('LICENSE', 'NOTICE') { into 'META-INF' }
+}
+
+tasks.named('cyclonedxDirectBom') {
+    includeConfigs = ['runtimeClasspath']
+}
+
+apply from: 'gradle/admin-ui.gradle'
+
+// 실행 도구와 WAR를 같은 경로에 모은다. 로컬 설정·비밀·개발 기록은 입력하지 않는다.
+tasks.register('installation', Sync) {
+    dependsOn tasks.named('bootWar')
+    into layout.buildDirectory.dir('installation')
+    from tasks.named('bootWar')
+    from('src/main/dist') {
+        include 'jag', 'jag.bat'
+        filePermissions { unix('0755') }
+    }
+    from 'LICENSE', 'NOTICE'
+}

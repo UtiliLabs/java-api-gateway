@@ -1,43 +1,7 @@
-/** MON/A.01: existing observation engine, never a transaction-log aggregate. Null = not observed. */
-export type WindowMinutes = 1 | 3 | 5;
-export interface Series {
-  id: string;
-  name: string;
-  values: readonly (number | null)[];
-}
-export interface DashboardTrend {
-  environment: string;
-  observedAt: string;
-  snapshotId: string;
-  expectedNodes: number;
-  observedNodes: number;
-  window: WindowMinutes;
-  points: readonly string[];
-  targets: readonly {
-    id: string;
-    name: string;
-    tps: readonly (number | null)[];
-    completed: readonly (number | null)[];
-  }[];
-  nodes: readonly {
-    id: string;
-    name: string;
-    cpu: readonly (number | null)[];
-    memory: readonly (number | null)[];
-    heap: readonly (number | null)[];
-    disk: readonly (number | null)[];
-  }[];
-}
-export interface DashboardStatus {
-  environment: string;
-  observedAt: string;
-  snapshotId: string;
-  total: number;
-  observed: number;
-  expectedNodes: number;
-  observedNodes: number;
-  rows: readonly (readonly string[])[];
-}
+
+import {type WindowMinutes, type DashboardTrend, type DashboardStatus} from '../../../shared/api/contracts/dashboard';
+export {type WindowMinutes, type Series, type DashboardTrend, type DashboardStatus, type StatusView} from '../../../shared/api/contracts/dashboard';
+
 const nat = (n: unknown) => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
 export function validDashboardTrend(
   value: unknown,
@@ -120,8 +84,6 @@ export function validDashboardStatus(value: unknown, environment: string): value
     v.rows.every(r => Array.isArray(r) && r.length === 7 && r.every(x => typeof x === 'string'))
   );
 }
-/** 상태 표 보기 기준: 역할(통신 설정 단위) 또는 Adapter 단위(04 U79 §10). */
-export type StatusView = 'role' | 'adapter';
 /** 상태 행 첫 열('Adapter ID · 설정명')에서 Adapter ID만 꺼낸다. */
 export const statusAdapterId = (ref: string) => ref.split(' · ')[0];
 /**

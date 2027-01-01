@@ -22,7 +22,9 @@ export interface RecordResult {
 export type SaveFollowUp = 'request' | 'instant';
 export interface RecordPort {
   /** 참조 선택지 원천(다른 메뉴 목록). 권한 범위 안의 행만 제공한다. */
-  lists(): Promise<Lists>;
+  lists(screen?: string): Promise<Lists>;
+  /** 조치 확인창을 연 행의 버전이다. 새로 조회한 버전으로 바꾸지 않는다. */
+  revisionOf?(row: readonly string[]): number | undefined;
   ids(screen: string): Promise<readonly string[]>;
   read(screen: string, id: string): Promise<RecordValues>;
   /**
@@ -31,9 +33,9 @@ export interface RecordPort {
    * - 'instant': 저장 후 즉시 승인. 시스템 관리자 자격 + 대상 메뉴 승인 권한이 있을 때만 허용하며 이력은 '즉시 승인'으로 남는다.
    * 운영 반영은 어느 경우든 별도 [동기화]다.
    */
-  save(screen: string, previous: string | null, values: Values, revision: number, followUp?: SaveFollowUp): Promise<RecordResult>;
+  save(screen: string, previous: string | null, values: Values, revision: number, followUp?: SaveFollowUp, copyFrom?: string): Promise<RecordResult>;
   /** files: 파일 칸의 내용(칸 키 → 파일). 서버는 형식·크기·수식·매크로를 다시 검사한다. */
-  act(screen: string, id: string, action: string, input: Values, reason: string, password: string, files?: Readonly<Record<string, File>>): Promise<RecordResult>;
+  act(screen: string, id: string, action: string, input: Values, reason: string, password: string, files?: Readonly<Record<string, File>>, revision?: number): Promise<RecordResult>;
 }
 export class RecordPortError extends Error {
   constructor(

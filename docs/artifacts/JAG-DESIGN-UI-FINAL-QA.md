@@ -667,7 +667,7 @@ UI 반영(U59):
 5. **사용자 결정이 남은 2건**: 메시징·비동기·파일 중계의 가상 응답 의미, 마지막 관리 경로의 원격 재시작. 둘 다 꺼진 상태가 기본이라 착수를 막지 않는다. 확인 시점은 [개발 시작 안내 §5](../guide/00-development-start.md#5-남은-검수-항목을-닫는-곳).
 6. **Git 추적 규칙 충돌**: 정본 docx·`docs/`가 추적 중이다. 반면 AGENTS §1.1은 이들을 로컬 전용으로 정한다. `.gitignore`는 바꾸지 않았다.
 7. **PoC 결과에 따른 분기**: P02(SCG 송신 연결점·Body 스트리밍), P07(Artemis 저널 장애 주입)이 반증되면 정본에 정해 둔 대체안으로 간다. 대체안 밖의 선택은 사용자 확인 대상이다.
-8. **저장소 공개 전 이력 정리**: 정본·내부 문서와 검토용 비밀번호가 이미 비공개 원격 저장소 이력에 있다. 공개로 바꾸기 전에 이력 정리(또는 새 저장소)가 필요하다. 이 비밀번호는 검토 대역 전용이며 제품에는 쓰지 않는다.
+8. **검토 화면 임시 계정**: 기본값은 `admin` / `admin`이다. 검토 대역 전용이며 공개해도 되는 값으로 정했다. 예전 검토용 비밀번호는 Git 이력에 남아 있고 검토 화면에서는 더 쓰지 않는다.
 
 ## 7. 잔여 작업 (정직한 현황)
 
@@ -675,32 +675,25 @@ UI 반영(U59):
 |---|---|
 | Adapter·API 편집, TLS, 가상 응답, 승인·동기화 화면은 완성됐지만 `admin-ui/review`에 있음 | 어느 묶음(I2~I7)에서 `src/features`로 옮길지 [개발 시작 안내](../guide/00-development-start.md)에 정해 둠 |
 | 기술 PoC P01~P07(SCG MVC 연결점·가상 스레드 pinning·HC5 풀·Artemis 저널 kill -9/전원 차단/디스크 가득·DB 30분 단절 등) | 실행하지 않음. 정본에는 수용·반증 조건만 있다 |
-| `verify-design-contract.py`·`verify-memory-first-design.py`·`verify-module-blueprints.py` | Java 골격이 없어 실패한다(단계 C) |
 | 검토 HTML Python 검사 9종 | Python playwright가 없어 실행하지 못함(환경 제약). 같은 범위는 Node 흐름 시험으로 확인 |
 | 엑셀 업로드 서버 권한 재검사, 실제 서버·인가·XLSX·TLS·부하 시험, 확대 200%·스크린리더 | 실행하지 않음 |
 | README·제품 문서 | U63에 따라 완성된 제품 기준으로 작성됨. 실제 빌드와 대조하기 전에는 공개하지 않는다(I8) |
 
-## 8. 검수 근거 (2026-12-19 최종)
+## 8. 검수 근거 (2027-01-02)
+
+화면 시험은 모두 검토용 대역(Mock)에서 실행했다. 실제 서버·DB 연동과 부하 시험은 실행하지 않았다.
 
 | 검사 | 결과 |
 |---|---|
-| `npx tsc --noEmit -p .` · `npm run build` · 검토 번들 · `standalone-preview.cjs` | 통과 |
-| `leak-scan.sh`(운영 번들에서 검토 비밀번호·Mock·예시 ID 29종 검색) | 모두 0 |
-| `run-all.sh` 19개(최종 빌드에서 한 번에 실행) | 전부 종료 코드 0, FAIL 0 (Mock) |
-| ├ `rbac-flow` · `stats-flow` · `journal-flow` | 151 · 63 · 13 |
-| ├ `record-flow` · `account-flow` · `lifecycle-flow` | 70 · 16 · 12 |
-| ├ `help-align-flow` · `align-scan` · `search-column-scan` | 210/210 · 불일치 0 · 불일치 0 |
-| ├ `search-panel-shots` · `guard-flow` · `txlog-bell-flow` · `tls-virtual-flow` | 48 · 10 · 32 · 20 |
-| ├ `ui-walkthrough` · `ui-business-flows` · `ui-search-sync-check` | 34개 화면 오류 0 · 14/14 · 14/14 |
-| └ `ui-scenario-sim` | 확인 2건(대시보드 20행, 승인 정책 관리 16행은 고정 표라 유지) |
-| `help-form-shot.cjs` | 34개 메뉴 입력 항목 156건, 중복·빈 설명 0 |
-| `clients-shot.cjs` | 6/6(사용 여부 열·검색·상세·동기화 후 목록 반영) |
-| `login-size-shots.cjs` | 1024·768·420·360 폭 잘림 0(권한 그룹 변경 전 빌드에서 실행, 로그인 화면은 그 뒤 바뀌지 않음) |
-| `verify-select-codes.cjs` · `verify-ui-boundaries.cjs` | 그룹 108개 문제 0 · 위반 0 |
-| `verify-doc-links.py` | 문서 24종, 링크 432개, 문제 0 |
-| `verify-db-trace.py` · `verify-rolling-design.py` | 통과(물리 53 · 논리 79) · 통과 |
-| `verify-qa-closure.py` | 통과(387단위, PASS 14, 잔여 373) |
-| `verify-design-contract.py` · `verify-memory-first-design.py` · `verify-module-blueprints.py` | **실패**: Java 소스 폴더가 아직 없어 실행할 수 없다. I0 이후 실행 |
-| docx 렌더(Word) | 01 80쪽 · 02 580쪽 · 03 85쪽. 대표 쪽을 육안으로 확인(전 쪽 확인은 아님) |
-
-대표 화면 증거: `.jag-local/manual/`(메뉴별 list/detail/form, 권한 표). 권한 행렬 원자료: `.jag-local/rbac-matrix.json`.
+| TypeScript 검사(검토·제품 설정) · `npm run build` · 검토 HTML 빌드 | 통과 |
+| Java `compileJava`·`compileTestJava` | 컴파일 통과. Java 시험은 실행하지 않음 |
+| `leak-scan.sh`(제품 번들의 검토 자료·Mock·예시 ID) | 0건 |
+| `run-par.sh` 33개 | 첫 실행 30개 통과. 나머지 3개(`batch-flow`·`record-flow`·`verify-select-codes`)는 시험 쪽 이름과 닫기 순서를 고친 뒤 통과 |
+| ├ `rbac-flow` · `stats-flow` · `journal-flow` | 119 · 67 · 13 |
+| ├ `record-flow` · `account-flow` · `batch-flow` | 75 · 31 · 98 |
+| ├ `u79-flow` · `u89-flow` · `tcp-flow` · `protocol-16-model` | 50 · 30 · 41 · 85 |
+| └ `search-panel-shots` · `guard-flow` · `txlog-bell-flow` · `tls-virtual-flow` | 48 · 8 · 37 · 20 |
+| `verify-select-codes.cjs` · `verify-ui-boundaries.cjs` | 그룹 163개 문제 0 · 위반 0 |
+| `verify-doc-links.py` · `verify-db-trace.py` | 문서 24종, 링크 575개, 문제 0 · 통과 |
+| `verify-design-contract.py` · `verify-memory-first-design.py` · `verify-module-blueprints.py`(`--design-only`) | 통과 |
+| `verify-qa-closure.py` | **실패**: U31·U32 조건 17건이 `development-standards.md`에서 지워진 표를 가리킨다. 새 위치로 이어야 한다 |

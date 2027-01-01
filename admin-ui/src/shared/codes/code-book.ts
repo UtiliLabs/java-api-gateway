@@ -15,8 +15,10 @@ import * as React from 'react';
 export interface CodeItem {
   /** 저장·전송 값(그룹 안에서 고유, 배포 후 불변). */
   readonly code: string;
-  /** 화면 표시 이름(공통 코드 관리에서 변경 가능). */
+  /** 화면 안에서 비교·저장에 쓰는 이름. 보호 그룹은 제품 기본 이름으로 고정되고, 업무 그룹은 운영자가 정한 이름이다. */
   readonly name: string;
+  /** 운영자가 보호 그룹의 표시 이름을 바꿨을 때만 있다. 그릴 때는 {@link codeLabel}로 이 이름을 먼저 쓴다. */
+  readonly label?: string;
 }
 /** 그룹 ID → 활성·사용 중인 코드(표시 순서대로). */
 export type CodeBook = Readonly<Record<string, readonly CodeItem[]>>;
@@ -193,8 +195,11 @@ export type CodeGroupId = keyof typeof codeGroups;
 /** 활성 공통 코드 스냅샷. 로그인 후 앱 조립부가 채우고 화면 이동·공통 코드 적용 후 다시 읽는다. */
 export const CodeBookContext = React.createContext<CodeBook>({});
 
-/** 그룹의 표시 이름 목록(선택 상자 값). 그룹이 없으면 빈 목록. */
+/** 그룹의 이름 목록(선택 상자 값). 그룹이 없으면 빈 목록. */
 export const codeNames = (book: CodeBook, group: CodeGroupId): readonly string[] => (book[group] || []).map(c => c.name);
+/** 화면 값(이름)을 사용자에게 보일 표시 이름으로 바꾼다. 바뀐 이름이 없거나 그룹 밖의 값이면 그대로다. */
+export const codeLabel = (book: CodeBook, group: CodeGroupId | undefined, name: string): string =>
+  (group && book[group]?.find(c => c.name === name)?.label) || name;
 
 /** 그룹이 비었을 때 선택 상자에 보일 비활성 사유. */
 export const missingCodeReason = (group: CodeGroupId) =>

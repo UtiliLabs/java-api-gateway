@@ -24,6 +24,7 @@ shared/api 및 공통 타입           styles/theme.css (디자인 토큰)
 | 목록 조회/정렬/페이지/컬럼 | `shared/ui/tables/RecordsTable.tsx` | 검색 필드, 데이터 범위, 서버 조회·정렬/권한 계약 |
 | 독립 상세/편집 골격 | `shared/ui/pages/RecordPage.tsx` | 필드별 입력/조건·DTO·저장 계약 (현행 범용 후보는 초기 검토 범위) |
 | 상세 틀·섹션 | `shared/ui/pages/RecordFrame.tsx`·`Section.tsx`·`DetailFields.tsx`·`record-links.tsx` | 제목 한 줄, 글자만 쓴 섹션 제목, 항목 이름·값 한 줄. 다른 화면 이동은 값 안의 ID 링크로만 한다 |
+| 상세·수정·등록 표준(04 U124) | 상세 `RecordFrame.tsx`·`review/detail-parts.ts`, 입력 `shared/ui/forms/record-spec.ts`의 `fieldGroups`·`SpecForm.tsx`, 저장 줄 `CandidateActions.tsx` | 세 화면의 섹션·항목 이름·순서는 같은 명세에서 나온다. 바꾼 값이 없으면 저장을 잠근다. 파일·비밀 값은 `keepOnEdit`로 표시하고 비워 두면 기존 값을 유지한다. 팝업 입력(`ReadDialog`의 form)은 한 번짜리 작업에만 쓴다 |
 | 상세값 표현 | `shared/ui/pages/DetailFields.tsx` | 마스킹·필드 선택·단위·실제 값 |
 | 목록 조작 영역 | `shared/ui/pages/SectionToolbar.tsx` | 신규·검증·승인 등 권한 및 상태 조건 |
 | 오류/성공 메시지 | `shared/ui/feedback/Feedback.tsx` | 서버 오류의 안전한 사용자 표현, 재시도 여부 |
@@ -188,7 +189,7 @@ HTTP·TCP·Kafka·RabbitMQ 거래와 설정은 같은 목록·상세 틀에서 �
 | 목록 건수 우선순위(04 U78·U81) | 서버 페이지 상한(모든 목록·이력 API 100건) > 사용자가 고른 건수 > 공통 기본값(`LIST_PAGE_DEFAULT`: 코드 `DEFAULT` 일반 목록 20 — 04 U90, 코드 `CHART` 차트가 위에 있는 통계 화면 목록 5 — 04 U95). `LIST_PAGE_SIZE` 값은 5~100만 저장되고 상한 밖 선택지는 보이지 않는다. 사용자 선택이 폐지되면 기본값, 기본값이 상한 밖이면 상한 안 가장 가까운 값 | `table-preferences.ts` `serverPageCap`·`applyListPaging`, `catalog-contract.ts` |
 | 프로토콜 열 | 거래 로그에 기본 표시(HTTP·HTTPS·TCP·Kafka·RabbitMQ, 공통 코드 `PROTOCOL` 선택 검색). 다른 열 값에 프로토콜 글자를 붙이지 않는다 | `transaction-display.ts` |
 | 응답 코드 | 코드만 표시(`200`, `0000`, 무응답 `—`). 4xx·5xx 강조는 HTTP 거래에만 적용(TCP 응답 코드의 숫자 모양은 상대 시스템이 정하므로 강조하지 않는다) | `transactionCellClass` |
-| 거래 상세 | 기본 정보(연계 방식·SRC Endpoint·처리 방식) → 수신 SRC(프로토콜별: HTTP Method·URI / TCP 전문 코드 위치·허용 CIDR·연결 상한·오류 응답 전문 / Kafka·RabbitMQ 토픽·큐·소비 그룹) → 송신 TGT(프로토콜별 TGT Endpoint·응답 매핑·접수 확인) → 인증·인가 → 연관 조회. 변경 후보가 있으면 '달라지는 값' 표를 함께 보인다 | `review/protocol-detail.ts` `apiView` |
+| 거래 상세 | 기본 정보(연계 방식·SRC Endpoint·처리 방식) → 수신 SRC(프로토콜별: HTTP Method·URI / TCP 전문 코드 위치·허용 CIDR·연결 상한·오류 응답 전문 / Kafka·RabbitMQ 토픽·큐·소비 그룹) → 송신 TGT(프로토콜별 TGT Endpoint·응답 매핑·접수 확인) → 처리 → 인증 · 호출 허용 → 가상 응답 → 적용 정책. 수정 화면도 같은 순서다. 변경 후보가 있으면 '달라지는 값' 표를 함께 보인다 | `review/protocol-detail.ts` `apiView` |
 | Adapter 상세 | 기본 정보 → 운영 상태(통신 설정 ID·설정명·기능·연결 위치·상태·사용 거래) → 통신 설정마다 한 구역(제목 '통신 설정 ID · 설정명', 프로토콜 세부 값: HTTP 요청 한도·접근 통제·연결 풀·상태 확인·송신 인증·연결 보안 / TCP 전문 처리·연결 유지·보안 / Kafka·RabbitMQ 연결·전달 보장) → 보호·운영 → 연관 조회(설정별 '통신 설정 ID 사용 거래 N건' 링크 = [거래 등록 관리] SRC/TGT 조건, 거래 목록 복제 없음, 04 U81) → 통신 설정 운영 | `adapterView` |
 | 다른 화면 이동 | 상세 값 안의 ID 링크로만 이동한다('연관 조회' 줄 폐지, 04 U95). 등록 ID는 대상 상세를 열고(`openId`), '12건'처럼 조건을 가진 값(`DetailRef`)은 대상 목록에 검색 조건을 채워 연다. 대상 메뉴 조회 권한이 없으면 링크 대신 일반 글자로 보이고(04 U88), 도착 화면도 권한을 다시 판정한다(화면 표시는 인가가 아니며 서버가 최종 판정) | `detail-view.ts` `DetailRef` · `record-links.tsx` |
 

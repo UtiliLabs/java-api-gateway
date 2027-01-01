@@ -1,3 +1,5 @@
+import type {CodeGroupId} from '../../codes/code-book';
+
 /**
  * 업무 상세 화면 읽기 모델(모든 메뉴 공통). 상세 화면은 '제목(이름 · ID) + 섹션 목록' 두 가지로만 이루어진다.
  * 요약 띠·부제·배지·연관 조회 줄처럼 화면마다 달라지는 요소를 두지 않는다(상태·건수도 '기본 정보'의 항목이다).
@@ -10,6 +12,10 @@ export interface DetailStatus {
   readonly status: string;
   /** 생략하면 상태 이름으로 정한다(stateTone). */
   readonly tone?: DetailTone;
+  /** 값이 속한 공통 코드 그룹. 있으면 운영자가 바꾼 표시 이름으로 보인다. */
+  readonly group?: CodeGroupId;
+  /** 상태가 아닌 코드 값(행위 등). 색 칩 없이 글자로만 보인다. */
+  readonly plain?: boolean;
 }
 /**
  * 다른 화면을 여는 값(예: '사용 거래 12건' → 그 조건의 거래 목록, 거래 ID → 거래 로그).

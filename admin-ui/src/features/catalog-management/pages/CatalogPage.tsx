@@ -1,67 +1,19 @@
-import {auditColumns, auditValues} from '../../../shared/ui/tables/audit-columns';
+import type {ListQuery} from '../../../shared/api/list-query';
 import {ExcelToolbar} from '../../../shared/ui/ExcelToolbar';
-import type {TablePreferenceContextValue} from '../../../shared/ui/tables/table-preferences';
-import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
 import * as React from 'react';
-import {CodeOptions} from '../../../shared/codes/CodeOptions';
-import {RequiredNote} from '../../../shared/ui/forms/RequiredNote';
-import {catalogSearchFields, 
-  CatalogKind,
-  CatalogPort,
-  CatalogSnapshot,
-  CatalogCommand,
-  CatalogError,
-  CatalogItem,
-  Entry,
-  entryOf,
-  emptyEntry,
-  sameEntry,
-  catalogRows,
-  catalogColumns
-} from '../model/catalog-contract';
-import {MessageMap, MessageId, messageText} from '../../../shared/messages/catalog';
+import {catalogSearchFields, CatalogCommand, CatalogError, Entry, entryOf, emptyEntry, catalogRows, catalogColumns} from '../model/catalog-contract';
+import {MessageId, messageText} from '../../../shared/messages/catalog';
 import {RecordsTable} from '../../../shared/ui/tables/RecordsTable';
-import {excelUnavailableReason, type ExcelPort} from '../../../shared/api/excel-port';
+import {excelUnavailableReason} from '../../../shared/api/excel-port';
 import {excelDownloadHelp} from '../../../shared/config/excel-policy';
 import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
-import {Section} from '../../../shared/ui/pages/Section';
-import {DetailTable} from '../../../shared/ui/pages/DetailTable';
-import {FormSection} from '../../../shared/ui/forms/FormParts';
-import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {CandidateActions} from '../../../shared/ui/forms/CandidateActions';
-import {SettingsWorkbook} from '../../configuration-management/components/SettingsWorkbook';
-import type {SettingsWorkbookPort, WorkbookKind} from '../../../shared/api/settings-workbook-port';
-interface Props {
-  preferences?: TablePreferenceContextValue;
-  /** 설정 전체 엑셀(04 U83). 미연결이면 [엑셀 업로드]·설정 전체 내려받기를 비활성 + 사유로 보인다. */
-  workbook?: SettingsWorkbookPort;
-  environment?: string;
-  messages?: MessageMap;
-  kind: CatalogKind;
-  port: CatalogPort;
-  /** 목록 엑셀 다운로드. 내려받은 파일이 [엑셀 업로드] 양식이다(02 UI-48). */
-  excel?: ExcelPort;
-  onGuard: (dirty: boolean, saving: boolean) => void;
-  requestLeave: (run: () => void) => void;
-  onApplied: () => void;
-}
-interface State {
-  excelFile?: File | null;
-  workbookKind?: WorkbookKind | null;
-  workbookIds?: readonly string[];
-  excelOpen: boolean;
-  snapshot: CatalogSnapshot | null;
-  selected: string | null;
-  mode: 'list' | 'detail' | 'create' | 'edit' | 'copy';
-  entry: Entry | null;
-  busy: boolean;
-  error: string;
-  notice: string;
-  confirm: 'save' | 'apply' | null;
-  uncertain: boolean;
-  validated: boolean;
-}
+import {SettingsWorkbook} from '../../configuration-management';
+import type {CatalogPageProps as Props, CatalogPageState as State} from '../model/catalog-page-state';
+import {CatalogForm} from '../components/CatalogForm';
+import {CatalogDetail} from '../components/CatalogDetail';
+
 /** 공통 코드·메시지의 업무 소유자. 표와 상세 골격은 공통 컴포넌트를 재사용한다. */
 export class CatalogPage extends React.Component<Props, State> {
   state: State = {
@@ -91,24 +43,36 @@ export class CatalogPage extends React.Component<Props, State> {
               CONFLICT: 'UI.CATALOG_CONFLICT',
               FORBIDDEN: 'UI.CATALOG_FORBIDDEN',
               UNKNOWN: 'UI.CATALOG_UNKNOWN',
-              PREPARE_FAILED: 'UI.SYNC_PREPARE_FAILED'
+              PREPARE_FAILED: 'UI.SAVE_FAILED'
             } as const
           )[e.code]
         : 'UI.CATALOG_UNKNOWN'
     );
+  private query?: ListQuery;
+  private controller?: AbortController;
+
+  /** 서버 목록은 표가 복원한 조회 조건과 페이지 크기로만 요청한다. */
+  private search = (query: ListQuery) => {
+    this.query = query;
+    void this.load();
+  };
+
   componentDidMount() {
     this.alive = true;
-    void this.load();
+    if (!this.props.port.ability) void this.load();
   }
   componentWillUnmount() {
     this.alive = false;
+    this.controller?.abort();
     this.generation++;
   }
   private load = async () => {
     const g = ++this.generation;
     this.setState({busy: true, error: ''});
     try {
-      const snapshot = await this.props.port.read(this.props.kind);
+      this.controller?.abort();
+      this.controller = new AbortController();
+      const snapshot = await this.props.port.read(this.props.kind, this.query, this.controller.signal);
       if (this.alive && g === this.generation) {
         this.props.onGuard(false, false);
         this.setState(
@@ -180,17 +144,20 @@ export class CatalogPage extends React.Component<Props, State> {
               text: old.text
             }
           : emptyEntry(this.props.kind);
-    this.setState({mode, entry, error: '', confirm: null, validated: false});
+    this.setState({mode, entry, edited: false, error: '', confirm: null, validated: false});
   };
   private change = (patch: Partial<Entry>) => {
     if (!this.state.entry || this.state.busy || this.state.confirm) return;
     this.props.onGuard(true, false);
-    this.setState({entry: {...this.state.entry, ...patch}, error: '', validated: false});
+    this.setState({entry: {...this.state.entry, ...patch}, edited: true, error: '', validated: false});
   };
   private command = (): CatalogCommand => ({
     kind: this.props.kind,
     entry: this.state.entry!,
     version: this.state.snapshot!.version,
+    original: this.state.mode === 'edit'
+      ? this.state.snapshot?.items.map(entryOf).find(entry => entry.id === this.state.selected) : undefined,
+    revision: this.state.snapshot?.items.find(item => entryOf(item).id === this.state.selected)?.revision,
     previousId: this.state.mode === 'edit' ? this.state.selected : null
   });
   private validate = async (confirm = false) => {
@@ -203,7 +170,7 @@ export class CatalogPage extends React.Component<Props, State> {
       await this.props.port.validate(this.command());
       if (this.alive) this.setState({busy: false, validated: true, confirm: confirm ? 'save' : null});
     } catch (e) {
-      if (this.alive) this.setState({busy: false, error: this.error(e), validated: false, confirm: null});
+      if (this.alive) this.setState({busy: false, error: e instanceof CatalogError && e.detail ? e.detail : this.error(e), validated: false, confirm: null});
     } finally {
       this.pending = false;
       if (this.alive) this.props.onGuard(true, false);
@@ -217,152 +184,27 @@ export class CatalogPage extends React.Component<Props, State> {
     this.props.onGuard(action === 'save', true);
     this.setState({busy: true, error: ''});
     try {
-      const result =
-        action === 'save'
-          ? await this.props.port.save(this.command())
-          : await this.props.port.apply(this.props.kind, this.state.selected!, snapshot.version);
+      const result = await this.props.port.save(this.command());
       if (!this.alive) return;
       this.props.onGuard(false, false);
       this.setState({
-        notice: this.msg(
-          action === 'apply'
-            ? 'UI.CATALOG_APPLIED'
-            : result === 'UNCHANGED'
-              ? 'UI.CATALOG_UNCHANGED'
-              : result === 'CANDIDATE_CLEARED'
-                ? 'UI.CATALOG_CLEARED'
-                : 'UI.CATALOG_SAVED'
-        ),
+        pendingSync: result === 'PENDING',
+        notice: this.msg(result === 'UNCHANGED' ? 'UI.CATALOG_UNCHANGED'
+          : result === 'APPLIED' ? 'UI.SYNC_APPLIED' : 'UI.SYNC_PENDING'),
         confirm: null
       });
-      if (action === 'apply') this.props.onApplied();
+      if (result !== 'UNCHANGED') this.props.onApplied();
       await this.load();
     } catch (e) {
       if (!this.alive) return;
       const uncertain =
         !(e instanceof CatalogError) || e.code === 'UNKNOWN' || e.code === 'CONFLICT' || e.code === 'FORBIDDEN';
       this.props.onGuard(!uncertain && action === 'save', false);
-      this.setState({busy: false, error: this.error(e), confirm: null, uncertain, validated: false});
+      this.setState({busy: false, error: e instanceof CatalogError && e.detail ? e.detail : this.error(e), confirm: null, uncertain, validated: false});
     } finally {
       this.pending = false;
     }
   };
-  /** 상세: (변경 중인 내용) → 기본 정보 → 등록 및 수정 정보. [적용]은 저장된 변경이 있을 때만 '변경 중인 내용'에 보인다. */
-  private detailView(item: CatalogItem, current: Entry) {
-    const s = this.state;
-    const textName = this.props.kind === 'message' ? '표시 문구' : '설명';
-    const before = item.active;
-    const after = item.candidate;
-    const changes = after
-      ? (
-          [
-            ['이름', before?.name, after.name],
-            ['사용 여부', before ? (before.enabled ? '사용' : '미사용') : undefined, after.enabled ? '사용' : '미사용'],
-            [textName, before?.text, after.text]
-          ] as const
-        )
-          .filter(([, b, a]) => b !== a)
-          .map(([name, b, a]) => [name, b || '—', a || '—'])
-      : [];
-    return (
-      <>
-        {after && (
-          <Section
-            title="변경 중인 내용"
-            caption={before ? '적용하기 전까지는 아래의 현재 설정으로 운영합니다.' : '아직 적용하지 않은 새 항목입니다.'}
-            action={
-              s.snapshot?.canApply ? (
-                <button className="primary" disabled={s.busy} onClick={() => this.setState({confirm: 'apply'})}>
-                  적용
-                </button>
-              ) : undefined
-            }
-          >
-            <DetailTable label="변경 중인 내용" columns={['항목', '현재', '변경 후']} rows={changes} empty="현재 값과 같습니다." />
-          </Section>
-        )}
-        <Section title="기본 정보">
-          <DetailFields
-            fields={[
-              ['식별 코드', current.id],
-              ['그룹', current.group],
-              ['이름', current.name],
-              ['사용 여부', {status: current.enabled ? '사용' : '미사용'}],
-              ['적용 상태', {status: after ? '변경 저장' : '적용 완료'}],
-              ['참조 수', `${current.references}건`],
-              ['구분', current.protected ? '시스템 보호 코드 · 의미와 식별 코드는 바꿀 수 없음' : '사용자 정의'],
-              ['허용 변수', current.variables.map(v => '{' + v + '}').join(', ') || '없음'],
-              [textName, current.text]
-            ]}
-          />
-        </Section>
-        <Section title="등록 및 수정 정보">
-          <DetailFields fields={auditColumns.map((c, i) => [c, auditValues(item.audit)[i]] as const)} />
-        </Section>
-      </>
-    );
-  }
-  /** 등록·수정 입력(공통 입력 표). 그룹·식별 코드는 등록할 때만 정한다. */
-  private form(e: Entry) {
-    const s = this.state;
-    const fixed = s.mode === 'edit';
-    return (
-      <form
-        id="catalog-form"
-        onSubmit={ev => {
-          ev.preventDefault();
-          void this.validate(true);
-        }}
-      >
-        <RequiredNote />
-        <fieldset disabled={s.busy || !!s.confirm}>
-          <FormSection
-            title="기본 정보"
-            note={`허용 변수: ${e.variables.map(v => '{' + v + '}').join(', ') || '없음'} · 다른 설정이 쓰고 있는 항목은 사용 중지할 수 없습니다.`}
-          >
-            <label>
-              그룹
-              <input
-                aria-required={!fixed}
-                disabled={fixed}
-                value={e.group}
-                placeholder={this.props.kind === 'code' ? 'BIZ_CATEGORY' : 'CUSTOM'}
-                onChange={ev => this.change({group: ev.target.value, id: ''})}
-              />
-            </label>
-            <label>
-              식별 코드
-              <input
-                aria-required={!fixed}
-                disabled={fixed}
-                value={e.id}
-                placeholder="GROUP.CODE"
-                onChange={ev => this.change({id: ev.target.value})}
-              />
-            </label>
-            <label>
-              이름
-              <input aria-required="true" maxLength={80} value={e.name} onChange={ev => this.change({name: ev.target.value})} />
-            </label>
-            <label>
-              사용 여부
-              <select
-                disabled={e.protected || e.references > 0}
-                value={e.enabled ? 'Y' : 'N'}
-                onChange={ev => this.change({enabled: ev.target.value === 'Y'})}
-              >
-                <CodeOptions group="USE_YN" />
-              </select>
-            </label>
-            <label className="wide">
-              {this.props.kind === 'message' ? '표시 문구' : '설명'}
-              <textarea aria-required="true" maxLength={1000} rows={4} value={e.text} onChange={ev => this.change({text: ev.target.value})} />
-            </label>
-          </FormSection>
-        </fieldset>
-      </form>
-    );
-  }
   render() {
     const s = this.state,
       kind = this.props.kind,
@@ -383,8 +225,11 @@ export class CatalogPage extends React.Component<Props, State> {
       <div className="component-group catalog-feature">
         <div hidden={s.mode !== 'list' || s.excelOpen}>
           {/* 화면 제목은 페이지 머리(h1)가 이미 보여 준다. 용도 설명은 [도움말](04 U49)에 둔다(제목 중복·간격 벌어짐 방지). */}
-          {s.notice && <Feedback kind="success">{s.notice}</Feedback>}
+          {s.notice && <Feedback kind={s.pendingSync ? 'warning' : 'success'}>{s.notice}</Feedback>}
           <RecordsTable
+            remote={this.props.port.ability && {
+              total: s.snapshot?.total ?? 0, ability: this.props.port.ability, onQuery: this.search
+            }}
             onSearch={() => void this.load()}
             actions={
               <div className="toolbar-action-group">
@@ -493,12 +338,11 @@ export class CatalogPage extends React.Component<Props, State> {
                   uncertain={s.uncertain}
                   canValidate={!s.busy}
                   canSave={canWrite}
+                  unchanged={s.mode === 'edit' && !!detail && !s.edited}
                   cancelLabel="취소"
                   validateLabel="검증"
                   saveLabel="저장"
-                  confirmTitle={this.msg(
-                    item?.candidate && sameEntry(item.active, e) ? 'UI.CATALOG_RESTORE_CONFIRM' : 'UI.CATALOG_CANDIDATE_CONFIRM'
-                  )}
+                  confirmTitle={this.msg('UI.SYNC_CONFIRM')}
                   confirmMessage={this.msg('UI.CATALOG_PREVIEW', {name: e.name})}
                   confirmLabel="저장"
                   recovery={
@@ -514,26 +358,19 @@ export class CatalogPage extends React.Component<Props, State> {
               ) : undefined
             }
           >
-            {s.mode === 'detail' && item && current ? this.detailView(item, current) : editing && e ? this.form(e) : null}
+            {s.mode === 'detail' && item && current ? (
+              <CatalogDetail kind={kind} item={item} current={current} />
+            ) : editing && e ? (
+              <CatalogForm kind={kind} s={s} e={e} change={this.change} validate={this.validate} />
+            ) : null}
             {s.error && <Feedback kind="error">{s.error}</Feedback>}
-            {s.validated && !s.confirm && <Feedback kind="success">{this.msg('UI.CATALOG_VALIDATED')}</Feedback>}
+            {s.validated && !s.confirm && <Feedback kind="success">{this.msg('UI.CATALOG_PREVIEW', {name: e?.name || ''})}</Feedback>}
             {s.uncertain && !editing && (
               <p>
                 <button disabled={s.busy} onClick={() => void this.load()}>
                   최신 내용 조회
                 </button>
               </p>
-            )}
-            {s.confirm === 'apply' && (
-              <ConfirmDialog
-                title={this.msg('UI.CATALOG_APPLY_CONFIRM')}
-                message={`${s.selected || ''} · ${this.msg('UI.CATALOG_APPLY_GUIDE')}`}
-                confirmLabel="적용"
-                busy={s.busy}
-                confirmDisabled={!s.snapshot?.canApply}
-                onCancel={() => this.setState({confirm: null})}
-                onConfirm={() => void this.execute()}
-              />
             )}
           </RecordFrame>
         )}

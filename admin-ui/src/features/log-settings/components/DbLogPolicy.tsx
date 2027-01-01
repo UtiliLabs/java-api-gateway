@@ -321,6 +321,14 @@ export class DbLogPolicy extends React.Component<Props, State> {
             title="기본 정보"
             note={`실제 저장: 요청 ${modeLabel[request]} · 응답 ${modeLabel[response]}${v.mode === 'OFF' ? ' · 최소 거래 이력은 계속 기록합니다.' : ''}`}
           >
+            <label>
+              정책 ID
+              <input value={POLICY} disabled />
+            </label>
+            <label>
+              적용 범위
+              <input value="환경 공통" disabled />
+            </label>
             <LogModeField label="상세 로그 저장 방식" required value={v.mode} onChange={value => this.change('mode', value)} />
             <LogIntegerField
               label="최대 수집 (byte)"
@@ -432,7 +440,8 @@ export class DbLogPolicy extends React.Component<Props, State> {
                 confirm={confirm}
                 uncertain={uncertain}
                 canValidate={s.permissions.includes('proc.validate')}
-                canSave={!equal(v, s.candidate || s.active)}
+                canSave
+                unchanged={equal(v, s.candidate || s.active)}
                 cancelLabel="취소"
                 validateLabel="검증"
                 saveLabel="저장"

@@ -35,7 +35,7 @@
 | 승인 관리 › 설정 변경 승인 | `change-approvals` | 메뉴별 승인 대기 후보 선택 승인·반려 | `review/DesignWorkspace(changeApprovalView)` |
 | 설정 적용 이력 | `deployment-history` | 이력·재적용·롤백 | `features/deployment-history` |
 | 설정 이관 관리 | `config-transfer` | 내보내기·가져오기 | `app/router/record-specs` |
-| 관리자 계정 관리 | `admin-accounts` | 계정·조치 | `features/admin-accounts` |
+| 사용자 관리 | `admin-accounts` | 계정·조치 | `features/admin-accounts` |
 | 권한 그룹 관리 | `role-groups` | 메뉴·버튼 권한표 | `features/admin-accounts` |
 | 메뉴 관리 | `menu-management` | 이름·순서·숨김 | `features/menu-management` |
 | 관리자 작업 이력 | `admin-audit` | 기간 조회·상세 | `features/history-query` |

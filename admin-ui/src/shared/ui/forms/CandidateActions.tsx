@@ -8,6 +8,8 @@ interface Props {
   uncertain: boolean;
   canValidate: boolean;
   canSave: boolean;
+  /** 수정 화면에서 아직 바꾼 값이 없는가. [저장]을 잠그고 이유를 보인다. */
+  unchanged?: boolean;
   cancelLabel: string;
   validateLabel: string;
   saveLabel: string;
@@ -43,7 +45,7 @@ export function CandidateActions(p: Props) {
           {p.validateLabel}
         </button>
       )}
-      <button type="submit" form={p.formId} className="primary" disabled={p.busy || !p.canSave}>
+      <button type="submit" form={p.formId} className="primary" disabled={p.busy || !p.canSave || p.unchanged} title={p.unchanged ? '변경한 내용이 없습니다.' : undefined}>
         {p.saveLabel}
       </button>
       {p.confirm && (

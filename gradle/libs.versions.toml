@@ -1,0 +1,42 @@
+[versions]
+# 컴파일에 사용하는 JDK 주 버전. 로컬과 CI가 동일해야 한다.
+java = "25"
+# 개인정보 보호와 MFA에 쓰는 공식 기본 JAR. 배포 해시와 라이선스를 함께 고정한다.
+jck = "0.2.1"
+# 관리자 비밀번호 Argon2id의 연산 제공자. JCK의 업무 보호 API와 분리한다.
+bc = "1.86"
+# Spring 웹·보안·DB 의존성의 기준. Cloud와 Tomcat 호환 범위를 함께 확인한다.
+boot = "4.1.4"
+# HTTP 게이트웨이 BOM. Boot 패치 변경 시 지원 조합을 유지한다.
+cloud = "2025.1.6"
+# TCP·메시징·파일 어댑터용 LTS 계열. 모듈을 켤 때에만 실행 자원을 조립한다.
+camel = "4.22.3"
+# 업무 간 승인된 의존 방향을 강제한다. 시험 클래스 경로에서만 사용한다.
+archunit = "1.5.1"
+# 배포물에 들어갈 공급망 목록 생성 도구. 빌드 도구 변경 시 지원 형식을 대조한다.
+cyclonedx = "3.6.1"
+
+# 빌드에만 사용하는 플러그인. 위에서 승인한 버전 참조를 재사용한다.
+[plugins]
+boot = { id = "org.springframework.boot", version.ref = "boot" }
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }
+
+# 버전이 없는 항목은 BOM이 결정한다. 같은 기능을 다른 좌표로 중복 선언하지 않는다.
+[libraries]
+boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "boot" }
+cloud-bom = { module = "org.springframework.cloud:spring-cloud-dependencies", version.ref = "cloud" }
+camel-bom = { module = "org.apache.camel.springboot:camel-spring-boot-bom", version.ref = "camel" }
+jck = { module = "io.javacryptokit:java-crypto-kit", version.ref = "jck" }
+bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bc" }
+jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc" }
+security = { module = "org.springframework.boot:spring-boot-starter-security" }
+postgresql = { module = "org.postgresql:postgresql" }
+flyway-core = { module = "org.flywaydb:flyway-core" }
+flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+context = { module = "io.micrometer:context-propagation" }
+web = { module = "org.springframework.boot:spring-boot-starter-web" }
+validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
+tomcat = { module = "org.springframework.boot:spring-boot-starter-tomcat-runtime", version.ref = "boot" }
+test-spring = { module = "org.springframework.boot:spring-boot-starter-test" }
+test-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+test-archunit = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }

@@ -1,4 +1,3 @@
-import React from 'react';
 
 /**
  * 한 메뉴 화면 안의 탭 줄. 탭 묶음은 앱 카탈로그(`screenTabs`)가 정해 tabs로 넘기고, 목록 화면(ScreenPage)과

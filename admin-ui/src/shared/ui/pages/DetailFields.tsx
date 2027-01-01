@@ -1,4 +1,5 @@
 import * as React from 'react';
+import {CodeBookContext, codeLabel} from '../../codes/code-book';
 import {displayTimestamp} from '../timestamp-display';
 import {stateTone} from '../display-labels';
 import type {DetailRef, DetailStatus} from './detail-view';
@@ -18,9 +19,10 @@ const widthOf = (v: string) => [...v].reduce((n, c) => n + (c.charCodeAt(0) > 0x
 const isStatus = (v: FieldValue): v is DetailStatus => !!v && typeof v === 'object' && 'status' in v;
 const isRef = (v: FieldValue): v is DetailRef => !!v && typeof v === 'object' && 'route' in v && 'text' in v;
 
-/** 상태 칩. 표·항목이 같은 모양을 쓴다. */
-export function StatusChip({status, tone}: DetailStatus) {
-  return <span className={'status ' + (tone || stateTone(status))}>{status}</span>;
+/** 상태 칩. 표·항목이 같은 모양을 쓴다. 색은 원래 값으로 정하고 글자는 운영자가 바꾼 표시 이름을 먼저 쓴다. */
+export function StatusChip({status, tone, group, plain}: DetailStatus) {
+  const label = codeLabel(React.useContext(CodeBookContext), group, status);
+  return plain ? <>{label}</> : <span className={'status ' + (tone || stateTone(status))}>{label}</span>;
 }
 
 /**

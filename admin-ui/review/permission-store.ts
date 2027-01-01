@@ -85,7 +85,7 @@ export function createPermissionStore(rows: Rows, user: () => string): Permissio
       if (!r) throw new Error('권한 그룹을 찾을 수 없습니다.');
       if (group === 'ADMIN') throw new Error('시스템 관리자 그룹은 항상 전체 권한이며 바꿀 수 없습니다.');
       if (reason.trim().length < 2) throw new Error('변경 사유를 입력하세요.');
-      const problems = grantProblems(keys, denies);
+      const problems = grantProblems(permissionMenus(), keys, denies);
       if (problems.length) throw new Error(problems[0]);
       // 권한 회수·부여는 DB 저장 후 보안 세대를 올려 모든 인스턴스 세션 검사에 즉시 반영된다(대역: 저장만).
       saved = {

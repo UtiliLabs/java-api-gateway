@@ -1,0 +1,241 @@
+import {searchDefaults} from '../../../shared/ui/tables/table-preferences';
+import {ExcelToolbar} from '../../../shared/ui/ExcelToolbar';
+import type {PermAction} from '../permissions';
+import {managedAuditScreens, logRegistrationScreens} from '../../../shared/ui/tables/audit-columns';
+import {ScreenTabs} from '../../../shared/ui/pages/ScreenTabs';
+import {screenTabs} from '../catalog';
+import {ChangeFlow} from '../../../shared/ui/pages/ChangeFlow';
+import * as React from 'react';
+import {Feedback} from '../../../shared/ui/feedback/Feedback';
+import {SectionToolbar} from '../../../shared/ui/pages/SectionToolbar';
+import {Row} from '../../../shared/api/ui-port';
+import {RecordsTable} from '../../../shared/ui/tables/RecordsTable';
+import type {RecordsTableProps} from '../../../shared/ui/tables/records-table-contract';
+import {HistorySearch} from '../../../features/history-query/components/HistorySearch';
+import {LinkedRangePicker} from '../../../features/history-query/components/LinkedRangePicker';
+import {historyExtraFields} from '../../../features/history-query/model/history-search-fields';
+import {type SearchSlot} from '../../../shared/ui/search/search-conditions';
+import {eventDisplay, historyRows, isHistory, HistoryQuery} from '../../../features/history-query/model/history-query';
+import {transactionColumns, transactionListHidden, transactionDisplay, transactionCellClass, transactionIdentity} from '../../../features/history-query/model/transaction-display';
+import {DeploymentEvidence, deploymentColumns, deploymentDisplay, deploymentListHidden} from '../../../features/deployment-history/model/deployment-display';
+import {deploymentSearchFields} from '../../../features/deployment-history/model/deployment-search';
+import {excelDownloadHelp, excelMode} from '../../../shared/config/excel-policy';
+import {excelUnavailableReason} from '../../../shared/api/excel-port';
+import type {ScreenProps as Props, ScreenState as State} from './screen-state';
+import {listConditions} from './linked-conditions';
+
+interface ListProps {
+  props: Props;
+  state: Readonly<State>;
+  update: React.Component<Props, State>['setState'];
+  can: (action: PermAction) => boolean;
+  open: (dialog: State['dialog']) => void;
+  load: () => Promise<void>;
+  applyHistory: (query: HistoryQuery, extra: SearchSlot[], redraw?: boolean) => void;
+  /** 서버가 페이지 단위로 주는 목록이면 그 연결. 행은 이미 표시할 값이라 다시 거르거나 바꾸지 않는다. */
+  remote: RecordsTableProps['remote'] | null;
+  openWorkbook: (patch: Pick<State, 'excelFile' | 'workbookKind' | 'workbookIds'>) => void;
+  startException: (copy?: boolean) => void;
+  deploymentFor: (row: Row) => DeploymentEvidence | undefined;
+  exportIds: (ids: readonly string[], table?: {columns: readonly string[]; values: readonly Row[]}) => void;
+}
+
+/** 목록 화면의 표시 행과 검색·이력·엑셀 조작을 연결한다. 숨겨진 목록은 상세 복귀 시에도 유지한다. */
+export function ScreenList({props, state, update, open, can, load, applyHistory, remote, openWorkbook,
+  startException, deploymentFor, exportIds}: ListProps) {
+  const referenceFor = (row: Row) => state.references.find(r => r.apiId === row[0]);
+  const searchExtra = (row: Row) => {
+    const ref = referenceFor(row);
+    return ref ? [ref.client, ref.scope, ref.extraction, ref.format, ref.policies] : [];
+  };
+  const {screen, port} = props;
+  const workbook = port.workbook?.supports(screen.id) ? port.workbook : undefined;
+  const d = state.dialog;
+  const history = state.history,
+    query = state.historyQuery;
+  const shown = history && query && !remote ? historyRows(state.rows, history, query) : state.rows;
+  const trade = screen.id === 'transaction-logs',
+    deployment = screen.id === 'deployment-history';
+  const displayRows = remote
+    ? shown
+    : trade
+    ? shown.map(r => transactionDisplay(r, history))
+    : deployment
+      ? shown.map(r => deploymentDisplay(r, deploymentFor(r), props.environment))
+      : history
+        ? shown.map(r => eventDisplay(r, history))
+        : shown;
+  const displayColumns = trade ? transactionColumns : deployment ? deploymentColumns : screen.columns;
+  // 이력 화면의 추가 조건은 표시 열 + DB 저장 등록일시 열(마지막)에 결박한다.
+  const historyFields = isHistory(screen.id) ? historyExtraFields(screen.id, [...displayColumns, '등록일시']) : undefined;
+  const metadataFor = (row: Row) =>
+    state.audit.get(
+      trade || deployment || history ? shown.find(r => r[0] === row[trade ? transactionIdentity : 0]) || row : row
+    );
+  const edit = screen.editable;
+  const isDb = screen.id === 'log-settings';
+  return (
+      <div hidden={!!d || state.exceptionCreate || state.excelOpen} className="list-region">
+        {props.children?.(state.rows)}
+        {(screen.id === 'approvals' || screen.id === 'deployment-history') && (
+          <ChangeFlow
+            current={screen.id === 'approvals' ? 'approve' : 'result'}
+            counts={state.flow}
+            canGo={r => props.tabAvailable?.(r) ?? true}
+            go={r => props.requestLeave(() => props.route(r))}
+          />
+        )}
+        <ScreenTabs
+          current={screen.id}
+          tabs={screenTabs[screen.id]}
+          route={id => props.route(id)}
+          available={props.tabAvailable}
+          counts={{'sync-management': state.flow?.apply}}
+        />
+        <SectionToolbar title={null} />
+        {/* 로그 정책 상속·권한 설정 순서 같은 설명은 화면 도움말이 안내한다(화면은 항목만, 04 U95). */}
+        {screen.id === 'log-settings-file' && state.fileRetention && (
+          <p className="muted list-summary">
+            {state.fileRetention} — 환경 공통(JAG-GATEWAY) 상세의 [수정]에서 바꿉니다. 레벨은 대상별로, 보존은 모든 인스턴스 공통입니다.{' '}
+            <button type="button" className="link" onClick={() => { const row = state.rows.find(r => r[0] === 'JAG-GATEWAY'); if (row) open({mode: 'detail', row}); }}>
+              보존 설정 보기
+            </button>
+          </p>
+        )}
+        {state.message && <Feedback kind="success">{state.message}</Feedback>}
+        {history && query && state.linkedRange && (
+          <LinkedRangePicker
+            range={state.linkedRange}
+            current={query}
+            // 구간을 바꾸면 검색 패널을 새 기간으로 다시 그리고(추가 조건 유지) 그 구간으로 조회한다.
+            onPick={w => applyHistory({...query, from: w.from, to: w.to}, state.historyExtra, true)}
+            onClose={() => update({linkedRange: null})}
+          />
+        )}
+        <RecordsTable
+          // 기간 필수 이력 화면(거래 로그 조회·인증 이력·관리자 작업 이력)도 다른 목록과 같은 자리(목록 패널 맨 위 검색 줄)에
+          // 검색 조건을 둔다. 따로 떨어진 '검색 조건' 패널을 만들지 않는다(04 U90).
+          searchControls={
+            history && query ? (
+              <HistorySearch
+                key={state.historyReset}
+                context={history}
+                rows={state.rows}
+                query={query}
+                extraFields={historyFields}
+                extraApplied={state.historyExtra}
+                displayRows={displayRows}
+                valueAt={(r, c) => r[c] || ''}
+                onApply={applyHistory}
+                defaults={searchDefaults(props.preferences)}
+              />
+            ) : undefined
+          }
+          leadAction={props.listAction}
+          actions={
+            <span className="toolbar-action-group">
+              {excelMode(screen.id) === 'both' && can('import') && (
+                <ExcelToolbar
+                  disabledReason={workbook?.available ? undefined : excelUnavailableReason}
+                  onFile={file => openWorkbook({excelFile: file, workbookKind: null, workbookIds: state.rows.map(r => r[0])})}
+                />
+              )}
+              {isDb && state.exceptionCanCreate && can('edit') && (
+                <button className="primary" onClick={() => startException()}>
+                  ＋ 예외 등록
+                </button>
+              )}
+              {edit && can('edit') && (
+                <button className="primary" onClick={() => open({mode: 'create', row: null})}>
+                  ＋ 신규 등록
+                </button>
+              )}
+              {!edit && props.createActions?.map(a => (
+                <button
+                  key={a.label}
+                  className={a.danger ? 'danger' : 'primary'}
+                  disabled={!!a.disabledReason}
+                  title={a.disabledReason || undefined}
+                  onClick={a.run}
+                >
+                  ＋ {a.label}
+                </button>
+              ))}
+              {!edit && !props.createActions && props.onCreate && (
+                <button className="primary" onClick={props.onCreate}>
+                  ＋ 신규 등록
+                </button>
+              )}
+            </span>
+          }
+          onExport={excelMode(screen.id) !== 'none' && can('export') ? (rows, table) => exportIds(rows.map(r => r[trade ? transactionIdentity : 0]), table) : undefined}
+          exportHelp={excelDownloadHelp(screen.id)}
+          exportOptions={
+            workbook
+              ? [
+                  {
+                    label: '설정 전체',
+                    help: '상세 설정·하위 설정(1:N) 전체 · 고쳐서 [엑셀 업로드]',
+                    disabledReason: workbook.available ? workbook.editUnavailable(screen.id) || undefined : excelUnavailableReason,
+                    onSelect: rows => openWorkbook({workbookKind: 'EDIT', excelFile: null, workbookIds: rows.map(r => r[0])})
+                  },
+                  ...(can('edit')
+                    ? [
+                        {
+                          label: '신규 등록 양식',
+                          help: '빈 양식 · 여러 건을 한 번에 등록',
+                          disabledReason: workbook.available ? undefined : excelUnavailableReason,
+                          onSelect: (rows: readonly Row[]) => openWorkbook({workbookKind: 'NEW', excelFile: null, workbookIds: rows.map(r => r[0])})
+                        }
+                      ]
+                    : [])
+                ]
+              : undefined
+          }
+          exportDisabled={props.port.excel?.available ? undefined : excelUnavailableReason}
+          preferences={props.preferences}
+          preferenceScreen={screen.id}
+          className={trade ? 'transaction-table' : ''}
+          cellClass={trade ? transactionCellClass : undefined}
+          storedFor={logRegistrationScreens.has(screen.id) ? metadataFor : undefined}
+          auditFor={managedAuditScreens.has(screen.id) ? row => state.audit.get(row) : undefined}
+          messages={props.messages}
+          initialView={props.initialView}
+          onViewChange={props.onViewChange}
+          searchRevision={state.historyRevision}
+          remote={remote ?? undefined}
+          searchExtra={screen.id === 'apis' ? searchExtra : undefined}
+          identityColumn={trade ? transactionIdentity : 0}
+          hideSearch={!!historyFields}
+          externalConditions={historyFields ? state.historyExtra : undefined}
+          initialConditions={historyFields ? undefined : listConditions(props)}
+          filters={historyFields || (deployment ? deploymentSearchFields : screen.filters)}
+          defaultHidden={
+            deployment
+              ? deploymentListHidden
+              : trade
+                ? transactionListHidden
+                : screen.id === 'common-codes' || screen.id === 'common-messages'
+                  ? ['그룹']
+                  : screen.id === 'executions'
+                    ? ['거래 코드', '실행 인스턴스']
+                    : screen.id === 'schedules'
+                      ? // 다음 실행이 캘린더를 반영한 결과라 캘린더·수정자는 [컬럼 설정]·상세에서 본다(한 화면에 들어오게, 04 U80).
+                        ['캘린더', '수정자']
+                      : undefined
+          }
+          unsortableColumns={screen.id === 'admin-accounts' ? ['직원명'] : undefined}
+          columns={displayColumns}
+          rows={displayRows}
+          busy={state.busy}
+          error={state.error}
+          onSearch={() => void load()}
+          onOpen={row => {
+            const source =
+              trade || deployment || history ? shown.find(r => r[0] === row[trade ? transactionIdentity : 0]) : row;
+            if (source) open({mode: 'detail', row: source});
+          }}
+        />
+      </div>
+  );
+}

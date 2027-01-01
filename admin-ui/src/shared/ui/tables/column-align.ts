@@ -16,6 +16,8 @@ export function columnAlign(column: string, values: readonly string[], status: (
   if (!filled.length) return LEFT_NAME.test(column) ? 'left' : 'center';
   // 응답 코드 같은 숫자 코드는 크기 비교 대상이 아니므로 가운데 정렬한다.
   if (/코드$/.test(column) && filled.every(v => /^\d{1,4}$/.test(v))) return 'center';
+  // 앞자리 0이 있거나 여러 개를 쉼표로 이은 코드(0101,0102)는 금액·건수가 아니라 이름표다.
+  if (/코드$/.test(column)) return 'left';
   // 연도·회차·순번은 숫자 모양이어도 크기를 비교하는 값이 아니라 이름표이므로 가운데 정렬한다.
   if (/(연도|년도|회차|순번|순서)$/.test(column)) return 'center';
   // 변경 비교(현재 → 변경 후)는 항목마다 값 종류가 달라 왼쪽에서 나란히 읽는다.

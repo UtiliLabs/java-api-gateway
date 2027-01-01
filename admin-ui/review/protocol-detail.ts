@@ -54,7 +54,7 @@ function channelFacts(p: AdapterProtocol | undefined, adapterId: string, a: Adap
   const src = isInbound(a);
   if (isJobProtocol(p)) return [...jobAdapterFacts(p, a.endpoint, a)];
   const at: DetailField = src
-    ? [isMessaging(p) ? 'Broker 주소' : '수신 주소', a.endpoint]
+    ? [isMessaging(p) ? 'Broker 주소' : p === 'HTTP' ? '수신 Connector' : '수신 주소', a.endpoint]
     : [isMessaging(p) ? 'Broker 주소' : '대상 서버', isMessaging(p) ? a.endpoint : serverStates(adapterId, a).map(([ep, state]) => ({status: `${ep} ${state}`, tone: state === '정상' ? 'good' : state === '장애' ? 'danger' : 'neutral'}) as const)];
   if (p === 'TCP' && a.tcp) {
     const t = a.tcp;
@@ -106,8 +106,9 @@ function channelFacts(p: AdapterProtocol | undefined, adapterId: string, a: Adap
   const tls = a.tls;
   return [
     at,
-    ['연결 방식', wireProtocol('HTTP', a.endpoint, tls)],
-    ...httpFacts(src, {...defaultHttp(), ...a.http}, a.timeout),
+    ...(src ? [] : [['전체 제한 시간', a.timeout || '통신 정책 상속'] as DetailField]),
+    ['전송 보안 방식', wireProtocol('HTTP', a.endpoint, tls)],
+    ...httpFacts(src, {...defaultHttp(), ...a.http}),
     ...(tls
       ? ([
           ...((src ? [['인증서 요청', tls.listener], ['서버 인증서', tls.serverKey || '지정 안 함']] : [['송신 Client 인증서', tls.clientKey || '지정 안 함']]) as DetailField[]),
@@ -139,13 +140,12 @@ function protectionFacts(a: AdapterConfig): Fact[] {
     [
       '자동 장애 통제',
       a.autoProtection === 'MONITOR' ? '관측 및 경고만' : a.autoProtection === 'AUTO' ? '자동 제한·차단 및 복구' : '공통 설정 상속'
-    ],
-    ['로그 레벨', a.level]
+    ]
   ];
 }
 
 /**
- * Adapter 상세(04 U79·U81): 기본 정보(운영 상태·보호 값 포함) → 통신 설정마다 한 섹션.
+ * Adapter 상세(04 U79·U81): 기본 정보 → 통신 설정마다 한 섹션 → 연결 및 처리 한도(수정 화면과 같은 묶음·순서).
  * 설정별 상태·대상 서버 수·사용 거래·점검 버튼을 보이는 '통신 설정' 표는 화면(DesignWorkspace)이 두 구역 사이에 그린다.
  */
 export function adapterView(i: Item, saved: AdapterConfig): DetailView {
@@ -162,7 +162,7 @@ export function adapterView(i: Item, saved: AdapterConfig): DetailView {
           ['Adapter 이름', saved.name],
           ['운영 상태', {status: i.rev ? adapterHealth(channels.map(c => channelState(saved.id, c))) : '적용 전'}],
           ['프로토콜', codeName('ADAPTER_PROTOCOL', p || '')],
-          ...protectionFacts(saved),
+          ['로그 레벨', saved.level],
           ['설명', saved.description || '없음']
         ]
       },
@@ -170,7 +170,8 @@ export function adapterView(i: Item, saved: AdapterConfig): DetailView {
         title: `${channelIdFor(saved.id, saved.channels, c)} · ${c.name}`,
         caption: `${functionLabel(c.fn)} (${isInbound(c) ? '수신' : '송신'})`,
         fields: channelFacts(p, saved.id, c)
-      }))
+      })),
+      {title: '연결 및 처리 한도', fields: protectionFacts(saved)}
     ]
   };
 }
@@ -255,7 +256,7 @@ export function apiView(a: ApiRouteDraft, items: Readonly<Record<string, Item>>,
         ]
       : isMessaging(sp)
         ? [[sp === 'KAFKA' ? '토픽' : '큐', a.sourcePath], ['수신 조건', match]]
-        : [['Method', a.method || '미확인'], ['수신 URI', a.sourcePath || '미확인']];
+        : [['HTTP Method', a.method || '미확인'], ['수신 URI', a.sourcePath || '미확인']];
   const tcpT = tp === 'TCP' ? t?.tcp : undefined;
   // 송신 쪽 값: 송신 프로토콜마다 목적지를 나타내는 값이 다르다.
   const sendFacts = (): DetailField[] => {
@@ -274,8 +275,8 @@ export function apiView(a: ApiRouteDraft, items: Readonly<Record<string, Item>>,
     sp === 'HTTP'
       ? [
           ...(refs ? [['Scope', refs.scope] as DetailField] : []),
-          ['추가 인증', [sec.mtls ? 'mTLS 필수' : '', sec.oauth ? 'OAuth 필수' : ''].filter(Boolean).join(' + ') || '없음 (통신 설정 기본)'],
-          ['가상 응답', env === '운영' ? '사용 불가 (운영 서버)' : a.virtualResponse?.enabled ? '사용 · ' + a.virtualResponse.clients.join(', ') : '미사용']
+          ['mTLS 필수', sec.mtls ? '필수' : '통신 설정 기본'],
+          ['OAuth 필수', sec.oauth ? '필수' : '통신 설정 기본']
         ]
       : [
           ['업무 인가 참조', a.principalRef || '미지정'],
@@ -290,11 +291,8 @@ export function apiView(a: ApiRouteDraft, items: Readonly<Record<string, Item>>,
           ['거래 코드', a.id],
           ['거래 이름', a.name],
           ['연계 방식', `${wire(s, sp)} → ${wire(t, tp)}`],
-          ['처리 방식', (a.processingMode === 'ASYNC' ? '비동기' : '동기') + (a.asyncPolicyRef ? ` · ${a.asyncPolicyRef}` : '')],
-          ...(sp === 'HTTP' && tp === 'HTTP' ? [['전송 유형', {GENERAL: '일반', UPLOAD: '업로드', DOWNLOAD: '다운로드'}[a.transferType || 'GENERAL']] as DetailField] : []),
           ['응답 제한 시간', fixtures.apis?.find(r => r[0] === a.id)?.[5] || t?.timeout || (tcpT ? `${tcpT.responseTimeout}ms` : '공통 정책')],
-          ...(refs?.format ? [['요청 / 응답 형식', refs.format] as DetailField] : []),
-          ['설명', a.description || '없음']
+          ...(refs?.format ? [['요청 / 응답 형식', refs.format] as DetailField] : [])
         ]
       },
       {
@@ -305,13 +303,29 @@ export function apiView(a: ApiRouteDraft, items: Readonly<Record<string, Item>>,
       },
       {
         title: '송신 (TGT)',
-        fields: [['TGT 통신 설정', idOf(tgtItem, a.targetId, t)], ['Adapter 이름', tgtItem?.name || '미등록'], ...sendFacts()]
+        fields: [['TGT Adapter', `${a.targetId} · ${tgtItem?.name || '미등록'}`], ['TGT 통신 설정', idOf(tgtItem, a.targetId, t)], ...sendFacts()]
+      },
+      {
+        title: '처리',
+        fields: [
+          ...(sp === 'HTTP' && tp === 'HTTP' ? [['전송 유형', {GENERAL: '일반', UPLOAD: '업로드', DOWNLOAD: '다운로드'}[a.transferType || 'GENERAL']] as DetailField] : []),
+          ['처리 방식', a.processingMode === 'ASYNC' ? '비동기' : '동기'],
+          ...(a.processingMode === 'ASYNC' ? [['비동기 정책', a.asyncPolicyRef || '미지정'] as DetailField] : [])
+        ]
       },
       {
         title: '인증 · 호출 허용',
         fields: authFacts,
         ...(refs?.clients.length ? {table: {columns: ['Client ID', 'Client 이름', '연계 시스템', '채널'], rows: refs.clients}} : {})
       },
+      ...(sp === 'HTTP'
+        ? [
+            {
+              title: '가상 응답',
+              fields: [['가상 응답 사용', env === '운영' ? '사용 불가 (운영 서버)' : a.virtualResponse?.enabled ? '사용 · ' + a.virtualResponse.clients.join(', ') : '미사용'] as DetailField]
+            }
+          ]
+        : []),
       ...(refs
         ? [
             {

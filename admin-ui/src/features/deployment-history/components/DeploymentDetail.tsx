@@ -1,4 +1,3 @@
-import * as React from 'react';
 import type {Row} from '../../../shared/api/ui-port';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {DetailTable} from '../../../shared/ui/pages/DetailTable';

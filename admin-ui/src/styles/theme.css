@@ -371,14 +371,19 @@ p,
   margin: 3px 0 0;
   font-size: 13.5px;
 }
-.login-card > label {
+.login-card > form,
+.login-card .recovery-codes {
+  display: grid;
+  gap: 18px;
+}
+.login-card form > label:not(.check-line) {
   display: grid;
   gap: 8px;
   font-size: 13px;
   font-weight: 600;
   color: var(--ink);
 }
-.login-card input {
+.login-card input:not([type='checkbox']) {
   width: 100%;
   min-height: 46px;
   padding: 0 14px;
@@ -403,6 +408,62 @@ p,
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
+}
+/* 단계 아래의 작은 이동(복구 코드로 확인·로그인 취소). */
+.login-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+/* 추가 인증 등록 정보: QR 옆에 안내와 직접 입력할 키. 좁은 로그인 카드에서는 위아래로 놓인다. */
+.mfa-enrollment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 20px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.mfa-enrollment > div:last-child {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.mfa-enrollment p {
+  margin: 0 0 6px;
+  word-break: keep-all;
+}
+.mfa-secret {
+  display: block;
+  padding: 10px 12px;
+  border-radius: var(--control-radius);
+  background: var(--surface-subtle);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+/* 복구 코드: 한 번만 보이는 값이라 두 줄로 크게 둔다. */
+.recovery-codes {
+  display: grid;
+  gap: 14px;
+}
+.recovery-codes ol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  margin: 0;
+  padding: 14px 16px 14px 36px;
+  border-radius: var(--control-radius);
+  background: var(--surface-subtle);
+  font-size: 14px;
+}
+.recovery-codes .check-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
 }
 .login-help {
   margin: 2px 0 0;
@@ -673,16 +734,6 @@ p,
   display: grid;
   place-items: center;
   padding: 8px;
-}
-.env-badge{
-  font-size: 11px;
-  color: var(--muted);
-  background: var(--surface-subtle);
-  border: 1px solid color-mix(in srgb, var(--brand) 19%, #fff);
-  border-radius: 5px;
-  font-weight: 700;
-  padding: 5px 9px;
-  white-space: nowrap;
 }
 .avatar {
   width: 29px;
@@ -1023,6 +1074,9 @@ tr:hover td {
 .form-grid input {
   display: block;
   width: 100%;
+}
+/* 이름 바로 아래 놓인 입력 칸만 띄운다. 묶음 칸(ID·참조 선택·값 줄) 안쪽까지 띄우면 옆 칸과 줄이 어긋난다. */
+.form-grid :where(label) > input {
   margin-top: 5px;
 }
 .required {
@@ -1120,9 +1174,6 @@ tr:hover td {
   }
   .account {
     font-size: 12px;
-  }
-  .env-badge {
-    display: none;
   }
   .pagination {
     gap: 6px;
@@ -1261,7 +1312,6 @@ tr:hover td {
   display: grid;
   gap: 18px;
   min-width: 0;
-  max-width: 1160px;
 }
 .account-workspace .account-panel {
   max-width: none;
@@ -3893,7 +3943,6 @@ th.col-num .th-label {
 .perm-compare-pick { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; font-weight: 600; }
 .perm-compare-pick small { color: var(--muted); font-weight: 500; }
 /* 운영 환경 표시: 실수로 운영 설정을 바꾸지 않도록 경고색으로 구분한다. */
-.env-badge.env-prod { background: #fdecec; border-color: #f1b5b5; color: #b4232c; }
 .perm-matrix .perm-cell { min-width: 44px; min-height: 26px; padding: 2px 8px; border-radius: 999px; border: 1px dashed #c7d0db; background: var(--surface); font-size: 12px; font-weight: 700; cursor: pointer; }
 .perm-matrix .perm-cell.allow { border: 1px solid transparent; background: color-mix(in srgb, var(--brand) 16%, #fff); color: color-mix(in srgb, var(--brand) 80%, #000); }
 .perm-matrix .perm-cell.deny { border: 1px solid #f1b5b5; background: #fdecec; color: #b4232c; }
@@ -4568,27 +4617,6 @@ th.col-num .th-label {
   border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
   color: var(--ink);
 }
-.env-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border-color: var(--line);
-  background: var(--surface);
-  color: var(--muted);
-  font-weight: 500;
-}
-.env-badge::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--good);
-}
-.env-badge.env-prod::before {
-  background: currentColor;
-}
 .avatar {
   width: 30px;
   height: 30px;
@@ -5022,6 +5050,11 @@ button.primary {
 }
 
 /* 상태 배지 옆 위험 표시(04 U83): 열을 바꾸지 않고 가상 응답·부분 적용·적용 실패를 늘 보인다. */
+/* 서버 목록이 다음 페이지를 받는 동안 이전 행을 흐리게 남긴다. */
+.list-waiting {
+  opacity: 0.55;
+  pointer-events: none;
+}
 .cell-with-flags {
   display: inline-flex;
   align-items: center;
@@ -5493,7 +5526,7 @@ button:disabled {
   padding-left: var(--list-inset);
   padding-right: var(--list-inset);
 }
-.list-panel > .table-scroll,
+.list-panel > .list-rows,
 .list-panel > .empty,
 .list-panel > .error,
 .list-panel > [role='alert'] {
@@ -5976,6 +6009,11 @@ dl.details dt,
 .record-body form > :not(.detail-section) + .detail-section {
   margin-top: var(--section-gap);
 }
+/* 필수 표시 안내는 첫 섹션에 붙는 머리말이라 섹션 간격을 두지 않는다. */
+.record-body > .required-note + .detail-section,
+.record-body form > .required-note + .detail-section {
+  margin-top: 0;
+}
 .section-title {
   display: flex;
   align-items: baseline;
@@ -6192,6 +6230,7 @@ dl.details > div.wide {
   color: var(--detail-label-ink);
 }
 :is(.detail-section, .form-group) > .form-grid > label > :is(input, select, textarea),
+.form-box .form-grid > label > :is(input, select, textarea),
 .form-control :is(input, select, textarea) {
   margin-top: 0;
   font-size: var(--fs-body);
@@ -7101,3 +7140,87 @@ dl.details > div.wide {
 .year-holidays { position: static; display: flex; flex-direction: column; min-height: 0; }
 .year-holidays ul { flex: 1 1 auto; height: 0; max-height: none; }
 @media (max-width: 1100px) { .year-holidays ul { height: auto; max-height: 360px; } }
+
+/* 입력 팝업(04 U124): 모든 메뉴의 업무 조치와 내 계정 입력이 같이 쓴다. 칸 이름을 입력 칸 바로 위에 두어 두 칸이 나란히 들어간다.
+   이름 옆 보조 설명은 같은 줄, 안내·오류는 입력 칸 아래에 둔다. 팝업이 상자이므로 안쪽에 상자를 더 두지 않는다. */
+.form-dialog {
+  width: min(760px, 100%);
+}
+.form-dialog .modal-body {
+  display: grid;
+  gap: 16px;
+  padding: 20px 28px 22px;
+}
+.form-dialog .action-form,
+.form-dialog .action-form form,
+.form-dialog #account-form {
+  display: grid;
+  gap: 16px;
+}
+.form-dialog .action-form > p,
+.form-dialog .section-note {
+  margin: 0;
+}
+.form-dialog .form-grid {
+  margin: 0;
+  gap: 16px 24px;
+  align-items: start;
+}
+.form-dialog .form-grid > label:not(.check-line):not(.check-field) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 4px;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--detail-label-ink);
+}
+.form-dialog .form-grid > label:not(.check-line):not(.check-field) > :is(input, select, textarea, .ant-picker, .id-hint, .field-error) {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.form-dialog .form-grid > label:not(.check-line):not(.check-field)::before,
+.form-dialog .form-field > .form-name[aria-required='true']::before {
+  top: 0;
+}
+.form-dialog .form-field {
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 6px;
+}
+.form-dialog .form-field > .form-name {
+  padding-top: 0;
+}
+/* 짧은 팝업에서도 검색 후보 목록이 잘리지 않게, 목록이 열려 있는 동안만 팝업 밖으로 펼친다. 낮은 화면은 본문을 스크롤해 본다. */
+@media (min-height: 700px) {
+  .form-dialog:has(.ref-pop),
+  .form-dialog .modal-body:has(.ref-pop) {
+    overflow: visible;
+  }
+}
+/* 확인 체크는 이름이 문장이라 한 줄 전체에서 [체크] [문장] 순서로 읽는다. */
+.form-dialog .form-grid > label.check-field,
+.form-dialog .form-grid > label.check-line {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 0;
+  font-weight: 500;
+}
+.form-dialog .form-grid > :is(label.check-field, label.check-line) > input {
+  order: -1;
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+.form-dialog .form-grid > label.check-field > :not(input) {
+  flex: 0 0 100%;
+}
+@media (max-width: 640px) {
+  .form-dialog .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

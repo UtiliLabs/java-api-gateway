@@ -140,15 +140,44 @@ ROOT/
 
 D01의 실제 검사에는 Java package/module cycle(공개 contract 포함), cross-domain internal import, shared 역참조, web→repository 직접 참조, UI feature→타 feature 내부 import, shared→app/features, 중복 route/action 및 migration version을 포함한다. 각 검사마다 의도적 위반의 격리된 시험 fixture로 검사 자체가 실패하고 정상 구조는 통과하는지 증명한다. 승인 기술·라이선스·PoC 범위에서 도구를 선정하며 문서/리뷰만으로 실행 합격 처리하지 않는다. 현재는 그래프·검사 계약만 확정하며 구현 코드는 만들지 않는다.
 
+#### 백엔드 경로와 파일명 기준
+
+자체 Java 코드는 `io.utililabs.jag.<소유 모듈>.<세부 업무>[.<하위 기능>][.<역할>]` 순서로 찾는다. 최상단에서 기술을 먼저 고르지 않는다. 계정 로그인 문제라면 `admin.identity`에서 시작한다. 비밀번호 비교만 바꿀 때는 그 아래 `password`로, 계정 SQL만 바꿀 때는 `infrastructure`로 들어간다. 서비스별 분리는 변경 이유가 다른 업무를 기준으로 한다. 모든 메뉴가 공통으로 쓰는 세션·감사·설정 엔진을 메뉴마다 만들지 않는다.
+
+| 변경하려는 동작 | 경로와 대표 파일명 | 함께 바뀌면 안 되는 부분 |
+|---|---|---|
+| 설치 인자·무인 승인 | `bootstrap.setup.SetupOptions` | 외부 Tomcat 요청 처리 |
+| 관리·업무 Connector 분리 | `bootstrap.web.ConnectorBoundaryFilter` | 계정·메뉴 정책 |
+| 로그인 순서·인증 완료 | `admin.identity.AdminAuthenticationService` | TOTP 라이브러리·HTTP 쿠키 |
+| 계정 조회·로그인 실패 기록 | `admin.identity.infrastructure.JdbcAdminAccountRepository` | 화면·비밀번호 해시 알고리즘 |
+| 관리자 비밀번호 인코딩 | `admin.identity.password.AdminPasswordEncoder` | 세션 발급·외부 Client 인증 |
+| OTP 재사용·복구 코드 소비 | `admin.identity.mfa.AdminMfaService` | 키 파일·키 버전 판독 |
+| 세션 발급·유휴 만료·폐기 | `admin.session.AdminSessionService` | 권한 그룹 SQL |
+| 유효 권한과 명시 거부 | `admin.rbac.AdminAccessQuery` | 메뉴 순서와 표시 이름 |
+| 키 저장소 형식 | `keymaterial.protection.ProtectionKeyStore` | 계정 상태 전이 |
+| 요청마다 하는 권한 재판정·트랜잭션·중복 요청 | `admin.guard.AdminRequestGuard` | 업무 규칙·응답 형식 |
+| DB 설치 상태 대조 | `configuration.installation.SchemaStateInspector` | 설치 CLI의 출력 형식 |
+| 공통 실행 순서·기한 | `gateway.core`의 `ExchangeEngine` 등 | HTTP·TCP 등 특정 전송 방식 |
+| TCP 전문 경계 | `adapter.tcp`의 `TcpFrameDecoder` 등 | 다른 전송 방식·공통 실행 순서 |
+| 공통 검증 오류 표현 | `shared` 공개 값 타입과 `shared.validation`의 공통 검사 | 특정 메뉴 업무 규칙 |
+
+**이름을 정하는 순서**
+
+1. 동일한 기능 명사는 경로·파일·시험에서 동일하게 쓴다. 파일명은 **업무 대상 + 세부 동작 또는 구분 + 역할** 순의 단수 UpperCamelCase다. `AdminSessionService`, `AdminSessionController`, `RevokeAdminSessionCommand`, `AdminSessionServiceTest`처럼 프로젝트 전체 검색에서 구별되게 한다. 요청·명령은 동사를 앞에 둘 수 있다. 약어도 `Api`, `Mfa`, `Http`, `Jdbc`, `Tcp`로 쓴다. 내부 클래스는 소유자에만 의미 있는 결과·상태에 사용한다.
+2. `Controller`는 HTTP 변환, `Filter`는 요청 경계, `Service`는 한 업무의 실행·트랜잭션 조합, `Query`는 읽기, `Policy`는 정책 결정, `Validator`는 입력 검증, `Repository`는 저장·잠금, `Configuration`은 Spring 조립에 쓴다. 기술별 구현은 `Jdbc…Repository`, `Http…Client`처럼 구분한다. 대체 구현 필요가 없으면 단독 클래스로 둔다. 접미사만 다른 인터페이스·구현체 쌍을 만들지 않는다.
+3. 공통 엔진은 실행 수명주기를 소유할 때만 `Engine`으로 부른다. `Compiler`는 설정 준비, `Matcher`는 선택, `Decoder`·`Encoder`는 형식 변환이다. 프레임워크 설정·콜백은 해당 모듈의 조립 또는 전송 경계에 둔다. 라이브러리 내부 구조를 제품 패키지로 복제하지 않는다.
+4. 다른 모듈에 필요한 타입만 모듈 루트에 둔다. 같은 모듈에서도 세부 업무의 저장 구현은 그 업무 전용이다. 다른 기능은 실행 계약을 사용한다. 공통화 전에는 사용처와 책임 소유자를 먼저 확인한다. `common`, `util`, `misc`, `impl` 같은 잡다한 폴더, `Manager`, `Helper`, `Utils`, `BaseService`, `…Impl`, `…V2`처럼 책임이나 변경 이유를 찾기 어려운 이름을 쓰지 않는다.
+5. 경로와 package 선언·파일명과 최상위 타입·패키지 설명·단방향 의존을 함께 확인한다. 운영 코드의 최상위 타입은 프로젝트 전체에서 고유한 파일명을 쓴다. JavaSourceLayoutTest와 ArchitectureTest가 경로·타입 이름과 의존 방향을 검사한다. 시험은 같은 경로에 두고 동작 변경 시 해당 기능과 직접 소비자의 계약을 확인한다. 공통 엔진·공개 계약을 바꾸면 모든 소비자의 영향 범위를 다시 산정한다.
+
 #### 기능을 늘릴 때의 하위 패키지 지도
 
 Java 패키지 루트는 `io.utililabs.jag`다. 표의 경로는 바로 위 19개 업무 안에서 책임을 찾는 기준이다. 실제 클래스가 생길 때만 폴더를 만든다. 같은 명사로 시작하더라도 **변경을 결정하는 주체**가 다르면 나눈다. 예를 들어 관리자 계정은 `admin`, 외부 업무 Client는 `oauth`, 거래 허가는 `apicatalog`가 소유한다.
 
 | 모듈 | 하위 업무와 변경을 모을 위치 |
 |---|---|
-| `bootstrap` | `setup` 명령·설치 환경, `node` 역할·모듈, `web` Connector·화면·보안 체인 조립. 제품 진입점은 상위 `JagApplication` 한 곳 |
+| `bootstrap` | `setup` 명령·설치 환경, `node` 역할·모듈, `web` Connector·화면 조립. 제품 진입점은 상위 `JagApplication` 한 곳 |
 | `shared` | `context` 상관 ID, `time` 시간, `error` 안전 오류, `validation` 공통 값 검사, `excel` 파일 형식, `http` 클라이언트 공장 |
-| `configuration` | `installation` DB 사전 확인·migration, `catalog` 공통 코드·메시지, `revision` 후보·참조, `snapshot` 컴파일·교체, `deployment` 세대·ACK·폐기 |
+| `configuration` | `installation` DB 사전 확인·migration, `catalog` 공통 코드·메시지, `revision` 버전·참조·구성 저장, `snapshot` 구성 계산·교체, `deployment` 준비·전환·인스턴스별 확인, `node` 인스턴스 등록·임대·거래 ID 예약. 다른 모듈은 루트의 `ConfigurationAuthority`로 저장하고 `ActiveConfiguration`으로 읽는다 |
 | `admin` | 아래 관리자 변경 지도 적용. 관리자 인증·세션과 업무 OAuth를 섞지 않는다. |
 | `adapter` | `source` 수신, `target` 대상, `transport` 전송 계약, `http`·`tcp`·`kafka`·`rabbitmq`·`file`·`jdbc` 구현, `health` 상태 확인 |
 | `gateway` | `core` 독립 실행 순서·시간 예산·단회 종료, `http` Servlet·SCG 연결. 프로토콜별로 공통 실행기를 만들지 않는다. |
@@ -174,8 +203,11 @@ Java 패키지 루트는 `io.utililabs.jag`다. 표의 경로는 바로 위 19�
 | 세션·세대·로그아웃 | `admin.session` | `features/session`·`app/shell` | 쿠키는 서버 경계, 화면은 세션 전이와 늦은 응답 폐기만 수행한다. |
 | 권한 그룹·범위·부여 | `admin.rbac` | `features/admin-accounts/model`·`app/router/permissions.ts` | 서버가 요청 때 재인가한다. 버튼 표시나 역할 이름으로 인가하지 않는다. |
 | 메뉴·표시 순서·개인 설정 | `admin.menu` | `features/menu-management`·`app/router/catalog.ts` | 표시 트리와 행위 카탈로그는 분리한다. 메뉴 이동으로 권한을 바꾸지 않는다. |
-| 관리 HTTP 경계 | `admin.web` | `shared/api`와 업무별 포트 | HTTP 입력과 안전 응답만 변환한다. SQL·인증 정책·키 접근을 Controller에 두지 않는다. |
+| 관리 요청 실행 경계 | `admin.guard` | `shared/api` | 세션·권한 재판정, 트랜잭션, 동시 실행 상한, 중복 요청과 거절 감사를 공통으로 적용한다. 업무 모듈은 `ManagementGuard` 계약만 쓴다. |
+| 관리 HTTP 경계 | `admin.web` | `shared/api`와 업무별 포트 | 보안 체인과 안전 오류 응답만 맡는다. SQL·인증 정책·키 접근을 Controller에 두지 않는다. |
 | MFA·개인정보 | `admin.identity` → `keymaterial` | `features/session`·`features/my-account` | 인증 단계는 계정 업무가 정하고, 보호 원문·키·회전은 키 모듈이 맡는다. |
+| 공통 코드·메시지 | `configuration.catalog` | `features/catalog-management`·`shared/codes`·`shared/messages` | 저장은 그룹(메시지는 한 건) 단위로 `ConfigurationAuthority`를 거친다. 초기 자료는 `admin-ui/tools/installation-codes.mjs`로만 만든다. |
+| 저장한 설정의 적용·확인 | `configuration.deployment` | `shared/api`의 적용 결과 조회 | 운영 버전은 `ActivationCoordinator`만 바꾼다. 업무 모듈과 화면은 결과를 조회할 뿐 직접 전환하지 않는다. |
 | 필수 기록 | `admin` → `audit` | `features/history-query` | 변경과 동일 트랜잭션을 사용한다. 감사 조회 권한은 변경 권한과 분리한다. |
 
 - 작은 업무는 위 하위 패키지 안에 둔다. HTTP·SQL·외부 연동이 늘면 해당 업무 안에서 `web`, `application`, `domain`, `infrastructure` 중 책임이 생기는 경로만 추가한다. 업무마다 같은 이름의 공백 레이어를 미리 생성하지 않는다.
@@ -183,6 +215,10 @@ Java 패키지 루트는 `io.utililabs.jag`다. 표의 경로는 바로 위 19�
 - 시험은 `src/test/java`에 같은 하위 패키지로 대응시킨다. 예외 입력·권한 회수·원자성·자원 해제와 화면 복귀를 한 조건으로 인계한다.
 
 ### 7.3 React 기능별 구조와 파일 표준
+
+공통 계약은 `shared/api/contracts`에 둔다. `app`에서 기능을 조립하고, 기능 간 공유 컴포넌트는 소유 기능의 `index.ts`로 공개한다. `docs/tools/verify-ui-boundaries.cjs`가 공통·기능·조립부 역참조와 다른 기능 내부 의존을 검사한다.
+
+라우트 ID로 `app/router/menus/<업무>/<id>.ts`에서 목록과 탐색 규격을 찾고, 해당 메뉴의 등록·조치는 같은 폴더의 `<id>-record.ts`에서 찾는다. `catalog.ts`와 `record-specs.ts`는 공개 등록부다. 화면 고유 기능은 아래 표의 `features/<기능>/pages`, `components`, `model`이 소유한다. 여러 화면을 묶는 탐색·로그인 상태는 `app/shell`에, 공통 목록·입력·팝업은 `shared/ui`에 둔다. 기능 간 이동은 라우트 ID와 명시한 포트로 연결한다.
 
 기능 화면은 기존 `features/<업무>/pages`에 배치한다. 반복되는 입력·단계 영역은 그 기능의 `components`, 화면 상태·검증·업무 포트는 `model`, 서버 연동은 기존 API 포트 구현에 둔다. `app/main.tsx`에서 실포트를 조립하고 `app/App.tsx`에는 세션과 화면 전환만 남긴다. 서버별 URL·요청·재시도·세션 무효화는 공통 전송 경계가 맡는다. 다른 화면을 가져와 사용하는 대신 공개 모델·공통 UI·라우터를 통해 연결한다.
 
@@ -214,7 +250,7 @@ Java 패키지 루트는 `io.utililabs.jag`다. 표의 경로는 바로 위 19�
 | 4.23 응답 코드 관리 | `response-mapping` | policy.response |
 | 4.24 호출량·부하 관리 | `traffic-control` | traffic |
 | 4.25 통신·비동기 관리 | `communication-policies` | policy.communication, asyncjob |
-| 4.26 관리자 계정 관리 | `admin-accounts` | admin.identity |
+| 4.26 사용자 관리 | `admin-accounts` | admin.identity |
 | 4.27 권한 그룹 관리 | `role-groups` | admin.rbac |
 | 4.28 관리자 작업 이력 | `admin-audit` | audit.admin |
 | 4.29 승인 관리 | `approvals` | approval |
@@ -271,7 +307,7 @@ admin-ui/src/features/apis/
 
 ### 7.4 저장소 리소스·시험·품질
 
-- Flyway SQL은 `src/main/resources/db/migration/`에 한 번만 관리하고 승인된 실제 schema에 맞게 `V<단계>_<세 자리 순번>__<lower_snake_case>.sql`로 명명한다(단계 번호 대역, [런타임 §2.4](runtime-architecture.md#24-단계별-flyway-migration-04-u71)). 동시 작업 시 같은 단계 안에서 충돌 없는 순번을 배정한다. 적용된 migration을 수정하거나 SQL을 UI/Controller/시험 전용 스키마에 중복 정의하지 않는다. 운영·개발 환경 구성은 `src/main/resources`의 승인된 기본/프로필 및 외부 비밀 주입 계약으로 구성하고 환경별 실제 비밀 파일은 커밋 금지. 테스트 환경 격리 및 합성 데이터만 사용한다.
+- Flyway SQL은 `src/main/resources/db/migration/`에 한 번만 관리하고 승인된 실제 schema에 맞게 `V<단계>_<세 자리 순번>__<lower_snake_case>.sql`로 명명한다(단계 번호 대역, [런타임 §2.4](runtime-architecture.md#24-단계별-flyway-migration-04-u71)). 동시 작업 시 같은 단계 안에서 충돌 없는 순번을 배정한다. 적용된 migration을 수정하거나 SQL을 UI/Controller/시험 전용 스키마에 중복 정의하지 않는다. 이전 버전 인스턴스를 켠 채 적용해도 되는 변경(새 테이블·비어 있을 수 있는 새 열처럼 이전 버전이 읽고 쓰는 데 영향이 없는 것)만 파일 첫 10줄 안에 `-- jag:rolling`을 적는다. 표시가 없으면 `jag setup upgrade`가 실행 중인 인스턴스가 있을 때 거절한다. 운영·개발 환경 구성은 `src/main/resources`의 승인된 기본/프로필 및 외부 비밀 주입 계약으로 구성하고 환경별 실제 비밀 파일은 커밋 금지. 테스트 환경 격리 및 합성 데이터만 사용한다.
 - Java 시험 경로는 `src/test/java/io/utililabs/jag/<소유 패키지>/`로 운영 구조를 미러링한다. 단위·통합·경합·장애 시험의 분류 및 실행 task는 D01에서 고정하고 통합 시험을 미실행으로 숨기지 않는다. `src/test/resources`는 안전한 합성 fixture만. UI 테스트는 해당 feature/shared 파일 근처, 실제 브라우저 시나리오는 `admin-ui/tests/e2e/`에 둔다. 제품 요구사항 ID, UI 행위 ID 및 정상·예외·권한·취소/복귀 조건을 시험과 연결한다. 승인된 외부 환경이 필요한 P01~P11/D12는 실제 증거와 별도로 관리한다.
 - 공통 `.gitattributes`와 `.editorconfig`를 함께 유지하며 Gradle 셸 Wrapper/소스는 LF, Windows `.bat`/`.cmd`는 CRLF를 적용한다. 기존 저장소와 병합 시 추적 중인 모든 파일을 일괄 정규화하거나 변경하지 않는다. 공통 `.editorconfig` 기준은 Java 4칸, TS/TSX/JSON/YAML/CSS 2칸, UTF-8/LF/파일 끝 개행이다. Markdown의 의도된 줄바꿈은 보존한다. UI lint·format·typecheck는 B1에서, Java 코드/SQL 규칙은 D01에서 명시적으로 잠그고 CI에서 검사하도록 구성한다. 서로 다른 포맷터가 파일을 반복 변경하지 않게 한다. 실제 hot path 성능·보안·안전 경계는 §3/§5 및 01/03의 승인 요구를 따른다.
 - 중복 class/동일 기능 route·repository·검증기, 순환 패키지/import, dead code, 임의 전역 mutable 상태, 승인 없는 의존성·테이블·거래·권한은 품질 실패다. D01에서 source/test 경로·의존 방향·명명 검사 기준을 마련하고, 이후 변경에서 실제 lint/build/test/import/패키지 경계 검사를 수행한다. 검사 도구의 도입 및 버전은 승인 기술과 라이선스를 확인한다. 실제 제품 구현 전에는 이를 통과했다고 표시하지 않는다.
@@ -289,7 +325,7 @@ admin-ui/src/features/apis/
 
 **D01 실제 staging/배포 보호 인수:** 승인된 pre-commit/CI 또는 동등한 필수 staged-path·secret 검사로 금지 자료가 staged/index에 있으면 commit/push를 차단한다. 일반 확장자·복제 경로·이미 추적·강제 추가에 대한 부정 fixture를 임시 저장소에서 시험하고, 실제 `git diff --cached --name-only`와 staged 내용 및 최종 WAR에서 내부 정본/비밀 0개를 확인한다. 검사는 공개 문서(README.md와 docs/), 승인 소스·기술 설정, 법적 의무 LICENSE/NOTICE의 승인 최소 경로를 구분한다. 개발 자료 부재를 일반 공개 CI 빌드 실패 사유로 삼지 않는다. 도구 선정·설치·실제 동작은 D01 승인 후 수행; 현재 ZIP은 Git 변경 승인이 아니다.
 
-**ROOT 업데이트 표준:** 기존 저장소에는 ZIP을 임시 위치에서 해제해 `README.md`, `AGENTS.md`, `.gitignore`, `.gitattributes`, `.vscode/` 및 현재 정본을 비교한다. 개인 IDE 설정·기존 파일·Git 규칙을 무단 덮어쓰지 않는다. 기존 내부 정본 개정본은 유효한 최신 세트의 SHA-256을 확인한 뒤 로컬 `.jag-local/archive/`에 보존하고 ROOT에서는 현재 01~04 각 1개만 권위로 읽는다. 오래된 설계 정본의 내용을 무단 삭제하지 않는다. 빈 초기 디렉터리는 ZIP 항목으로 전달하며, Git은 빈 폴더를 추적하지 않는다. 저장소에 `.gitkeep`·빈 가짜 클래스·별도 npm/Gradle 프로젝트를 만들어 구조를 강제하지 않는다. 실제 기능이 추가될 때 표준 위치에 파일을 생성한다. ZIP을 풀었다는 이유로 기존 제품 코드를 삭제·재구성하거나 개발을 시작하지 않는다. r69 이전 골격을 이미 풀었다면 이전 Java namespace 경로는 빈 폴더임을 확인한 경우에만 제거한다. 파일이 존재하면 자동 삭제하지 말고 이관 대상을 확인한다. 새 운영/시험 패키지는 `io.utililabs.jag`로 통일하며 두 namespace를 혼용하지 않는다.
+**ROOT 업데이트 표준:** 기존 저장소에는 ZIP을 임시 위치에서 해제해 `README.md`, `AGENTS.md`, `.gitignore`, `.gitattributes`, `.vscode/` 및 현재 정본을 비교한다. 개인 IDE 설정·기존 파일·Git 규칙을 무단 덮어쓰지 않는다. ROOT에는 현재 01~04를 각 1개만 두고, 지난 개정본이나 변경 이력은 따로 보관하지 않는다(AGENTS §1.4.2). 빈 초기 디렉터리는 ZIP 항목으로 전달하며, Git은 빈 폴더를 추적하지 않는다. 저장소에 `.gitkeep`·빈 가짜 클래스·별도 npm/Gradle 프로젝트를 만들어 구조를 강제하지 않는다. 실제 기능이 추가될 때 표준 위치에 파일을 생성한다. ZIP을 풀었다는 이유로 기존 제품 코드를 삭제·재구성하거나 개발을 시작하지 않는다. r69 이전 골격을 이미 풀었다면 이전 Java namespace 경로는 빈 폴더임을 확인한 경우에만 제거한다. 파일이 존재하면 자동 삭제하지 말고 이관 대상을 확인한다. 새 운영/시험 패키지는 `io.utililabs.jag`로 통일하며 두 namespace를 혼용하지 않는다.
 
 **공개 문서와 기술 설정의 최종 확인:** 제외 규칙은 확장자/경로 기반 보조 수단이다. Git 대소문자 설정에 관계없이 공개 문서 허용 경로는 ROOT `README.md`와 `docs/`다. 다른 대소문자·하위 복제본 및 평문/JSON 등으로 변환한 내부 설계는 금지한다. 신규 문서/키 형식이 생기면 제외 규칙과 index/내용 검사를 함께 갱신한다. 명시 승인 없이 실제 저장소의 추적/이력을 변경하지 않는다.
 
@@ -301,6 +337,7 @@ admin-ui/src/features/apis/
 2. 신규 파일은 한 가지 책임·명확한 이름·입출력 계약·권한·오류/복귀·시험 위치가 있을 때 생성한다. 하위 폴더는 여러 관련 책임을 묶거나 내부 응집 단위를 분명하게 나누는 경우에 생성한다. 승인된 feature/모듈 내부에서 기존 표준을 따르는 추가 파일·하위 폴더는 매 건 별도 사용자 승인 없이 개발할 수 있다(착수 승인 후).
 3. 새로운 **최상위 Java 모듈, admin-ui feature, source set, build module, 운영 의존성, 공통 추상화의 새 계층, 외부 거래/권한/DB/제품 범위 변경**은 기존 표준으로 처리 불가능한 근거·영향·테스트를 제시하고 PM/사용자 승인 전 확정하지 않는다. 패키지 및 디렉터리 표준 자체 변경 시 §7과 해당 매핑을 먼저 갱신하고 이동/호환성/전체 회귀를 검증한다. 기능 추가 필요를 이유로 기존 승인 범위를 임의 확대하지 않는다.
 4. 변경과 함께 관련 시험과 의존·import·명명·권한·공통 재사용·Git 보호 검사를 준비한다. 시험은 전체 구현 후 마지막에 통합 실행한다. 실제 업무 시나리오/DB/브라우저까지 연결하고 D별 완료 조건의 근거를 인계한다. 미구현/미검증을 완료 표시하지 않는다. 정상 동작의 불필요한 리팩터링, 임시 중복 코드·폴더 누적을 금지한다.
+5. 한 번 쓰고 버릴 파일(조사·변환 스크립트, 중간 결과, 캡처, 실행 로그)은 프로젝트 밖 OS 임시 폴더에 만들고 쓰고 나면 바로 지운다. 조건을 끝내거나 작업을 멈추기 전에 `git status --short --ignored`로 더 쓰지 않는 파일·폴더와 대체된 소스를 확인해 정리한다. 직접 만들지 않은 파일은 내용과 참조를 먼저 확인하고, 판단이 서지 않으면 지우지 않고 소유자에게 묻는다(04 U120).
 
 **정본 전달 전 선제 검수 (PM):** 사용자에게 보내기 전에 ① 승인 범위·제품 독립성·명명, ② 실제 디렉터리와 7종 문서의 경로/소유권, ③ 최초 개발·빌드·운영·시험·갱신 흐름, ④ 공통 기능 중복/누락·실패·보안 경계, ⑤ 압축 해제·Git 제외 및 내부 문서 참조·해시를 교차 대조한다. 발견한 공통 원인은 영향을 받는 곳까지 수정하며 이미 통과한 파일은 영향 없음 근거로 승계한다. 제품/설계/실행 검수 결과를 분리하고 변경 전후의 미결 조건·수정 위치·재검수 근거를 04에 기록한다. 사용자가 지적해야 할 문제를 발견만 하고 넘기지 않는다. 실제 근거가 부족하거나 정책 승인이 필요한 사항은 임의 확정하지 않으며, 그 조건만 분리하고 독립 가능한 검수를 종결한다.
 

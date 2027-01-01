@@ -1,11 +1,12 @@
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {Section} from '../../../shared/ui/pages/Section';
-import {allPermissionKeys, menuActions, PermAction, permActions, permissionMenus} from '../../../app/router/permissions';
+import {type PermissionMenu, type PermAction, permActions} from '../../../shared/auth/permission-actions';
 import {grantProblems, RoleGrantPort, RoleGrants} from '../model/role-grants';
 
 interface Props {
   port: RoleGrantPort;
+  menus: readonly PermissionMenu[];
   /** 상세에서 연 권한 그룹 ID. */
   group: string;
   /**
@@ -28,10 +29,7 @@ interface State {
   message: string;
 }
 
-const menus = permissionMenus();
-/** 메뉴 묶음(대메뉴 > 중메뉴) 순서. 표에서 묶음 머리 행으로 보인다. */
-const sections = [...new Set(menus.map(m => m.group + (m.section ? ' > ' + m.section : '')))];
-const sectionOf = (m: (typeof menus)[number]) => m.group + (m.section ? ' > ' + m.section : '');
+const sectionOf = (m: PermissionMenu) => m.group + (m.section ? ' > ' + m.section : '');
 
 /**
  * 권한 그룹의 메뉴·버튼 권한 표(04 U52).
@@ -72,13 +70,17 @@ export class PermissionMatrix extends React.Component<Props, State> {
     const g = this.current();
     const allow = new Set(g?.keys ?? []);
     const deny = new Set(g?.denies ?? []);
-    return allPermissionKeys().filter(k => this.cell(k) !== this.cell(k, allow, deny)).length;
+    return this.props.menus.flatMap(m => m.actions.map(a => m.id + ':' + a)).filter(k => this.cell(k) !== this.cell(k, allow, deny)).length;
   };
   private setDraft = (next: Set<string>, deny: Set<string> = new Set(this.state.deny)) => {
     for (const k of next) deny.delete(k);
     this.setState({draft: next, deny, message: '', error: ''}, () => this.props.onGuard(this.changes() > 0, false));
   };
   /** 칸 하나를 미부여 → 허용 → 거부 → 미부여 순서로 바꾼다. 허용하면 조회도 허용, 조회 허용을 끄면 그 메뉴 허용 전체를 끈다. */
+  private menuActions(menu: string) {
+    return this.props.menus.find(m => m.id === menu)?.actions ?? [];
+  }
+
   private cycle = (menu: string, a: PermAction) => {
     const k = menu + ':' + a;
     const next = new Set(this.state.draft);
@@ -89,21 +91,21 @@ export class PermissionMatrix extends React.Component<Props, State> {
       next.add(menu + ':view');
       deny.delete(menu + ':view');
     } else if (now === 'allow') {
-      if (a === 'view') for (const x of menuActions(menu)) next.delete(menu + ':' + x);
+      if (a === 'view') for (const x of this.menuActions(menu)) next.delete(menu + ':' + x);
       else next.delete(k);
       deny.add(k);
     } else deny.delete(k);
     this.setDraft(next, deny);
   };
   private toggleRow = (menu: string) => {
-    const acts = menuActions(menu);
+    const acts = this.menuActions(menu);
     const all = acts.every(a => this.state.draft.has(menu + ':' + a));
     const next = new Set(this.state.draft);
     for (const a of acts) (all ? next.delete(menu + ':' + a) : next.add(menu + ':' + a));
     this.setDraft(next);
   };
   private toggleColumn = (a: PermAction) => {
-    const owners = menus.filter(m => m.actions.includes(a));
+    const owners = this.props.menus.filter(m => m.actions.includes(a));
     const all = owners.every(m => this.state.draft.has(m.id + ':' + a));
     const next = new Set(this.state.draft);
     for (const m of owners) {
@@ -118,13 +120,13 @@ export class PermissionMatrix extends React.Component<Props, State> {
     this.setDraft(next);
   };
   private save = async () => {
-    const problems = grantProblems([...this.state.draft], [...this.state.deny]);
+    const problems = grantProblems(this.props.menus, [...this.state.draft], [...this.state.deny]);
     if (problems.length) return this.setState({error: problems[0]});
     if (this.state.reason.trim().length < 2) return this.setState({error: '변경 사유를 입력하세요. 사유는 관리자 작업 이력에 남습니다.'});
     this.setState({busy: true, error: ''});
     this.props.onGuard(true, true);
     try {
-      const saved = await this.props.port.save(this.props.group, [...this.state.draft], [...this.state.deny], this.state.reason.trim());
+      const saved = await this.props.port.save(this.props.group, [...this.state.draft], [...this.state.deny], this.state.reason.trim(), this.current()?.revision);
       if (!this.alive) return;
       this.setState(s => ({
         busy: false,
@@ -132,7 +134,7 @@ export class PermissionMatrix extends React.Component<Props, State> {
         all: (s.all ?? []).map(g => (g.group === saved.group ? saved : g)),
         draft: new Set(saved.keys),
         deny: new Set(saved.denies),
-        message: `저장했습니다. 이 그룹 계정 ${saved.accounts}명의 권한이 모든 인스턴스에 바로 반영됩니다(재시작 없음).`
+        message: `저장했습니다. 이 그룹 계정 ${saved.accounts}명의 권한은 다음 요청부터 다시 검사합니다.`
       }));
       this.props.onGuard(false, false);
     } catch (e) {
@@ -168,12 +170,12 @@ export class PermissionMatrix extends React.Component<Props, State> {
               </tr>
             </thead>
             <tbody>
-              {sections.map(sec => (
+              {[...new Set(this.props.menus.map(sectionOf))].map(sec => (
                 <React.Fragment key={sec}>
                   <tr className="perm-section">
                     <th colSpan={permActions.length + 1}>{sec}</th>
                   </tr>
-                  {menus
+                  {this.props.menus
                     .filter(m => sectionOf(m) === sec)
                     .map(m => (
                       <tr key={m.id}>
@@ -249,7 +251,7 @@ export class PermissionMatrix extends React.Component<Props, State> {
   private compareView() {
     const all = this.state.all ?? [];
     const a = this.state.compareAction;
-    const owners = menus.filter(m => m.actions.includes(a));
+    const owners = this.props.menus.filter(m => m.actions.includes(a));
     return (
       <>
         <label className="perm-compare-pick">

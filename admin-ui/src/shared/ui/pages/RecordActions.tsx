@@ -47,10 +47,10 @@ interface State {
   lists: Lists;
   /** 대상의 현재 설정값. 목록 열에 없는 값으로 조치 해당 여부를 정할 때 쓴다(appliesTo). */
   record?: Values;
+  revision?: number;
   uncertain: boolean;
   /**
-   * 팝업 흐름(04 U99): 머리말 대표 조치나 본문(연간 달력 등)에서 연 조치는 그 자리에서 팝업으로 입력·결과를 보인다.
-   * 업무 조치 표에서 연 조치는 표 아래에 그대로 펼친다. 'result'는 실행 후 결과를 팝업으로 보여 주는 단계다.
+   * 입력과 결과는 어디서 열었든 팝업으로 보인다(04 U124). 'form'은 입력, 'result'는 실행 결과 단계다.
    */
   popup: false | 'form' | 'result';
 }
@@ -58,7 +58,7 @@ interface State {
 /**
  * 상세 맨 아래 공통 '업무 조치' 섹션. 조치를 성격별로 한 줄씩 묶고, 권한이 없는 조치는 보이지 않으며(04 U88) 상태 때문에 못 쓰는 조치는 숨기지 않고 이유를 함께 보여 준다.
  * [복사등록]·[수정]은 모든 화면에서 같은 자리(머리말 오른쪽)에 둔다.
- * 모든 조치는 [버튼 → 입력(사유·본인 확인) → 확인창 → 결과] 한 흐름이다. 결과 불명 응답은 성공으로 표시하지 않으며
+ * 모든 조치는 [버튼 → 입력 팝업(사유·본인 확인) → 확인창 → 결과] 한 흐름이다. 입력할 것이 없는 점검은 바로 실행한다. 결과 불명 응답은 성공으로 표시하지 않으며
  * 같은 요청을 자동 재전송하지 않는다. 일회 표시값(새 Secret 등)은 이 화면을 벗어나면 다시 볼 수 없다.
  */
 export class RecordActions extends React.Component<Props, State> {
@@ -81,7 +81,8 @@ export class RecordActions extends React.Component<Props, State> {
   private alive = false;
   /** 파일 칸에서 고른 파일(조치 요청에 함께 보낸다). 조치를 새로 열면 비운다. */
   private files: Record<string, File> = {};
-  private first: HTMLDivElement | null = null;
+  /** 본문(연간 달력 등)에서 연 조치. 업무 조치 표가 보이지 않는 자리이므로 결과 문구도 팝업으로 알린다. */
+  private remote = false;
   componentDidMount() {
     this.alive = true;
     this.loadLists();
@@ -123,7 +124,7 @@ export class RecordActions extends React.Component<Props, State> {
   /** 참조 목록(선택지·다른 행 상태에 따른 사용 불가 사유 원천)을 다시 읽는다. 조치 후에도 새로 읽어 사유를 최신으로 유지한다. */
   private loadLists() {
     this.props.port
-      .lists()
+      .lists(this.props.screen)
       .then(lists => this.alive && this.setState({lists}))
       .catch(() => undefined);
     // 값으로 판정하는 조치가 있을 때만 대상 값을 읽는다. 읽기 실패 시 그 조치는 보이지 않는다(서버가 실행 직전에 다시 판정).
@@ -138,16 +139,19 @@ export class RecordActions extends React.Component<Props, State> {
     this.context.set(null);
     this.props.onGuard(false, false);
   }
-  private start = (a: ActionSpec, preset?: Readonly<Record<string, string>>, popup = false) => {
+  private start = (a: ActionSpec, preset?: Readonly<Record<string, string>>, remote = false) => {
     this.files = {};
+    this.remote = remote;
     // 확인 중 목록이 바뀌어도 사용자가 보지 않은 버전으로 조치하지 않는다.
     const snapshot = a.confirmation?.(this.props.row, this.state.lists);
     const values: Values = {...snapshot?.expected};
     for (const f of a.fields || []) values[f.key] = preset?.[f.key] ?? (typeof f.initial === 'function' ? f.initial(this.state.lists) : f.initial || '');
     this.props.onGuard(false, false);
-    // 머리말 버튼에서 열어도 입력 칸이 보이도록 입력 영역으로 옮긴 뒤 첫 칸에 초점을 준다.
+    // 입력할 것이 없는 조회·시험(사유·본인 확인 없음)은 입력 팝업 없이 바로 실행하고 결과만 보인다.
+    const direct = (a.fields || []).every(f => !!preset?.[f.key]) && a.reason === false && !a.reauth && !a.danger;
     this.setState(
       {
+        revision: this.props.port.revisionOf?.(this.props.row),
         action: snapshot ? {...a, effect: snapshot.impact + ' ' + a.effect} : a,
         values,
         errors: {},
@@ -155,13 +159,10 @@ export class RecordActions extends React.Component<Props, State> {
         password: '',
         error: '',
         result: null,
-        popup: popup ? 'form' : false
+        popup: direct ? false : 'form'
       },
       () => {
-        // 입력할 것이 없는 조회·시험(사유·본인 확인 없음)은 팝업 양식 없이 바로 실행하고 결과를 팝업으로 보인다.
-        if (popup && (a.fields || []).every(f => !!preset?.[f.key]) && a.reason === false && !a.reauth && !a.danger) return this.review();
-        if (!popup) this.first?.scrollIntoView({block: 'center'});
-        this.first?.querySelector<HTMLElement>('input:not([disabled]), select:not([disabled]), textarea')?.focus({preventScroll: true});
+        if (direct) this.review();
       }
     );
   };
@@ -190,10 +191,10 @@ export class RecordActions extends React.Component<Props, State> {
     this.props.onGuard(true, true);
     this.setState({busy: true, confirm: false});
     try {
-      const r = await this.props.port.act(this.props.screen, this.props.row[0], a.id, this.state.values, this.state.reason.trim(), this.state.password, this.files);
+      const r = await this.props.port.act(this.props.screen, this.props.row[0], a.id, this.state.values, this.state.reason.trim(), this.state.password, this.files, this.state.revision);
       if (!this.alive) return;
       this.props.onGuard(false, false);
-      this.setState(st => ({busy: false, action: null, result: r, password: '', reason: '', popup: st.popup ? 'result' : false}));
+      this.setState(st => ({busy: false, action: null, result: r, password: '', reason: '', popup: this.remote || r.result || r.oneTime ? 'result' : false}));
       if (r.removed) this.props.onChanged(r.message);
       else if (a.reason !== false || a.danger) {
         this.props.onChanged();
@@ -206,6 +207,7 @@ export class RecordActions extends React.Component<Props, State> {
       this.setState({
         busy: false,
         password: '',
+        popup: 'form',
         uncertain: !definite,
         error: definite ? e.message : '처리 결과를 확인하지 못했습니다. 목록을 다시 조회해 실제 반영 여부를 확인한 뒤 진행하세요.'
       });
@@ -228,23 +230,17 @@ export class RecordActions extends React.Component<Props, State> {
       </>
     );
   }
-  /** 조치 입력 양식. 팝업이면 제목은 팝업 머리말에, 실행 버튼은 팝업 아래 줄([닫기] [실행])에 둔다. */
-  private renderForm(a: ActionSpec, popup: boolean, formId: string) {
+  /** 조치 입력 양식. 제목은 팝업 머리말에, 실행 버튼은 팝업 아래 줄([취소] [실행])에 둔다. */
+  private renderForm(a: ActionSpec) {
     const {row} = this.props;
     const {busy} = this.state;
     return (
-      <div
-        className="action-form"
-        ref={n => {
-          this.first = n;
-        }}
-      >
-        {!popup && <h4>{a.label}</h4>}
+      <div className="action-form">
         <p>
           {a.help} <b>결과:</b> {a.effect}
         </p>
         <form
-          id={formId}
+          id="action-form-popup"
           noValidate
           onSubmit={e => {
             e.preventDefault();
@@ -313,22 +309,12 @@ export class RecordActions extends React.Component<Props, State> {
             )}
           </div>
           {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
-          {!popup && (
-            <div className="action-buttons end">
-              <button type="button" onClick={this.cancel} disabled={busy}>
-                취소
-              </button>
-              <button type="submit" className={a.danger ? 'danger' : 'primary'} disabled={busy}>
-                {a.label}
-              </button>
-            </div>
-          )}
         </form>
       </div>
     );
   }
   render() {
-    const {row, actions} = this.props;
+    const {row} = this.props;
     const {action: a, busy, result} = this.state;
     // 권한이 없는 조치는 목록에서 뺀다(04 U88). 남은 조치 중 상태 때문에 못 쓰는 것만 비활성 + 이유로 보인다.
     const shown = this.visible();
@@ -379,18 +365,19 @@ export class RecordActions extends React.Component<Props, State> {
           })}
           {this.props.children}
         </ActionTable>
-        {a && !this.state.popup && this.renderForm(a, false, 'action-form-inline')}
         {this.state.popup === 'form' && a && (
           <ReadDialog
             title={a.label}
+            form
+            busy={busy}
             onClose={this.cancel}
             footerEnd={
-              <button type="submit" form="action-form-popup" className={a.danger ? 'danger' : 'primary'} disabled={busy}>
-                {a.label}
+              <button type="submit" form="action-form-popup" className={a.danger ? 'danger' : 'primary'} disabled={busy || this.state.uncertain}>
+                {busy ? '처리 중…' : a.label}
               </button>
             }
           >
-            {this.renderForm(a, true, 'action-form-popup')}
+            {this.renderForm(a)}
           </ReadDialog>
         )}
         {this.state.popup === 'result' && result && (

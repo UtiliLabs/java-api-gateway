@@ -12,7 +12,7 @@ import {
   validateEntry,
   sameEntry
 } from '../src/features/catalog-management/model/catalog-contract';
-/** 검토 대역: 후보와 활성값의 차이를 실제 화면에서 검토한다. DB/승인/노드 ACK는 구현하지 않는다. */
+/** 검토 대역: 저장과 함께 활성값을 갱신한다. DB/승인/노드 ACK는 구현하지 않는다. */
 export function createCatalogStore(
   assertSession: () => void,
   permissions: () => {read: boolean; write: boolean; apply: boolean} = () => ({read: true, write: true, apply: true}),
@@ -41,7 +41,7 @@ export function createCatalogStore(
       }))
     }
   });
-  let states: Record<CatalogKind, Pick<CatalogSnapshot, 'version' | 'generation' | 'items'>> = initial();
+  let states: Record<CatalogKind, Required<Pick<CatalogSnapshot, 'version' | 'generation' | 'items'>>> = initial();
   const access = (kind: CatalogKind, action: 'read' | 'write' | 'apply', version?: number) => {
     assertSession();
     const p = permissions();
@@ -72,7 +72,7 @@ export function createCatalogStore(
     async read(kind) {
       const s = access(kind, 'read');
       const p = permissions();
-      return {...clone(s), canWrite: p.write, canApply: p.apply};
+      return {...clone(s), canWrite: p.write, canChangeStatus: p.write};
     },
     async activeCodes() {
       assertSession();
@@ -94,37 +94,20 @@ export function createCatalogStore(
     async save(c) {
       const {s, old} = check(c);
       const entry: Entry = clone(c.entry);
-      if (old) {
-        if (sameEntry(entryOf(old), entry)) return 'UNCHANGED';
-        if (sameEntry(old.active, entry)) {
-          // 기존 후보를 활성값으로 되돌리는 명시 저장: 운영 세대는 그대로 유지한다.
-          old.candidate = null;
-          old.revision++;
-          s.version++;
-          return 'CANDIDATE_CLEARED';
-        }
-        old.candidate = entry;
-        old.revision++;
-      } else s.items.push({active: null, candidate: entry, revision: 1});
-      s.version++;
-      return 'SAVED';
-    },
-    async apply(kind, id, version) {
-      const s = access(kind, 'apply', version),
-        item = s.items.find(i => entryOf(i).id === id);
-      if (!item?.candidate) throw new CatalogError('CONFLICT');
-      validateEntry(kind, item.candidate, item.active);
-      if (sameEntry(item.active, item.candidate)) throw new CatalogError('CONFLICT');
+      if (old && sameEntry(entryOf(old), entry)) return 'UNCHANGED';
       try {
         prepare();
       } catch {
         throw new CatalogError('PREPARE_FAILED');
       }
-      item.active = clone(item.candidate);
-      item.candidate = null;
-      item.revision++;
+      if (old) {
+        old.active = entry;
+        old.candidate = null;
+        old.revision++;
+      } else s.items.push({active: entry, candidate: null, revision: 1});
       s.version++;
       s.generation++;
+      return 'APPLIED';
     },
     reset() {
       states = initial();

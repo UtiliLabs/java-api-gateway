@@ -25,8 +25,7 @@ for (const f of walk(path.join(root, 'src')).filter(f => /\.tsx?$/.test(f))) {
 const guide = /^(전체( \(.+\)|\(.+\))?|선택 안 함|선택|선택하세요|상속|기존 값 유지|직접 입력|.+ 선택|기존 연결 정책 사용|환경 기본값 상속.*|최상위 \(.+\))$/;
 /** 업무 데이터가 아니라 화면 조작 방식인 선택(저장·전송 값이 아님). 늘리려면 이유를 적는다. */
 const uiOnly = {
-  'DashboardPage.tsx': /^최근 \d분$/, // 보는 시간 폭
-  'AccountPage.tsx': /^(새 값 입력|삭제)$/, // 입력 방식
+  'DashboardCharts.tsx': /^최근 \d분$/, // 보는 시간 폭
   'DesignWorkspace.tsx': /^(환경 기본값 상속 \(80개\)|직접 설정|Adapter|기본 Gateway 로그|직접)$/, // 직접 입력 여부·보기 대상
   'ExcelReview.tsx': /.*/ // 검토 시나리오 선택기(운영 번들에 없음)
 };

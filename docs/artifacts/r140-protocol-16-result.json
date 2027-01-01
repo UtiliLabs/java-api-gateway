@@ -11,7 +11,7 @@
     },
     {
       "path": "admin-ui/review/policy-review-model.ts",
-      "sha256": "972cf96d247faea873886d6dfad38620269b117067d1963e4abd4a59ce35ff26"
+      "sha256": "35192ea97ca15f08f03667d0b3083e6e3c9deb54a912b3e65647d012e5efb012"
     },
     {
       "path": "admin-ui/review/detail-store.ts",
@@ -19,7 +19,7 @@
     },
     {
       "path": "docs/reference/core-engine-design.md",
-      "sha256": "e2375699da48fa24981ae0b395d5cb66ca1cab8f8a034e966ebd7ac2b1bcbb53"
+      "sha256": "38bd90a57e581ff7b91dcaf4278b0f19f3b47cb74931ac5ff7f5a992b4606ee1"
     }
   ],
   "total": 85,

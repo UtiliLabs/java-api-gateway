@@ -151,7 +151,7 @@
 | 다중 노드·용량 | [설계 검산](r111-node-capacity-result.json), [초기 용량 계약 검산](r108-capacity-cases.json), [용량 계약](../reference/adapter-capacity-contract.md). 순차/산술 모델만. |
 | 최신 UI 디자인 시안 | [조작 시안](../reference/adapter-capacity-preview.html), [r112 브라우저 49/49](r112-capacity-preview-result.json), 재현 `../tools/verify-capacity-preview-r112.py`, 최신 r112 캡처. 0대·노드 증감·공유 한도·파일 로그 등 독립 HTML 시안. |
 | 32개 화면 구조/표본 | [동기화 기준선](ui-sync-baseline.json), [표본 범위](ui-review/sample-coverage.md), [7개 화면 조회 419조건](ui-review/source-search-r107-result.json), [DB 논리/기능/읽기 추적](r107-db-trace.json). 전체 의미·업무/보안 합격 아님. |
-| 공통 코드/메시지 | [개발 표준 §2.1.1](../reference/development-standards.md#211-카탈로그의-단일-권위행위-계약-c220225), [최종 r105 조작](ui-review/catalog-management-r105-result.json), [경계](ui-review/catalog-edge-r105-result.json), [전체 표본](ui-review/full-list-simulation-r105-result.json). 기존 Word/UI 전체 통합은 별도. |
+| 공통 코드/메시지 | [개발 표준 §2.1](../reference/development-standards.md#21-메뉴와-데이터-계약), [최종 r105 조작](ui-review/catalog-management-r105-result.json), [경계](ui-review/catalog-edge-r105-result.json), [전체 표본](ui-review/full-list-simulation-r105-result.json). 기존 Word/UI 전체 통합은 별도. |
 | 계정·메뉴·운영·DB 로그 | [현행 UI 적용표](../reference/ui-coverage.md), [공통 운영](../reference/operational-ui-contract.md), [메뉴·이력](../reference/menu-history-contract.md). 해당 업무의 현행 스크립트·결과만 참조. 이전 개정의 증거는 원본 ZIP에서 필요 시 확인. |
 | 시각 | 현행 01 55p/02 406p(기존 유지)/03 56p = 517p, 02 303장. 전체 확대 육안·시안 통합 미종결. 원본 이미지 및 색인 유지. |
 

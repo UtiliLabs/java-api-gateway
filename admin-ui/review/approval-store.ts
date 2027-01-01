@@ -35,7 +35,7 @@ const reasons: Record<ApprovalType, readonly string[]> = {
   폐기: ['대체 거래 전환 완료로 미사용 거래 폐기']
 };
 const changeSets = [
-  (t: string) => [{field: '제한 시간', before: t, after: '8초'}],
+  (t: string) => [{field: '전체 제한 시간', before: t, after: '8초'}],
   (_: string, path: string) => [{field: 'TGT Endpoint', before: path, after: path.replace('/v1/', '/v2/').replace(/^\/(?!v2)/, '/v2/')}],
   () => [
     {field: '인증 방식', before: 'OAuth', after: 'OAuth + mTLS'},
@@ -105,7 +105,7 @@ export function createApprovalStore(
             {field: 'SRC 통신 설정', before: '없음 (신규)', after: srcRef},
             {field: 'TGT', before: '없음 (신규)', after: route?.[1] || tgtId},
             {field: 'TGT Endpoint', before: '없음 (신규)', after: path},
-            {field: '제한 시간', before: '없음 (신규)', after: timeout.replace('시스템 ', '')},
+            {field: '전체 제한 시간', before: '없음 (신규)', after: timeout.replace('시스템 ', '')},
             {field: '인증 방식', before: '없음 (신규)', after: 'OAuth'},
             {field: '사용 상태', before: '없음 (신규)', after: '사용'}
           ]

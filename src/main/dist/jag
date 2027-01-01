@@ -1,0 +1,8 @@
+#!/bin/sh
+# JAG 설치 명령. 옆에 있는 jag.war를 그대로 실행하므로 서버에 배포하는 파일과 항상 같은 버전이다.
+set -eu
+home=$(CDPATH= cd -P -- "$(dirname -- "$0")" && pwd)
+# 서버별 설정은 config/application.properties에서 읽는다. 다른 위치를 쓰면 이 환경 변수를 먼저 지정한다.
+: "${SPRING_CONFIG_ADDITIONAL_LOCATION:=optional:file:$home/config/}"
+export SPRING_CONFIG_ADDITIONAL_LOCATION
+exec "${JAVA_HOME:+$JAVA_HOME/bin/}java" -Dfile.encoding=UTF-8 -jar "$home/jag.war" "$@"

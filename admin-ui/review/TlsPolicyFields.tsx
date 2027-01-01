@@ -122,7 +122,7 @@ export function ApiSecurityFields({
   return (
     <>
       <FormSection
-        title="수신 인증 정책"
+        title="인증 · 호출 허용"
         note={`적용되는 추가 요구: ${[x.mtls && 'mTLS', x.oauth && 'OAuth'].filter(Boolean).join(' + ') || '없음'} · Adapter가 요구하는 조건은 거래에서 풀 수 없습니다.`}
       >
         <label className="check-field">

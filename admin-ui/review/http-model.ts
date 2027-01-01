@@ -203,14 +203,15 @@ export function validateHttp(source: boolean, endpoint: string, h: HttpFields | 
 }
 
 /** 상세 표시용 요약 문장 [이름, 값]. 비밀은 자산 ID만 보인다. */
-export function httpFacts(source: boolean, h: HttpFields, timeout?: string): (readonly [string, string])[] {
+export function httpFacts(source: boolean, h: HttpFields): (readonly [string, string])[] {
   const ver = h.version === 'HTTP2' ? 'HTTP/1.1 · HTTP/2' : 'HTTP/1.1';
   if (source) {
     const rules = h.allowRules.length ? h.allowRules.map(r => `${r.item} ∈ {${r.values}}`).join(' 그리고 ') : '미사용';
     return [
-      ['HTTP 버전', ver],
-      ['요청 한도', `본문 ${Number(h.maxBodyBytes).toLocaleString()} 바이트 · 헤더 ${Number(h.maxHeaderBytes).toLocaleString()} 바이트`],
+      ['요청 본문 최대 크기', `${Number(h.maxBodyBytes).toLocaleString()} 바이트`],
+      ['요청 헤더 최대 크기', `${Number(h.maxHeaderBytes).toLocaleString()} 바이트`],
       ['유휴 연결 종료', `${h.idleSeconds}초`],
+      ['HTTP 버전', ver],
       ['허용 IP/CIDR', h.allowCidrs.split('\n').map(x => x.trim()).filter(Boolean).join(', ') || '전체 허용 (거래 인증·인가 적용)'],
       ['요청 허용 조건', rules]
     ];
@@ -224,17 +225,20 @@ export function httpFacts(source: boolean, h: HttpFields, timeout?: string): (re
     OAUTH: `외부 OAuth · ${h.oauthTokenUrl || '미지정'} · Client ${h.oauthClientId || '미지정'}${h.oauthScope ? ' · Scope ' + h.oauthScope : ''} · 비밀 ${h.secretRef || '미지정'}`
   };
   return [
+    ['연결 제한 시간', inherit(h.connectMs)],
+    ['응답 읽기 제한 시간', inherit(h.readMs)],
     ['HTTP 버전', ver],
-    ['제한 시간', `전체 ${timeout || '통신 정책 상속'} · 연결 ${inherit(h.connectMs)} · 읽기 ${inherit(h.readMs)}`],
-    ['연결 풀', `서버별 최대 ${h.poolPerServer}개 · 획득 대기 ${h.acquireMs}ms · 유휴 ${h.idleSeconds}초`],
-    ['서버 분배', h.balance === 'FAILOVER' ? '주 서버 우선 (장애 시 다음)' : '순환 분배'],
+    ['대상 서버별 최대 연결 수', `${h.poolPerServer}개`],
+    ['연결 획득 대기', `${h.acquireMs}ms`],
+    ['유휴 연결 반납', `${h.idleSeconds}초`],
+    ['대상 서버 분배', h.balance === 'FAILOVER' ? '주 서버 우선 (장애 시 다음)' : '순환 분배'],
     [
-      '상태 확인',
+      '상태 확인 방식',
       h.health === 'NONE'
         ? '미사용 (실거래 실패로만 일시 제외)'
         : (h.health === 'HTTP' ? `HTTP ${h.healthMethod} ${h.healthPath} · 정상 ${h.healthCodes}` : 'TCP 연결') +
           ` · ${h.healthIntervalSec}초마다 · 제한 ${h.healthTimeoutMs}ms · ${h.healthFailures}회 연속 실패 시 제외`
     ],
-    ['송신 인증', authText[h.auth]]
+    ['송신 인증 방식', authText[h.auth]]
   ];
 }

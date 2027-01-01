@@ -1,0 +1,141 @@
+package io.utililabs.jag.configuration.deployment;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import io.utililabs.jag.configuration.deployment.DeploymentLedger.Job;
+import io.utililabs.jag.configuration.deployment.DeploymentLedger.JobState;
+import io.utililabs.jag.configuration.deployment.DeploymentLedger.Result;
+import io.utililabs.jag.configuration.revision.ReleaseStore;
+import io.utililabs.jag.configuration.revision.ReleaseStore.Active;
+import io.utililabs.jag.configuration.revision.ReleaseStore.ReleaseState;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
+
+/**
+ * 운영 버전을 바꾸는 유일한 곳이다. 환경마다 잠금 하나로 줄을 세워 한 번에 한 작업만 진행한다.
+ * 모든 대상이 준비를 마치면 운영 버전을 바꾸고, 모든 대상이 전환을 확인하면 끝낸다. 한 대라도 준비하지 못하면 바꾸지 않는다.
+ *
+ * <p>진행은 어느 인스턴스가 불러도 된다. 지휘하는 인스턴스가 따로 없으므로 한 대가 멈춰도 나머지가 이어 간다.
+ */
+public final class ActivationCoordinator {
+    /** 변경을 알리는 통로다. 알림은 빨리 깨우는 신호일 뿐이며 놓쳐도 주기 대조가 따라잡는다. */
+    static final String CHANNEL = "jag_configuration";
+    private static final int PREPARE_SECONDS = 60;
+    private static final int SWITCH_SECONDS = 30;
+    private final JdbcClient db;
+    private final TransactionTemplate transaction;
+    private final ReleaseStore releases;
+    private final DeploymentLedger ledger;
+
+    /** 업무 저장과 같은 데이터 원천과 트랜잭션을 쓴다. */
+    public ActivationCoordinator(JdbcClient db, TransactionTemplate transaction, ReleaseStore releases) {
+        this.db = db;
+        this.transaction = transaction;
+        this.releases = releases;
+        this.ledger = new DeploymentLedger(db);
+    }
+
+    /**
+     * 저장과 같은 트랜잭션에서 적용을 요청한다. 호출자는 {@link ReleaseStore#lock}으로 환경을 잠근 상태여야 한다.
+     * 앞선 적용이 없으면 바로 시작하고, 있으면 그 뒤에 최신 운영 버전 위에서 이어진다.
+     */
+    public UUID request(String environment, UUID owner, DeploymentPlan plan, UUID parent) {
+        UUID job = ledger.enqueue(environment, owner, plan, parent);
+        step(environment);
+        return job;
+    }
+
+    /** 대상의 보고나 시간 초과를 반영해 나아갈 수 있는 만큼 나아간다. 여러 인스턴스가 동시에 불러도 한 번만 처리한다. */
+    public void advance(String environment) {
+        transaction.executeWithoutResult(status -> {
+            releases.lock(environment);
+            step(environment);
+        });
+    }
+
+    private void step(String environment) {
+        boolean moved = true;
+        while (moved) {
+            var job = ledger.running(environment).orElse(null);
+            if (job != null) {
+                moved = progress(environment, job);
+            } else {
+                var next = ledger.waiting(environment).orElse(null);
+                moved = next != null && !start(environment, next);
+            }
+        }
+    }
+
+    /** 인스턴스가 할 일이 생겼을 때만 깨운다. 커밋해야 전달되므로 저장이 취소되면 알림도 나가지 않는다. */
+    private void wake(String environment) {
+        db.sql("SELECT pg_notify(:channel, :env)").param("channel", CHANNEL).param("env", environment)
+                .query((row, n) -> true).single();
+    }
+
+    /** 대기 작업을 시작한다. 대상이 없으면 저장된 변경을 적용 대기로 남기고 끝낸다. 진행 중이 되면 참이다. */
+    private boolean start(String environment, Job job) {
+        var targets = ledger.targets(environment);
+        if (targets.isEmpty() || job.plan().needsGateway() && targets.stream().noneMatch(DeploymentLedger.Target::gateway)) {
+            ledger.finish(job.id(), JobState.FAILED, "NO_TARGET");
+            return false;
+        }
+        var active = releases.active(environment);
+        var opened = releases.open(environment, active.release(), changes(job.plan()));
+        ledger.begin(job.id(), job.plan().opened(active.release(), active.generation(), opened.release()), opened.digest(),
+                targets, PREPARE_SECONDS);
+        wake(environment);
+        return true;
+    }
+
+    /** 진행 중인 작업을 판정한다. 작업이 끝나 다음 작업을 볼 수 있으면 참이다. */
+    private boolean progress(String environment, Job job) {
+        var active = releases.active(environment);
+        var results = ledger.results(job.id());
+        return active.release().equals(job.plan().release()) ? confirm(job, results) : prepare(environment, job, active, results);
+    }
+
+    private boolean prepare(String environment, Job job, Active active, List<Result> results) {
+        var failed = results.stream().filter(result -> result.state() == NodeResult.FAILED).findFirst().orElse(null);
+        boolean waiting = results.stream().anyMatch(result -> result.state() == NodeResult.PENDING);
+        boolean lost = results.stream().anyMatch(Result::gone);
+        if (failed == null && !waiting && !lost) {
+            releases.activate(environment, active, job.plan().release(), changes(job.plan()));
+            ledger.extend(job.id(), SWITCH_SECONDS);
+            wake(environment);
+            return false;
+        }
+        if (failed == null && !lost && !job.expired()) {
+            return false;
+        }
+        // 하나라도 준비하지 못하면 아무도 바꾸지 않는다. 저장된 변경은 적용 대기로 남는다.
+        ledger.abandon(job.id(), NodeResult.PENDING, NodeResult.TIMEOUT, "NOT_PREPARED");
+        ledger.abandon(job.id(), NodeResult.RUNNING, NodeResult.FAILED, "CANCELLED");
+        releases.state(job.plan().release(), ReleaseState.FAILED);
+        ledger.finish(job.id(), JobState.FAILED, failed != null ? failed.reason() : lost ? "NODE_LOST" : "TIMEOUT");
+        return true;
+    }
+
+    private boolean confirm(Job job, List<Result> results) {
+        var states = results.stream().map(Result::state).collect(Collectors.toSet());
+        if (states.equals(Set.of(NodeResult.SUCCESS))) {
+            ledger.finish(job.id(), JobState.SUCCESS, null);
+            return true;
+        }
+        boolean open = results.stream().anyMatch(result -> result.state() == NodeResult.RUNNING && !result.gone());
+        if (open && !job.expired()) {
+            return false;
+        }
+        // 운영 버전은 이미 바뀌었다. 답하지 않은 대상은 실패로 단정하지 않고, 돌아오면 주기 대조로 따라온다.
+        ledger.abandon(job.id(), NodeResult.RUNNING, NodeResult.UNKNOWN, "NOT_CONFIRMED");
+        releases.state(job.plan().release(), ReleaseState.PARTIAL);
+        ledger.finish(job.id(), JobState.PARTIAL, "NOT_CONFIRMED");
+        return true;
+    }
+
+    private static List<ReleaseStore.Change> changes(DeploymentPlan plan) {
+        return plan.changes().stream()
+                .map(change -> new ReleaseStore.Change(change.object(), change.version(), change.menu())).toList();
+    }
+}

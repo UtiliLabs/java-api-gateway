@@ -5,7 +5,7 @@ import type {SearchDefaults} from '../../../shared/ui/tables/table-preferences';
 import {Row} from '../../../shared/api/ui-port';
 import {SearchConditions} from '../../../shared/ui/search/SearchConditions';
 import {SearchField, SearchSlot, validateSlots} from '../../../shared/ui/search/search-conditions';
-import {HISTORY_PRESET_HOURS, HistoryContext, HistoryQuery, defaultHistory, presetLabel, presetOf, recentHistory, validateHistory, withSeconds} from '../model/history-query';
+import {HISTORY_PRESET_HOURS, HistoryContext, HistoryQuery, defaultHistory, presetLabel, presetOf, recentHistory, validateHistory} from '../model/history-query';
 
 interface Props {
   context: HistoryContext;
@@ -25,6 +25,8 @@ interface Props {
 }
 interface State {
   draft: HistoryQuery;
+  /** 고른 빠른 기간(시간 수). 날짜를 직접 고치면 0이다. */
+  preset: number;
   extra: SearchSlot[];
   error: string;
   resetToken: number;
@@ -36,10 +38,13 @@ interface State {
  * 기본 노출은 기간을 포함한 3개(기간·식별 조건·결과/상태)이며, 나머지 항목은 공통 선택형 조건을
  * 같은 검색 줄에 추가한다. 화면에서는 목록 패널 맨 위 검색 줄(RecordsTable searchControls)에 놓여 일반 목록과 같은 구조로 보인다. [조회]는 기간 검증(KST, 최대 24시간)과 추가 조건 검증을 모두 통과해야 적용되며
  * 실패 시 이전 조회 결과를 유지한다. 빠른 기간(최근 1·3·5·12시간·1일)은 기간만 바꿔 즉시 조회하고,
- * [초기화]는 모든 조건을 기본으로 되돌린다.
+ * 빠른 기간을 고른 채 [조회]를 누르면 지금 시각까지의 기간으로 다시 맞춘다. [초기화]는 모든 조건을 기본으로 되돌린다.
  */
 export class HistorySearch extends React.Component<Props, State> {
-  state: State = {draft: {...this.props.query}, extra: [...(this.props.extraApplied || [])], error: '', resetToken: 0};
+  state: State = {
+    draft: {...this.props.query}, preset: presetOf(this.props.context, this.props.query),
+    extra: [...(this.props.extraApplied || [])], error: '', resetToken: 0
+  };
 
   private apply = (draft: HistoryQuery, extra: SearchSlot[]) => {
     const error = validateHistory(draft) || validateSlots(extra, this.props.extraFields || []);
@@ -53,24 +58,23 @@ export class HistorySearch extends React.Component<Props, State> {
   /** 모든 조건을 기본(최근 1시간·빈 값·추가 조건 없음)으로 복귀하고 즉시 조회한다. */
   private reset = () => {
     const draft = defaultHistory(this.props.context);
-    this.setState(s => ({draft, extra: [], error: '', resetToken: s.resetToken + 1}));
+    this.setState(s => ({draft, preset: presetOf(this.props.context, draft), extra: [], error: '', resetToken: s.resetToken + 1}));
     this.props.onApply(draft, []);
   };
   /** 빠른 기간(최근 1·3·5·12시간·1일): 기간만 바꾸고 나머지 조건은 유지한 채 바로 조회한다. */
   private recent = (hours: number) => {
     const draft = {...this.state.draft, ...recentHistory(this.props.context, hours)};
-    this.setState({draft});
+    this.setState({draft, preset: hours});
     this.apply(draft, this.state.extra);
   };
   private change = <K extends keyof HistoryQuery>(key: K, value: HistoryQuery[K]) =>
-    this.setState(s => ({draft: {...s.draft, [key]: value}, error: ''}));
+    this.setState(s => ({draft: {...s.draft, [key]: value}, preset: 0, error: ''}));
 
   render() {
     const {context: c, rows} = this.props;
     const {draft: q, error} = this.state;
     const auth = c.screen === 'auth-history',
       audit = c.screen === 'admin-audit';
-    const confirmed = this.props.query;
     // 검색 시각은 초 단위까지 입력한다(기록은 밀리초까지 있어도 종료 시각의 그 초 전체를 포함해 조회한다).
     const step = 1;
     const extraFields = this.props.extraFields || [];
@@ -86,7 +90,8 @@ export class HistorySearch extends React.Component<Props, State> {
           aria-label="검색 조건"
           onSubmit={e => {
             e.preventDefault();
-            this.apply(this.state.draft, this.state.extra);
+            if (this.state.preset) this.recent(this.state.preset);
+            else this.apply(this.state.draft, this.state.extra);
           }}
         >
           <div className="history-fields">
@@ -121,7 +126,7 @@ export class HistorySearch extends React.Component<Props, State> {
                 className="search-preset"
                 aria-label="빠른 기간 선택"
                 title="고르면 기준 시각부터 그 시간만큼 바로 조회합니다(최대 1일)."
-                value={presetOf(c, q)}
+                value={this.state.preset}
                 onChange={e => Number(e.target.value) && this.recent(Number(e.target.value))}
               >
                 <option value={0} disabled>

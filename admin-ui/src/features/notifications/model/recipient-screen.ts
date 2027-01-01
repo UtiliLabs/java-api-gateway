@@ -1,4 +1,4 @@
-import {Screen} from '../../../app/router/catalog';
+import type {Screen} from '../../../shared/config/screen-contract';
 /** 알림 수신 대상은 별도 메뉴가 아닌 동일 업무 내부의 읽기 모델이다. */
 export const recipientScreen: Screen = {
   id: 'notification-recipients',

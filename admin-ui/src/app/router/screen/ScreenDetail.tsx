@@ -1,0 +1,189 @@
+import {managedAuditScreens, logRegistrationScreens, auditColumns, auditValues, storedValue} from '../../../shared/ui/tables/audit-columns';
+import {DbLogException} from '../../../features/log-settings/components/DbLogException';
+import {DbLogPolicy} from '../../../features/log-settings/components/DbLogPolicy';
+import * as React from 'react';
+import {Row} from '../../../shared/api/ui-port';
+import {eventDisplay} from '../../../features/history-query/model/history-query';
+import {transactionColumns, transactionDisplay} from '../../../features/history-query/model/transaction-display';
+import {DeploymentEvidence} from '../../../features/deployment-history/model/deployment-display';
+import {DeploymentDetail} from '../../../features/deployment-history/components/DeploymentDetail';
+import {DetailFields} from '../../../shared/ui/pages/DetailFields';
+import {DetailSections} from '../../../shared/ui/pages/DetailSections';
+import {Section} from '../../../shared/ui/pages/Section';
+import {ApprovalRequestDetail} from '../../../features/api-approval/components/ApprovalRequestDetail';
+import {RecordPage} from '../../../shared/ui/pages/RecordPage';
+import type {ScreenProps as Props, ScreenState as State} from './screen-state';
+
+interface DetailProps {
+  props: Props;
+  state: Readonly<State>;
+  update: React.Component<Props, State>['setState'];
+  load: () => Promise<void>;
+  loadDetail: (id: string) => void;
+  detailKey: (row: Row) => string;
+  close: () => void;
+  closeException: () => void;
+  exceptionSaved: () => void;
+  startException: (copy?: boolean) => void;
+  save: (values: Row) => Promise<void>;
+  deploymentFor: (row: Row) => DeploymentEvidence | undefined;
+}
+
+/** 공통 상세·등록과 로그 예외·승인·설정 이력의 전용 상세를 선택한다. */
+export function ScreenDetail({props, state, update, load, loadDetail, detailKey, close, closeException,
+  exceptionSaved, startException, save, deploymentFor}: DetailProps) {
+  /** 상세 아래 '등록 및 수정 정보'(기록 메뉴는 '기록 저장 정보'). 감사 값을 주는 메뉴만 둔다. */
+  const metadataOf = (row: Row) => {
+    const id = props.screen.id;
+    if (!managedAuditScreens.has(id) && !logRegistrationScreens.has(id)) return undefined;
+    const log = logRegistrationScreens.has(id);
+    return (
+      <Section title={log ? '기록 저장 정보' : '등록 및 수정 정보'}>
+        <DetailFields
+          fields={
+            log
+              ? [['등록일시', storedValue(state.audit.get(row))]]
+              : auditColumns.map((c, i) => [c, auditValues(state.audit.get(row))[i]] as const)
+          }
+        />
+      </Section>
+    );
+  };
+  const referenceFor = (row: Row) => state.references.find(r => r.apiId === row[0]);
+  /** 기존 등록 관계는 상세 조회에만 사용한다. 등록/복사 후보의 저장 입력으로 재사용하지 않는다. */
+  const renderReferences = (row: Row) => {
+    const r = referenceFor(row);
+    return (
+      r && (
+        <Section title="참조 설정">
+          <DetailFields
+            fields={[
+              ['Client / 시스템·채널', r.client],
+              ['Scope', r.scope],
+              ['값 추출 항목', r.extraction],
+              ['요청 / 응답', r.format],
+              ['참조 정책', r.policies]
+            ]}
+          />
+        </Section>
+      )
+    );
+  };
+  const {screen, port} = props;
+  const d = state.dialog;
+  const history = state.history;
+  const trade = screen.id === 'transaction-logs',
+    deployment = screen.id === 'deployment-history';
+  const edit = screen.editable;
+  const isDb = screen.id === 'log-settings';
+  const exceptionDetail = isDb && d?.row && d.row[0] !== 'LOG-DEFAULT';
+  // 환경 공통 정책(LOG-DEFAULT)은 저장 방식·보존·적재 설정을 가진 전용 상세·수정 화면이다.
+  const defaultPolicy = isDb && d?.mode === 'detail' && d.row?.[0] === 'LOG-DEFAULT';
+  return state.exceptionCreate ? (
+    <DbLogException
+      port={port.dbException}
+      id={null}
+      initialCopy={state.exceptionCopy}
+      onGuard={props.onGuard}
+      requestLeave={props.requestLeave}
+      onClose={closeException}
+      onSaved={exceptionSaved}
+    />
+  ) : exceptionDetail ? (
+    <DbLogException
+      port={port.dbException}
+      id={d!.row![0]}
+      metadata={metadataOf(d!.row!)}
+      onGuard={props.onGuard}
+      requestLeave={props.requestLeave}
+      onClose={close}
+      onSaved={exceptionSaved}
+    />
+  ) : defaultPolicy ? (
+    <DbLogPolicy
+      port={port.dbLog}
+      onCopy={state.exceptionCanCreate ? () => startException(true) : undefined}
+      onClose={() => props.requestLeave(close)}
+      metadata={metadataOf(d!.row!)}
+      onGuard={props.onGuard}
+      requestLeave={props.requestLeave}
+    />
+  ) : (
+    d && (
+      <RecordPage
+        readOnlyMetadata={d.mode === 'detail' && d.row ? metadataOf(d.row) : undefined}
+        customDetail={
+          d.mode === 'detail' && d.row ? (
+            (screen.id === 'approvals' || screen.id === 'api-requests') && port.approvals ? (
+              <ApprovalRequestDetail
+                port={port.approvals}
+                id={d.row[0]}
+                decidable={screen.id === 'approvals'}
+                canApprove={!!props.permissions?.can('api-requests', 'approve')}
+                user={props.user}
+                onDecided={() => void load()}
+              />
+            ) : deployment ? (
+              <DeploymentDetail
+                row={d.row}
+                evidence={deploymentFor(d.row)}
+                environment={props.environment}
+              />
+            ) : state.detailStatus === 'loading' && !state.detailView ? (
+              <p className="section-note" role="status">
+                상세를 읽는 중입니다…
+              </p>
+            ) : state.detailStatus === 'error' ? (
+              <div className="notice warning-notice" role="alert">
+                상세를 읽지 못했습니다: {state.detailError}{' '}
+                <button type="button" className="text-link" onClick={() => d.row && loadDetail(detailKey(d.row))}>
+                  다시 읽기
+                </button>
+              </div>
+            ) : state.detailView ? (
+              <DetailSections view={state.detailView} />
+            ) : trade ? (
+              <Section title="기본 정보">
+                <DetailFields
+                  fields={transactionColumns.map((c, i) => [c, transactionDisplay(d.row!, history)[i]] as const)}
+                />
+              </Section>
+            ) : history ? (
+              <Section title="기본 정보">
+                <DetailFields
+                  fields={screen.columns.map((c, i) => [c, eventDisplay(d.row!, history)[i]] as const)}
+                />
+              </Section>
+            ) : undefined
+          ) : undefined
+        }
+        messages={props.messages}
+        change={d.mode === 'detail' && d.row ? props.detailChange?.(d.row) : undefined}
+        reference={
+          screen.id === 'apis' && d.row ? (
+            renderReferences(d.row)
+          ) : d.mode === 'detail' && d.row ? (
+            props.detailContent?.(d.row)
+          ) : undefined
+        }
+        operations={
+          d.mode === 'detail' && d.row && props.detailOperations ? props.detailOperations(d.row) : undefined
+        }
+        key={d.mode}
+        heading={
+          state.detailView?.title ||
+          (trade && d.row ? `거래 ${d.row[0]}` : undefined)
+        }
+        title={screen.title}
+        columns={screen.columns}
+        row={d.row}
+        mode={d.mode}
+        editable={edit}
+        onClose={() => props.requestLeave(close)}
+        onGuard={props.onGuard}
+        onMode={mode => update({dialog: {mode, row: d.row}})}
+        onSave={save}
+      />
+    )
+  );
+}

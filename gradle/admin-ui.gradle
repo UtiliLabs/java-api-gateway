@@ -1,0 +1,37 @@
+// 배포 HTML은 반드시 Vite의 제품 진입점에서 만든다. 로컬 검토 HTML을 복사하지 않는다.
+def uiDirectory = layout.projectDirectory.dir('admin-ui')
+def npm = System.getProperty('os.name').startsWith('Windows') ? ['cmd.exe', '/d', '/c', 'npm.cmd'] : ['npm']
+def buildUi = tasks.register('buildAdminUi', Exec) {
+    workingDir uiDirectory
+    commandLine npm + ['run', 'build']
+    inputs.files(fileTree(uiDirectory) {
+        include 'src/**', 'package*.json', 'product.html', 'tsconfig*.json', 'vite.config.ts'
+    })
+    outputs.dir(uiDirectory.dir('dist'))
+}
+def stageUi = tasks.register('stageAdminUi', Sync) {
+    dependsOn buildUi
+    from(uiDirectory.dir('dist'))
+    into(layout.buildDirectory.dir('generated-resources/admin-ui'))
+    includeEmptyDirs = false
+    eachFile { item ->
+        String name = item.path
+        if (name != 'index.html' && !(name ==~ /assets\/[A-Za-z0-9._-]+\.(js|css|woff2?|png|svg|webp|jpg|ico)/)) {
+            throw new GradleException("승인되지 않은 운영 자산: ${name}")
+        }
+        if (name.endsWith('.js') || name.endsWith('.html')) {
+            def text = item.file.getText('UTF-8')
+            if (text =~ /(?i)(?:review[\\\/]|mock-port|createMockPort|__fixtures__|signInPrefill\s*:\s*\{|\/src\/app\/)/) {
+                throw new GradleException("검토 코드 또는 개발 진입점 혼입: ${name}")
+            }
+        }
+    }
+    doLast {
+        if (!new File(destinationDir, 'index.html').isFile()) {
+            throw new GradleException('운영 화면 진입점 누락')
+        }
+    }
+}
+tasks.named('bootWar') {
+    from(stageUi) { into 'WEB-INF/classes/admin-ui' }
+}

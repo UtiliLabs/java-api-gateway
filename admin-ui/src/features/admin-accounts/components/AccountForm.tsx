@@ -1,4 +1,6 @@
 import * as React from 'react';
+import {SetupLinkDialog} from './SetupLinkDialog';
+import type {AccountSetupPolicy} from '../../../shared/api/contracts/admin-account';
 import {DateField} from '../../../shared/ui/forms/DateField';
 import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
@@ -9,6 +11,7 @@ import {IdField} from '../../../shared/ui/forms/IdField';
 import {RequiredNote} from '../../../shared/ui/forms/RequiredNote';
 import {
   AccountDraft,
+  AccountSecurity,
   AdminAccountError,
   AdminAccountPort,
   RoleGroupOption,
@@ -21,7 +24,7 @@ interface Props {
   /** 수정·복사 원본 로그인 ID. */
   source?: string;
   /** 저장 완료(changed=true) 또는 취소 후 이전 화면 복귀. */
-  onExit: (changed: boolean) => void;
+  onExit: (changed: boolean, notice?: string) => void;
   onGuard: (dirty: boolean, saving: boolean) => void;
   requestLeave: (action: () => void) => void;
 }
@@ -36,8 +39,12 @@ interface State {
   /** 본인·마지막 시스템 관리자는 권한 그룹·사용 여부를 바꿀 수 없다. */
   locked: string;
   dirty: boolean;
+  policy?: AccountSetupPolicy;
+  password?: string;
+  setupToken?: string;
+  uncertain?: boolean;
 }
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 10);
 const blank = (): AccountDraft => ({
   loginId: '',
   name: '',
@@ -58,6 +65,8 @@ const blank = (): AccountDraft => ({
  */
 export class AccountForm extends React.Component<Props, State> {
   state: State = {draft: null, revision: 0, groups: [], errors: {}, error: '', confirm: false, busy: false, locked: '', dirty: false};
+  /** 마스킹된 최초 표시값과 사용자가 변경한 값을 구분한다. 원문 조회 결과는 받지 않는다. */
+  private original?: AccountSecurity;
   private alive = false;
   private heading: HTMLHeadingElement | null = null;
   componentDidMount() {
@@ -70,14 +79,16 @@ export class AccountForm extends React.Component<Props, State> {
   }
   private load = async () => {
     try {
-      const [groups, source] = await Promise.all([
+      const [groups, source, policy] = await Promise.all([
         this.props.port.groups(),
-        this.props.source ? this.props.port.read(this.props.source) : Promise.resolve(null)
+        this.props.source ? this.props.port.read(this.props.source) : Promise.resolve(null),
+        this.props.intent !== 'edit' ? this.props.port.policy?.() : undefined
       ]);
       if (!this.alive) return;
       let draft = blank(),
         locked = '';
       if (source && this.props.intent === 'edit') {
+        this.original = source;
         draft = {
           loginId: source.loginId,
           name: source.name,
@@ -91,12 +102,12 @@ export class AccountForm extends React.Component<Props, State> {
           enabled: source.enabled
         };
         locked = source.self
-          ? '본인 계정의 권한 그룹·사용 여부는 다른 시스템 관리자가 변경합니다.'
+          ? '본인 계정의 권한 그룹·사용 여부·기간은 다른 시스템 관리자가 변경합니다.'
           : source.lastAdministrator
-            ? '마지막 시스템 관리자의 권한 그룹·사용 여부는 변경할 수 없습니다.'
+            ? '마지막 시스템 관리자의 권한 그룹·사용 여부·기간은 변경할 수 없습니다.'
             : '';
       } else if (source) draft = {...blank(), group: groups.some(g => g.id === source.group && g.enabled && g.assignable) ? source.group : '', department: source.department, validTo: source.validTo};
-      this.setState({groups, draft, revision: source?.revision || 0, locked}, () => this.heading?.focus());
+      this.setState({groups, draft, policy, revision: source?.revision || 0, locked}, () => this.heading?.focus());
     } catch (e) {
       if (this.alive) this.setState({error: e instanceof Error ? e.message : '입력 화면을 열지 못했습니다.'});
     }
@@ -112,8 +123,12 @@ export class AccountForm extends React.Component<Props, State> {
   };
   private review = () => {
     const d = this.state.draft;
-    if (!d) return;
-    const errors = validateDraft(d, this.props.intent !== 'edit');
+    if (!d || this.state.uncertain || this.state.busy) return;
+    if (d.enabled && this.state.policy?.handover && !this.state.policy.canHandOver) {
+      this.setState({error: '직접 전달에는 사용자 관리의 조치 권한이 필요합니다. 미사용으로 등록한 뒤 권한자에게 발급을 요청하세요.'});
+      return;
+    }
+    const errors = validateDraft(d, this.props.intent !== 'edit', this.original);
     if (Object.keys(errors).length) this.setState({errors, error: '입력값을 확인하세요.'});
     else this.setState({confirm: true});
   };
@@ -121,17 +136,23 @@ export class AccountForm extends React.Component<Props, State> {
     const d = this.state.draft;
     if (!d || this.state.busy) return;
     this.props.onGuard(true, true);
-    this.setState({busy: true, confirm: false});
+    const password = d.enabled && this.state.policy?.handover ? this.state.password : undefined;
+    this.setState({busy: true, confirm: false, password: ''});
     try {
-      await this.props.port.save(this.props.intent === 'edit' ? this.props.source! : null, d, this.state.revision);
+      const result = await this.props.port.save(this.props.intent === 'edit' ? this.props.source! : null, d, this.state.revision, this.original, password);
       if (!this.alive) return;
       this.props.onGuard(false, false);
-      this.props.onExit(true);
+      if (result.setupToken) {
+        this.setState({setupToken: result.setupToken, dirty: false});
+        return;
+      }
+      this.props.onExit(true, [result.message, result.delivery].filter(Boolean).join(' '));
     } catch (e) {
       if (!this.alive) return;
       this.props.onGuard(true, false);
       this.setState({
         busy: false,
+        uncertain: !(e instanceof AdminAccountError),
         error:
           e instanceof AdminAccountError
             ? e.message
@@ -181,8 +202,16 @@ export class AccountForm extends React.Component<Props, State> {
   }
   render() {
     const {draft: d, groups, busy, locked} = this.state;
+    if (this.state.setupToken && d)
+      return <SetupLinkDialog login={d.loginId} token={this.state.setupToken}
+        onClose={() => this.props.onExit(true, '사용자를 등록했습니다.')} />;
+    const direct = !!(d?.enabled && this.state.policy?.handover);
+    const delivery = !d?.enabled ? '사용 재개 후 비밀번호 초기화로 설정 링크를 발급하세요.'
+      : direct ? '본인 확인 후 직접 전달할 비밀번호 설정 링크를 한 번 표시합니다.'
+      : '입력한 이메일로 비밀번호 설정 링크를 보냅니다.';
     const creating = this.props.intent !== 'edit';
-    const title = this.props.intent === 'edit' ? '관리자 계정 수정' : this.props.intent === 'copy' ? '관리자 계정 복사등록' : '관리자 계정 등록';
+    const subject = this.props.intent === 'edit' ? '사용자 수정' : this.props.intent === 'copy' ? '사용자 복사등록' : '사용자 등록';
+    const title = this.props.intent === 'edit' && d ? `${subject} · ${d.loginId}` : subject;
     return (
       <RecordFrame
         title={title}
@@ -201,7 +230,8 @@ export class AccountForm extends React.Component<Props, State> {
               취소
             </button>
             <div className="grow" />
-            <button className="primary" type="submit" form="account-form" disabled={!d || busy || (!creating && !this.state.dirty)}>
+            <button className="primary" type="submit" form="account-form" disabled={!d || busy || !!this.state.uncertain || (!creating && !this.state.dirty)}
+              title={!creating && !this.state.dirty ? '변경한 내용이 없습니다.' : undefined}>
               저장
             </button>
           </>
@@ -221,7 +251,7 @@ export class AccountForm extends React.Component<Props, State> {
             <RequiredNote
               text={
                 creating
-                  ? '저장하면 입력한 이메일로 비밀번호 설정 링크(30분 유효)를 보냅니다. 첫 로그인 때 비밀번호와 OTP를 등록합니다.'
+                  ? delivery + (this.state.policy?.optionalMfa ? ' 인증 앱은 [내 계정]에서 등록할 수 있습니다.' : ' 첫 로그인 때 인증 앱을 등록합니다.')
                   : '로그인 ID는 바꿀 수 없습니다. 비밀번호·MFA 초기화는 상세의 [업무 조치]에서 합니다.'
               }
             />
@@ -236,7 +266,7 @@ export class AccountForm extends React.Component<Props, State> {
               {this.input('name', '직원명', {required: true, max: 80})}
               {this.input('employeeNo', '사번', {required: true, hint: '중복 불가', max: 64, placeholder: 'E2026-0412'})}
               {this.input('department', '부서', {max: 80, placeholder: '주문플랫폼팀'})}
-              {this.input('email', '이메일', {required: true, hint: '비밀번호 설정 링크를 받습니다.', type: 'email', max: 254})}
+              {this.input('email', '이메일', {required: true, hint: this.state.policy?.handover ? '관리자 연락처입니다.' : '비밀번호 설정 링크를 받습니다.', type: 'email', max: 254})}
               {this.input('phone', '휴대폰', {max: 32, placeholder: '010-1234-5678'})}
             </FormSection>
             <FormSection title="권한" note={locked || undefined}>
@@ -265,29 +295,34 @@ export class AccountForm extends React.Component<Props, State> {
                   aria-label="사용 여부"
                   aria-required={!locked}
                   value={d.enabled ? 'Y' : 'N'}
-                  disabled={busy || !!locked}
+                  disabled={busy || !!locked || !!(this.original?.enabled && !this.original.permissions.includes('admin.stop'))}
                   onChange={e => this.set('enabled', e.target.value === 'Y')}
                 >
                   <CodeOptions group="USE_YN" />
                 </select>
               </label>
-              {this.input('validFrom', '권한 시작일', {required: true, type: 'date'})}
-              {this.input('validTo', '권한 종료일', {hint: '비우면 종료일이 없습니다. 파견·외주 인력은 계약 종료일을 넣습니다.', type: 'date'})}
+              {this.input('validFrom', '권한 시작일', {required: true, type: 'date', disabled: !!locked})}
+              {this.input('validTo', '권한 종료일', {hint: '종료일 0시부터 권한이 만료됩니다. 비우면 종료일이 없습니다.', type: 'date', disabled: !!locked})}
             </FormSection>
           </form>
         )}
         {d && this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
         {this.state.confirm && d && (
           <ConfirmDialog
-            title={`${title} 확인`}
+            title={`${subject} 확인`}
             message={
               creating
-                ? `${d.name} (${d.loginId}) 계정을 ${groups.find(g => g.id === d.group)?.name || d.group} 권한으로 등록하고 ${d.email}(으)로 비밀번호 설정 링크를 보냅니다.`
+                ? `${d.name} (${d.loginId}) 계정을 ${groups.find(g => g.id === d.group)?.name || d.group} 권한으로 등록합니다. ${delivery}`
                 : `${d.name} (${d.loginId}) 계정 정보를 저장합니다. 권한 그룹·사용 여부 변경은 로그인 세션에 즉시 반영됩니다.`
             }
+            details={direct && <label>본인 확인 비밀번호
+              <input type="password" autoComplete="current-password" aria-required="true"
+                value={this.state.password || ''} onChange={e => this.setState({password: e.target.value})} />
+            </label>}
+            confirmDisabled={direct && !this.state.password}
             confirmLabel="저장"
             busy={busy}
-            onCancel={() => this.setState({confirm: false})}
+            onCancel={() => this.setState({confirm: false, password: ''})}
             onConfirm={() => void this.save()}
           />
         )}

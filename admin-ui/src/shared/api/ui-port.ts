@@ -1,22 +1,24 @@
 import {unavailableExcel, type ExcelPort} from './excel-port';
 import {unavailableSettingsWorkbook, type SettingsWorkbookPort} from './settings-workbook-port';
 import type {TablePreferencePort} from '../ui/tables/table-preferences';
-import type {DeploymentEvidence} from '../../features/deployment-history/model/deployment-display';
+import type {DeploymentEvidence} from './contracts/deployment-display';
 import type {RecordAuditMetadata} from '../ui/tables/audit-columns';
-import type {DashboardTrend, DashboardStatus, WindowMinutes} from '../../features/dashboard/model/dashboard-contract';
-import type {ProtectionSnapshot} from '../../features/traffic-control/model/protection-observation';
-import {CatalogPort, unavailableCatalog} from '../../features/catalog-management/model/catalog-contract';
-import {DbExceptionPort, unavailableDbException} from '../../features/log-settings/model/db-exception';
-import {DbLogPort, unavailableDbLog} from '../../features/log-settings/model/db-policy';
-import {HistoryContext} from '../../features/history-query/model/history-query';
-import {MenuPort, unavailableMenu} from '../../features/menu-management/model/menu-contract';
+import type {DashboardTrend, DashboardStatus, WindowMinutes} from './contracts/dashboard';
+import type {ProtectionSnapshot} from './contracts/protection-observation';
+import {CatalogPort, unavailableCatalog} from './contracts/catalog';
+import {DbExceptionPort, unavailableDbException} from './contracts/db-exception';
+import {DbLogPort, unavailableDbLog} from './contracts/db-policy';
+import {HistoryContext} from './contracts/history-query';
+import {MenuPort, unavailableMenu} from './contracts/menu';
 import type {DetailView} from '../ui/pages/detail-view';
-import {ApprovalPort} from '../../features/api-approval/model/approval-request';
-import {AdminAccountPort, unavailableAdminAccounts} from '../../features/admin-accounts/model/admin-account-contract';
-import {AccountError, AccountProfile, AccountSession, PasswordChange, ProfileChange} from './account-contract';
+import {ApprovalPort} from './contracts/approval-request';
+import {AdminAccountPort, unavailableAdminAccounts} from './contracts/admin-account';
+import {unavailableAccount, type AccountPort} from './account-contract';
+import type {SignInPort} from './contracts/sign-in';
+import type {PagePort} from './list-query';
 import {type RecordPort, unavailableRecords} from './record-port';
-import type {RoleGrantPort} from '../../features/admin-accounts/model/role-grants';
-import type {StatisticsPort} from '../../features/statistics/model/statistics';
+import type {RoleGrantPort} from './contracts/role-grants';
+import type {StatisticsPort} from './contracts/statistics';
 import type {WorkPort} from './work-port';
 /** 화면 전용 데이터 모델. 외부 HTTP DTO나 권한 코드를 확정하는 계약이 아니다. */
 export type Row = readonly string[];
@@ -47,6 +49,7 @@ export interface ApiReference {
   readonly format: string;
   readonly policies: string;
 }
+/** 관리 화면이 의존하는 업무별 포트의 조립 계약이다. 구현과 검토용 대역은 외부에서 주입한다. */
 export interface UiPort {
   readonly review: boolean;
   /** 제품 용도 표시값(서버 yml `jag.instance.purpose` / 환경 변수 `JAG_INSTANCE_PURPOSE`). 표시 전용이며 미제공 시 빌드값·기본값 Gateway. */
@@ -78,13 +81,12 @@ export interface UiPort {
   readonly work?: WorkPort;
   /** 업무 상세 읽기 모델. 미제공·null이면 목록 필드 기반 기본 상세를 표시한다. */
   readDetail?(screen: string, id: string): Promise<DetailView | null>;
-  signIn(id: string, password: string): Promise<Session>;
-  signOut(): Promise<void>;
-  getProfile(): Promise<AccountProfile>;
-  updateProfile(change: ProfileChange, currentPassword: string): Promise<AccountProfile>;
-  changePassword(change: PasswordChange): Promise<void>;
-  listSessions(): Promise<readonly AccountSession[]>;
-  revokeSession(id: string, reason: string, currentPassword: string): Promise<void>;
+  /** 로그인 단계·세션 확인·로그아웃. */
+  readonly signIn: SignInPort;
+  /** 로그인한 본인 계정. */
+  readonly account: AccountPort;
+  /** 서버가 페이지 단위로 주는 목록. 연결된 화면은 검색·정렬·페이지 이동을 서버가 처리한다. */
+  readonly pages?: PagePort;
   listApiReferences(): Promise<readonly ApiReference[]>;
   historyContext(screen: string): Promise<HistoryContext | null>;
   /** 대시보드를 처음 열 때 볼 송신 통신 설정 참조('Adapter ID · 설정명', 최근 호출량이 많은 순, 최대 6개). 없으면 화면이 ID 순으로 3개를 고른다. */
@@ -92,7 +94,7 @@ export interface UiPort {
   readDashboardTrend?(window: WindowMinutes, ids: readonly string[]): Promise<DashboardTrend>;
   readDashboardStatus?(): Promise<DashboardStatus>;
   readProtection?(): Promise<ProtectionSnapshot>;
-  /** Atomic read projection: storedAt is persisted log insertion time, not occurred/received/response time. */
+  /** 목록과 감사 정보를 같은 시점에 조회한다. storedAt은 로그가 저장된 시각이다. */
   listWithAudit?(screen: string): Promise<readonly {readonly row: Row; readonly audit?: RecordAuditMetadata}[]>;
   readDeploymentEvidence?(): Promise<{environment: string; records: readonly DeploymentEvidence[]}>;
   /** 변경 처리 단계별 대기 건수(승인·적용 관리 상단 흐름 띠, 04 U85). 서버가 권한 범위로 집계한다. */
@@ -100,8 +102,8 @@ export interface UiPort {
   list(screen: string): Promise<readonly Row[]>;
   saveDraft(screen: string, previousId: string | null, values: Row): Promise<void>;
 }
-/** 실제 연결 전 기본 거부. 승인된 거래/DTO가 준비되면 이 조립 경계를 교체한다. */
-export const unconnectedPort: UiPort = {
+/** 아직 연결하지 않은 업무의 기본 거부. 실제 포트는 이 값 위에 연결한 업무를 덮어써 조립한다(`app/server-port.ts`). */
+export const unconnectedPort: Omit<UiPort, 'signIn'> = {
   review: false,
   catalog: unavailableCatalog,
   menus: unavailableMenu,
@@ -111,25 +113,7 @@ export const unconnectedPort: UiPort = {
   records: unavailableRecords,
   excel: unavailableExcel,
   workbook: unavailableSettingsWorkbook,
-  async signIn() {
-    throw new Error('실제 관리자 인증 API가 아직 연결되지 않았습니다.');
-  },
-  async signOut() {},
-  async getProfile() {
-    throw new AccountError('UNAVAILABLE');
-  },
-  async updateProfile() {
-    throw new AccountError('UNAVAILABLE');
-  },
-  async changePassword() {
-    throw new AccountError('UNAVAILABLE');
-  },
-  async listSessions() {
-    throw new AccountError('UNAVAILABLE');
-  },
-  async revokeSession() {
-    throw new AccountError('UNAVAILABLE');
-  },
+  account: unavailableAccount,
   async listApiReferences() {
     throw new Error('거래 참조 조회 미연결');
   },

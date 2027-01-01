@@ -16,7 +16,7 @@
 | `jag.modules.enabled` | `JAG_MODULES_ENABLED` | `GATEWAY` | TCP·메시징·업무 실행·파일·DB·EDI를 쓸 때 · [설명](#기능-모듈-jagmodulesenabled-u71) |
 | `jag.file.local-roots` | `JAG_FILE_LOCAL_ROOTS` | 없음(로컬 디렉터리 연계 불가) | 로컬 디렉터리 연계를 쓸 때 · [설명](#기능-모듈-jagmodulesenabled-u71) |
 | `jag.jdbc.drivers-dir` | `JAG_JDBC_DRIVERS_DIR` | `${catalina.base}/jag-drivers` | PostgreSQL 밖의 업무 DB를 쓸 때 · [설명](#기능-모듈-jagmodulesenabled-u71) |
-| `jag.journal.path` | `JAG_JOURNAL_PATH` | `${catalina.base}/jag-journal/<node_id>` | 거래 기록용 디스크를 따로 둘 때 · [설명](#거래-기록-저널-u59) |
+| `jag.journal.path` | `JAG_JOURNAL_PATH` | `${catalina.base}/jag-journal/<인스턴스 ID 소문자>` | 거래 기록용 디스크를 따로 둘 때 · [설명](#거래-기록-저널-u59) |
 | `jag.stats.enabled` | `JAG_STATS_ENABLED` | `true` | 사용 통계를 쓰지 않을 때 · [설명](#거래-통계-수집-jagstatsenabled-u55) |
 | `jag.instance.purpose` | `JAG_INSTANCE_PURPOSE` | `Gateway` | 화면의 제품 용도 표기를 바꿀 때 · [설명](#제품-용도-표시-jag-ui-purpose) |
 | `jag.ui.theme.primary` · `nav` | `JAG_UI_THEME_PRIMARY` · `JAG_UI_THEME_NAV` | `#2f5fe3` · `#0c1a33` | 회사 색에 맞출 때 · [설명](#화면-브랜드-색-jaguitheme-u51) |
@@ -33,6 +33,7 @@
 | `jag.setup.migration.username`·`password` | 설치 프로세스에서만 사용합니다. 운영 서버에는 노출하지 않습니다. |
 | `jag.keys.store`·`password` | 관리 평면의 보호된 외부 PKCS12 파일과 그 암호입니다. 개인키·비밀번호를 소스나 명령 인자로 넣지 않습니다. |
 | `jag.keys.mfa-version` | 양의 정수입니다. 해당 저장소의 `jag-admin-mfa-<버전>` 별칭이 관리자 MFA용 AES-256 전용 키를 가리킵니다. 이전 버전 데이터가 남아 있으면 해당 키를 보존합니다. |
+| `jag.keys.privacy-version` | 양의 정수입니다. `jag-admin-pii-<버전>`은 계정 개인정보를 암호화하는 AES-256 키, `jag-admin-index-<버전>`은 정확히 일치하는 검색에 쓰는 HMAC 키입니다. 번호를 올리면 새로 저장하는 값부터 새 키를 쓰고, 이전 키는 기존 값을 읽고 찾는 데 계속 필요합니다. |
 
 포트와 TLS는 Tomcat의 `server.xml` Connector에서 정합니다. 업무 포트는 8443, 관리 콘솔은 9443이 기본입니다.
 
@@ -42,7 +43,7 @@
 2. `GATEWAY`는 업무용 가상 스레드와 8443, `ADMIN`은 관리용 플랫폼 스레드와 9443을 사용합니다. 겸용은 두 쌍을 둡니다. 예제의 연결 수와 대기열은 설치 예시입니다. 운영 용량은 [용량 계약](../reference/adapter-capacity-contract.md)에 따라 정합니다.
 3. 기본 수신 IP는 각 포트 모두 `127.0.0.1`입니다. 직접 접속을 열 때는 Tomcat의 address·port와 WAR의 `jag.connector.admin.address`·`jag.connector.admin.port` 또는 `jag.connector.gateway.address`·`jag.connector.gateway.port`를 같은 로컬 IP와 포트로 지정합니다. 관리 IP는 관리망에서만 접근을 허용합니다. 전체 주소 바인딩과 동일 포트는 허용하지 않습니다.
 4. Tomcat 계정만 읽을 수 있는 인증서와 비밀번호 파일을 예제의 각 경로에 준비합니다. 실제 접속 호스트와 인증서 이름이 일치해야 합니다. 프록시를 쓰면 프록시에서 이 포트까지도 TLS를 사용합니다.
-5. `jag.war`의 기본 문맥은 `/jag`입니다. 관리 화면은 `/jag/admin/ui/`, 관리 API는 `/jag/admin/api/v1`, 업무 거래는 `/jag/gateway/` 아래에 있습니다. 다른 문맥에 설치하면 앞의 `/jag`만 바꿉니다. 다른 역할·포트·주소로 접속하면 404를 반환합니다.
+5. `jag.war`의 기본 문맥은 `/jag`입니다. 관리 화면은 `/jag/admin/ui/`, 관리 API는 `/jag/admin/api/v1`, 업무 거래는 `/jag/gateway/` 아래에 있습니다. 로드밸런서의 상태 확인은 두 포트 모두 `/jag/health/ready`(새 요청을 받을 수 있으면 200, 아니면 503)와 `/jag/health/live`(프로세스 응답)를 씁니다. 다른 문맥에 설치하면 앞의 `/jag`만 바꿉니다. 다른 역할·포트·주소로 접속하면 404를 반환합니다.
 
 > 비밀번호·개인키·토큰은 예제, 명령 인자, 로그에 적지 않습니다. 설정 값이 틀리면 서버가 이유를 알리고 기동을 멈춥니다.
 
@@ -61,14 +62,17 @@
 
 | 명령 | 역할과 변경 경계 |
 |---|---|
-| `jag setup check` | **읽기 전용** 사전 점검. Java/Tomcat/WAR 버전과 일치, 파일/디렉터리 권한·필요 용량, 환경/노드 고유값, DB 연결/버전/UTF-8/TLS/대상 스키마 및 계정 분리, master key·TLS 인증서/키 참조·유효성·SAN, 관리/업무 Connector 구성 및 기동 전 충돌 확인. 실제 바인딩/권한은 배포 후 확인. 타겟/IdP/Webhook 등 미선택 연계는 미구성으로 보고하며 설치 실패로 처리하지 않는다. |
-| `jag setup init` | 빈 전용 스키마의 대상·환경·실행 계획을 확인한 후 Flyway migration→버전 검증→필수 seed→최초 관리자→runtime 권한 검증→완료 결과. 대화형 기본 경로는 설정 수집 후 동일 사전 점검을 내부 호출한다. 정상 완료 뒤 재실행은 변경 없이 성공(또는 명시 상태 안내), 미완료 단계만 안전하게 재개한다. |
-| `jag setup status` | **읽기 전용** 설치 상태·Flyway 버전/checksum/미적용 migration, seed 완전성, 최초 관리자 유무, 설정·키 참조 준비, 안전한 원인/다음 조치. 비밀번호·보호 값 원문 금지. |
-| `jag setup upgrade` | 기존 JAG DB에만 명시적으로 수행. 대상/현재·목표 버전, 백업 검증, 노드 호환성·drain/중지 계획, migration 검증 및 승인 후 실행. `init`은 기존 DB의 버전을 암묵적으로 올리지 않는다. |
+| `jag setup check [--tomcat 경로]` | **읽기 전용** 사전 점검. Java·Tomcat 버전, 필수 설정, 환경·역할·인스턴스 ID·기능 모듈, 저널 위치의 쓰기·fsync·여유 공간, 관리자 보호 키, `server.xml`의 Connector·Executor·주소, 인증서 유효 기간과 접속 이름(SAN), 포트 충돌, DB 연결·버전·UTF-8·TLS·주 서버·전용 스키마·계정 분리를 항목별로 알린다. Tomcat 위치는 `--tomcat`이나 `CATALINA_BASE`로 찾고, 모르면 그 항목만 건너뛴다. 실행 계정이 읽을 수 없는 인증서는 확인 항목으로 표시한다. 선택 연계(IdP·Webhook 등)는 점검하지 않는다. |
+| `jag setup init [--profile quickstart] [--mfa required\|optional] [--setup-link email\|handover]` | 빈 전용 스키마에 migration → 기본 데이터 → 최초 관리자 → 실행 계정 권한 확인을 차례로 한다. 화면에서 실행하면 빠진 설정만 묻고, 키 파일이 없으면 새로 만들며, 입력한 값을 소유자만 읽는 설정 파일로 저장한다. 설치 계정은 저장하지 않는다. 사전 점검을 통과하고 대상을 확인받은 뒤에만 변경한다. 끝난 설치에 다시 실행하면 아무것도 바꾸지 않고, 중단한 설치는 남은 단계만 이어서 한다. |
+| `jag setup status` | **읽기 전용** 설치 상태, 현재 스키마 버전, 아직 적용하지 않은 변경, 시험용 설치 여부와 다음 조치를 알린다. |
+| `jag setup upgrade --backup-ref 백업 --drain-ref 중지근거` | 이전 버전 DB를 WAR의 버전으로 올린다. 적용할 변경을 먼저 보여 준다. 이전 버전과 함께 실행할 수 없는 변경이 있으면 모든 인스턴스를 중지할 때까지 거절한다. 백업과 중지 근거, 전후 버전을 감사에 남긴다. `init`은 기존 DB의 버전을 올리지 않는다. |
+| `jag setup takeover --instance ID --reason 사유 --operator 확인자` | 폐기한 서버의 인스턴스 ID를 새 서버가 이어 쓰게 한다. 임대가 끝난 인스턴스만 받고, 지금까지의 시각을 모두 쓴 것으로 기록해 거래 ID가 겹치지 않게 한다. |
+| `jag setup recover --backup-ref 백업 --reason 사유 --operator 확인자` | DB를 백업에서 복원한 뒤 한 번 실행한다. 모든 인스턴스가 중지돼 있어야 한다. 인스턴스마다 기동 이력을 비우고 세대와 거래 ID 예약을 올리며, 복구 세대를 올리고, 되살아난 로그인 세션과 재설정 링크를 끝낸다. |
 | `jag setup drivers add <파일>` · `list` · `remove` | JDBC 모듈을 켠 설치에서 업무 DB Driver 파일을 허용 목록에 등록·조회·해제한다. 파일명·SHA-256·Driver 클래스를 기록하고 감사에 남긴다. 사용 중인 Driver는 해제하지 않는다. Driver 파일 업로드 경로는 관리 화면에 두지 않는다 |
-| `jag setup verify` | **읽기 전용** 설치 결과 및 배포 후 실제 확인: runtime DB/키, 업무·관리 HTTPS Connector별 liveness/readiness와 교차 접근 거절, UI 및 정적 자산, 스키마 버전, 노드 등록/활성 세대. 실제 업무 요청은 자동 발생시키지 않으며 첫 거래 시험은 사용자가 별도 승인된 테스트 경로로 실행한다. |
+| `jag setup verify [--host 이름] [--ca 파일]` | **읽기 전용** 배포 후 확인. DB 버전과 실행 계정 권한, 등록된 인스턴스의 상태와 설정 일치, 이 서버의 업무·관리 포트별 상태 확인(`/health/live`·`/health/ready`), 한 포트에서 다른 평면의 경로가 막히는지, 관리 화면이 열리는지를 본다. 인증서는 브라우저와 같은 규칙으로 검증하므로 `--host`에는 인증서에 있는 이름을, 사내 인증서면 `--ca`에 발급 기관 파일을 적는다. 업무 거래는 보내지 않는다. |
 
-- 명령별 도움말, 실행 단계/오류/다음 명령, 성공/실패 종료 코드, 자동화용 구조화 출력(안전 필드만)을 같은 구현에서 제공한다. 무인 실행은 명시적 대상 확인과 운영자 승인 입력을 강제하며 일반적인 확인 생략 옵션으로 안전 조건을 우회하지 않는다.
+- `--json`을 붙이면 마지막에 한 줄로 `exit`·`state`·`next`·`items`(항목 코드·결과·설명)를 낸다. 종료 코드는 정상 0, 사용법 2, 환경·계약 오류 3, 대상 미확인 4, 적용 중 실패 5다. 5가 나오면 `status`로 결과를 다시 확인한다.
+- 변경 명령(`init`·`upgrade`·`takeover`·`recover`)은 화면에서는 `명령 환경/DB/스키마`를 직접 입력해야 실행한다. 무인 실행은 `--target 환경/DB/스키마 --approve 명령`을 함께 준다. 확인을 생략하는 옵션은 없다.
 - Quick Start 기본 경로는 `init` → WAR 배포/기동 → `verify` → 최초 로그인·비밀번호 변경/MFA → 첫 거래 설정·승인·중계·거래 로그 확인이다. 문제 발생 시 `check`/`status`로 원인을 확인한다. `upgrade`는 최초 설치와 분리한다. 외부 Tomcat 파일 수정이 필요한 경우 안전한 템플릿/차이와 적용 지점을 안내하고 기존 server.xml을 무단 덮어쓰지 않는다.
 
 ### 3. DB 스키마·기본 데이터·안전한 재실행
@@ -78,7 +82,10 @@
 - `src/main/resources/db/migration/`의 versioned SQL만 배포한다. Flyway history는 `flyway_schema_history` 단일 권위(03 §6.3~6.5, 01 T21)다. migration을 배포 전 한 번 실행하는 기존 계약을 유지한다. 전용 설치/upgrade 잠금으로 전체 migration·seed·관리자 초기화 경합을 직렬화하고 Flyway 자체 잠금도 보존한다. 다른 실행은 변경하지 않고 대기 상한 후 안전한 종료/상태 안내. runtime 노드는 읽기 전용 검증에서 불일치 시 readiness를 닫는다. 별도 migration history/설치 상태 테이블은 만들지 않고 기존 권위 이력/실제 카탈로그/계정의 조합으로 상태를 판정한다.
 - 사전 확인 결과는 **빈 전용 스키마 / 정상 설치 / 중단 후 일관된 재개 가능 / 기존 지원 버전(업그레이드 전용) / 불명·오염·checksum 불일치·더 높은 버전(차단)**으로 구별한다. Flyway `clean`, 자동 `repair`, 자동 baseline-on-migrate, 무조건 drop/truncate, 적용 이력 덮어쓰기, 임의 스키마 복구는 제공하지 않는다. 빈 스키마에 대한 migrate와 적용된 이력 검증만 허용하고 미검증 DB에는 쓰지 않는다.
 - 승인된 코드 카탈로그, 기본 권한/보호 메뉴 및 기본 설정의 seed만 적용한다. seed는 안정 ID·참조·고유 제약을 사용하고 미등록 필수 원천만 초기 설치 단계에서 생성한다. 사용자 수정값·비활성 상태·권한 변경을 재실행/업그레이드가 강제 초기화하지 않는다. 변경된 표준 seed는 버전 migration에서 명시적으로 처리한다. 운영 seed에는 검토 fixture, 임시 로그인, 예제 업무 거래·Client·권한, 실제 비밀을 포함하지 않는다. 격리 시험 설치의 실제 등록은 §3.1을 별도로 적용한다. 초기 보안값과 기본값은 승인된 원천만 쓴다.
-- 일반 설치와 Quick Start 모두 최초 계정은 `admin`이며 초기 비밀번호도 `admin`이다. 알려진 초기값이므로 **설치자만 관리 경로에 접속할 수 있는 상태에서** 첫 설정을 마친다. 최초 생성 시 새 salt로 단방향 해시만 저장한다. 생성·관리자 그룹 부여·감사는 한 트랜잭션으로 처리한다. 기존 계정이 있으면 암호·상태·권한을 재설정하지 않는다. 최초 로그인에서는 비밀번호 변경과 MFA 등록만 허용한다. 초기값 재사용을 거절하고 변경 시 기존 세션을 폐기한다. 새 비밀번호와 MFA로 다시 인증한 뒤 관리망에 공개한다.
+- 일반 설치와 Quick Start 모두 최초 계정은 `admin`이며 초기 비밀번호도 `admin`이다. 알려진 초기값이므로 **설치자만 관리 경로에 접속할 수 있는 상태에서** 첫 설정을 마친다. 최초 생성 시 새 salt로 단방향 해시만 저장한다. 생성·관리자 그룹 부여·감사는 한 트랜잭션으로 처리한다. 기존 계정이 있으면 암호·상태·권한을 재설정하지 않는다. 최초 로그인에서 비밀번호를 변경한다. 초기값 재사용을 거절하고 변경 시 기존 세션을 폐기한다. 새 비밀번호와 설치 정책에 따른 인증을 마친 뒤 관리망에 공개한다.
+- 설치 기본값은 `--mfa required --setup-link email`이다. 관리자 인증 앱은 인터넷 연결 없이 동작한다. 폐쇄망에서는 서버와 인증 기기의 시각을 맞추고 내부 메일 서버를 쓸 수 있으면 기본값을 유지한다.
+- 메일이 없는 환경에서는 `jag setup init --setup-link handover`로 설치한다. [사용자 관리]에서 사용 계정 등록 또는 비밀번호 초기화 시 조치 권한자가 자기 비밀번호를 다시 입력한다. 한 번 표시되는 링크를 수신자 본인 확인 후 승인된 별도 경로로 전달하고 창을 닫는다. 링크는 30분 동안 한 번만 쓴다. 유실 시 비밀번호 초기화로 재발급한다. 메일 장애가 직접 전달로 자동 전환되지는 않는다.
+- 인증 기기를 반입할 수 없어 비밀번호 단독 로그인을 허용한 망에서만 `--mfa optional`을 추가한다. 미등록자에게만 적용된다. [내 계정]에서 등록한 사용자는 이후 항상 추가 인증하며, 관리자가 수단을 초기화하면 재등록해야 한다. 설치 옵션을 생략하면 필수다. 두 옵션은 최초 관리자 생성과 함께 DB에 고정되며 재실행이나 인스턴스별 설정으로 바뀌지 않는다.
 - 중간 실패는 migration 단위 트랜잭션, seed/계정 작업의 원자성과 상태 재확인을 통해 처리한다. 이미 commit된 단계 전체가 rollback된다고 표시하지 않는다. DB 응답 유실 시 결과를 재조회하고 중복 관리자/seed/실행을 생성하지 않는다. 불명·비트 손상·부분 적용 의심 시 다음 변경 중단 후 복구 안내. 외부 설정 파일 생성은 임시 파일+검증+원자적 교체로 하고 DB와 파일 사이에 전역 원자성이 있다고 주장하지 않는다. 백업 및 복구는 DB·외부 설정·키 각각 분리/암호화, 동일 세대/버전/키 참조로 검증한 후 승인 복구. 이전 WAR만 복원하는 행위는 DB 호환성과 실제 rollback 시험이 있을 때만 허용한다.
 
 ### 3.1 시험 Quick Start 초기 계정 및 실제 기본 데이터 (C219)
@@ -272,9 +279,10 @@ jag:
 
 | 설정 | 값 | 기본 | 의미 |
 |---|---|---|---|
-| `jag.journal.path` (환경 변수 `JAG_JOURNAL_PATH`) | 절대 경로 | `${catalina.base}/jag-journal/<node_id>` | 노드 로컬 거래 기록 저널(내장 Apache ActiveMQ Artemis 데이터: journal·paging·bindings) 위치. 노드마다 별도 디렉터리, 다른 노드와 공유 금지 |
+| `jag.journal.path` (환경 변수 `JAG_JOURNAL_PATH`) | 절대 경로 | `${catalina.base}/jag-journal/<인스턴스 ID 소문자>` | 노드 로컬 거래 기록 저널(내장 Apache ActiveMQ Artemis 데이터: journal·paging·bindings) 위치. 노드마다 별도 디렉터리, 다른 노드와 공유 금지 |
 
 - 기동 설정은 이 하나뿐이다. 적재 주기·1회 최대 건수·지연 경보·저장소 경고/위험 임계는 [로그 설정 관리] > DB 공통 정책에서 바꾸며 재시작 없이 반영된다. 내장 Artemis는 in-VM 전용(네트워크 포트 없음)이며 fsync·그룹 커밋 값은 제품 고정값이라 바꿀 수 없다. `spring.artemis.*` 등 Artemis 속성을 직접 지정하지 않는다.
+- 같은 위치의 `node.json`은 이 인스턴스의 기동 이력과 거래 ID 예약을, `node.lock`은 같은 서버의 중복 실행을 막는 잠금을 담는다. 지우거나 다른 서버로 복사하지 않는다. 디스크를 바꿀 때는 인스턴스를 멈추고 디렉터리째 옮긴다.
 - **인프라 전제:** 이중화 저장소(RAID1 또는 복제 볼륨), fsync를 지키는 쓰기 캐시. `jag setup check`가 경로 쓰기·fsync·여유 공간을 확인하고, 이중화 여부는 운영자 확인 항목으로 표시한다.
 - 크기 산정: 거래당 평균 기록 크기 × TPS × 허용 DB 장애 시간 × 2. 예) 2 KiB × 1,000 TPS × 30분 × 2 ≈ 7 GiB.
 - 저장소가 위험 임계를 넘으면 기록을 버리지 않고 준비 상태를 DOWN으로 바꿔 신규 거래를 거절한다. 장애 노드 저널은 `jag journal recover --path <dir>`로 다른 노드에서 적재한다. 상세는 [런타임 아키텍처 §5](../reference/runtime-architecture.md#5-거래-기록-수집저널db-적재-무손실-지연-허용).

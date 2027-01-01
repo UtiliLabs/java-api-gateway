@@ -1,41 +1,8 @@
 import {resultLabel} from './transaction-display';
 import {Row} from '../../../shared/api/ui-port';
-/** 조회 시점·기록 시각은 서버 계약의 값이다. 검토 데이터는 대역에서만 제공한다. */
-export type HistoryScreen = 'auth-history' | 'transaction-logs' | 'admin-audit';
-export interface TransactionHistoryMetadata {
-  nodeId: string;
-  apiName: string;
-  srcAdapter: string;
-  tgtAdapter: string | null;
-  /** 실제 중계인지 가상 응답인지(VR-05). 근거가 없으면 '미확인'. */
-  origin?: '실제' | '가상';
-  /**
-   * 거래를 받은 수신 프로토콜 표시값(HTTP·HTTPS·TCP·Kafka·RabbitMQ, 04 U66). 기록 당시 SRC 기준이며 현재 설정으로 추정하지 않는다.
-   * 응답 코드의 뜻(HTTP 상태 / TCP 응답 전문 코드)이 이 값에 따라 달라진다.
-   */
-  protocol?: string;
-  /** 기록 당시 인증된 호출 Client ID. Client 인증이 없는 수신(TCP 전문·배치)은 '—'. */
-  clientId?: string;
-  /** 실행 계기(공통 코드 TRIGGER_TYPE 표시 이름: 요청 수신·메시지 수신·스케줄·수동·On-Demand·Polling·선행 거래 연계·재처리, 04 U89). */
-  trigger?: string;
-  /** 실행 주체: 호출 Client, 스케줄 실행 주체(SCHEDULER · 스케줄 ID), 수동·재처리 관리자. 기록 당시 값이다. */
-  actor?: string;
-}
-export interface HistoryContext {
-  transactionMetadata?: Readonly<Record<string, TransactionHistoryMetadata>>;
-  screen: HistoryScreen;
-  anchor: string;
-  timestamps: Record<string, string>;
-  /** 거래 코드 → 이름·SRC Endpoint 표시값(`routeKeyLabel`로 만든 값: `POST /v1/orders`·`전문 0101`·`토픽 x`·`큐 x`). */
-  apiRefs?: Record<string, {name: string; url: string}>;
-}
-export interface HistoryQuery {
-  from: string;
-  to: string;
-  key: 'id' | 'name' | 'url';
-  target: string;
-  status: string;
-}
+import {type HistoryScreen, type HistoryContext, type HistoryQuery} from '../../../shared/api/contracts/history-query';
+export {type HistoryScreen, type TransactionHistoryMetadata, type HistoryContext, type HistoryQuery} from '../../../shared/api/contracts/history-query';
+
 export const isHistory = (id: string): id is HistoryScreen =>
   ['auth-history', 'transaction-logs', 'admin-audit'].includes(id);
 /** 로컬 시간대를 임의로 적용하지 않고 원천 KST 고정 오프셋을 명시한다. */
@@ -55,12 +22,13 @@ export function defaultHistory(c: HistoryContext): HistoryQuery {
 export const HISTORY_PRESET_HOURS = [1, 3, 5, 12, 24] as const;
 /** 빠른 기간 표시 이름: 24시간은 '1일'로 보인다. */
 export const presetLabel = (h: number) => (h === 24 ? '최근 1일' : `최근 ${h}시간`);
+const nowOf = (c: HistoryContext) => parseKst(c.now?.() ?? c.anchor);
 /**
- * 기준 시각(조회 화면을 연 시점의 서버 시각)부터 h시간 전까지의 기간. 검색 시각은 항상 초 단위(yyyy-MM-ddTHH:mm:ss)로 맞춘다
+ * 지금 서버 시각부터 h시간 전까지의 기간. 검색 시각은 항상 초 단위(yyyy-MM-ddTHH:mm:ss)로 맞춘다
  * (기록은 밀리초까지 있어도 입력·표시는 초까지, 04 U53).
  */
 export function recentHistory(c: HistoryContext, hours: number): {from: string; to: string} {
-  const t = parseKst(c.anchor);
+  const t = nowOf(c);
   if (!Number.isFinite(t)) throw Error('조회 기준 시각이 올바르지 않습니다.');
   const kst = (ms: number) => new Date(ms + 9 * 3600000).toISOString().slice(0, 19);
   const end = Math.floor(t / 1000) * 1000;
@@ -71,12 +39,12 @@ export function recentHistory(c: HistoryContext, hours: number): {from: string; 
  * 비교·표시 전에 항상 이 함수로 맞춘다.
  */
 export const withSeconds = (v: string) => (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? v + ':00' : v.slice(0, 19));
-/** 현재 기간이 빠른 기간 중 하나와 정확히 같으면 그 시간 수, 아니면 0(직접 입력). */
+/** 기간의 길이가 빠른 기간 중 하나이고 끝이 지금(1분 안)이면 그 시간 수, 아니면 0(직접 입력). */
 export function presetOf(c: HistoryContext, q: {from: string; to: string}): number {
-  return HISTORY_PRESET_HOURS.find(h => {
-    const r = recentHistory(c, h);
-    return r.from === withSeconds(q.from) && r.to === withSeconds(q.to);
-  }) ?? 0;
+  const from = parseKst(withSeconds(q.from)),
+    to = parseKst(withSeconds(q.to));
+  if (Math.abs(nowOf(c) - to) >= 60_000) return 0;
+  return HISTORY_PRESET_HOURS.find(h => to - from === h * 3600000) ?? 0;
 }
 /** 거래 로그·대량 이력 조회 최대 구간(04 C40·U56). 서버도 같은 값으로 2차 검증하며 UI 값은 신뢰하지 않는다. */
 export const HISTORY_MAX_SPAN_MS = 24 * 3600000;

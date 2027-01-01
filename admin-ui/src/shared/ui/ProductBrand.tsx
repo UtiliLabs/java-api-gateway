@@ -1,4 +1,3 @@
-import * as React from 'react';
 import {normalizePurpose, productName} from '../config/product-identity';
 
 /**

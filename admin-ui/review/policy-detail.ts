@@ -7,7 +7,7 @@ import type {DetailField, DetailSection, DetailView} from '../src/shared/ui/page
 import type {Values} from '../src/shared/ui/forms/record-spec';
 import {tradePolicies, tradesWhere} from './api-references';
 import {specSections, tradeSection, type Row, type Rows} from './detail-parts';
-import {newPolicy, type PolicyDraft, type PolicyRoute} from './policy-review-model';
+import {newPolicy, policyIdLabels, type PolicyDraft, type PolicyRoute} from './policy-review-model';
 import {reviewEvents} from './review-events';
 
 /** 검증 규칙 한 줄 요약(상세 표). 길이 단위(문자·byte)를 반드시 함께 보인다. */
@@ -148,21 +148,14 @@ export function policyRow(kind: PolicyRoute, d: PolicyDraft): string[] {
   }
 }
 
-/** 메뉴마다 다른 ID·이름 항목 이름(목록 열 이름과 같다). */
-const idLabels: Record<PolicyRoute, readonly [string, string]> = {
-  'value-extraction': ['항목 ID', '항목 이름'],
-  'value-validation': ['규칙 ID', '규칙 이름'],
-  'value-assignment': ['정책 ID', '정책 이름'],
-  'response-mapping': ['정책 ID', '정책 이름'],
-  'traffic-control': ['정책 ID', '정책 이름']
-};
 const count = (v: string, unit: string) => (v && Number.isFinite(Number(v)) ? `${Number(v).toLocaleString()}${unit}` : v || '—');
 /** 추출 위치: 고정길이·구분자는 위치와 길이를, 나머지는 선택자를 보인다. */
 const extractAt = (x: Record<string, string>) =>
   x.source === '고정길이' ? `${x.offset}번째부터 ${x.length}${x.unit}` : x.source === '구분자' ? `'${x.delimiter}'로 나눈 ${x.index}번째` : x.selector;
-const scopeOf = (f: Record<string, string>) => (f.scope === '시스템' || !f.target ? f.scope : `${f.scope} · ${f.target}`);
+/** 적용 범위 두 칸(범위·대상 ID). 시스템 범위는 대상이 없다. */
+const scopeOf = (f: Record<string, string>): DetailField[] => [['적용 범위', f.scope], ...(f.scope === '시스템' ? [] : [['범위 대상 ID', f.target || '—'] as DetailField])];
 
-/** 메뉴별 기본 정보 항목(ID·이름·사용 여부 뒤에 이어진다). */
+/** 메뉴별 기본 정보 항목(ID·이름·사용 여부 뒤에 이어진다). 항목 이름·순서는 수정 화면(PolicyReviewEditor)과 같다(04 U124). */
 function basics(kind: PolicyRoute, d: PolicyDraft): DetailField[] {
   const f = d.fields;
   switch (kind) {
@@ -177,7 +170,7 @@ function basics(kind: PolicyRoute, d: PolicyDraft): DetailField[] {
         ['거래별 재정의', f.override]
       ];
     case 'value-validation':
-      return [['방향', d.direction], ...(f.commandItem ? [['명령코드 항목', f.commandItem] as DetailField] : [])];
+      return [['방향', d.direction], ['명령코드 항목', f.commandItem || '선택 안 함'], ['검사 비용 한도', count(f.cost, '')]];
     case 'value-assignment':
       return [
         ['방향', d.direction],
@@ -188,11 +181,11 @@ function basics(kind: PolicyRoute, d: PolicyDraft): DetailField[] {
       return [
         ['종류', f.kind],
         ...(f.kind === '오류 메시지'
-          ? ([['언어', f.language], ['HTTP 상태', f.status], ['메시지 템플릿', f.template || '—']] as DetailField[])
-          : ([['적용 범위', scopeOf(f)]] as DetailField[]))
+          ? ([['언어', f.language], ['HTTP 상태', f.status], ['허용 변수', f.variables || '—'], ['메시지 템플릿', f.template || '—']] as DetailField[])
+          : [...scopeOf(f), ['상속 정책 ID', f.inherit || '—'] as DetailField, ['전송 유형', f.transfer || '—'] as DetailField])
       ];
     case 'traffic-control':
-      return [['적용 범위', scopeOf(f)]];
+      return [...scopeOf(f), ['공유 용량 그룹 ID', f.shared || '—']];
   }
 }
 /** 메뉴별 고유 내용(규칙 표 또는 한도). */
@@ -255,29 +248,47 @@ function contents(kind: PolicyRoute, d: PolicyDraft): DetailSection[] {
     case 'traffic-control':
       return [
         {
-          title: '처리 한도',
+          title: '호출 한도',
           fields: [
             ['초당 호출 한도', count(f.rate, '건')],
             ['60초 호출 한도', count(f.minute, '건')],
-            ['순간 허용량(Burst)', count(f.burst, '건')],
-            ['초과 시 처리', '제한 응답(429)'],
+            ['순간 허용량', count(f.burst, '건')],
+            ['일 Quota', f.daily ? count(f.daily, '건') : '없음'],
+            ['월 Quota', f.monthly ? count(f.monthly, '건') : '없음'],
+            ['Quota 시간대', f.timezone || '—'],
+            ['초과 시 처리', '제한 응답(429)']
+          ]
+        },
+        {
+          title: '동시 처리와 크기',
+          fields: [
             ['한 대 동시 처리', count(f.local, '건')],
             ['서버군 동시 처리', count(f.global, '건')],
             ['대기열 상한', count(f.queue, '건')],
             ['최대 대기', count(f.wait, 'ms')],
-            ['일 / 월 Quota', f.daily || f.monthly ? `${count(f.daily, '건')} / ${count(f.monthly, '건')}` : '없음'],
-            ['요청 / 응답 최대 크기', `${count(f.requestBytes, '바이트')} / ${count(f.responseBytes, '바이트')}`]
+            ['요청 최대 크기', count(f.requestBytes, '바이트')],
+            ['응답 최대 크기', count(f.responseBytes, '바이트')],
+            ['Header 최대 크기', count(f.headerBytes, '바이트')]
           ]
         },
         {
           title: '장애 제어',
           fields: [
-            ['연결 / 전체 제한 시간', `${count(f.connect, 'ms')} / ${count(f.total, 'ms')}`],
-            ['재시도', Number(f.retry) > 0 ? `${f.retry}회 · 간격 ${count(f.backoff, 'ms')}` : '안 함'],
+            ['연결 제한 시간', count(f.connect, 'ms')],
+            ['유휴 연결 종료', count(f.idle, 'ms')],
+            ['전체 제한 시간', count(f.total, 'ms')],
+            ['차단 기준 단위', f.thresholdType],
             ['차단 기준', `실패 ${f.failure}${f.thresholdType === '비율' ? '%' : '회'}`],
             ['차단 유지 시간', count(f.open, 'ms')],
-            ['경고 / 위험 기준', `${f.warning}% / ${f.danger}%`],
-            ['회복 기준', `${f.recovery}% 이하 ${f.observations}회 연속`]
+            ['재개 확인 호출', count(f.probe, '건')],
+            ['판정 최소 호출', count(f.minCalls, '건')],
+            ['재시도 횟수', Number(f.retry) > 0 ? `${f.retry}회` : '안 함'],
+            ...(Number(f.retry) > 0 ? ([['재시도 간격', count(f.backoff, 'ms')], ['멱등 조건', f.idempotency || '—']] as DetailField[]) : []),
+            ['경고 기준', `${f.warning}%`],
+            ['위험 기준', `${f.danger}%`],
+            ['회복 기준', `${f.recovery}% 이하`],
+            ['회복 연속 확인', `${f.observations}회`],
+            ['재통제 대기', count(f.cooldown, 'ms')]
           ]
         }
       ];
@@ -285,7 +296,7 @@ function contents(kind: PolicyRoute, d: PolicyDraft): DetailSection[] {
 }
 /** 정책 상세 섹션: 기본 정보(ID·이름·상태 먼저) → 그 정책의 규칙 또는 한도. */
 export function policySections(kind: PolicyRoute, d: PolicyDraft, applied = true): DetailSection[] {
-  const [id, name] = idLabels[kind];
+  const [id, name] = policyIdLabels[kind];
   return [
     {
       title: '기본 정보',
@@ -294,7 +305,7 @@ export function policySections(kind: PolicyRoute, d: PolicyDraft, applied = true
         [name, d.name],
         ['사용 여부', {status: applied ? (d.enabled ? '사용' : '미사용') : '적용 전'}],
         ...basics(kind, d),
-        ...(d.description ? [['설명', d.description] as DetailField] : [])
+        ['설명', d.description || '—']
       ]
     },
     ...contents(kind, d)

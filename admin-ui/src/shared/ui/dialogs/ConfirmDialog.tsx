@@ -16,7 +16,7 @@ interface Props {
   onCancel: () => void;
   onConfirm: () => void;
 }
-/** 공통 이탈 확인. 기본 포커스를 안전한 취소 동작에 배치하고 키보드 접근을 보장한다. */
+/** 공통 이탈 확인. 본인 확인 비밀번호가 있으면 그 칸에서, 없으면 안전한 취소 버튼에서 시작하고 키보드 접근을 보장한다. */
 export class ConfirmDialog extends React.Component<Props> {
   private root: HTMLDivElement | null = null;
   private previous: HTMLElement | null = null;
@@ -36,7 +36,7 @@ export class ConfirmDialog extends React.Component<Props> {
       }
       branch = parent;
     }
-    this.root?.querySelector<HTMLElement>('button:not([disabled])')?.focus();
+    (this.root?.querySelector<HTMLElement>('input[type=password]:not([disabled])') || this.root?.querySelector<HTMLElement>('button:not([disabled])'))?.focus();
     document.addEventListener('keydown', this.keydown);
   }
 
@@ -50,7 +50,8 @@ export class ConfirmDialog extends React.Component<Props> {
       if (
         previous?.isConnected &&
         !previous.closest('[inert]') &&
-        !document.querySelector('[aria-modal="true"]') &&
+        // 아래에 입력 팝업이 남아 있으면 그 팝업 안으로만 돌려준다.
+        Array.from(document.querySelectorAll('[aria-modal="true"]')).every(m => m.contains(previous)) &&
         (document.activeElement === document.body || !document.activeElement?.isConnected)
       )
         previous.focus();
@@ -60,6 +61,11 @@ export class ConfirmDialog extends React.Component<Props> {
     if (e.key === 'Escape') {
       e.preventDefault();
       if (!this.props.busy) this.props.onCancel();
+    }
+    // 비밀번호를 입력하고 Enter를 누르면 확인 버튼과 같다.
+    if (e.key === 'Enter' && e.target instanceof HTMLInputElement && e.target.type === 'password' && this.root?.contains(e.target)) {
+      e.preventDefault();
+      if (!this.props.busy && !this.props.confirmDisabled) this.props.onConfirm();
     }
     if (e.key === 'Tab') {
       // 추가 내용의 체크 상자도 탭 순환에 포함한다.

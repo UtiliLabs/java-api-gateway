@@ -41,7 +41,7 @@ const definitions: Record<HistoryScreen, readonly Omit<SearchField, 'column'>[]>
     {label: '등록일시', kind: 'datetimeRange'}
   ],
   'admin-audit': [
-    {label: '행위자', kind: 'reference', primary: true},
+    {label: '행위자', kind: 'text', primary: true},
     {label: '행위', kind: 'select', codeGroup: 'AUDIT_ACTION', primary: true},
     {label: '감사 ID', kind: 'text', match: 'prefix'},
     {label: '대상 ID', kind: 'text', match: 'prefix'},

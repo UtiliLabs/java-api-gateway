@@ -83,7 +83,7 @@ export function ApiRouteReview({
         <IdField screen="apis" typeCode="TRX" value={draft.id} disabled={draft.mode === '수정'} existing={existingIds} showError={showIdError} onChange={v => onChange({id: v})} />
         {input('거래 이름', 'name', '', true)}
       </FormSection>
-      <FormSection title="SRC · 수신" caption={srcA && protocolName(srcA.protocol)}>
+      <FormSection title="수신 (SRC)" caption={srcA && protocolName(srcA.protocol)}>
         <label>
           SRC Adapter
           <select
@@ -257,7 +257,7 @@ export function ApiRouteReview({
           </>
         )}
       </FormSection>
-      <FormSection title="TGT · 송신" caption={tgtA && protocolName(tgtA.protocol)}>
+      <FormSection title="송신 (TGT)" caption={tgtA && protocolName(tgtA.protocol)}>
         <label>
           TGT Adapter
           <select

@@ -6,7 +6,7 @@
  * 화면 배치·표시 항목 검수용이며 실제 서버 값·보안 판단이 아니다. 비밀·토큰·개인키 원문은 만들지 않는다.
  */
 import type {DetailField, DetailSection, DetailValue} from '../src/shared/ui/pages/detail-view';
-import {visibleFields, type FieldSpec, type Values} from '../src/shared/ui/forms/record-spec';
+import {BASIC_SECTION, fieldGroups, type FieldSpec, type Values} from '../src/shared/ui/forms/record-spec';
 import {recordSpecs} from '../src/app/router/record-specs';
 import {tradeScope} from './api-references';
 
@@ -36,11 +36,11 @@ function numberText(value: string, unit = ''): string {
   const readable = sec < 60 || (unit === '초' && sec < 3600) ? '' : sec % 86400 === 0 ? `${sec / 86400}일` : sec % 3600 === 0 ? `${sec / 3600}시간` : sec % 60 === 0 ? `${sec / 60}분` : '';
   return readable ? `${text} (${readable})` : text;
 }
-/** 양식 항목 값 → 상세 표시 값. 비어 있는 선택 항목은 null(상세에서 뺀다). */
-function shown(f: FieldSpec, raw: string): DetailValue | null {
+/** 양식 항목 값 → 상세 표시 값. 입력하지 않은 항목도 수정 화면과 같은 자리에 '—'로 보인다. */
+function shown(f: FieldSpec, raw: string): DetailValue {
   if (f.kind === 'check') return raw === 'Y' ? '사용' : '미사용';
-  if (f.kind === 'secret') return '등록됨';
-  if (!raw) return f.required ? '—' : null;
+  if (f.kind === 'secret') return f.required || raw ? '등록됨' : '—';
+  if (!raw) return '—';
   if (f.key === 'enabled') return {status: raw};
   if (f.kind === 'number') return numberText(raw, f.unit);
   if (f.kind === 'datetime') return raw.replace('T', ' ');
@@ -57,7 +57,7 @@ interface SpecOptions {
   readonly extra?: Readonly<Record<string, readonly DetailField[]>>;
 }
 /**
- * 등록 양식 명세로 상세 섹션을 만든다. 첫 섹션은 언제나 '기본 정보'이고 ID·이름·사용 여부로 시작한다.
+ * 등록 양식 명세로 상세 섹션을 만든다. 묶음·항목 순서는 등록·수정 양식과 같은 함수(fieldGroups)가 정한다.
  * 파일·확인 체크처럼 저장하지 않는 항목은 빼고, 비밀은 '등록됨'만 보인다. SQL·본문처럼 긴 원문은 원문 블록으로 둔다.
  */
 export function specSections(screen: string, v: Values, {lead = [], omit = [], extra = {}}: SpecOptions = {}): DetailSection[] {
@@ -66,22 +66,20 @@ export function specSections(screen: string, v: Values, {lead = [], omit = [], e
     if (!groups.has(title)) groups.set(title, {fields: [], blocks: []});
     return groups.get(title)!;
   };
-  const basic = group('기본 정보');
-  const head: DetailField[] = [];
-  for (const f of visibleFields(recordSpecs[screen]?.form || [], v)) {
+  const basic = group(BASIC_SECTION);
+  /** lead를 끼워 넣을 자리: ID·이름·사용 여부 바로 뒤. */
+  let head = 0;
+  for (const {title, fields} of fieldGroups(recordSpecs[screen]?.form || [], v)) for (const f of fields) {
     if (omit.includes(f.key) || f.kind === 'file' || (f.kind === 'check' && f.required)) continue;
     const raw = String(v[f.key] ?? '').trim();
     if (f.kind === 'textarea' && f.wide) {
-      if (raw) group(f.section || '기본 정보').blocks.push({label: f.label, content: raw});
+      if (raw) group(title).blocks.push({label: f.label, content: raw});
       continue;
     }
-    const value = shown(f, raw);
-    if (value === null) continue;
-    if (f.key === 'id' || f.key === 'name') head.push([f.label, value]);
-    else if (f.key === 'enabled') head.push([f.label, value]);
-    else group(f.section || '기본 정보').fields.push([f.label, value]);
+    group(title).fields.push([f.label, shown(f, raw)]);
+    if (['id', 'name', 'enabled'].includes(f.key)) head = basic.fields.length;
   }
-  basic.fields.unshift(...head, ...lead);
+  basic.fields.splice(head, 0, ...lead);
   for (const [title, fields] of Object.entries(extra)) group(title).fields.push(...fields);
   return [...groups]
     .filter(([, g]) => g.fields.length || g.blocks.length)

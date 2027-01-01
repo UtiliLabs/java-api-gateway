@@ -7,6 +7,7 @@ import {
   PolicyDraft,
   Fields,
   labels,
+  policyIdLabels,
   ruleDefaults,
   validatePolicy,
   previewPolicy,
@@ -174,25 +175,25 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
       <textarea aria-label={name} aria-required={required} rows={3} value={value} onChange={e => onChange(e.target.value)} />
     </label>
   );
-  /** 정책 종류별 기준값 섹션. 자주 바꾸지 않는 값은 [고급 설정]으로 접는다. */
-  private fields = () => {
+  /** 기본 정보에 이어지는 정책 종류별 값. 항목 이름·순서는 상세(policy-detail)와 같다(04 U124). */
+  private basics = () => {
     const d = this.state.draft,
       k = this.props.kind,
       f = d.fields;
     if (k === 'value-extraction')
       return (
-        <FormSection title="추출 기준">
+        <>
           {this.f('type', '값 타입', 'VALUE_TYPE')}
           {this.f('maxLength', '최대 길이')}
           {this.f('required', '필수 여부', 'VALUE_REQUIRED')}
           {this.f('sensitivity', '민감도', 'VALUE_SENSITIVITY')}
           {this.f('purpose', '허용 용도', 'VALUE_PURPOSE')}
           {this.f('override', '거래별 재정의', 'OVERRIDE_RULE')}
-        </FormSection>
+        </>
       );
     if (k === 'value-validation')
       return (
-        <FormSection title="검증 기준">
+        <>
           <label>
             명령코드 항목
             <select
@@ -214,20 +215,19 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
             </select>
             <span className="id-hint">고르면 규칙마다 적용할 명령코드를 정할 수 있습니다.</span>
           </label>
-          {this.f('sampleProtocol', '시험 프로토콜', 'PROTOCOL')}
           {this.f('cost', '검사 비용 한도')}
-        </FormSection>
+        </>
       );
     if (k === 'value-assignment')
       return (
-        <FormSection title="기본 전달 방식">
+        <>
           {this.f('base', '기본 전달 방식', 'FORWARD_BASE')}
           {this.f('transfer', '전송 유형', 'BODY_TRANSFER')}
-        </FormSection>
+        </>
       );
     if (k === 'response-mapping')
       return (
-        <FormSection title="종류와 적용 범위">
+        <>
           {this.f('kind', '종류', 'RESPONSE_POLICY_KIND')}
           {f.kind === '오류 메시지' ? (
             <>
@@ -241,23 +241,28 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
               {this.f('scope', '적용 범위', 'POLICY_SCOPE', ['SYSTEM', 'ADAPTER', 'API'])}
               {f.scope !== '시스템' && this.f('target', '범위 대상 ID')}
               {this.f('inherit', '상속 정책 ID')}
-              {this.f('method', '시험 HTTP Method', 'HTTP_METHOD', ['GET', 'POST', 'HEAD'])}
               {this.f('transfer', '전송 유형', 'BODY_TRANSFER', ['HTTP', 'FILE', 'STREAM'])}
             </>
           )}
-        </FormSection>
+        </>
       );
     return (
       <>
-        <FormSection title="적용 범위">
-          {this.f('scope', '적용 범위', 'POLICY_SCOPE', ['SYSTEM', 'SRC', 'TGT', 'API', 'CLIENT', 'GROUP'])}
-          {f.scope !== '시스템' && this.f('target', '범위 대상 ID')}
-          {this.f('shared', '공유 용량 그룹 ID')}
-        </FormSection>
+        {this.f('scope', '적용 범위', 'POLICY_SCOPE', ['SYSTEM', 'SRC', 'TGT', 'API', 'CLIENT', 'GROUP'])}
+        {f.scope !== '시스템' && this.f('target', '범위 대상 ID')}
+        {this.f('shared', '공유 용량 그룹 ID')}
+      </>
+    );
+  };
+  /** 호출량·부하 정책의 한도 묶음(상세와 같은 세 묶음). */
+  private limits = () => {
+    const f = this.state.draft.fields;
+    return (
+      <>
         <FormSection title="호출 한도">
           {this.f('rate', '초당 호출 한도 (TPS)')}
           {this.f('minute', '60초 호출 한도 (건)')}
-          {this.f('burst', 'Burst (건)')}
+          {this.f('burst', '순간 허용량 (건)')}
           {this.f('daily', '일 Quota (건, 선택)')}
           {this.f('monthly', '월 Quota (건, 선택)')}
           {this.f('timezone', 'Quota 시간대')}
@@ -271,23 +276,23 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
           {this.f('responseBytes', '응답 최대 크기 (byte)')}
           {this.f('headerBytes', 'Header 최대 크기 (byte)')}
         </FormSection>
-        <FormSection title="장애 제어와 복구" note="보낸 뒤 결과를 알 수 없는 거래는 자동으로 다시 보내지 않습니다.">
-          {this.f('connect', '연결 Timeout (ms)')}
-          {this.f('idle', 'Idle Timeout (ms)')}
-          {this.f('total', '전체 Timeout (ms)')}
-          {this.f('thresholdType', '실패 임계 단위', 'THRESHOLD_UNIT')}
-          {this.f('failure', '실패 임계')}
-          {this.f('open', 'Open 시간 (ms)')}
-          {this.f('probe', 'Half-open probe (건)')}
-          {this.f('minCalls', '최소 표본 (건)')}
+        <FormSection title="장애 제어" note="보낸 뒤 결과를 알 수 없는 거래는 자동으로 다시 보내지 않습니다.">
+          {this.f('connect', '연결 제한 시간 (ms)')}
+          {this.f('idle', '유휴 연결 종료 (ms)')}
+          {this.f('total', '전체 제한 시간 (ms)')}
+          {this.f('thresholdType', '차단 기준 단위', 'THRESHOLD_UNIT')}
+          {this.f('failure', '차단 기준')}
+          {this.f('open', '차단 유지 시간 (ms)')}
+          {this.f('probe', '재개 확인 호출 (건)')}
+          {this.f('minCalls', '판정 최소 호출 (건)')}
           {this.f('retry', '재시도 횟수')}
           {Number(f.retry) > 0 && this.f('backoff', '재시도 간격 (ms)')}
           {Number(f.retry) > 0 && this.f('idempotency', '멱등 조건')}
-          {this.f('warning', '경고 (%)')}
-          {this.f('danger', '위험 (%)')}
-          {this.f('recovery', '회복 (%)')}
-          {this.f('observations', '연속 관측 (회)')}
-          {this.f('cooldown', 'Cooldown (ms)')}
+          {this.f('warning', '경고 기준 (%)')}
+          {this.f('danger', '위험 기준 (%)')}
+          {this.f('recovery', '회복 기준 (%)')}
+          {this.f('observations', '회복 연속 확인 (회)')}
+          {this.f('cooldown', '재통제 대기 (ms)')}
         </FormSection>
       </>
     );
@@ -405,7 +410,7 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
       k = this.props.kind,
       f = d.fields;
     const showRules = k !== 'traffic-control' && !(k === 'response-mapping' && f.kind === '오류 메시지');
-    const title = `${labels[k]} ${this.props.mode}`;
+    const title = `${labels[k]} ${this.props.mode}${this.props.mode === '수정' ? ` · ${d.id}` : ''}`;
     const cancel = <button onClick={this.props.onCancel}>취소</button>;
     return (
       <RecordFrame
@@ -430,16 +435,17 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
             existing={this.props.existingIds}
             onChange={v => this.change({id: v})}
           />
-          {this.input('명칭', d.name, v => this.change({name: v}), undefined, undefined, false, true)}
+          {this.input(policyIdLabels[k][1], d.name, v => this.change({name: v}), undefined, undefined, false, true)}
+          {this.input('사용 여부', d.enabled ? '사용' : '미사용', v => this.change({enabled: v === '사용'}), ['사용', '미사용'])}
           {(k === 'value-extraction' || k === 'value-validation' || k === 'value-assignment') &&
             this.input('방향', d.direction, v => this.change({direction: v, rules: d.rules.map(r => ({...r, item: ''}))}), ['요청', '응답'])}
-          {this.input('사용 여부', d.enabled ? '사용' : '미사용', v => this.change({enabled: v === '사용'}), ['사용', '미사용'])}
+          {this.basics()}
           {this.area('설명', d.description, v => this.change({description: v}))}
         </FormSection>
-        {this.fields()}
+        {k === 'traffic-control' && this.limits()}
         {showRules && (
           <Section
-            title={k === 'value-extraction' ? '추출 위치' : k === 'value-validation' ? '검증 규칙' : k === 'value-assignment' ? '값 설정 규칙' : '응답 코드 규칙'}
+            title={k === 'value-extraction' ? '추출 위치' : k === 'value-validation' ? '검증 규칙' : k === 'value-assignment' ? '설정 규칙' : '응답 변환'}
             caption={d.rules.length > 1 ? '위에서부터 차례로 적용합니다.' : undefined}
             action={<button onClick={() => this.change({rules: [...d.rules, ruleDefaults(k)]})}>＋ 규칙 추가</button>}
           >
@@ -495,11 +501,15 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
                 {this.f('sampleQueue', '대기 중 (건)')}
               </>
             ) : (
-              this.area(
+              <>
+                {k === 'value-validation' && this.f('sampleProtocol', '시험 프로토콜', 'PROTOCOL')}
+                {k === 'response-mapping' && f.kind !== '오류 메시지' && this.f('method', '시험 HTTP Method', 'HTTP_METHOD', ['GET', 'POST', 'HEAD'])}
+                {this.area(
                 k === 'response-mapping' && f.kind !== '오류 메시지' ? '원본 HTTP 상태' : k === 'value-validation' ? '시험 전문' : '시험 입력',
                 d.sample,
                 v => this.change({sample: v})
-              )
+                )}
+              </>
             )}
             {this.area('예상 결과', d.expected, v => this.change({expected: v}))}
           </div>

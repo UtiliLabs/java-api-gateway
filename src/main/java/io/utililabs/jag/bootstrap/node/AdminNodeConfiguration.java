@@ -1,0 +1,48 @@
+package io.utililabs.jag.bootstrap.node;
+
+import java.util.Set;
+import java.util.stream.Collectors;
+
+import io.utililabs.jag.admin.AdminModuleConfiguration;
+import io.utililabs.jag.admin.AdminModuleSettings;
+import io.utililabs.jag.admin.AdminModuleSettings.Brand;
+import io.utililabs.jag.audit.AuditAction;
+import io.utililabs.jag.audit.AuditModuleConfiguration;
+import io.utililabs.jag.audit.AuditOutcome;
+import io.utililabs.jag.configuration.CodeGroupBinding;
+import io.utililabs.jag.configuration.ConfigurationAdminConfiguration;
+import io.utililabs.jag.configuration.DeploymentEnvironment;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Conditional;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
+import org.springframework.core.env.Environment;
+
+/** 관리 노드에 필요한 업무 모듈을 한곳에서 연결한다. 모듈은 설정 키를 직접 읽지 않고 여기서 정한 값만 받는다. */
+@Configuration(proxyBeanMethods = false)
+@Conditional(AdminNodeCondition.class)
+@Import({AuditModuleConfiguration.class, AdminModuleConfiguration.class, ConfigurationAdminConfiguration.class})
+class AdminNodeConfiguration {
+    /** 환경 코드는 설치할 때 정한 값과 같아야 한다. 생략하거나 잘못 적으면 기동을 멈춘다. */
+    @Bean
+    AdminModuleSettings adminModuleSettings(Environment env) {
+        var modules = FeatureModule.resolve(env.getProperty("jag.modules.enabled", "GATEWAY"), Set.of());
+        return new AdminModuleSettings(
+                DeploymentEnvironment.valueOf(env.getRequiredProperty("jag.environment")).name(),
+                modules.stream().map(Enum::name).collect(Collectors.toSet()), FeatureModule.disabledMenus(modules),
+                new Brand(env.getProperty("jag.instance.purpose", "Gateway"),
+                        env.getProperty("jag.ui.theme.primary", "#2f5fe3"),
+                        env.getProperty("jag.ui.theme.nav", "#0c1a33")));
+    }
+
+    /** 감사 모듈은 설정 모듈보다 아래 단계라 조립하는 쪽에서 코드와 대조한다. */
+    @Bean
+    CodeGroupBinding auditActionCodes() {
+        return CodeGroupBinding.of("AUDIT_ACTION", AuditAction.class);
+    }
+
+    @Bean
+    CodeGroupBinding auditResultCodes() {
+        return CodeGroupBinding.of("AUDIT_RESULT", AuditOutcome.class);
+    }
+}

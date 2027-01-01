@@ -1,4 +1,3 @@
-import * as React from 'react';
 import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {Capture, LogMode} from '../model/db-policy';
 import {Override} from '../model/db-exception';

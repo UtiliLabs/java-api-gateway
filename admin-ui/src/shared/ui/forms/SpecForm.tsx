@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {approvalTarget} from '../../../app/router/catalog';
+import {approvalTarget} from '../../config/menu-policy';
 import {ConfirmDialog} from '../dialogs/ConfirmDialog';
 import {Feedback} from '../feedback/Feedback';
 import {RecordFrame} from '../pages/RecordFrame';
@@ -68,7 +68,7 @@ export class SpecForm extends React.Component<Props, State> {
     const {port, screen, source, intent, spec, variant} = this.props;
     try {
       const [lists, existing, current] = await Promise.all([
-        port.lists(),
+        port.lists(screen),
         port.ids(screen),
         source ? port.read(screen, source) : Promise.resolve(null)
       ]);
@@ -138,7 +138,8 @@ export class SpecForm extends React.Component<Props, State> {
     this.setState({busy: true, confirm: false});
     try {
       const shown = Object.fromEntries(visibleFields(this.props.spec.form || [], v).map(f => [f.key, v[f.key] ?? '']));
-      const r = await this.props.port.save(this.props.screen, this.props.intent === 'edit' ? this.props.source! : null, shown, this.state.revision, this.state.follow);
+      const r = await this.props.port.save(this.props.screen, this.props.intent === 'edit' ? this.props.source! : null, shown, this.state.revision,
+        this.state.follow, this.props.intent === 'copy' ? this.props.source : undefined);
       if (!this.alive) return;
       this.props.onGuard(false, false);
       this.props.onExit(true, r.message, String(shown.id || this.props.source || ''));
@@ -156,7 +157,9 @@ export class SpecForm extends React.Component<Props, State> {
     const {values, busy} = this.state;
     const mode = intent === 'edit' ? '수정' : intent === 'copy' ? '복사등록' : '등록';
     // 'Client 관리 등록'이 아니라 'Client 등록'처럼 대상 이름 + 동작으로 쓴다.
-    const heading = variant?.title || `${title.replace(/ 관리$/, '')} ${mode}`;
+    const subject = variant?.title || `${title.replace(/ 관리$/, '')} ${mode}`;
+    // 수정은 어느 대상을 고치는지 제목에서 바로 보이게 ID를 붙인다(상세 제목과 같은 ID).
+    const heading = intent === 'edit' ? `${subject} · ${this.props.source}` : subject;
     const saveLabel = spec.approval ? '저장' : variant?.label || '저장';
     const follow = spec.approval ? this.props.followUp : undefined;
     const confirmLabel = this.state.follow && follow ? follow.label : saveLabel;
@@ -238,7 +241,7 @@ export class SpecForm extends React.Component<Props, State> {
         {values && this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
         {this.state.confirm && values && (
           <ConfirmDialog
-            title={`${heading} 확인`}
+            title={`${subject} 확인`}
             message={
               `${values.id || values[Object.keys(values)[0]] || ''} ${values.name ? '· ' + values.name : ''} 을(를) ${mode}합니다. ` +
               // 고른 등록 대상은 최종 ID와 이름을 확인창에 다시 보인다(입력란과 저장 값 대조).

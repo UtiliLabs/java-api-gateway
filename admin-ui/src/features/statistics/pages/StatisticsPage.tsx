@@ -5,33 +5,10 @@ import {paginationItems} from '../../../shared/ui/tables/RecordsTable';
 import {chartPageSize, preferenceSizes} from '../../../shared/ui/tables/table-preferences';
 import {SearchConditions} from '../../../shared/ui/search/SearchConditions';
 import type {SearchField, SearchSlot} from '../../../shared/ui/search/search-conditions';
-import {TrendChart} from '../components/TrendChart';
-import {HourProfile} from '../components/HourProfile';
-import {
-  anchorDay,
-  defaultRange,
-  presetOf,
-  presetRange,
-  statPresets,
-  groupLabels,
-  periodLabels,
-  usageProblem,
-  rangeProblem,
-  rate,
-  type StatGroup,
-  type StatisticsPort,
-  type StatOptions,
-  type StatPeriod,
-  type StatRow,
-  type UsageQuery,
-  type UsageResult
-} from '../model/statistics';
+import {anchorDay, defaultRange, presetOf, presetRange, statPresets, groupLabels, periodLabels, usageProblem, rangeProblem, rate, type StatGroup, type StatisticsPort, type StatOptions, type StatPeriod, type StatRow, type UsageQuery, type UsageResult} from '../model/statistics';
+import {n, ms} from '../model/stat-format';
+import {StatisticsSummary} from '../components/StatisticsSummary';
 
-/**
- * 거래 통계 화면(04 U55). 일별·월별·연별로 거래 건수·성공·실패·응답시간을 보고, 거래·SRC(IN)·Client·TGT(OUT)·응답 코드
- * 기준으로 나눠 본다. 행을 누르면 같은 조건으로 [거래 로그 조회]로 이동해 원본 거래를 확인한다.
- * 집계는 서버의 시간·일·월 집계 테이블만 읽는다(원본 거래 로그를 다시 세지 않음).
- */
 interface Props {
   port: StatisticsPort;
   /** 엑셀 다운로드 권한(04 U52). 없으면 [엑셀 다운로드] 버튼이 보이지 않는다(04 U88). */
@@ -82,9 +59,6 @@ function logPeriod(q: UsageQuery): string {
 }
 /** 통신 설정 차원(src·tgt): 서버는 내부 키로 세고, 화면 행·선택지는 'Adapter ID · 설정명'으로 보인다(조회 때 키로 바꾼다). */
 const channelGroup = (g: string) => g === 'src' || g === 'tgt';
-const n = (v: number) => v.toLocaleString('ko-KR');
-const ms = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(2)}초` : `${v}ms`);
-const bytes = (v: number) => (v >= 1 << 30 ? `${(v / (1 << 30)).toFixed(1)} GB` : v >= 1 << 20 ? `${(v / (1 << 20)).toFixed(1)} MB` : `${Math.round(v / 1024)} KB`);
 /** 추가 조건 키 → 조회 조건 필드. 선택지는 `ID · 이름`이며 서버에는 ID만 보낸다. */
 type FilterKey = 'api' | 'src' | 'client' | 'tgt' | 'adapter' | 'node' | 'trigger' | 'result';
 const filterLabels: Readonly<Record<FilterKey, string>> = {
@@ -98,24 +72,10 @@ const filterLabels: Readonly<Record<FilterKey, string>> = {
   result: '처리 결과'
 };
 const idOf = (v: string) => v.split(' · ')[0].trim();
-/** 표시 시간대(Asia/Seoul) 현재 시 'HH'. 시간별 추이의 진행 중 칸을 표시한다. */
-const kstHour = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(11, 13);
 /** [이것만 보기]가 가능한 기준과 좁힌 뒤 보여 줄 기준. */
 type NarrowGroup = 'api' | 'src' | 'client' | 'tgt' | 'adapter' | 'node' | 'trigger';
 const narrowable = (g: StatGroup): g is NarrowGroup => g !== 'outcome' && g !== 'code';
 const nextGroup: Readonly<Record<NarrowGroup, StatGroup>> = {api: 'src', src: 'api', client: 'api', tgt: 'api', adapter: 'api', node: 'api', trigger: 'api'};
-/** 응답 코드 계열(첫 자리) 묶음. 1xx·3xx는 중계에서 드물어 따로 묶지 않는다. */
-const codeClasses = [
-  {digit: '2', label: '정상 응답 (2xx)', tone: 'ok'},
-  {digit: '4', label: '요청 오류 (4xx)', tone: 'warn'},
-  {digit: '5', label: '서버·대상 오류 (5xx)', tone: 'fail'}
-] as const;
-const toneOf = (code: string) => (code.startsWith('2') ? 'ok' : code.startsWith('4') ? 'warn' : 'fail');
-/** 비율(%) — 0.1% 미만은 '0.1% 미만'으로 보여 0으로 오해하지 않게 한다. */
-const pct = (v: number, total: number) => {
-  const r = (v / Math.max(1, total)) * 100;
-  return v && r < 0.1 ? '0.1% 미만' : `${r >= 10 ? r.toFixed(0) : r.toFixed(1)}%`;
-};
 
 export class StatisticsPage extends React.Component<Props, State> {
   private alive = true;
@@ -319,14 +279,6 @@ export class StatisticsPage extends React.Component<Props, State> {
     // 기간·입력 오류는 입력 즉시 보이고 [조회]를 막는다. 서버도 같은 규칙으로 다시 거절한다(04 U56).
     const problem = usageProblem(this.compose(d, this.state.extra), this.props.today);
     const exportDenied = this.props.port.exportUsage ? '' : '엑셀 서버에 연결되지 않아 사용할 수 없습니다.';
-    const s = result?.summary;
-    // 진행 중인 칸(오늘·이번 달·올해): 아직 다 쌓이지 않았음을 차트에 표시한다.
-    const today = this.props.today;
-    const current =
-      q.period === 'hour' ? `${today} ${kstHour()}` : q.period === 'day' ? today : q.period === 'month' ? today.slice(0, 7) : today.slice(0, 4);
-    // 하루만 본 시간별 조회: 추이가 곧 시간대 분포다(분포 패널 대신 추이 패널에 요약 문장).
-    const oneDay = q.period === 'hour' && q.from === q.to;
-    const codeTotal = Math.max(1, (result?.codes || []).reduce((a, c) => a + c.count, 0));
     const size = this.state.size;
     return (
       <div className="stat-page">
@@ -413,112 +365,7 @@ export class StatisticsPage extends React.Component<Props, State> {
           {notice && <Feedback kind="success">{notice}</Feedback>}
         </section>
 
-        {s && (
-          <div className="dash-metrics stat-metrics" aria-label="기간 합계">
-            <div className="dash-metric">
-              <span>총 거래</span>
-              <strong>{n(s.total)}</strong>
-              <span className="metric-detail">요청 {bytes(s.inBytes)} · 응답 {bytes(s.outBytes)}</span>
-            </div>
-            <div className="dash-metric">
-              <span>성공</span>
-              <strong>{n(s.success)}</strong>
-              <span className="metric-detail">성공률 {rate(s.success, s.total)}%</span>
-            </div>
-            <div className={'dash-metric' + (s.fail ? ' stat-warn' : '')}>
-              <span>실패</span>
-              <strong>{n(s.fail)}</strong>
-              <span className="metric-detail">실패율 {rate(s.fail, s.total)}%</span>
-            </div>
-            <div className={'dash-metric' + (s.blocked ? ' stat-warn' : '')} title="게이트웨이가 TGT를 호출하기 전에 막은 거래: 인증·인가 거절, 호출량 제한, 차단(Circuit·서비스 통제·Client 차단), 요청 검증 실패">
-              <span>차단·제한</span>
-              <strong>{n(s.blocked)}</strong>
-              <span className="metric-detail">실패 중 {rate(s.blocked, s.fail)}% · TGT 미호출</span>
-            </div>
-            <div className="dash-metric">
-              <span>응답시간</span>
-              <strong>{ms(s.p95Ms)}</strong>
-              <span className="metric-detail">
-                P95 · 평균 {ms(s.avgMs)} · 최대 {ms(s.maxMs)}
-              </span>
-            </div>
-          </div>
-        )}
-
-        {result && (
-          <section className="panel stat-trend" aria-label="기간 추이">
-            <div className="stat-head">
-              <h2>{periodLabels[q.period]} 추이</h2>
-              <span className="trend-keys">
-                {result.trend.some(t => t.label === current) && (
-                  <span>
-                    <i className="trend-key live" aria-hidden="true" />
-                    집계 중
-                  </span>
-                )}
-                <span>
-                  <i className="trend-key avg" aria-hidden="true" />
-                  평균(완료된 {q.period === 'hour' ? '시간' : q.period === 'day' ? '날' : q.period === 'month' ? '달' : '해'})
-                </span>
-              </span>
-            </div>
-            {oneDay && result.hours && <HourProfile hours={result.hours} summaryOnly />}
-            <TrendChart trend={result.trend} period={q.period} current={current} />
-          </section>
-        )}
-
-        {/* 시간대 분포(0~23시): 폭주 시간대·피크 TPS. 시간 집계 보존(35일) 안의 시간별·일별 조회에만 서버가 준다.
-            하루만 본 시간별 조회는 위 추이가 곧 분포이므로 요약 문장을 추이 패널에 두고 이 패널은 그리지 않는다. */}
-        {result && !oneDay && (q.period === 'hour' || q.period === 'day') && (
-          <section className="panel stat-hours" aria-label="시간대별 분포">
-            <div className="stat-head">
-              <h2>시간대별 분포</h2>
-            </div>
-            {result.hours ? (
-              <HourProfile hours={result.hours} />
-            ) : (
-              <p className="muted stat-hours-none">
-                시간대 분포는 최근 35일 안의 기간만 볼 수 있습니다(시간 집계 보존 35일). 기간을 최근으로 바꾸거나 시간별로 조회하세요.
-              </p>
-            )}
-          </section>
-        )}
-
-        {result && (
-          <section className="panel stat-codes-panel" aria-label="응답 코드 분포">
-            <div className="stat-head">
-              <h2>응답 코드 분포</h2>
-            </div>
-            {/* 2xx가 대부분이라 막대 한 줄로는 오류 코드가 보이지 않는다: 코드 계열 합계를 먼저 보이고, 코드별은 칩으로 나열한다. */}
-            <div className="stat-classes">
-              {codeClasses.map(k => {
-                const count = result.codes.filter(c => c.code.startsWith(k.digit)).reduce((a, c) => a + c.count, 0);
-                return (
-                  <div key={k.digit} className={'stat-class ' + k.tone}>
-                    <span>{k.label}</span>
-                    <small>{pct(count, codeTotal)}</small>
-                    <strong>{n(count)}</strong>
-                    {/* 전체 대비 비중 막대(가는 선). 1% 미만도 보이게 최소 폭을 둔다. */}
-                    <i className="stat-share" aria-hidden="true">
-                      <b style={{width: `${count ? Math.max(1.5, (count / codeTotal) * 100) : 0}%`}} />
-                    </i>
-                  </div>
-                );
-              })}
-            </div>
-            <ul className="stat-chips" aria-label="응답 코드별 건수">
-              {result.codes.map(c => (
-                <li key={c.code} className={'stat-chip ' + toneOf(c.code)} title={`${c.code} ${c.meaning} · ${n(c.count)}건 · ${pct(c.count, codeTotal)}`}>
-                  <b>{c.code}</b>
-                  <span className="stat-chip-name">{c.meaning}</span>
-                  <span className="stat-chip-count">{n(c.count)}</span>
-                  <small>{pct(c.count, codeTotal)}</small>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
+        {result && <StatisticsSummary result={result} q={q} today={this.props.today} />}
         {result && (
           <section className="panel stat-group-panel" aria-label={`${groupLabels[q.group]}별 집계`}>
               <div className="stat-head">

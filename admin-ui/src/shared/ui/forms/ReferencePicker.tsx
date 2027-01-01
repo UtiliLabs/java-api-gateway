@@ -79,7 +79,9 @@ export function ReferencePicker({
     } else if (e.key === 'Enter' && open && shown[active]) {
       e.preventDefault();
       choose(shown[active]);
-    } else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape' && open) {
+      // 열린 후보 목록만 닫는다. 팝업 안에서도 팝업까지 닫히지 않게 한다.
+      e.preventDefault();
       setOpen(false);
     } else if (e.key === 'Backspace' && !query && multiple && picked.length) {
       remove(picked[picked.length - 1]);

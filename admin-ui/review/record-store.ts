@@ -50,7 +50,7 @@ export function createRecordStore(
   /** 등록했지만 아직 적용하지 않은 항목. 현재 값이 없으므로 목록 행 자체가 후보다. */
   const created = new Set<string>();
   const k = (screen: string, id: string) => screen + '|' + id;
-  const lists = (): Lists => ({...rows(), 'notification-recipients': recipientRows});
+  const lists = (): Lists => ({...rows(), 'notification-recipients': recipientRows, 'management-environment': [['개발']]});
   const table = (screen: string) => {
     const t = screen === 'notification-recipients' ? recipientRows : rows()[screen];
     if (!t) throw new RecordPortError(503, '이 메뉴는 등록·조치 API가 정의되지 않았습니다.');

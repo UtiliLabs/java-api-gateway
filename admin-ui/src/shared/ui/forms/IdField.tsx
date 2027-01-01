@@ -40,7 +40,7 @@ export function IdField({screen, value, onChange, disabled, existing = [], showE
   const example = s ? (typeCode ? typeCode + s.example.slice(3) : s.example) : '';
   return (
     <label className={'id-field' + ((showError && err) || dup ? ' invalid' : '')}>
-      {name} <small>{disabled ? '변경 불가' : '등록 후 변경 불가'}</small>
+      {name} {!disabled && <small>등록 후 변경 불가</small>}
       <span className="id-input">
         <input
           aria-label={name}
@@ -49,6 +49,7 @@ export function IdField({screen, value, onChange, disabled, existing = [], showE
           aria-required={!disabled}
           value={value}
           disabled={disabled}
+          title={disabled ? '등록한 뒤에는 바꿀 수 없습니다.' : undefined}
           placeholder={example ? `추천 예: ${example}` : undefined}
           maxLength={64}
           spellCheck={false}

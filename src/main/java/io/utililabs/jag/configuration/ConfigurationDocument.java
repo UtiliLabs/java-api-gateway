@@ -1,0 +1,20 @@
+package io.utililabs.jag.configuration;
+
+import java.util.List;
+
+/**
+ * 설정 한 버전의 내용이다. 소유 모듈이 불변 record로 구현하고 JSON으로 그대로 저장한다.
+ * 비밀 원문은 넣지 않는다. 비밀은 {@link ConfigurationChange}의 보호 값으로 따로 저장한다.
+ */
+public interface ConfigurationDocument {
+    /** 목록·확인창·작업 이력에 보이는 이름이다. */
+    String name();
+
+    /** 사용 여부다. 저장만으로 바뀌지 않고 이 버전이 적용된 뒤에 효력이 생긴다. */
+    boolean enabled();
+
+    /** 이 설정이 가리키는 다른 설정이다. 저장할 때 대상이 있는지 확인하고, 대상이 바뀌면 함께 다시 검증한다. */
+    default List<ConfigurationLink> links() {
+        return List.of();
+    }
+}

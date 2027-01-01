@@ -1,0 +1,27 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+        mavenCentral()
+    }
+}
+
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        mavenCentral()
+        // 사설 경로나 동일 버전의 로컬 빌드를 대체 원천으로 사용하지 않는다.
+        exclusiveContent {
+            forRepository {
+                ivy {
+                    name = 'UtiliLabsJckReleases'
+                    url = uri('https://github.com/UtiliLabs/java-crypto-kit/releases/download')
+                    patternLayout { artifact 'v[revision]/[artifact]-[revision].[ext]' }
+                    metadataSources { artifact() }
+                }
+            }
+            filter { includeModule('io.javacryptokit', 'java-crypto-kit') }
+        }
+    }
+}
+
+rootProject.name = 'jag'

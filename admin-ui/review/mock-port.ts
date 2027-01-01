@@ -9,21 +9,13 @@ import {reviewEvents} from './review-events';
 import {dashboardTrend, dashboardStatus} from './dashboard-fixture';
 import {protectionFixture} from './protection-fixture';
 import {createCatalogStore} from './catalog-store';
-import {messageText, DraftError} from '../src/shared/messages/catalog';
+import {DraftError} from '../src/shared/messages/catalog';
 import {createDbExceptionStore} from './db-exception-store';
 import {createDbLogStore} from './db-log-store';
 import {recipientRows} from './notification-recipients';
 import {historyContext} from './history-periods';
 import {createMenuStore} from './menu-store';
 import {UiPort, Row} from '../src/shared/api/ui-port';
-import {
-  AccountError,
-  AccountSession,
-  ProfileChange,
-  validateProfile,
-  validatePassword,
-  validateReason
-} from '../src/features/my-account/model/account';
 import {fixtures} from './fixtures';
 import {candidatesReady} from './design-model';
 import {createApprovalStore} from './approval-store';
@@ -31,6 +23,7 @@ import {createWorkStore} from './work-store';
 import {createDetailReader} from './detail-store';
 import {createAccountAdminStore} from './account-admin-store';
 import {createPermissionStore} from './permission-store';
+import {createSessionStore} from './session-store';
 import {apiReferenceTables} from './api-references';
 import {bindAppliedStatus, createRecordStore} from './record-store';
 import {createExcelStore} from './excel-store';
@@ -84,63 +77,28 @@ export function createReviewPort(): UiPort {
       failed: history.filter(r => !retryBlocked(r, history)).length
     };
   };
-  let authenticated = false;
-  // 검토용 계정 상태만 메모리에 둔다. 새로고침 시 원본으로 복원한다.
-  let password = '!1q2w3e4r',
-    name = '관리자',
-    email: string | null = 'admin@example.invalid',
-    phone: string | null = '010-0000-0000';
-  let changed = '2026-12-16T00:00:00.000Z',
-    lastLogin = '';
-  const other: AccountSession = {
-    id: 'sample-other',
-    device: '다른 브라우저',
-    connectedAt: '2026-12-16T00:00:00.000Z',
-    lastActive: '2026-12-16T00:00:00.000Z',
-    current: false
-  };
-  let sessions: AccountSession[] = [other];
-  const maskName = (v: string) =>
-    Array.from(v).length < 2 ? '*' : Array.from(v)[0] + '*'.repeat(Math.min(6, Array.from(v).length - 1));
-  const maskEmail = (v: string | null) => (v ? v.slice(0, 1) + '***@' + v.split('@').pop() : '');
-  const maskPhone = (v: string | null) => (v ? '***-****-' + v.replace(/\D/g, '').slice(-4) : '');
-  const profile = () => ({
-    id: current || 'admin',
-    displayName: maskName(name),
-    employeeNo: 'ADM-***',
-    organization: '시스템 운영',
-    email: maskEmail(email),
-    phone: maskPhone(phone),
-    role: (rows['role-groups'] || []).find(g => g[0] === groupOf(current))?.[1] || '시스템 관리자',
-    status: '사용',
-    lastLogin,
-    passwordChanged: changed,
-    passwordExpires: new Date(Date.parse(changed) + 90 * 86400000).toISOString(),
-    mfaEnabled: false,
-    activeSessions: sessions.length
-  });
-  const assertAccount = () => {
-    if (!authenticated) throw new AccountError('AUTH');
-  };
-  const reauth = (value: string) => {
-    assertAccount();
-    if (value !== password) throw new AccountError('REAUTH', {current: '현재 비밀번호를 확인하세요.'});
-  };
-  const validate = (fields: ReturnType<typeof validateProfile>) => {
-    if (Object.keys(fields).length) throw new AccountError('VALIDATION', fields);
-  };
-  const assertSession = () => {
-    if (!authenticated) throw new Error('세션이 종료되었습니다. 다시 로그인하세요.');
-  };
   // 로그인한 검토 계정(admin·ops01·dev01 등 사용 상태 계정). 권한은 그 계정의 권한 그룹 설정에서 매번 계산한다(04 U52).
-  let current = '';
-  const who = () => (authenticated ? current : '');
+  const signed = createSessionStore({
+    rows: () => rows,
+    permissions: group => perms.keysOf([group]),
+    modules: reviewModules(),
+    onReset: () => {
+      rows = fresh();
+      accounts.reset();
+      menus.reset();
+      dbLog.reset();
+      dbException.reset();
+      catalog.reset();
+    }
+  });
+  const who = signed.who;
   const perms = createPermissionStore(() => rows, who);
-  const groupOf = (id: string) => (rows['admin-accounts'] || []).find(r => r[0] === id)?.[2] || '';
-  // 계정의 그룹 목록(대역 데이터는 계정당 1개). 실효 권한은 그룹 허용의 합 − 거부.
-  const keys = () => (authenticated ? perms.keysOf([groupOf(current)]) : []);
+  const keys = signed.keys;
+  const assertSession = () => {
+    if (!who()) throw new Error('세션이 종료되었습니다. 다시 로그인하세요.');
+  };
   const has = (k: string) => keys().includes(k);
-  reviewEvents.verifyControl = value => has('instances:operate') && !!value && value === password;
+  reviewEvents.verifyControl = value => has('instances:operate') && signed.confirms(value);
   const menus = createMenuStore(assertSession, () => [
     'menu.read',
     ...(has('menu-management:edit') ? ['menu.create', 'menu.edit', 'menu.delete'] : [])
@@ -149,7 +107,7 @@ export function createReviewPort(): UiPort {
   const records = createRecordStore(
     () => rows,
     who,
-    p => p === password,
+    signed.confirms,
     has,
     g => perms.grants(g),
     () => catalog.activeCodes()
@@ -236,7 +194,7 @@ export function createReviewPort(): UiPort {
   const accounts = createAccountAdminStore(
     () => rows,
     who,
-    p => p === password,
+    signed.confirms,
     () =>
       [
         has('admin-accounts:view') && 'admin.read',
@@ -271,7 +229,9 @@ export function createReviewPort(): UiPort {
     review: true,
     // 검토 전용: ?purpose=MCI 로 서버 설정값 주입을 대신해 용도 표기를 확인한다.
     purpose: new URLSearchParams(window.location.search).get('purpose') ?? undefined,
-    signInPrefill: {id: 'admin', password},
+    signInPrefill: signed.prefill,
+    signIn: signed.signIn,
+    account: signed.account,
     catalog,
     menus,
     dbLog,
@@ -291,75 +251,6 @@ export function createReviewPort(): UiPort {
     roleGrants: perms,
     statistics: createStatsStore(() => rows, true, a => has('statistics:' + a)),
     tablePreferences: createTablePreferenceStore(),
-    async signIn(id, input) {
-      const account = (rows['admin-accounts'] || []).find(r => r[0] === id.trim());
-      if (!account || input !== password) throw new Error(messageText({}, 'UI.LOGIN_FAILED'));
-      if (account[3] !== '사용') throw new Error(`${account[3]} 상태의 계정입니다. 시스템 관리자에게 문의하세요.`);
-      const group = (rows['role-groups'] || []).find(g => g[0] === account[2]);
-      if (!group || group[3] !== '사용' || !perms.keysOf([account[2]]).length) throw new Error('사용할 수 있는 권한 그룹이 없습니다. 시스템 관리자에게 문의하세요.');
-      authenticated = true;
-      current = account[0];
-      lastLogin = new Date().toISOString();
-      sessions = [
-        ...sessions.filter(s => !s.current),
-        {id: 'sample-current', device: '현재 브라우저', connectedAt: lastLogin, lastActive: lastLogin, current: true}
-      ];
-      return {
-        name: account[0],
-        role: group[1],
-        group: account[2],
-        environment: '개발',
-        displayName: maskName(account[0] === 'admin' ? name : account[1]),
-        permissions: keys(),
-        // 기능 모듈(04 U71). 대역은 전체 모듈을 켜고, 주소에 ?modules=GATEWAY,TCP 처럼 주면 그 설치를 흉내 낸다.
-        modules: reviewModules()
-      };
-    },
-    async signOut() {
-      // 로그아웃은 세션만 끝낸다. 저장한 설정(DB 역할)은 그대로 남아 다른 역할 계정으로 이어서 처리할 수 있다(역할별 시뮬레이션).
-      authenticated = false;
-      current = '';
-      sessions = sessions.filter(s => !s.current);
-    },
-    async getProfile() {
-      assertAccount();
-      return profile();
-    },
-    async updateProfile(change: ProfileChange, currentPassword: string) {
-      reauth(currentPassword);
-      validate(validateProfile(change));
-      if (Object.keys(change).some(k => !['name', 'email', 'phone'].includes(k))) throw new AccountError('FORBIDDEN');
-      name = change.name.trim();
-      if (change.email !== undefined) email = change.email;
-      if (change.phone !== undefined) phone = change.phone;
-      return profile();
-    },
-    async changePassword(change) {
-      reauth(change.current);
-      validate(validatePassword(change));
-      password = change.next;
-      changed = new Date().toISOString();
-      sessions = [];
-      authenticated = false;
-      rows = fresh();
-      accounts.reset();
-      menus.reset();
-      dbLog.reset();
-      dbException.reset();
-      catalog.reset();
-    },
-    async listSessions() {
-      assertAccount();
-      return sessions.map(s => ({...s}));
-    },
-    async revokeSession(id, reason, currentPassword) {
-      reauth(currentPassword);
-      validate(validateReason(reason));
-      const target = sessions.find(s => s.id === id);
-      if (!target) throw new AccountError('CONFLICT');
-      if (target.current) throw new AccountError('FORBIDDEN');
-      sessions = sessions.filter(s => s.id !== id);
-    },
     /** 동일 거래 코드로 두 정본 표를 연결한다. 신규 후보에는 가짜 참조를 생성하지 않는다. */
     async listApiReferences() {
       assertSession();

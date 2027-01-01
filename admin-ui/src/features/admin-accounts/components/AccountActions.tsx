@@ -1,8 +1,10 @@
 import * as React from 'react';
+import {SetupLinkDialog} from './SetupLinkDialog';
 import {ActionRow, ActionTable} from '../../../shared/ui/pages/ActionTable';
 import {HeaderActions} from '../../../shared/ui/pages/RecordFrame';
 import {Section} from '../../../shared/ui/pages/Section';
 import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
+import {ReadDialog} from '../../../shared/ui/dialogs/ReadDialog';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {
@@ -18,6 +20,7 @@ import {
 interface Props {
   port: AdminAccountPort;
   loginId: string;
+  revision?: number;
   /** 상세 → 수정/복사등록 입력 화면 열기. 권한이 없으면 버튼을 표시하지 않는다. */
   onEdit?: (intent: 'edit' | 'copy') => void;
   /** 조치 완료 후 목록·상세 재조회 요청. */
@@ -36,6 +39,7 @@ interface State {
   busy: boolean;
   result: string;
   delivery: string;
+  setupToken?: string;
   /** 개인정보 조회 결과. 화면을 닫거나 다른 조치를 시작하면 폐기한다. */
   revealed: readonly (readonly [string, string])[] | null;
   uncertain: boolean;
@@ -50,7 +54,7 @@ const groups: readonly {title: string; actions: readonly AccountAction[]}[] = [
 
 /**
  * 관리자 계정 상세 맨 아래의 업무 조치(02 ADM-05~08·ENABLE·12·16, UI-19-03~05).
- * 모든 조치는 [버튼 → 사유·본인 비밀번호 입력 → 확인창 → 결과] 한 흐름으로 동작한다.
+ * 모든 조치는 [버튼 → 입력 팝업(사유·본인 비밀번호) → 확인창 → 결과] 한 흐름으로 동작한다.
  * 결과를 알 수 없는 응답은 성공으로 표시하지 않고 재조회를 안내하며, 같은 요청을 자동 재전송하지 않는다.
  */
 export class AccountActions extends React.Component<Props, State> {
@@ -69,13 +73,12 @@ export class AccountActions extends React.Component<Props, State> {
     uncertain: false
   };
   private alive = false;
-  private reasonInput: HTMLTextAreaElement | null = null;
   componentDidMount() {
     this.alive = true;
     void this.load();
   }
   componentDidUpdate(prev: Props) {
-    if (prev.loginId !== this.props.loginId) void this.load();
+    if (prev.loginId !== this.props.loginId || prev.revision !== this.props.revision) void this.load();
   }
   componentWillUnmount() {
     this.alive = false;
@@ -91,10 +94,7 @@ export class AccountActions extends React.Component<Props, State> {
   };
   private start = (action: AccountAction) => {
     this.props.onGuard(false, false);
-    this.setState(
-      {action, reason: '', password: '', fieldError: '', result: '', delivery: '', revealed: null, error: ''},
-      () => this.reasonInput?.focus()
-    );
+    this.setState({action, reason: '', password: '', fieldError: '', result: '', delivery: '', revealed: null, error: ''});
   };
   private cancel = () => {
     this.props.onGuard(false, false);
@@ -121,11 +121,14 @@ export class AccountActions extends React.Component<Props, State> {
         reason: '',
         password: '',
         result: r.message,
+        setupToken: r.setupToken,
         delivery: r.delivery || '',
         revealed: r.revealed || null
       });
+      // 갱신으로 상세가 닫혀도 발급 응답을 잃지 않도록 직접 전달 창을 닫은 뒤 갱신한다.
+      if (r.setupToken) return;
       if (action !== 'reveal') this.props.onChanged();
-      await this.load();
+      else await this.load();
     } catch (e) {
       if (!this.alive) return;
       const definite = e instanceof AdminAccountError;
@@ -133,6 +136,8 @@ export class AccountActions extends React.Component<Props, State> {
       this.setState({
         busy: false,
         password: '',
+        // 결과를 모르면 입력 팝업을 닫고 상세의 [계정 상태 다시 조회]로 이어 준다.
+        action: definite ? action : null,
         fieldError: definite ? e.message : '',
         uncertain: !definite,
         error: definite ? '' : '처리 결과를 확인하지 못했습니다. [계정 상태 다시 조회]로 실제 반영 여부를 확인한 뒤 진행하세요.'
@@ -141,6 +146,12 @@ export class AccountActions extends React.Component<Props, State> {
   };
   render() {
     const {security: s, action, busy} = this.state;
+    if (this.state.setupToken && s)
+      return <SetupLinkDialog login={s.loginId} token={this.state.setupToken}
+        onClose={() => {
+          this.setState({setupToken: undefined});
+          this.props.onChanged();
+        }} />;
     if (!s)
       return (
         <Section title="업무 조치">
@@ -210,62 +221,64 @@ export class AccountActions extends React.Component<Props, State> {
           })}
         </ActionTable>
         {action && meta && (
-          <form
-            className="action-form"
-            onSubmit={e => {
-              e.preventDefault();
-              this.review();
-            }}
+          <ReadDialog
+            title={meta.label}
+            form
+            busy={busy}
+            onClose={this.cancel}
+            footerEnd={
+              <button type="submit" form="account-action-form" className={meta.danger ? 'danger' : 'primary'} disabled={busy}>
+                {busy ? '처리 중…' : meta.label}
+              </button>
+            }
           >
-            <h4>{meta.label}</h4>
-            <p>
-              {meta.help} <b>결과:</b> {meta.effect}
-            </p>
-            <div className="form-grid">
-              <label>
-                대상 계정
-                <input value={`${s.name} · ${s.loginId}`} disabled />
-              </label>
-              <label className="wide">
-                처리 사유 <small>500자 이내</small>
-                <textarea
-                  ref={n => {
-                    this.reasonInput = n;
-                  }}
-                  aria-label="처리 사유"
-                  aria-required="true"
-                  value={this.state.reason}
-                  maxLength={500}
-                  rows={2}
-                  placeholder="예: 본인 요청(헬프데스크 접수 HD-20261218-031), 휴대폰 교체"
-                  onChange={e => {
-                    this.props.onGuard(true, false);
-                    this.setState({reason: e.target.value, fieldError: ''});
-                  }}
-                />
-              </label>
-              <label>
-                본인 확인 <small>내 비밀번호</small>
-                <input
-                  type="password"
-                  aria-label="본인 확인 비밀번호"
-                      aria-required="true"
-                  autoComplete="current-password"
-                  value={this.state.password}
-                  onChange={e => this.setState({password: e.target.value, fieldError: ''})}
-                />
-              </label>
-            </div>
-            {this.state.fieldError && <Feedback kind="error">{this.state.fieldError}</Feedback>}
-            <div className="action-buttons end">
-              <button type="button" onClick={this.cancel} disabled={busy}>
-                취소
-              </button>
-              <button type="submit" className={meta.danger ? 'danger' : 'primary'} disabled={busy}>
-                {meta.label}
-              </button>
-            </div>
-          </form>
+            <form
+              id="account-action-form"
+              className="action-form"
+              noValidate
+              onSubmit={e => {
+                e.preventDefault();
+                this.review();
+              }}
+            >
+              <p>
+                {meta.help} <b>결과:</b> {meta.effect}
+              </p>
+              <div className="form-grid">
+                <label>
+                  대상 계정
+                  <input value={`${s.name} · ${s.loginId}`} disabled />
+                </label>
+                <label className="wide">
+                  처리 사유 <small>500자 이내</small>
+                  <textarea
+                    aria-label="처리 사유"
+                    aria-required="true"
+                    value={this.state.reason}
+                    maxLength={500}
+                    rows={2}
+                    placeholder="예: 본인 요청(헬프데스크 접수 HD-20261218-031), 휴대폰 교체"
+                    onChange={e => {
+                      this.props.onGuard(true, false);
+                      this.setState({reason: e.target.value, fieldError: ''});
+                    }}
+                  />
+                </label>
+                <label>
+                  본인 확인 <small>내 비밀번호</small>
+                  <input
+                    type="password"
+                    aria-label="본인 확인 비밀번호"
+                    aria-required="true"
+                    autoComplete="current-password"
+                    value={this.state.password}
+                    onChange={e => this.setState({password: e.target.value, fieldError: ''})}
+                  />
+                </label>
+              </div>
+              {this.state.fieldError && <Feedback kind="error">{this.state.fieldError}</Feedback>}
+            </form>
+          </ReadDialog>
         )}
         {this.state.confirm && meta && (
           <ConfirmDialog

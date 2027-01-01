@@ -1,27 +1,17 @@
 import type {SearchField} from '../../../shared/ui/search/search-conditions';
 import type {RecordAuditMetadata} from '../../../shared/ui/tables/audit-columns';
-import {menuAudience} from '../../../app/router/catalog';
-/** 메뉴 표시 계약. 제품 route/action 및 서버 인가와 별개의 읽기·변경 모델이다. */
-export interface MenuNode {
-  id: string;
-  name: string;
-  kind: 'screen' | 'group';
-  parent: string | null;
-  order: number;
-  visible: boolean;
-  route: string | null;
-  root: boolean;
-  user: boolean;
-  protected: boolean;
-  references: number;
-  revision: number;
-  createdByName?: string;
-  updatedByName?: string;
-  createdBy: string;
-  createdAt: string;
-  updatedBy: string;
-  updatedAt: string;
-}
+import {menuAudience} from '../../../shared/config/menu-policy';
+import {type MenuNode, type MenuSnapshot} from '../../../shared/api/contracts/menu';
+export {
+  type MenuNode,
+  type MenuSnapshot,
+  type MenuFields,
+  type MenuCommand,
+  type MenuPort,
+  MenuError,
+  unavailableMenu
+} from '../../../shared/api/contracts/menu';
+
 /** 메뉴 노드의 등록·수정 정보를 공통 감사 4열 형식으로 변환한다. 수정 이력이 없으면 '—'로 표시되도록 null을 준다. */
 export function menuAudit(n: MenuNode): RecordAuditMetadata {
   return {
@@ -33,37 +23,6 @@ export function menuAudit(n: MenuNode): RecordAuditMetadata {
     createdBy: n.createdBy,
     createdAt: n.createdAt
   };
-}
-export interface MenuSnapshot {
-  version: number;
-  nodes: MenuNode[];
-  permissions: readonly string[];
-}
-export interface MenuFields {
-  id: string;
-  name: string;
-  parent: string;
-  order: number;
-  visible: boolean;
-}
-export type MenuCommand =
-  | {kind: 'create' | 'place' | 'edit'; fields: MenuFields; version: number}
-  | {kind: 'visibility'; id: string; visible: boolean; version: number}
-  | {kind: 'delete'; id: string; version: number};
-export interface MenuPort {
-  navigation(): Promise<readonly MenuNode[]>;
-  read(): Promise<MenuSnapshot>;
-  validate(command: MenuCommand): Promise<MenuSnapshot>;
-  apply(command: MenuCommand): Promise<void>;
-}
-export class MenuError extends Error {
-  constructor(
-    readonly status: 403 | 409 | 422,
-    message: string
-  ) {
-    super(message);
-    this.name = 'MenuError';
-  }
 }
 /** 검토/실제 연결의 공통 표시 변환. 미배치 업무는 탐색 트리에 나타나지 않는다. */
 export function childrenOf(nodes: readonly MenuNode[], parent: string | null) {
@@ -117,21 +76,6 @@ export const menuSearchFields: readonly SearchField[] = [
 ];
 export const can = (s: MenuSnapshot | null, permission: string) =>
   !!s && s.permissions.includes('menu.read') && s.permissions.includes(permission);
-/** 실제 서버의 미연결 기본 거부. 검토 대역을 참조하지 않는다. */
-export const unavailableMenu: MenuPort = {
-  async navigation() {
-    throw new Error('탐색 메뉴 API 미연결');
-  },
-  async read() {
-    throw new Error('메뉴 조회 API 미연결');
-  },
-  async validate() {
-    throw new Error('메뉴 검증 API 미연결');
-  },
-  async apply() {
-    throw new Error('메뉴 변경 API 미연결');
-  }
-};
 
 /**
  * 계층형 메뉴 ID(02 §3.7 · 04 U32). 1단계 M01, 2단계 M01-02, 3단계 M01-02-03처럼 상위 메뉴 ID에 2자리 순번을 붙인다.

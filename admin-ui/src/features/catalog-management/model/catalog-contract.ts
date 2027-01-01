@@ -1,67 +1,20 @@
 import {serverPageCap} from '../../../shared/ui/tables/table-preferences';
-import type {CodeBook} from '../../../shared/codes/code-book';
 import type {SearchField} from '../../../shared/ui/search/search-conditions';
-import type {RecordAuditMetadata} from '../../../shared/ui/tables/audit-columns';
-import {MessageMap, validTemplate} from '../../../shared/messages/catalog';
-/** 코드 의미와 메시지 변수 계약은 배포에서 고정한다. 편집 가능한 표시 데이터와 분리한다. */
-export type CatalogKind = 'code' | 'message';
-export interface Entry {
-  id: string;
-  group: string;
-  name: string;
-  text: string;
-  enabled: boolean;
-  protected: boolean;
-  variables: string[];
-  references: number;
-}
-export interface CatalogItem {
-  audit?: RecordAuditMetadata;
-  active: Entry | null;
-  candidate: Entry | null;
-  revision: number;
-}
-export interface CatalogSnapshot {
-  version: number;
-  generation: number;
-  items: CatalogItem[];
-  canWrite: boolean;
-  canApply: boolean;
-}
-export interface CatalogCommand {
-  kind: CatalogKind;
-  entry: Entry;
-  version: number;
-  previousId: string | null;
-}
-export type CatalogErrorCode = 'VALIDATION' | 'CONFLICT' | 'FORBIDDEN' | 'UNKNOWN' | 'PREPARE_FAILED';
-export class CatalogError extends Error {
-  constructor(readonly code: CatalogErrorCode) {
-    super(code);
-    this.name = 'CatalogError';
-  }
-}
-export type CatalogSaveResult = 'SAVED' | 'UNCHANGED' | 'CANDIDATE_CLEARED';
-export interface CatalogPort {
-  read(kind: CatalogKind): Promise<CatalogSnapshot>;
-  activeMessages(): Promise<MessageMap>;
-  /** 활성·사용 중인 공통 코드 전체(선택 상자 값, 04 U61). 로그인한 모든 사용자가 읽는다(메뉴 조회 권한과 무관). */
-  activeCodes(): Promise<CodeBook>;
-  validate(command: CatalogCommand): Promise<void>;
-  save(command: CatalogCommand): Promise<CatalogSaveResult>;
-  apply(kind: CatalogKind, id: string, version: number): Promise<void>;
-}
-const denied = async (): Promise<never> => {
-  throw new CatalogError('FORBIDDEN');
-};
-export const unavailableCatalog: CatalogPort = {
-  read: denied,
-  activeMessages: denied,
-  activeCodes: denied,
-  validate: denied,
-  save: denied,
-  apply: denied
-};
+import {validTemplate} from '../../../shared/messages/catalog';
+import {type CatalogKind, type Entry, type CatalogItem, type CatalogSnapshot, CatalogError} from '../../../shared/api/contracts/catalog';
+export {
+  type CatalogKind,
+  type Entry,
+  type CatalogItem,
+  type CatalogSnapshot,
+  type CatalogCommand,
+  type CatalogErrorCode,
+  CatalogError,
+  type CatalogSaveResult,
+  type CatalogPort,
+  unavailableCatalog
+} from '../../../shared/api/contracts/catalog';
+
 export function entryOf(item: CatalogItem): Entry {
   return (item.candidate || item.active)!;
 }
@@ -138,7 +91,6 @@ export function validateEntry(kind: CatalogKind, entry: Entry, old: Entry | null
     if (!validTemplate(entry.text, entry.variables)) fail();
   } else if (
     entry.variables.length ||
-    !entry.text.trim() ||
     entry.text.length > 1000 ||
     /[<>\x00-\x1f\x7f]/.test(entry.text)
   )
@@ -167,7 +119,7 @@ export function catalogRows(kind: CatalogKind, s: CatalogSnapshot): string[][] {
       e.name,
       e.text,
       e.enabled ? '사용' : '미사용',
-      item.candidate ? '변경 저장' : '적용 완료',
+      item.candidate ? '적용 대기' : '적용 완료',
       String(e.references)
     ];
   });
@@ -179,7 +131,7 @@ export const catalogColumns = ['식별 코드', '그룹', '이름', '표시 내�
  */
 export const catalogSearchFields: readonly SearchField[] = [
   {column: 0, label: '식별 코드', kind: 'text', primary: true},
-  {column: 1, label: '그룹', kind: 'reference', primary: true},
+  {column: 1, label: '그룹', kind: 'text', primary: true},
   {column: 4, label: '사용 여부', kind: 'select', codeGroup: 'USE_YN', primary: true},
   {column: 2, label: '이름', kind: 'text'},
   {column: 3, label: '표시 내용', kind: 'text'},

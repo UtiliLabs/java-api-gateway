@@ -13,7 +13,7 @@ import {
 } from '../src/features/admin-accounts/model/admin-account-contract';
 
 /**
- * 관리자 계정 관리 검토 대역. 메모리에만 상태를 두며 실제 계정·비밀번호·세션·메일 발송이 없다.
+ * 사용자 관리 검토 대역. 메모리에만 상태를 두며 실제 계정·비밀번호·세션·메일 발송이 없다.
  * 목록 행(rows['admin-accounts'])과 보안 상태를 같은 원천으로 갱신해 목록·상세·조치 결과가 어긋나지 않게 한다.
  */
 type Rows = () => Record<string, string[][]>;
@@ -153,7 +153,8 @@ export function createAccountAdminStore(
     },
     async save(previous, d: AccountDraft, revision) {
       need(previous ? 'admin.edit' : 'admin.create');
-      const errors = validateDraft(d, !previous);
+      // 수정 화면에 준 가린 값 그대로면 바꾸지 않은 것으로 본다. 그 밖의 가림 문자는 거절한다.
+      const errors = validateDraft(d, !previous, (previous && security(previous)) || undefined);
       if (Object.keys(errors).length) throw new AdminAccountError(422, Object.values(errors)[0]!);
       const g = groupRows().find(x => x[0] === d.group);
       if (!g || g[3] !== '사용') throw new AdminAccountError(422, '사용 중인 권한 그룹을 선택하세요.');

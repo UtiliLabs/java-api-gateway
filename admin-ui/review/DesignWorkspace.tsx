@@ -56,6 +56,7 @@ import {effectiveModules, menuEnabled} from '../src/shared/config/feature-module
 import {reviewModules} from './mock-port';
 import {Feedback} from '../src/shared/ui/feedback/Feedback';
 import {ConfirmDialog} from '../src/shared/ui/dialogs/ConfirmDialog';
+import {ReadDialog} from '../src/shared/ui/dialogs/ReadDialog';
 import {
   type AdapterConfig, ack, adapterFamily, affectedApis, type Candidate, applyItems, candidatesReady, capacity, createItems,
   deleteReasons, effectiveMode, key, normalNodes, policyKey, legacyRouteConflict, requireLegacyClosure, releaseRoutes,
@@ -588,7 +589,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
       prev.active !== this.props.active ||
       prev.selectedRow !== this.props.selectedRow
     ) {
-      this.props.onGuard(false, false);
+      this.guard(false, false);
       this.setState({
         apiEdit: null,
         excelOpen: false,
@@ -781,14 +782,23 @@ export class DesignWorkspace extends React.Component<Props, State> {
   private instantDeny = (route: string) => this.deny('approve', route);
   /** 승인 대상 메뉴인가(04 U102). 관리 메뉴는 승인 없이 저장하면 바로 반영된다. */
   private approvalRequired = (route: string) => approvalTarget(route);
-  /** 저장 버튼 묶음: [저장] + 역할에 맞는 한 번에 진행 버튼. */
-  private saveActions = (route: string, run: (mode: 'save' | 'request' | 'instant') => void) => {
+  /** 지금 연 입력 화면에서 값을 고쳤는가. 모든 입력이 화면 상태를 함께 바꾸므로 따로 다시 그리지 않는다. */
+  private edited = false;
+  /** 이탈 확인과 저장 버튼이 같은 '고쳤는가' 값을 쓴다. */
+  private guard = (dirty: boolean, saving: boolean) => {
+    this.edited = dirty;
+    this.props.onGuard(dirty, saving);
+  };
+  /** 저장 버튼 묶음: [저장] + 역할에 맞는 한 번에 진행 버튼. 수정 화면은 바꾼 값이 있어야 저장한다(모든 메뉴 공통, 04 U124). */
+  private saveActions = (route: string, run: (mode: 'save' | 'request' | 'instant') => void, editing: boolean) => {
     const required = this.approvalRequired(route);
+    const idle = editing && !this.edited;
+    const idleWhy = idle ? '변경한 내용이 없습니다.' : undefined;
     // 승인 신청 권한이 없으면 한 번에 진행 버튼은 보이지 않고 [저장]만 남는다(04 U88).
     // 관리 메뉴는 [저장] 하나다: 누르면 바로 반영된다(승인·검증 단계 없음, 04 U102).
     if (!required)
       return (
-        <button className="primary" title="저장하면 모든 인스턴스에 바로 반영합니다." onClick={() => run('request')}>
+        <button className="primary" disabled={idle} title={idleWhy || '저장하면 모든 인스턴스에 바로 반영합니다.'} onClick={() => run('request')}>
           저장
         </button>
       );
@@ -799,11 +809,11 @@ export class DesignWorkspace extends React.Component<Props, State> {
           : null;
     return (
       <>
-        <button className={next ? undefined : 'primary'} onClick={() => run('save')}>
+        <button className={next ? undefined : 'primary'} disabled={idle} title={idleWhy} onClick={() => run('save')}>
           저장
         </button>
         {next && (
-          <button className="primary" title={next.mode === 'instant' ? '저장과 동시에 승인합니다. 이력에 즉시 승인으로 남습니다.' : undefined} onClick={() => run(next.mode)}>
+          <button className="primary" disabled={idle} title={idleWhy || (next.mode === 'instant' ? '저장과 동시에 승인합니다. 이력에 즉시 승인으로 남습니다.' : undefined)} onClick={() => run(next.mode)}>
             {next.label}
           </button>
         )}
@@ -1120,8 +1130,8 @@ export class DesignWorkspace extends React.Component<Props, State> {
           </label>
         )}
         <label>
-          업무 처리 정책
-          <select aria-label="업무 처리 정책" aria-required="true" value={f.policy} onChange={e => this.formChange({policy: e.target.value})}>
+          호출량 정책
+          <select aria-label="호출량 정책" aria-required="true" value={f.policy} onChange={e => this.formChange({policy: e.target.value})}>
             {!options.some(x => x.id === f.policy) && <option value={f.policy}>{f.policy} (쓸 수 없는 정책)</option>}
             {options.map(x => (
               <option key={x.id}>{x.id}</option>
@@ -1136,7 +1146,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
           </select>
           {f.autoProtection === 'AUTO' && <span className="field-error">승인된 임계값·복구 조건이 없어 지금은 적용할 수 없습니다.</span>}
         </label>
-        <FormField name="전체 동시 처리">{p.local ? `정상 ${c.normal}건 · 1대 장애 시 ${c.worst}건` : '업무 처리 정책을 고르면 계산합니다.'}</FormField>
+        <FormField name="전체 동시 처리">{p.local ? `정상 ${c.normal}건 · 1대 장애 시 ${c.worst}건` : '호출량 정책을 고르면 계산합니다.'}</FormField>
         <FormField name="연결 합계">{Number.isInteger(limit) && limit > 0 ? `${s.nodes.length * limit}개 (인스턴스 ${s.nodes.length}대 × ${limit}개)` : '연결 상한을 입력하면 계산합니다.'}</FormField>
         {consumerSlots > 0 && <FormField name="Consumer 합계">{`${s.nodes.length * consumerSlots}개 (인스턴스 ${s.nodes.length}대 × ${consumerSlots}개)`}</FormField>}
         <details className="wide form-fold">
@@ -1167,7 +1177,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
         onClick={() =>
           this.props.requestLeave(() => {
             close();
-            this.props.onGuard(false, false);
+            this.guard(false, false);
           })
         }
       >
@@ -1224,7 +1234,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
   private formChange = (patch: Partial<AdapterForm>) => {
     if (this.state.form) {
       this.update({form: {...this.state.form, ...patch}, error: ''});
-      this.props.onGuard(true, false);
+      this.guard(true, false);
     }
   };
   private openForm = (i?: Item, copy = false) => {
@@ -1262,7 +1272,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
       }
     });
     // 양식을 연 것만으로는 변경이 아니다: 이탈 확인은 실제 입력(formChange·onChange)부터 건다.
-    this.props.onGuard(false, false);
+    this.guard(false, false);
   };
   private saveForm = (mode: 'save' | 'request' | 'instant' = 'save') => {
     const f = this.state.form!;
@@ -1309,7 +1319,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
     };
     const policy = this.state.items[key('traffic-control', f.policy)];
     if (!policy || !policy.enabled || policy.retired || !policy.rev) {
-      this.fail('현재 사용 가능한 업무 처리 정책을 선택하세요.');
+      this.fail('현재 사용 가능한 호출량 정책을 선택하세요.');
       return;
     }
     const k = key(this.props.id, f.id.trim()),
@@ -1354,32 +1364,19 @@ export class DesignWorkspace extends React.Component<Props, State> {
         error: ''
       }));
       this.followUp(k, mode);
-      this.props.onGuard(false, false);
+      this.guard(false, false);
     }, count, stops);
   };
   private adapterForm = () => {
     const f = this.state.form!;
     const current = this.state.items[key(this.props.id, f.id.trim())];
     return this.formFrame(
-      `Adapter ${f.mode}`,
+      `Adapter ${f.mode}${f.mode === '수정' ? ` · ${f.id}` : ''}`,
       () => this.update({form: null, error: '', message: ''}),
-      this.saveActions(this.props.id, m => this.saveForm(m)),
+      this.saveActions(this.props.id, m => this.saveForm(m), f.mode === '수정'),
       editNote(current, f.mode === '복사등록', 'adapters'),
       <>
         <FormSection title="기본 정보" note={f.mode === '수정' ? undefined : '프로토콜을 바꾸면 통신 설정을 다시 입력합니다.'}>
-          <label>
-            프로토콜
-            <select
-              aria-label="프로토콜"
-              aria-required={f.mode !== '수정'}
-              value={f.protocol}
-              disabled={f.mode === '수정'}
-              title={f.mode === '수정' ? '등록 후에는 프로토콜을 바꿀 수 없습니다. 새 Adapter로 등록하세요.' : undefined}
-              onChange={e => this.formChange({protocol: e.target.value as AdapterProtocol, channels: []})}
-            >
-              <CodeOptions group="ADAPTER_PROTOCOL" />
-            </select>
-          </label>
           <IdField
             screen={this.props.id}
             label="Adapter ID"
@@ -1397,7 +1394,20 @@ export class DesignWorkspace extends React.Component<Props, State> {
             <input aria-label="Adapter 이름" aria-required="true" value={f.name} onChange={e => this.formChange({name: e.target.value})} />
           </label>
           <label>
-            파일 로그 레벨
+            프로토콜
+            <select
+              aria-label="프로토콜"
+              aria-required={f.mode !== '수정'}
+              value={f.protocol}
+              disabled={f.mode === '수정'}
+              title={f.mode === '수정' ? '등록 후에는 프로토콜을 바꿀 수 없습니다. 새 Adapter로 등록하세요.' : undefined}
+              onChange={e => this.formChange({protocol: e.target.value as AdapterProtocol, channels: []})}
+            >
+              <CodeOptions group="ADAPTER_PROTOCOL" />
+            </select>
+          </label>
+          <label>
+            로그 레벨
             <select aria-label="어댑터 로그 레벨" title={`파일 ${f.id || 'Adapter ID'}_yyyyMMdd.log에 기록할 수준입니다.`} value={f.level} onChange={e => this.formChange({level: e.target.value})}>
               <option value="상속">환경 기본값 상속 (INFO)</option>
               <CodeOptions group="LOG_LEVEL" only={['DEBUG', 'INFO', 'WARN', 'ERROR']} />
@@ -1607,7 +1617,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
       error: ''
     });
     // 양식을 연 것만으로는 변경이 아니다: 이탈 확인은 실제 입력(formChange·onChange)부터 건다.
-    this.props.onGuard(false, false);
+    this.guard(false, false);
   };
   private saveApi = (mode: 'save' | 'request' | 'instant' = 'save') => {
     const d = this.state.apiEdit;
@@ -1762,7 +1772,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
           error: ''
         }));
         this.followUp(k, mode);
-        this.props.onGuard(false, false);
+        this.guard(false, false);
       },
       d.virtualResponse?.enabled ? `가상 응답을 켜서 실제 TGT를 부르지 않습니다(허용 Client ${d.virtualResponse.clients.join(', ')}).` : ''
     );
@@ -1771,12 +1781,12 @@ export class DesignWorkspace extends React.Component<Props, State> {
     const d = this.state.apiEdit!;
     const patch = (p: Partial<ApiRouteDraft>) => {
       this.update({apiEdit: {...d, ...p}, error: ''});
-      this.props.onGuard(true, false);
+      this.guard(true, false);
     };
     return this.formFrame(
-      `거래 ${d.mode}`,
+      `거래 ${d.mode}${d.mode === '수정' ? ` · ${d.id}` : ''}`,
       () => this.update({apiEdit: null, error: '', message: ''}),
-      this.saveActions('apis', m => this.saveApi(m)),
+      this.saveActions('apis', m => this.saveApi(m), d.mode === '수정'),
       editNote(this.state.items[key('apis', d.id)], d.mode !== '수정', 'apis'),
       <>
         <ApiRouteReview
@@ -1795,7 +1805,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
           processOptions={this.processOptions()}
           onProcessSource={ref => {
             // 같은 메뉴·같은 등록 흐름에서 처리 단계 입력으로 이어 간다(04 U89). 입력한 거래 코드·이름은 그대로 넘긴다.
-            this.props.onGuard(false, false);
+            this.guard(false, false);
             this.update({apiEdit: null});
             this.props.route('jobs', undefined, openCreateWith({src: ref, ...(d.id ? {id: d.id} : {}), ...(d.name ? {name: d.name} : {})}));
           }}
@@ -1853,7 +1863,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
   private closePolicy = () =>
     this.props.requestLeave(() => {
       this.update({policyEdit: null, error: '', message: ''});
-      this.props.onGuard(false, false);
+      this.guard(false, false);
       this.props.onExit?.();
     });
   private savePolicy = (draft: PolicyDraft, mode: 'save' | 'request' | 'instant' = 'save') => {
@@ -1895,7 +1905,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
         }
       );
       this.followUp(k, mode);
-      this.props.onGuard(false, false);
+      this.guard(false, false);
     });
   };
   /** 후보·활성 설정의 상세 읽기 모델. 설정을 확인할 수 없으면 null. */
@@ -2018,7 +2028,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
       </Section>
     );
   };
-  /** 재접속·재구동 입력(대상 인스턴스·사유 → 확인창 → 결과). 명세 기반 '업무 조치'와 같은 흐름이다. */
+  /** 재접속·재구동 입력 팝업(대상 인스턴스·사유 → 확인창 → 결과). 명세 기반 '업무 조치'와 같은 흐름이다. */
   private channelCommandForm = (i: Item, c: AdapterConfig['channels'][number], command: NonNullable<ReturnType<typeof channelCommand>>) => {
     const s = this.state,
       name = commandLabel(command),
@@ -2036,48 +2046,52 @@ export class DesignWorkspace extends React.Component<Props, State> {
           this.update({
             opsKey: '',
             opsReason: '',
-            message: `${c.name} ${name} 명령을 ${target}에 전달했습니다. 결과는 위 표의 상태로 확인합니다.`,
+            message: `${c.name} ${name} 명령을 ${target}에 전달했습니다. 결과는 [통신 설정] 표의 상태로 확인합니다.`,
             error: ''
           }),
         name
       );
     };
     return (
-      <form
-        className="action-form"
-        noValidate
-        onSubmit={e => {
-          e.preventDefault();
-          run();
-        }}
-      >
-        <h4>{`${name} · ${c.name}`}</h4>
-        <div className="form-grid">
-          <label>
-            대상 인스턴스
-            <select aria-label="운영 명령 대상 인스턴스" value={s.opsNode} onChange={e => this.update({opsNode: e.target.value})}>
-              <option value="">전체(한 대씩 차례로)</option>
-              {s.nodes.map(n => (
-                <option key={n.id} value={n.id}>
-                  {n.id} · {n.state}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            처리 사유
-            <input aria-label="운영 명령 사유" aria-required="true" maxLength={200} value={s.opsReason} placeholder="예: 대상 서버 교체 후 재연결" onChange={e => this.update({opsReason: e.target.value, error: ''})} />
-          </label>
-        </div>
-        <div className="action-buttons end">
-          <button type="button" onClick={() => this.update({opsKey: '', opsReason: '', error: ''})}>
-            취소
-          </button>
-          <button type="submit" className="primary">
+      <ReadDialog
+        title={`${name} · ${c.name}`}
+        form
+        onClose={() => this.update({opsKey: '', opsReason: '', error: ''})}
+        footerEnd={
+          <button type="submit" form="channel-command-form" className="primary">
             {name}
           </button>
-        </div>
-      </form>
+        }
+      >
+        <form
+          id="channel-command-form"
+          className="action-form"
+          noValidate
+          onSubmit={e => {
+            e.preventDefault();
+            run();
+          }}
+        >
+          {s.error && <Feedback kind="error">{s.error}</Feedback>}
+          <div className="form-grid">
+            <label>
+              대상 인스턴스
+              <select aria-label="운영 명령 대상 인스턴스" value={s.opsNode} onChange={e => this.update({opsNode: e.target.value})}>
+                <option value="">전체(한 대씩 차례로)</option>
+                {s.nodes.map(n => (
+                  <option key={n.id} value={n.id}>
+                    {n.id} · {n.state}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              처리 사유
+              <input aria-label="운영 명령 사유" aria-required="true" maxLength={200} value={s.opsReason} placeholder="예: 대상 서버 교체 후 재연결" onChange={e => this.update({opsReason: e.target.value, error: ''})} />
+            </label>
+          </div>
+        </form>
+      </ReadDialog>
     );
   };
   /** 목록 키(route|ID, 처리 단계 거래는 jobs|ID)를 설정 ID로 바꾼다. 처리 단계 거래는 전용 화면에서 등록하므로 설정 엑셀 대상에서 뺀다. */
@@ -2861,7 +2875,8 @@ export class DesignWorkspace extends React.Component<Props, State> {
       <>
         {message && <Feedback kind={/일부 인스턴스|부분 적용|대기|미확인/.test(message) ? 'warning' : 'success'}>{message}</Feedback>}
         {exportNote && !excelOpen && <Feedback kind="success">{exportNote}</Feedback>}
-        {error && <Feedback kind="error">{error}</Feedback>}
+        {/* 입력 팝업이 열려 있으면 오류는 그 팝업 안에만 보인다. */}
+        {error && !this.state.opsKey && <Feedback kind="error">{error}</Feedback>}
       </>
     );
   };
@@ -2928,10 +2943,10 @@ export class DesignWorkspace extends React.Component<Props, State> {
       existingIds={Object.values(this.state.items)
         .filter(x => x.route === edit.kind)
         .map(x => x.id)}
-      onDirty={() => this.props.onGuard(true, false)}
+      onDirty={() => this.guard(true, false)}
       onCancel={this.closePolicy}
       onSave={this.savePolicy}
-      actions={run => this.saveActions(edit.kind, run)}
+      actions={run => this.saveActions(edit.kind, run, edit.mode === '수정')}
       items={Object.values(this.state.items)
         .filter(i => i.route === 'value-extraction' && !i.retired && i.enabled && i.rev > 0)
         .map(i => {
@@ -2963,10 +2978,10 @@ export class DesignWorkspace extends React.Component<Props, State> {
             canEdit={this.can('edit')}
             canImport={this.can('import')}
             canExport={this.can('export')}
-            onGuard={this.props.onGuard}
+            onGuard={this.guard}
             requestLeave={this.props.requestLeave}
             onClose={() => {
-              this.props.onGuard(false, false);
+              this.guard(false, false);
               this.update({excelOpen: false, excelFile: null, workbookKind: null});
             }}
             onSaved={() => this.update({})}

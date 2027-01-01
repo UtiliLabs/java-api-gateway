@@ -293,13 +293,6 @@ export class Shell extends React.Component<
                 <span aria-hidden="true">?</span>
                 도움말
               </button>
-              {/* 지금 접속한 환경. 운영에서 개발로 착각하고 바꾸는 사고를 막기 위해 항상 보이고, 운영은 경고색으로 표시한다. */}
-              <span
-                className={'env-badge' + (this.props.session.environment === '운영' ? ' env-prod' : '')}
-                title="지금 접속한 환경입니다. 여기서 바꾼 설정은 이 환경에만 적용됩니다."
-              >
-                {this.props.session.environment} 환경
-              </span>
               <button
                 className="account"
                 aria-expanded={this.state.profile}

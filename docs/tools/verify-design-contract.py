@@ -166,7 +166,7 @@ def run(design_only=False):
     protocols = [r.cells[1].text for t in db.tables for r in t.rows if r.cells[0].text.strip() == 'PROTOCOL / PURPOSE / MODE']
     require(len(protocols)==1, '03 PROTOCOL 단일 원천 없음')
     expected_protocols = [x.strip() for x in re.sub(r'\([^)]*\)', '', protocols[0].split(';')[0]).split(',')]
-    ui = (ROOT/'admin-ui/review/code-groups-seed.ts').read_text(encoding='utf-8')
+    ui = (ROOT/'admin-ui/src/shared/codes/built-in-codes.ts').read_text(encoding='utf-8')
     group = re.search(r'^  PROTOCOL: (\[.*?\]\]),?$',ui,re.M)
     require(group, 'PROTOCOL 선택 원천 누락')
     seed_protocols = re.findall(r"\['([A-Z_]+)'",group[1])

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import {DateField} from '../forms/DateField';
 import {maxDefaultConditions, type SearchDefaults} from '../tables/table-preferences';
-import {CodeBookContext, codeNames, missingCodeReason, type CodeBook} from '../../codes/code-book';
+import {CodeBookContext, codeLabel, codeNames, missingCodeReason, type CodeBook} from '../../codes/code-book';
 import type {Row} from '../../api/ui-port';
 import {
   SearchField,
@@ -156,7 +156,7 @@ export class SearchConditions extends React.Component<Props, State> {
           <option value="">전체</option>
           {options.map(o => (
             <option key={o} value={o}>
-              {o}
+              {codeLabel(this.context as CodeBook, f.codeGroup, o)}
             </option>
           ))}
         </select>

@@ -31,7 +31,7 @@ export function CodeOptions({group, by = 'code', only, disabled, label}: Props) 
     <>
       {items.map(c => (
         <option key={c.code} value={by === 'name' ? c.name : c.code} disabled={disabled?.includes(c.code)}>
-          {label ? label(c) : c.name}
+          {label ? label(c) : c.label ?? c.name}
         </option>
       ))}
     </>

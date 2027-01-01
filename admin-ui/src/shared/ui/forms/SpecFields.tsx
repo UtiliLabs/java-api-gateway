@@ -3,7 +3,7 @@ import {DateField} from './DateField';
 import {IdField} from './IdField';
 import {ReferencePicker} from './ReferencePicker';
 import {CodeBookContext, missingCodeReason} from '../../codes/code-book';
-import {FieldSpec, Lists, Values, optionsOf, visibleFields} from './record-spec';
+import {FieldSpec, Lists, Values, fieldGroups, optionsOf, visibleFields} from './record-spec';
 import {FormSection} from './FormParts';
 
 interface Props {
@@ -25,18 +25,11 @@ interface Props {
 
 /**
  * 명세 기반 입력 칸 묶음(등록·수정 화면 공통). 묶음마다 글자 제목 + 입력 표이고, 표 한 칸은 '항목 이름 | 입력'이다.
- * 이름 없는 첫 묶음은 '기본 정보'로 보인다(상세 화면의 섹션 이름과 같다). 필드마다 이름·필수 여부·단위·설명·오류를 같은 형태로 보인다.
+ * 묶음 이름·순서는 상세 화면과 같은 규칙(fieldGroups)에서 나온다. 필드마다 이름·필수 여부·단위·설명·오류를 같은 형태로 보인다.
  * 다중 선택은 체크 목록, 비밀값은 저장·재표시하지 않는 입력(password)으로 받는다.
  */
 export function SpecFields({screen, fields, values, errors, lists, editing, disabled, existingIds, inline, onChange, onFile}: Props) {
-  // 묶음(section)을 지정하지 않은 칸은 바로 앞 칸의 묶음을 따른다(명세 순서 = 화면 순서).
-  let current = '';
-  const shown = visibleFields(fields, values).map(f => {
-    current = f.section ?? current;
-    return {...f, section: current};
-  });
-  const sections = [...new Set(shown.map(f => f.section))];
-  const field = (f: (typeof shown)[number]) => (
+  const field = (f: FieldSpec) => (
     <Field
       key={f.key}
       screen={screen}
@@ -52,12 +45,12 @@ export function SpecFields({screen, fields, values, errors, lists, editing, disa
       onFile={onFile && (file => onFile(f.key, file))}
     />
   );
-  if (inline) return <div className="form-grid">{shown.map(field)}</div>;
+  if (inline) return <div className="form-grid">{visibleFields(fields, values).map(field)}</div>;
   return (
     <>
-      {sections.map(sec => (
-        <FormSection key={sec || 'main'} title={sec || '기본 정보'}>
-          {shown.filter(f => (f.section || '') === sec).map(field)}
+      {fieldGroups(fields, values).map(g => (
+        <FormSection key={g.title} title={g.title}>
+          {g.fields.map(field)}
         </FormSection>
       ))}
     </>
@@ -89,7 +82,7 @@ function Field(props: {
   const locked = props.locked || !!missing;
   /** 필수 표시는 aria-required로만 한다(공통 CSS가 * 를 붙임). 잠긴 칸은 입력 대상이 아니므로 표시하지 않는다. */
   // 조건부 필수(requiredWhen)도 조건이 맞으면 필수로 표시한다.
-  const req = (!!f.required || (!!props.values && !!f.requiredWhen?.(props.values))) && !locked;
+  const req = (!!f.required || (!!props.values && !!f.requiredWhen?.(props.values))) && !locked && !(f.keepOnEdit && props.editing);
   if (f.kind === 'id')
     return (
       <IdField
@@ -244,7 +237,7 @@ function Field(props: {
         min={f.min}
         max={f.max}
         maxLength={f.maxLength}
-        placeholder={f.placeholder}
+        placeholder={f.keepOnEdit && props.editing ? '등록됨 · 바꿀 때만 입력' : f.placeholder}
         disabled={locked}
         onChange={e => {
           if (f.kind === 'file') props.onFile?.(e.target.files?.[0] || null);
@@ -252,6 +245,7 @@ function Field(props: {
         }}
       />
       {f.kind === 'file' && value && <span className="id-hint">선택한 파일: {value}</span>}
+      {f.kind === 'file' && !value && f.keepOnEdit && props.editing && <span className="id-hint">파일이 등록되어 있습니다. 바꿀 때만 선택하세요.</span>}
       {hint}
       {err}
     </label>

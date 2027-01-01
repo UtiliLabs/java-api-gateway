@@ -330,7 +330,8 @@ export class DbLogException extends React.Component<Props, State> {
                 confirm={confirm}
                 uncertain={uncertain}
                 canValidate={allowed && s.permissions.includes('proc.validate')}
-                canSave={canSave}
+                canSave={allowed}
+                unchanged={allowed && !canSave}
                 cancelLabel="취소"
                 validateLabel="검증"
                 saveLabel="저장"

@@ -1,4 +1,3 @@
-import * as React from 'react';
 
 /** 변경 처리 단계(04 U85). */
 export type ChangeStep = 'save' | 'approve' | 'apply' | 'result';

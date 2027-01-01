@@ -58,6 +58,8 @@ export interface FieldSpec {
    * 빈 문자열이면 아직 정해지지 않은 것으로 보고 잠그지 않는다.
    */
   readonly typeCode?: (v: Values) => string;
+  /** 다시 보여 주지 않는 값(비밀·파일). 수정할 때 비워 두면 등록된 값을 그대로 쓰므로 필수로 묻지 않는다. 서버도 빈 값을 '변경 없음'으로 처리한다. */
+  readonly keepOnEdit?: boolean;
   /** 수정 시 변경 불가. */
   readonly fixedOnEdit?: boolean;
   /** 조건부 표시(다른 입력값에 따라). 숨겨진 필드는 검증·저장하지 않는다. */
@@ -152,6 +154,29 @@ export interface ScreenSpec {
 }
 
 export const visibleFields = (fields: readonly FieldSpec[], v: Values) => fields.filter(f => !f.when || f.when(v));
+/** 묶음 이름이 없는 칸이 들어가는 첫 묶음. */
+export const BASIC_SECTION = '기본 정보';
+/** 첫 묶음 안의 자리: ID → 이름 → 사용 여부 → 나머지(명세 순서) → 설명. */
+const fieldRank = (f: FieldSpec) => (f.kind === 'id' ? 0 : f.key === 'name' ? 1 : f.key === 'enabled' ? 2 : f.key === 'description' ? 4 : 3);
+/**
+ * 지금 보이는 칸을 묶음별로 나눈다. 등록·수정·상세가 이 함수 하나를 함께 써서 세 화면의 묶음·항목 이름·순서가 언제나 같다(04 U124).
+ * 묶음을 적지 않은 칸은 바로 앞 칸의 묶음을 따른다. 설명은 어느 메뉴에서나 첫 묶음의 마지막 줄이다.
+ */
+export function fieldGroups(fields: readonly FieldSpec[], v: Values): {title: string; fields: FieldSpec[]}[] {
+  const groups = new Map<string, FieldSpec[]>([[BASIC_SECTION, []]]);
+  let current = BASIC_SECTION;
+  for (const f of visibleFields(fields, v)) {
+    if (f.key === 'description') {
+      groups.get(BASIC_SECTION)!.push(f);
+      continue;
+    }
+    current = f.section ?? current;
+    if (!groups.has(current)) groups.set(current, []);
+    groups.get(current)!.push(f);
+  }
+  groups.get(BASIC_SECTION)!.sort((a, b) => fieldRank(a) - fieldRank(b));
+  return [...groups].filter(([, list]) => list.length).map(([title, list]) => ({title, fields: list}));
+}
 /** derive 칸을 다시 계산한 새 값(04 U89). 화면·서버·엑셀 검증이 같은 함수를 쓴다. */
 export const applyDerived = (fields: readonly FieldSpec[], v: Values, lists: Lists): Values => {
   const out = {...v};
@@ -162,6 +187,11 @@ export const applyDerived = (fields: readonly FieldSpec[], v: Values, lists: Lis
 export const optionsOf = (f: FieldSpec, lists: Lists, codes: CodeBook, v: Values = {}): readonly string[] =>
   f.codeGroup ? codeNames(codes, f.codeGroup) : f.options ? f.options(lists, v, codes) : [];
 
+/** 항목 이름에 맞는 조사(을·를)를 붙인다. 한글로 끝나지 않으면 둘 다 적는다. */
+const withObject = (label: string) => {
+  const last = label.charCodeAt(label.length - 1);
+  return label + (last < 0xac00 || last > 0xd7a3 ? '을(를)' : (last - 0xac00) % 28 ? '을' : '를');
+};
 /** 공통 입력 검증. 필드별 오류 문구를 돌려준다(빈 객체면 통과). */
 export function validateValues(
   screen: string,
@@ -181,13 +211,14 @@ export function validateValues(
       continue;
     }
     if (f.kind === 'check') {
-      if (f.required && value !== 'Y') e[f.key] = `${f.label}을(를) 확인하세요.`;
+      if (f.required && value !== 'Y') e[f.key] = `${withObject(f.label)} 확인하세요.`;
       continue;
     }
     if (!value) {
+      if (f.keepOnEdit && !creating) continue;
       // 조건부 필수는 빈 값에서 먼저 판정한다(빈 값이면 아래 개별 검사가 실행되지 않으므로).
       const conditional = f.requiredWhen?.(v);
-      if (f.required) e[f.key] = `${f.label}을(를) ${f.kind === 'select' || f.kind === 'multi' ? '선택' : '입력'}하세요.`;
+      if (f.required) e[f.key] = `${withObject(f.label)} ${f.kind === 'select' || f.kind === 'multi' ? '선택' : '입력'}하세요.`;
       else if (conditional) e[f.key] = conditional;
       continue;
     }
