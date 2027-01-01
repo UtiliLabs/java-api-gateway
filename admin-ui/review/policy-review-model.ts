@@ -45,7 +45,7 @@ export const ruleDefaults = (kind: PolicyRoute): Fields =>
         index: '1',
         escape: '',
         quote: '',
-        missing: '다음 후보',
+        missing: '다음 위치',
         multiple: '오류'
       }
     : kind === 'value-validation'
@@ -394,10 +394,10 @@ export function previewPolicy(kind: PolicyRoute, d: PolicyDraft, items?: Readonl
     if (typeof v === 'string' && (!safe(v) || v.length > Number(f.maxLength)))
       return '길이 또는 제어문자 제한으로 샘플 원문을 표시하지 않습니다.';
     return v === undefined
-      ? '누락 예시 · 실제 후보 우선순위/타입 검증은 서버 소유'
+      ? '누락 예시 · 실제 위치 우선순위·타입 검증은 서버가 합니다.'
       : Array.isArray(v)
         ? '다중값 예시 · 운영 정책 검증 필요'
-        : `가상 첫 위치 결과: ${String(v)}\n실제 전체 후보·길이·타입·민감도 판정은 서버 소유.`;
+        : `가상 첫 위치 결과: ${String(v)}\n실제 전체 위치·길이·타입·민감도 판정은 서버가 합니다.`;
   }
   return `원본 가상 입력\n${d.sample || '미입력'}\n변경 예정 규칙 ${d.rules.length}건: ${d.rules.map(r => `${r.action} ${r.destination} ${r.selector}`).join(', ')}\n실제 전후 전문 비교·보호·충돌·타입은 서버 시험에서 확인합니다. 원본/운영 상태는 변경하지 않습니다.`;
 }

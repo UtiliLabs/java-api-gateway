@@ -1,8 +1,10 @@
 import * as React from 'react';
+import {DateField} from '../../../shared/ui/forms/DateField';
 import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
-import {RecordHeader} from '../../../shared/ui/pages/RecordHeader';
+import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
+import {FormSection} from '../../../shared/ui/forms/FormParts';
 import {IdField} from '../../../shared/ui/forms/IdField';
 import {RequiredNote} from '../../../shared/ui/forms/RequiredNote';
 import {
@@ -141,9 +143,26 @@ export class AccountForm extends React.Component<Props, State> {
   private input(key: keyof AccountDraft, label: string, opts: {hint?: string; type?: string; disabled?: boolean; max?: number; placeholder?: string; required?: boolean} = {}) {
     const d = this.state.draft!;
     const err = this.state.errors[key];
+    if (opts.type === 'date')
+      return (
+        <label className={err ? 'invalid' : ''}>
+          {label}
+          <DateField
+            kind="date"
+            label={label}
+            value={String(d[key])}
+            required={!!opts.required && !opts.disabled}
+            invalid={!!err}
+            disabled={this.state.busy || opts.disabled}
+            onChange={v => this.set(key, v as never)}
+          />
+          {opts.hint && <small className="fine">{opts.hint}</small>}
+          {err && <span className="field-error">{err}</span>}
+        </label>
+      );
     return (
       <label className={err ? 'invalid' : ''}>
-        {label} {opts.hint && <small>{opts.hint}</small>}
+        {label}
         <input
           aria-label={label}
           aria-invalid={!!err}
@@ -155,6 +174,7 @@ export class AccountForm extends React.Component<Props, State> {
           disabled={this.state.busy || opts.disabled}
           onChange={e => this.set(key, e.target.value as never)}
         />
+        {opts.hint && <small className="fine">{opts.hint}</small>}
         {err && <span className="field-error">{err}</span>}
       </label>
     );
@@ -164,113 +184,99 @@ export class AccountForm extends React.Component<Props, State> {
     const creating = this.props.intent !== 'edit';
     const title = this.props.intent === 'edit' ? '관리자 계정 수정' : this.props.intent === 'copy' ? '관리자 계정 복사등록' : '관리자 계정 등록';
     return (
-      <section className="panel record-page" aria-label={title}>
-        <RecordHeader
-          eyebrow="관리자 계정 관리"
-          title={title}
-          description={
-            creating
-              ? '저장하면 입력한 이메일로 일회용 비밀번호 설정 링크가 발송됩니다. 비밀번호는 관리자가 정하지 않습니다.'
-              : '로그인 ID는 변경할 수 없습니다. 비밀번호·MFA는 상세의 [계정 조치]에서 초기화합니다.'
-          }
-          headingRef={n => {
-            this.heading = n;
-          }}
-          actions={
-            <button onClick={this.cancel} disabled={busy}>
-              취소
-            </button>
-          }
-        />
-        <div className="record-body">
-          {!d ? (
-            this.state.error ? <Feedback kind="error">{this.state.error}</Feedback> : <p className="rv-caption">불러오는 중…</p>
-          ) : (
-            <form
-              id="account-form"
-              noValidate
-              onSubmit={e => {
-                e.preventDefault();
-                this.review();
-              }}
-            >
-              <RequiredNote />
-              <fieldset className="form-section">
-                <legend>계정 정보</legend>
-                <div className="form-grid">
-                  <IdField
-                    screen="admin-accounts"
-                    value={d.loginId}
-                    disabled={!creating || busy}
-                    showError={!!this.state.errors.loginId}
-                    onChange={v => this.set('loginId', v)}
-                  />
-                  {this.input('name', '직원명', {required: true, max: 80})}
-                  {this.input('employeeNo', '사번', {required: true, hint: '중복 불가', max: 64, placeholder: 'E2026-0412'})}
-                  {this.input('department', '부서', {max: 80, placeholder: '주문플랫폼팀'})}
-                  {this.input('email', '이메일', {required: true, hint: '비밀번호 설정 링크 수신', type: 'email', max: 254})}
-                  {this.input('phone', '휴대폰', {max: 32, placeholder: '010-1234-5678'})}
-                </div>
-              </fieldset>
-              <fieldset className="form-section">
-                <legend>권한</legend>
-                {locked && <p className="rv-alert info">{locked}</p>}
-                <div className="form-grid">
-                  <label className={this.state.errors.group ? 'invalid' : ''}>
-                    권한 그룹 <small>메뉴·버튼 권한은 [권한 그룹 관리]에서 정의</small>
-                    <select
-                      aria-label="권한 그룹"
-                      aria-required={!locked}
-                      value={d.group}
-                      disabled={busy || !!locked}
-                      onChange={e => this.set('group', e.target.value)}
-                    >
-                      <option value="">선택하세요</option>
-                      {groups.map(g => (
-                        <option key={g.id} value={g.id} disabled={!g.enabled || !g.assignable}>
-                          {g.name} ({g.id}){!g.enabled ? ' · 미사용' : g.assignable ? '' : ' · 내 권한보다 넓음'}
-                        </option>
-                      ))}
-                    </select>
-                    {this.state.errors.group && <span className="field-error">{this.state.errors.group}</span>}
-                  </label>
-                  <label>
-                    사용 여부
-                    <select
-                      aria-label="사용 여부"
-                      aria-required={!locked}
-                      value={d.enabled ? 'Y' : 'N'}
-                      disabled={busy || !!locked}
-                      onChange={e => this.set('enabled', e.target.value === 'Y')}
-                    >
-                      <CodeOptions group="USE_YN" />
-                    </select>
-                  </label>
-                  {this.input('validFrom', '권한 시작일', {required: true, type: 'date'})}
-                  {this.input('validTo', '권한 종료일', {hint: '비우면 종료일 없음 · 파견·외주 인력은 계약 종료일', type: 'date'})}
-                </div>
-              </fieldset>
-              {creating && (
-                <fieldset className="form-section">
-                  <legend>최초 비밀번호</legend>
-                  <p className="rv-caption">
-                    저장하면 설정 링크(30분 유효)를 이메일로 보냅니다. 첫 로그인 때 비밀번호와 OTP를 등록합니다.
-                  </p>
-                </fieldset>
-              )}
-            </form>
-          )}
-          {d && this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
-        </div>
-        <footer className="record-footer">
+      <RecordFrame
+        title={title}
+        label={title}
+        headingRef={n => {
+          this.heading = n;
+        }}
+        actions={
           <button onClick={this.cancel} disabled={busy}>
             취소
           </button>
-          <div className="grow" />
-          <button className="primary" type="submit" form="account-form" disabled={!d || busy || (!creating && !this.state.dirty)}>
-            저장
-          </button>
-        </footer>
+        }
+        footer={
+          <>
+            <button onClick={this.cancel} disabled={busy}>
+              취소
+            </button>
+            <div className="grow" />
+            <button className="primary" type="submit" form="account-form" disabled={!d || busy || (!creating && !this.state.dirty)}>
+              저장
+            </button>
+          </>
+        }
+      >
+        {!d ? (
+          this.state.error ? <Feedback kind="error">{this.state.error}</Feedback> : <p className="section-note">불러오는 중…</p>
+        ) : (
+          <form
+            id="account-form"
+            noValidate
+            onSubmit={e => {
+              e.preventDefault();
+              this.review();
+            }}
+          >
+            <RequiredNote
+              text={
+                creating
+                  ? '저장하면 입력한 이메일로 비밀번호 설정 링크(30분 유효)를 보냅니다. 첫 로그인 때 비밀번호와 OTP를 등록합니다.'
+                  : '로그인 ID는 바꿀 수 없습니다. 비밀번호·MFA 초기화는 상세의 [업무 조치]에서 합니다.'
+              }
+            />
+            <FormSection title="기본 정보">
+              <IdField
+                screen="admin-accounts"
+                value={d.loginId}
+                disabled={!creating || busy}
+                showError={!!this.state.errors.loginId}
+                onChange={v => this.set('loginId', v)}
+              />
+              {this.input('name', '직원명', {required: true, max: 80})}
+              {this.input('employeeNo', '사번', {required: true, hint: '중복 불가', max: 64, placeholder: 'E2026-0412'})}
+              {this.input('department', '부서', {max: 80, placeholder: '주문플랫폼팀'})}
+              {this.input('email', '이메일', {required: true, hint: '비밀번호 설정 링크를 받습니다.', type: 'email', max: 254})}
+              {this.input('phone', '휴대폰', {max: 32, placeholder: '010-1234-5678'})}
+            </FormSection>
+            <FormSection title="권한" note={locked || undefined}>
+              <label className={this.state.errors.group ? 'invalid' : ''}>
+                권한 그룹
+                <select
+                  aria-label="권한 그룹"
+                  aria-required={!locked}
+                  value={d.group}
+                  disabled={busy || !!locked}
+                  onChange={e => this.set('group', e.target.value)}
+                >
+                  <option value="">선택하세요</option>
+                  {groups.map(g => (
+                    <option key={g.id} value={g.id} disabled={!g.enabled || !g.assignable}>
+                      {g.name} ({g.id}){!g.enabled ? ' · 미사용' : g.assignable ? '' : ' · 내 권한보다 넓음'}
+                    </option>
+                  ))}
+                </select>
+                <small className="fine">메뉴·버튼 권한은 [권한 그룹 관리]에서 정합니다.</small>
+                {this.state.errors.group && <span className="field-error">{this.state.errors.group}</span>}
+              </label>
+              <label>
+                사용 여부
+                <select
+                  aria-label="사용 여부"
+                  aria-required={!locked}
+                  value={d.enabled ? 'Y' : 'N'}
+                  disabled={busy || !!locked}
+                  onChange={e => this.set('enabled', e.target.value === 'Y')}
+                >
+                  <CodeOptions group="USE_YN" />
+                </select>
+              </label>
+              {this.input('validFrom', '권한 시작일', {required: true, type: 'date'})}
+              {this.input('validTo', '권한 종료일', {hint: '비우면 종료일이 없습니다. 파견·외주 인력은 계약 종료일을 넣습니다.', type: 'date'})}
+            </FormSection>
+          </form>
+        )}
+        {d && this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
         {this.state.confirm && d && (
           <ConfirmDialog
             title={`${title} 확인`}
@@ -285,7 +291,7 @@ export class AccountForm extends React.Component<Props, State> {
             onConfirm={() => void this.save()}
           />
         )}
-      </section>
+      </RecordFrame>
     );
   }
 }

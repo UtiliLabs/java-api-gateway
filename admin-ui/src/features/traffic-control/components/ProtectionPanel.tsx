@@ -110,7 +110,6 @@ export class ProtectionPanel extends React.Component<Props, State> {
         <div className="section-head protection-head">
           <div>
             <h3>자동 통제 현황</h3>
-            <p>조회 시점의 업무별 보호 상태와 차단 원인 · 복구 정보</p>
           </div>
           <div className="protection-actions">
             {s.open && (

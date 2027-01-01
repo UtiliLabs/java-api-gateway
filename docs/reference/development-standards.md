@@ -26,7 +26,7 @@ Java, TS/TSX, SQL, CLI, 배치, YAML, HTML 모두 같은 기준이다. 반복 �
 
 ### 2.1.1 카탈로그의 단일 권위·행위 계약 (C220~225)
 
-01 DB-001/ARC-001~002, 02 §3/§4.0/UI-48, 03 §6.1/6.2/6.3의 `config_object`, `config_version`, `config_reference`, `release_snapshot`, `active_release`, `operation_job`, `node_deployment_status`, `node_cache_state`를 결합하는 현행 보완 계약이다. 03의 이전 OBJECT_KIND 열거표에는 아래 2개 종류를 추가 적용한다. 신규 물리 테이블, 별도 캐시 엔진, 별도 적용 엔진을 만들지 않는다. 02 기존 화면은 그대로 유지하고 `common-codes` / `common-messages`의 검토 React 소스와 생성 HTML을 이 계약의 추가 UI 원천으로 사용한다. 02의 [공통 카탈로그 화면 보완편](catalog-ui-design-r106.docx)은 동일한 현행 검토 화면의 시각 색인이다. 아래 행위 계약이 단일 의미 원천이며 별도 중복 행위표를 만들지 않는다. Excel 공통 검토 흐름(16양식+카탈로그 2종)은 연결했다. 실제 파일/업무별 전체 권한 및 삭제 전수 검수는 잔여다.
+01 DB-001/ARC-001~002, 02 §3/§4.0/UI-48, 03 §6.1/6.2/6.3의 `config_object`, `config_version`, `config_reference`, `release_snapshot`, `active_release`, `operation_job`, `node_deployment_status`, `node_cache_state`를 결합하는 현행 보완 계약이다. 03의 이전 OBJECT_KIND 열거표에는 아래 2개 종류를 추가 적용한다. 신규 물리 테이블, 별도 캐시 엔진, 별도 적용 엔진을 만들지 않는다. 02 기존 화면은 그대로 유지하고 `common-codes` / `common-messages`의 검토 React 소스와 생성 HTML을 이 계약의 추가 UI 원천으로 사용한다. 아래 행위 계약이 단일 의미 원천이며 별도 중복 행위표를 만들지 않는다. Excel 공통 검토 흐름(16양식+카탈로그 2종)은 연결했다. 실제 파일/업무별 전체 권한 및 삭제 전수 검수는 잔여다.
 
 | 논리 항목 | DB 저장·조회 권위 및 검증 |
 |---|---|
@@ -78,10 +78,10 @@ Java Gateway/관리 API/CLI/배치/알림은 동일한 typed `MessageId`와 안�
 5. 값이 아닌 안내(전체·선택하세요·상속·직접 입력)와 화면 조작용 선택(보는 시간 폭·페이지당 건수·빠른 기간)은 예외다. 검사 도구의 허용 목록에 이유와 함께 적는다.
 6. 초기 값은 Flyway 기본 자료 migration으로 넣는다. 검토 화면의 `admin-ui/review/code-groups-seed.ts`가 그 원본 표이며 D02에서 같은 그룹·코드로 옮긴다.
 
-**코드 그룹 108개** (화면 등록부에서 추출):
+**코드 그룹 163개** (`shared/codes/code-book.ts` 등록부 기준):
 
-- **업무 그룹 12개(값 추가 가능):** `CHANNEL` 채널 · `SYSTEM_CODE` 연계 시스템(등록 ID 가운데 코드와 같은 값) · `AUDIENCE` Audience · `TIME_ZONE` 시간대 · `IDEMPOTENCY_KEY` 멱등 키 Header · `ALERT_EVENT` 알림 이벤트 · `ALERT_CHANNEL` 알림 전달 채널 · `REVEAL_PURPOSE` 원문 조회 목적 · `CONTENT_TYPE` Content-Type · `CHARSET` 문자셋 · `EXTRACT_ENCODING` 추출 인코딩 · `LANGUAGE` 언어
-- **보호 그룹 96개(표시 이름만 변경):** `VIRTUAL_USE` Client 가상 응답 이용 · `TX_ORIGIN` 거래 구분(실제·가상) · `USE_YN` 사용 여부 · `USE_STATE` 사용 상태 · `APPLY_STATE` 적용 상태 · `CANDIDATE_STAGE` 변경 후보 단계 · `INSTANCE_APPLY` 인스턴스 적용 · `DEPLOY_STATE` 설정 적용 상태 · `APPROVAL_STATE` 승인 상태 · `REQUEST_TYPE` 신청 유형 · `PROTOCOL` 프로토콜 · `VIRTUAL_STATE` 가상 응답 상태 · `AUTH_POLICY_TYPE` 인증 정책 유형 · `COMM_POLICY_TYPE` 통신 정책 유형 · `KEY_USAGE` 키 용도 · `KEY_ALGORITHM` 키 알고리즘 · `KEY_STATE` 키 상태 · `SIGN_ALGORITHM` 서명 알고리즘 · `TOKEN_FORMAT` 토큰 형식 · `TOKEN_TYPE` 토큰 유형 · `TOKEN_STATE` 토큰 상태 · `CLIENT_AUTH_METHOD` Client 인증 방식 · `CONTROL_TYPE` 통제 유형 · `CONTROL_STATE` 통제 상태 · `CONTROL_RESPONSE` 통제 응답 방식 · `VALUE_DIRECTION` 값 방향 · `VALIDATION_STATE` 검증 상태 · `ASSIGN_TARGET` 값 설정 위치 · `OVERFLOW_ACTION` 초과 처리 · `LOG_SCOPE` 로그 범위 · `LOG_STORE` 로그 저장 방식 · `LOG_TARGET_KIND` 로그 대상 구분 · `LOG_LEVEL` 로그 레벨 · `LOG_SOURCE` 로그 설정 출처 · `ENV` 환경 · `TRANSFER_STATE` 이관 검증 상태 · `TRANSFER_REFS` 참조 설정 포함 · `TRANSFER_CONFLICT` 이관 충돌 처리 · `DIAG_ITEM` 진단 수집 항목 · `TRANSFER_SCOPE` 이관 대상 메뉴 · `UNKNOWN_CONFIRM` 결과 미확인 확인 결과 · `NODE_STATE` 인스턴스 운영 상태 · `NODE_MATCH` 설정 일치 · `NODE_ROLE` 실행 역할 · `NODE_VIRTUAL` 인스턴스 가상 응답 · `ACCOUNT` 계정 상태 · `TX_RESULT` 거래 처리 결과 · `OUTCOME` 처리 결과(성공·실패) · `AUTH_RESULT` 인증 결과 · `AUTH_ACTION` 인증 행위 · `AUDIT_ACTION` 관리 작업 행위 · `AUDIT_RESULT` 관리 작업 결과 · `CATALOG_STATE` 공통 코드·메시지 적용 상태 · `MENU_KIND` 메뉴 유형 · `MENU_LEVEL` 메뉴 단계 · `MENU_VISIBILITY` 메뉴 표시 여부 · `LOG_CAPTURE` 로그 수집 범위 · `PROTECT_SCOPE` 자동 통제 범위 · `PROTECT_STATE` 자동 통제 상태 · `PROTECT_MODE` 자동 장애 통제 방식 · `ADAPTER_PROTOCOL` Adapter 프로토콜 · `HTTP_METHOD` HTTP Method · `API_TRANSFER` 거래 전송 유형 · `API_MODE` 거래 처리 방식 · `ROUTE_MATCH` 메시지 경로 조건 · `OFFSET_RESET` Offset 초기 위치 · `MESSAGE_KEY_MODE` 메시지 Key 정책 · `BROKER_SECURITY` Broker 연결 보안 · `MESSAGE_ORDER` 메시지 처리 순서 · `MESSAGE_RESULT` 메시지 결과 상태 · `TLS_MODE` 연결 TLS 방식 · `CLIENT_CERT` Client 인증서 요청 · `PORT_KIND` 포트 용도 · `APPROVAL_MODE` 승인 정책 · `SYNC_SCOPE` 동기화 범위 · `GRANT_STATE` 권한 부여 상태 · `VALUE_TYPE` 값 타입 · `VALUE_REQUIRED` 값 필수 여부 · `VALUE_SENSITIVITY` 값 민감도 · `VALUE_PURPOSE` 값 허용 용도 · `OVERRIDE_RULE` 거래별 재정의 · `EXTRACT_SOURCE` 값 추출 출처 · `LENGTH_UNIT` 길이 단위 · `MISSING_ACTION` 누락 처리 · `MULTIPLE_ACTION` 다중값 처리 · `CONDITION_KIND` 검증 조건 유형 · `HEADER_ACTION` Header 동작 · `BODY_ACTION` Body 동작 · `ASSIGN_SOURCE` 설정 값 출처 · `ASSIGN_CONFLICT` 값 충돌 처리 · `FORWARD_BASE` 기본 전달 방식 · `BODY_TRANSFER` 본문 전송 유형 · `RESPONSE_POLICY_KIND` 응답 정책 종류 · `ERROR_STAGE` 오류 발생 위치 · `POLICY_SCOPE` 정책 적용 범위 · `THRESHOLD_UNIT` 임계 단위
+- **업무 그룹 15개(값 추가 가능):** `CHANNEL` 채널 · `SYSTEM_CODE` 연계 시스템(등록 ID 가운데 코드와 같은 값) · `AUDIENCE` Audience · `TIME_ZONE` 시간대 · `IDEMPOTENCY_KEY` 멱등 키 Header · `ALERT_EVENT` 알림 이벤트 · `ALERT_CHANNEL` 알림 전달 채널 · `REVEAL_PURPOSE` 원문 조회 목적 · `CONTENT_TYPE` Content-Type · `CHARSET` 문자셋 · `EXTRACT_ENCODING` 추출 인코딩 · `LANGUAGE` 언어
+- **보호 그룹 148개(표시 이름만 변경):** `VIRTUAL_USE` Client 가상 응답 이용 · `TX_ORIGIN` 거래 구분(실제·가상) · `USE_YN` 사용 여부 · `USE_STATE` 사용 상태 · `APPLY_STATE` 적용 상태 · `CANDIDATE_STAGE` 변경 후보 단계 · `INSTANCE_APPLY` 인스턴스 적용 · `DEPLOY_STATE` 설정 적용 상태 · `APPROVAL_STATE` 승인 상태 · `REQUEST_TYPE` 신청 유형 · `PROTOCOL` 프로토콜 · `VIRTUAL_STATE` 가상 응답 상태 · `AUTH_POLICY_TYPE` 인증 정책 유형 · `COMM_POLICY_TYPE` 통신 정책 유형 · `KEY_USAGE` 키 용도 · `KEY_ALGORITHM` 키 알고리즘 · `KEY_STATE` 키 상태 · `SIGN_ALGORITHM` 서명 알고리즘 · `TOKEN_FORMAT` 토큰 형식 · `TOKEN_TYPE` 토큰 유형 · `TOKEN_STATE` 토큰 상태 · `CLIENT_AUTH_METHOD` Client 인증 방식 · `CONTROL_TYPE` 통제 유형 · `CONTROL_STATE` 통제 상태 · `CONTROL_RESPONSE` 통제 응답 방식 · `VALUE_DIRECTION` 값 방향 · `VALIDATION_STATE` 검증 상태 · `ASSIGN_TARGET` 값 설정 위치 · `OVERFLOW_ACTION` 초과 처리 · `LOG_SCOPE` 로그 범위 · `LOG_STORE` 로그 저장 방식 · `LOG_TARGET_KIND` 로그 대상 구분 · `LOG_LEVEL` 로그 레벨 · `LOG_SOURCE` 로그 설정 출처 · `ENV` 환경 · `TRANSFER_STATE` 이관 검증 상태 · `TRANSFER_REFS` 참조 설정 포함 · `TRANSFER_CONFLICT` 이관 충돌 처리 · `DIAG_ITEM` 진단 수집 항목 · `TRANSFER_SCOPE` 이관 대상 메뉴 · `UNKNOWN_CONFIRM` 결과 미확인 확인 결과 · `NODE_STATE` 인스턴스 운영 상태 · `NODE_MATCH` 설정 일치 · `NODE_ROLE` 실행 역할 · `NODE_VIRTUAL` 인스턴스 가상 응답 · `ACCOUNT` 계정 상태 · `TX_RESULT` 거래 처리 결과 · `OUTCOME` 처리 결과(성공·실패) · `AUTH_RESULT` 인증 결과 · `AUTH_ACTION` 인증 행위 · `AUDIT_ACTION` 관리 작업 행위 · `AUDIT_RESULT` 관리 작업 결과 · `CATALOG_STATE` 공통 코드·메시지 적용 상태 · `MENU_KIND` 메뉴 유형 · `MENU_LEVEL` 메뉴 단계 · `MENU_VISIBILITY` 메뉴 표시 여부 · `LOG_CAPTURE` 로그 수집 범위 · `PROTECT_SCOPE` 자동 통제 범위 · `PROTECT_STATE` 자동 통제 상태 · `PROTECT_MODE` 자동 장애 통제 방식 · `ADAPTER_PROTOCOL` Adapter 프로토콜 · `HTTP_METHOD` HTTP Method · `API_TRANSFER` 거래 전송 유형 · `API_MODE` 거래 처리 방식 · `ROUTE_MATCH` 메시지 경로 조건 · `OFFSET_RESET` Offset 초기 위치 · `MESSAGE_KEY_MODE` 메시지 Key 정책 · `BROKER_SECURITY` Broker 연결 보안 · `MESSAGE_ORDER` 메시지 처리 순서 · `MESSAGE_RESULT` 메시지 결과 상태 · `TLS_MODE` 연결 TLS 방식 · `CLIENT_CERT` Client 인증서 요청 · `PORT_KIND` 포트 용도 · `MENU_AUDIENCE` 메뉴 사용 대상(업무 메뉴·관리 메뉴, 04 U102) · `SYNC_SCOPE` 동기화 범위 · `GRANT_STATE` 권한 부여 상태 · `VALUE_TYPE` 값 타입 · `VALUE_REQUIRED` 값 필수 여부 · `VALUE_SENSITIVITY` 값 민감도 · `VALUE_PURPOSE` 값 허용 용도 · `OVERRIDE_RULE` 거래별 재정의 · `EXTRACT_SOURCE` 값 추출 출처 · `LENGTH_UNIT` 길이 단위 · `MISSING_ACTION` 누락 처리 · `MULTIPLE_ACTION` 다중값 처리 · `CONDITION_KIND` 검증 조건 유형 · `HEADER_ACTION` Header 동작 · `BODY_ACTION` Body 동작 · `ASSIGN_SOURCE` 설정 값 출처 · `ASSIGN_CONFLICT` 값 충돌 처리 · `FORWARD_BASE` 기본 전달 방식 · `BODY_TRANSFER` 본문 전송 유형 · `RESPONSE_POLICY_KIND` 응답 정책 종류 · `ERROR_STAGE` 오류 발생 위치 · `POLICY_SCOPE` 정책 적용 범위 · `THRESHOLD_UNIT` 임계 단위
 
 **검사:** `node docs/tools/verify-select-codes.cjs` — 제품·검토 화면의 선택지 하드코딩 0건, 모든 그룹에 값 있음, 목록 표본 값이 모두 그룹에 있음. 서버 완료 조건: 그룹 밖 값 저장·조회 400, 표시 이름 변경이 동기화 후 전 화면에 반영, 보호 코드 중지·삭제 거절.
 
@@ -121,9 +121,10 @@ C228~C232의 정확 제어/근사 관측·메모리 상한·노드/군 한도·�
 
 | 경로 | 적용 메뉴 | 순서 | 운영자가 보는 결과 |
 |---|---|---|---|
-| ① 설정 동기화 | Adapter(통신 설정 포함), 거래 목록, 거래 정책 6종, 인증 정책, Scope, Client(일반 속성), 키·인증서(등록·교체), 알림 설정·수신 그룹, 로그 설정 관리(DB·파일), 공통 코드·메시지 | 변경 후보 저장(DB) → 승인(정책에 따라 자동/수동) → [동기화] 한 건·선택·메뉴·전체 → 새 설정 버전 commit → 각 인스턴스가 변경분을 준비해 원자 교체 → 인스턴스별 적용 확인(ACK) | 상세 '최근 적용'(적용 ID·버전·시각·결과), 설정 적용 이력 1건(인스턴스별 적용 버전·시각·실패 사유), 인스턴스 관리 '설정 버전·설정 일치' |
+| ① 설정 동기화 — 승인 대상 | 거래 등록 관리(처리 단계 거래 포함), 값 추출·값 검증·값 설정·응답 코드 관리 | 저장(DB) → 승인(개발자는 신청, `approve` 권한자는 즉시 승인) → [적용] 한 건·선택·메뉴·전체 → 새 설정 버전 commit → 각 인스턴스가 변경분을 준비해 원자 교체 → 인스턴스별 적용 확인(ACK) | 아래 행과 같음 + 승인 이력 |
+| ① 설정 동기화 — 관리 메뉴 (04 U102) | Adapter(통신 설정 포함), 호출량·부하, 통신·비동기, 인증 정책, Scope, Client(일반 속성), 키·인증서(등록·교체), 스케줄, 캘린더, 알림 설정·수신 그룹, 로그 설정(DB·파일), 공통 코드·메시지 | [저장] 한 번: 권한·입력·영향 거래 검증 → DB 저장과 새 설정 버전 commit → 이후 같은 준비·원자 교체·ACK. 승인·[적용] 단계 없음. 규칙은 [적용 묶음 규칙](core-engine-design.md#적용-묶음-규칙--승인-대상과-관리-메뉴-04-u102u103) | 상세 '최근 적용'(적용 ID·버전·시각·결과), 설정 적용 이력 1건(인스턴스별 적용 버전·시각·실패 사유), 인스턴스 관리 '설정 버전·설정 일치' |
 | ② 보안 즉시 반영 | 관리자 계정(사용 중지·비밀번호/MFA 초기화·세션 종료), 권한 그룹, 메뉴 권한, Client 차단, Secret 교체, 토큰 폐기, 키 폐기 | DB 권위 commit + 보안 세대(epoch) 증가 → 각 인스턴스가 다음 요청부터 새 권한으로 판정. 승인·일반 동기화 대기로 지연하지 않음 | 처리 결과 즉시 표시, [권한 반영 상태 확인]·작업 이력 |
-| ③ 운영 명령 | 서비스 통제(점검 예약·긴급 차단·해제), 인스턴스 재적재·Drain·복귀·로그 레벨, 승인 정책 | DB에 명령·상태 기록 → 대상 인스턴스가 즉시 수행(예약은 시각 도래 시) → 결과 기록 | 해당 화면 상태 열, 작업 이력 |
+| ③ 운영 명령 | 서비스 통제(점검 예약·긴급 차단·해제), 인스턴스 재적재·Drain·복귀·로그 레벨 | DB에 명령·상태 기록 → 대상 인스턴스가 즉시 수행(예약은 시각 도래 시) → 결과 기록 | 해당 화면 상태 열, 작업 이력 |
 
 조회·기록 메뉴(대시보드, 거래 로그, 인증 이력, 관리자 작업 이력, 설정 적용 이력, 거래 신청 내역)는 반영 대상이 아니다.
 
@@ -136,35 +137,35 @@ C228~C232의 정확 제어/근사 관측·메모리 상한·노드/군 한도·�
 5. **부분 적용은 성공이 아니다:** 일부 인스턴스만 적용되면 '일부 적용'으로 표시하고 미적용 인스턴스를 [재적재]로 맞춘다. 결과를 모르면 '미확인'으로 두고 같은 작업 ID로 재조회한다(새 요청으로 재실행하지 않음).
 6. **DB 장애 중:** 인스턴스는 마지막으로 적용한 설정으로 거래를 계속 처리하고, 운영 콘솔의 변경은 저장 실패로 거절한다(메모리에만 반영하는 우회 금지).
 
-**재시작이 필요한 항목은 기동 설정뿐이다:** 실행 역할(`jag.node.roles`), DB 접속 정보·풀 상한, 보호 키 저장소 위치, 관리 콘솔·업무 Connector의 Tomcat 수준 설정. 이 항목도 [Drain] → 재기동 → [복귀]로 한 대씩 바꿔 서비스 중단이 없게 한다. 그 외 운영 콘솔에서 바꾸는 값을 재시작 대상으로 설계하지 않는다. Adapter Server 설정의 수신 주소·포트 변경은 새 수신을 연 뒤 기존 수신을 Drain하는 순서로 반영하며, P01/P02 실측에서 무중단 교체가 불가한 조합이 확인되면 그 조합만 사용자 승인으로 예외 처리한다.
+**재시작이 필요한 항목은 기동 설정뿐이다:** 실행 역할(`jag.node.roles`), DB 접속 정보·풀 상한, 보호 키 저장소 위치, 관리 콘솔·업무 Connector의 Tomcat 수준 설정. 이 항목도 [Drain] → 재기동 → [복귀]로 한 대씩 바꿔 서비스 중단이 없게 한다. 그 외 운영 콘솔에서 바꾸는 값을 재시작 대상으로 설계하지 않는다. Adapter Server 설정의 포트 변경은 새 수신을 연 뒤 기존 수신을 Drain하고, 포트는 같고 주소만 바뀌면 닫고 다시 열며, 둘 다 인스턴스 한 대씩 반영한다([핵심 엔진 §2.2.3](core-engine-design.md#223-변경-분류와-부분-반영-04-u81)). P01/P02 실측에서 무중단 교체가 불가한 조합이 확인되면 그 조합만 사용자 승인으로 예외 처리한다.
 
 ### 3.1 무중단 변경 절차
 
 1. 관리 UI에서 권한·참조·revision·변수·타입·보호 검증 후 후보 저장. 현재 활성 불변.
-2. 선택/영역/전체 동기화 요청은 기존 `operation_job`/`release_snapshot`/`config_change`를 통해 고유 작업과 manifest를 기록한다. 승인 필요한 변경은 승인 digest만 준비한다. 이미 활성 세대 재적재와 새 후보 활성화를 구별한다.
+2. 선택/영역/전체 동기화 요청은 기존 `operation_job`/`release_snapshot`/`config_change`를 통해 고유 작업과 manifest를 기록한다. 승인 대상 메뉴의 변경은 승인된 digest만 준비하고, 관리 메뉴의 변경은 저장 요청이 곧 적용 요청이다(04 U102). 이미 활성 세대 재적재와 새 후보 활성화를 구별한다.
 3. 모든 필요한 참조·키/정책·컴파일·메모리/풀 준비를 거래 처리 thread 밖에서 수행한다. 실패하면 활성 참조를 유지하며 원인/시각/job 표시. 일부 준비 완료는 성공 아님.
 4. 기존 01/03 원자적 `active_release`/generation 계약에 따라 활성 root를 교체한다. 각 노드는 완전 검증한 로컬 snapshot을 atomic swap하고 실제 `node_cache_state`/`node_deployment_status` ACK를 기록한다. 새 거래는 일관된 세대, 진행 중인 거래는 시작 시 고정된 세대 및 자원 참조를 유지한다. 즉시 회수 보안 fence는 별도 우선 적용. 권위 세대를 충족하지 못하는 노드는 기존 HA/readiness 규칙에 따라 신규 트래픽을 차단/격리하며 안전하지 않은 구세대 서비스를 강제 지속하지 않는다.
 5. PostgreSQL LISTEN/NOTIFY는 commit 이후 변경 신호로만 사용한다. 전용 수신 connection의 LISTEN 등록을 먼저 commit하고 별도 권위 조회로 기준 generation을 취득한 후 이후 신호를 처리한다(재접속도 동일). 수신 connection의 장기 transaction 및 신호별 전량 reload 금지. 영속 manifest+generation/digest reconciliation이 권위. 신호 중복/누락/순서 역전/재시작/재접속 시 최신 권위 조회로 수렴한다. 기존 활성 복원도 별도 승인된 generation 전이; 단순 mutable map 교체 또는 부분 적용 금지.
 6. UI는 요청 접수/준비/적용/부분/실패/미확인, 대상 노드, desired/applied generation, digest 일치, 마지막 시각·오류 코드·job ID를 표시한다. 모든 변경형 업무 화면에서 현재/후보 비교 및 적합한 동기화 진입점을 공유한다. 계정·권한·긴급 보안 회수는 보안 epoch/fence 전용 상태로 표시(일반 업무 동기화 지연 허용 금지). 메뉴 개인 설정/이력 조회/런타임 작업은 의미 없는 전체 동기화 버튼 금지. 실제 적용 권한 없으면 실행 버튼 미표시/직접 거래 거부. 결과 미확인 작업은 권위 상태를 조회하며 무조건 재실행 금지.
 
-7. **적용 방식·전환 묶음·재기동 (04 U86·U87 BE-04).** [설정 적용 관리]의 적용 방식은 공통 코드 `APPLY_MODE`(`ALL` 전체 동시 적용 · `ROLLING` 순차 적용) 두 가지다. `ALL`은 모든 대상 노드 준비·검증 완료 후 전환(하나라도 준비 실패면 전환 0), `ROLLING`은 노드 순서대로 준비 → 전환 → 상태 확인 → 다음 노드이며 실패하면 멈추고 부분 적용으로 남긴다(실패·미확인 노드 재적용 또는 롤백). 서버는 혼합 버전이 결과를 바꾸는 변경(전역 호출량 한도·Callback 통신 정책·인증 정책·Scope·Client·거래/Adapter 삭제·사용 중지)이 포함되면 `ROLLING`을 `409 ROLLING_NOT_ALLOWED`(대상 ID·사유)로 거절한다 — 화면의 비활성 사유와 같은 판정 함수(`rollingBlockers`)를 쓴다. 한 번의 적용에서 참조로 이어진 변경은 하나의 전환 묶음으로 함께 준비·전환하고, 묶음 안 하나라도 실패하면 묶음 전체가 이전 세대를 유지한다(독립 묶음은 따로). 노드 재기동은 DB의 현재 운영 버전(마지막 적용 완료 버전, `ROLLING` 진행 중이면 그 노드에 배정된 버전)을 적재하고 일치 확인 후에만 readiness를 연다 — 재기동은 적용이 아니며 승인만 된 후보를 반영하지 않는다. 적용 결과·순서·소요시간·중단 사유와 롤백 신청·승인·적용은 [적용 이력]과 관리자 작업 이력에 남는다.
+7. **적용 방식·전환 묶음·재기동 (04 U86·U87 BE-04).** [설정 적용 관리]의 적용 방식은 공통 코드 `APPLY_MODE`(`ALL` 전체 동시 적용 · `ROLLING` 순차 적용) 두 가지다. `ALL`은 모든 대상 노드 준비·검증 완료 후 전환(하나라도 준비 실패면 전환 0), `ROLLING`은 노드 순서대로 준비 → 전환 → 상태 확인 → 다음 노드이며 실패하면 멈추고 부분 적용으로 남긴다(실패·미확인 노드 재적용 또는 롤백). 서버는 혼합 버전이 결과를 바꾸는 변경(전역 호출량 한도·Callback 통신 정책·인증 정책·Scope·Client·거래/Adapter 삭제·사용 중지)이 포함되면 `ROLLING`을 `409 ROLLING_NOT_ALLOWED`(대상 ID·사유)로 거절한다 — 화면의 비활성 사유와 같은 판정 함수(`rollingBlockers`)를 쓴다. 한 번의 적용에서 참조로 이어진 변경은 하나의 전환 묶음으로 함께 준비·전환하고, 묶음 안 하나라도 실패하면 묶음 전체가 이전 세대를 유지한다(독립 묶음은 따로). 노드 재기동은 DB의 현재 운영 버전(마지막 적용 완료 버전, `ROLLING` 진행 중이면 그 노드에 배정된 버전)을 적재하고 일치 확인 후에만 readiness를 연다 — 재기동은 적용이 아니며 승인만 된 후보를 반영하지 않는다. 적용 결과·순서·처리시간·중단 사유와 롤백 실행(요청자·사유·되돌아간 범위)은 [적용 이력]과 관리자 작업 이력에 남는다. 롤백은 적용 권한자가 바로 실행한다(04 U103).
 
 ### 3.1.1 공통 설정 동기화 및 안전 폐기 (C250)
 
-**적용 범위:** 기존 02 §3·§4 공통 적용표(29개), 부록 A, 01 ARC-002/API-007/OPS-003, 03 §6.3, 공통 코드/메시지 및 Shell. 모든 설정형 메뉴에 공통 적용한다. 기존 유형별 더 엄격한 보호·권한은 유지하며 조회/이력·즉시 보안 명령에 가짜 동기화/삭제 기능을 신설하지 않는다. 최신 C250이 기존 문서의 사용 중인 등록 객체 직접 삭제 또는 적용 완료 전 폐기 허용으로 해석될 수 있는 부분을 대체한다. AP01~03 승인 정책 및 C235~239의 0대 사전 설정은 유지한다.
+**적용 범위:** 기존 02 §3·§4 공통 적용표(29개), 부록 A, 01 ARC-002/API-007/OPS-003, 03 §6.3, 공통 코드/메시지 및 Shell. 모든 설정형 메뉴에 공통 적용한다. 기존 유형별 더 엄격한 보호·권한은 유지하며 조회/이력·즉시 보안 명령에 가짜 동기화/삭제 기능을 신설하지 않는다. 최신 C250이 기존 문서의 사용 중인 등록 객체 직접 삭제 또는 적용 완료 전 폐기 허용으로 해석될 수 있는 부분을 대체한다. AP01~03 승인 대상 규칙(04 U102) 및 C235~239의 0대 사전 설정은 유지한다.
 
 | ID | 필수 계약 및 UI 조작 |
 |---|---|
-| SD01 범위 | (2026-12-18 사용자 결정 04 §16.8 U18로 화면 위치 변경) 일반 설정 목록에는 적용 버튼을 두지 않는다. 상세 [적용] = 해당 레코드(및 영향 거래 재승인 묶음) 단건, 관리자 권한. 선택한 레코드 / 메뉴 전체 / 시스템 전체 = **설정 적용 관리 › 적용 대기**(후보 목록 체크박스로 복수 선택, 04 U85 명칭·U86 적용 방식). 인스턴스별 재적재(NODE_RESYNC) = 인스턴스 관리 > 운영 조치. 아래 범위 규칙은 그대로 적용: 페이지와 검색 범위를 구별(메뉴 전체는 검색/페이지 필터와 무관한 전체 적격 후보; 권한 밖 대상을 조용히 제외한 뒤 전체 완료로 표시 금지). 기존 SYNC scope OBJECT(한 개 또는 여러 ID)/DOMAIN/ALL 사용; NODE_RESYNC는 활성본의 대상 노드 재적재이며 후보 적용이 아니다. 메뉴/시스템 전체는 승인·검증 자격을 충족한 후보만 포함하고 미승인·미검증 제외 건수와 권한 내 사유를 사전 표시한다. 명시 선택 묶음에 미승인 후보가 있으면 전건 차단한다. 보호·잘못된 참조·권한/최신 revision 불일치 등 실행 전제 오류가 적용 대상에 있으면 전체 활성 전환 금지. 제외 후보는 변경하지 않고 완료 결과에도 범위를 표시한다. 권한에 의해 범위 전체 실행이 불가능하면 개별/선택 범위를 사용하도록 안내. |
-| SD02 실제 적용 | 사용 중지는 수정 후보 → 현행 승인 정책(AP01, 거래 모든 변경 재승인) → 동기화. 권위 root commit 및 해당 노드 atomic swap 이후 신규 거래를 차단/기존 참조를 변경한다. 단순 저장·승인·요청 접수는 적용이 아니다. 진행 거래의 존재 자체로 신규 유입 중지까지 막지 않는다. 진행 거래는 기존 세대와 안전 종료를 유지하며 미확정 거래/점유 해소 전 폐기 금지. SRC/TGT 참조 중지 제한, 서비스 긴급 차단, 보안 즉시 회수는 기존 더 엄격한 계약을 적용. 사용 중지와 물리 listener stop, DB/file 로그 OFF와 예외 상속은 서로 다르다. |
+| SD01 범위 | (2026-12-18 사용자 결정 04 §16.8 U18로 화면 위치 변경) 일반 설정 목록에는 적용 버튼을 두지 않는다. 승인 대상 메뉴의 상세 [적용] = 해당 레코드(및 그 참조 묶음) 단건, 관리자 권한. 관리 메뉴는 [저장]이 곧 적용이라 상세 [적용]이 없고, 적용하지 못한 건만 적용 대기에 남는다(04 U102). 선택한 레코드 / 메뉴 전체 / 시스템 전체 = **설정 적용 관리 › 적용 대기**(후보 목록 체크박스로 복수 선택, 04 U85 명칭·U86 적용 방식). 인스턴스별 재적재(NODE_RESYNC) = 인스턴스 관리 > 운영 조치. 아래 범위 규칙은 그대로 적용: 페이지와 검색 범위를 구별(메뉴 전체는 검색/페이지 필터와 무관한 전체 적격 후보; 권한 밖 대상을 조용히 제외한 뒤 전체 완료로 표시 금지). 기존 SYNC scope OBJECT(한 개 또는 여러 ID)/DOMAIN/ALL 사용; NODE_RESYNC는 활성본의 대상 노드 재적재이며 후보 적용이 아니다. 메뉴/시스템 전체는 승인·검증 자격을 충족한 후보만 포함하고 미승인·미검증 제외 건수와 권한 내 사유를 사전 표시한다. 명시 선택 묶음에 미승인 후보가 있으면 전건 차단한다. 보호·잘못된 참조·권한/최신 revision 불일치 등 실행 전제 오류가 적용 대상에 있으면 전체 활성 전환 금지. 제외 후보는 변경하지 않고 완료 결과에도 범위를 표시한다. 권한에 의해 범위 전체 실행이 불가능하면 개별/선택 범위를 사용하도록 안내. |
+| SD02 실제 적용 | 사용 중지는 수정 후보 → 승인 대상 메뉴면 승인(AP01, 거래 모든 변경 재승인)·관리 메뉴면 저장 즉시 → 동기화(04 U102). 권위 root commit 및 해당 노드 atomic swap 이후 신규 거래를 차단/기존 참조를 변경한다. 단순 저장·승인·요청 접수는 적용이 아니다. 진행 거래의 존재 자체로 신규 유입 중지까지 막지 않는다. 진행 거래는 기존 세대와 안전 종료를 유지하며 미확정 거래/점유 해소 전 폐기 금지. SRC/TGT 참조 중지 제한, 서비스 긴급 차단, 보안 즉시 회수는 기존 더 엄격한 계약을 적용. 사용 중지와 물리 listener stop, DB/file 로그 OFF와 예외 상속은 서로 다르다. |
 | SD03 확인 | 확인창은 현재/후보 revision, 대상 건수·참조 closure·영향 거래 재승인, 대상 노드/boot·목표 세대·진행 거래, 적용 가능/차단·사유를 표시한다. 권위 확인 시점의 manifest/digest·revision·권한·노드 집합을 실행 요청에 결박. 준비 실패는 현재 root 불변; 권위 전환 후 일부 ACK는 부분/미확인, 재조회/실패 노드 격리·재적재. 새 부팅, 증설, 재합류는 최신 승인 설정 확인 후만 readiness. 최신 대상 집합의 일치 확인 없이는 완료/폐기 가능으로 표시 금지. |
 | SD04 삭제 전제 | 이미 등록된 설정의 사용자 삭제(논리 폐기)는 **실효 미사용/중지(또는 유형별 안전 대체 상태) AND 최신 권위·대상 노드 적용 확인 완료 AND 현재/후보의 실행 참조 없음 AND 이전 세대 진행·미확정 거래/권위 점유·키/기록 보존 등 안전 보유 없음 AND 기존 권한·보호·revision 검사 통과**일 때만 가능. 대상 노드 하나라도 실패/STALE/응답 없음/이전 boot ACK/미확인/신규 미적용이면 차단. 노드가 사라졌다는 이유만으로 안전 확인을 대신하지 않는다. 공식 제외 노드는 기존 fencing·실행 종료 및 미확정 점유 해결 증거가 모두 있어야 하며 단순 heartbeat 만료는 불충분. 미사용 후보가 저장되었어도 현재 활성 사용 중이면 차단. |
 | SD05 삭제 실행 | 사용 중지 → 동기화 완료 → 사용처/진행/보호 확인 → 삭제 확인(사유·영향·권한) → 권위에서 모든 조건·revision/참조·대상 membership/ACK를 다시 검증하고 원자적 논리 폐기 후보 저장/승인/적용. 이미 중지된 실효값은 폐기 적용 전에도 중지 유지. 폐기 후 최신 세대/ACK 및 이력 확인; 물리 row·불변 version/manifest·감사/업무 이력 자동 삭제 금지. 복수 삭제는 전건 원자 검증/저장, 일부 오류 시 전건 미변경; 분산 적용 결과는 별도로 표시. 이전 snapshot에 실행 참조가 없는 과거 이력은 삭제 차단 사유가 아니며 그대로 보존. 폐기 후 새 참조·재활성화·이전 세대 rollback으로 우회 금지(기존 명시 복원 승인 조건 유지). |
 | SD06 사전 설정/초안 | 서버 0대에도 등록·검증·승인 후보·예상 용량 가능. 실제 적용은 `대상 서버 없음 / 적용 확인 대기`, 완료가 아니다. 과거 활성 등록 객체의 폐기는 노드 적용/종료 안전 증거 전 금지. 입력 중 취소는 저장하지 않으며, 미신청·미참조·미적용·실행 이력 없는 초안의 전용 폐기/철회는 기존 승인된 해당 권한에서만 가능(등록된 운영 설정 삭제와 구별). 승인/신청/실행 이력의 삭제 및 미승인 draft 권한 추가 금지. |
 | SD07 보안/탐색 | 계정·권한·Client·키·토큰의 즉시 회수는 승인 대기나 일반 release 동기화로 지연하지 않는다. 계정/그룹의 사용 중지 및 모든 해당 노드의 최신 보안 epoch/fence·세션/배정 해소 확인은 삭제 전제의 보안 대응물이다. 메뉴 그룹은 숨김→관리 탐색 캐시의 권위 revision 무효화 확인→빈 그룹/참조 없음→삭제; 일반 거래 release 불필요. 모든 경우 상태 미확인 시 삭제 차단, 보호 객체 금지. 독립 보안 처리/탐색 캐시 확인을 성공으로 위조하는 ACK 신설 금지. |
 | SD08 공통 UX | 목록/상세에 현재 사용 여부·후보·동기화 상태를 분리 표출, 사용 중지는 수정 흐름, `삭제`는 권한 없거나 실행 전제 미충족이면 버튼 숨김(C181 유지), 권한 내 사유+사용처/적용 이력/인스턴스 이동; 요청 진행 중만 일시 비활성(필터·선택 유지). 확인 전 영향 요약과 권한 내 상세, 비권한 사용처는 정보 노출 없이 차단 사유만 표시. 403 권한 회수/409 경합/422 검증/응답 유실 후에는 기존 요청 조회, 임의 재실행 금지. Excel·직접 거래도 같은 서버 판정기를 사용. |
-| SD09 구현 추천 | configuration application에 범위 해석→역참조 closure→typed 검증→승인 manifest→기존 전환 서비스를 조립. 공통 lifecycle eligibility 판정은 유형별 capability/보호/ref/retired handle 검사 port와 합성, 화면별 CRUD 복제 금지. admin/security와 menu는 기존 소유자가 같은 확인 결과 모델만 제공. UI는 기존 SyncSummary·공통 확인창 재사용; 관리 작업에서만 권위 조회, 거래별 추가 DB 접근 없음. |
-| SD10 부분 반영·직렬화 (04 U81) | 동기화는 이전 세대와 비교한 **변경 분류**(표시 전용 · 정책 · 단일 설정 · 인증서·키 · 중단 불가피)를 서버가 저장 시 계산해 확인창·승인 신청에 '영향'으로 보이고, 인스턴스는 분류에 해당하는 자원만 교체한다(이름·설명 변경은 자원 재생성 0, 정책 변경은 연결 유지, 설정 하나·인증서 변경은 그 설정·참조 설정만). 새 세대 준비 실패 = 이전 세대 유지 + 그 설정 '적용 실패' ACK(다른 설정은 적용). 같은 (인스턴스, 통신 설정)의 설정 반영과 운영 명령(재접속·재구동)은 설정별 직렬화 잠금으로 순서를 정하며 운영 명령은 충돌 시 거절, 반영은 최대 60초 대기 후 '적용 실패'. 중단 불가피 변경(Server 바인드 주소·포트)은 영향·절차(인스턴스 순차, L4 제외)를 먼저 확인받는다. 계약 전문: [핵심 엔진 §2.2.3](core-engine-design.md#223-변경-분류와-부분-반영-04-u81) |
+| SD09 구현 추천 | configuration application에 범위 해석→역참조 closure→typed 검증→승인 manifest→기존 전환 서비스를 조립. 공통 lifecycle eligibility 판정은 유형별 capability/보호/ref/retired handle 검사 port와 합성, 화면별 CRUD 복제 금지. admin/security와 menu는 기존 소유자가 같은 확인 결과 모델만 제공. UI는 기존 '변경 중인 내용' 섹션·공통 확인창 재사용; 관리 작업에서만 권위 조회, 거래별 추가 DB 접근 없음. |
+| SD10 부분 반영·직렬화 (04 U81) | 동기화는 이전 세대와 비교한 **변경 분류**(표시 전용 · 정책 · 단일 설정 · 인증서·키 · 중단 불가피)를 서버가 저장 시 계산해 확인창·승인 신청에 '영향'으로 보이고, 인스턴스는 분류에 해당하는 자원만 교체한다(이름·설명 변경은 자원 재생성 0, 정책 변경은 연결 유지, 설정 하나·인증서 변경은 그 설정·참조 설정만). 새 세대 준비 실패 = 이전 세대 유지 + 그 설정 '적용 실패' ACK(다른 설정은 적용). 같은 (인스턴스, 통신 설정)의 설정 반영과 운영 명령(재접속·재구동)은 설정별 직렬화 잠금으로 순서를 정하며 운영 명령은 충돌 시 거절, 반영은 최대 60초 대기 후 '적용 실패'. 중단 불가피 변경(Server 바인드 주소·포트)은 영향을 먼저 확인받고 인스턴스 한 대씩 적용한다. 계약 전문: [핵심 엔진 §2.2.3](core-engine-design.md#223-변경-분류와-부분-반영-04-u81) |
 
 **권위 원천 및 경합:** `config_object.current_version_id`는 독립 권위가 아니며 `active_release` + `release_snapshot`/`config_reference`의 활성/후보 closure와 `config_version.document.enabled` 등 타입별 상태를 사용한다. `operation_job`의 기존 SYNC scope 및 manifest, `node_instance`의 node/boot/readiness, `node_deployment_status`와 `node_cache_state`의 최신 세대/digest/ACK를 사용. UI 카운터나 TTL만으로 삭제 가능 판단 금지. 이전 runtime handle·실제 송신 미확정·비동기 job/lease/키 hold는 각 소유 서비스에서 확인. 적용과 폐기/참조 추가를 기존 revision/권위 트랜잭션 및 fence로 직렬화; 무한 분산 락이나 거래별 설정 SQL 금지. 정확한 wire key/권한 신규 부여·제약은 기존 P10 확정 조건 유지. 테이블·메뉴·권위 엔진 추가 없음.
 
@@ -175,6 +176,11 @@ C228~C232의 정확 제어/근사 관측·메모리 상한·노드/군 한도·�
 | 대시보드 | 해당 없음 | — | 관측 대상 선택 및 새로고침만; 설정 적용 아님 |
 | Adapter 목록 | 레코드·선택·메뉴 전체·시스템 전체 | 중지 | ADP-15/adp.retire; 거래 참조·리스닝/pool/미종결 송신·점유 보호; 통신 설정별 공유 자원 영향 |
 | 거래 목록 | 레코드·선택·메뉴 전체·시스템 전체 | 중지 | API-16/api.retire+api.submit; 모든 변경 재승인, grant/진행 거래/참조 보호 |
+| 처리 단계 거래 | 레코드·선택·메뉴 전체·시스템 전체 | 중지 | 거래 목록과 같은 규칙(같은 목록·같은 승인). 스케줄·선행·후행 참조와 실행 중·결과 불명 실행 건이 있으면 삭제 차단 |
+| 스케줄 관리 | 저장 즉시 적용 | 중지 | `schedules:retire`; 사용 중지·일시 중지는 다음 회차부터, 이미 확보한 회차는 끝까지 실행. 실행 이력 보존 |
+| 캘린더 관리 | 저장 즉시 적용 | 중지 | `calendars:retire`; 쓰는 스케줄이 있으면 중지·삭제 차단. 바꾸면 사용 스케줄의 다음 회차를 다시 계산 |
+| 실행 현황 조회 | 해당 없음 | — | 실행 건 조회와 재처리·중지(`execute`)만; 설정 적용 아님, 이력 삭제 금지 |
+| 거래 통계 | 해당 없음 | — | 조회·엑셀만 |
 | 거래 신청 내역 | 후보는 해당 설정 메뉴에서 적용 | 초안 폐기 | REQ-08 취소; REQ-DELETE 제안은 기존 승인 권한 확정 전 금지; 신청/승인 이력 불변 |
 | 인증 정책 관리 | 레코드·선택·메뉴 전체·시스템 전체 | 중지 | OAP-11/auth.retire; Client·발급/검증·유효 토큰 보호 |
 | 키·인증서 관리 | 설정 동기화 + 보안 확인 | 교체·폐기 | KEY-10/auth.retire; 실제 사용처·회전·이전 기록 복호/검증 hold; 폐기 권위 및 ACK, 원문 물리 삭제 아님 |
@@ -198,7 +204,7 @@ C228~C232의 정확 제어/근사 관측·메모리 상한·노드/군 한도·�
 | 권한 그룹 관리 | 보안 epoch/회수 확인(단건·허용 선택) | 중지 | RBAC-09/rbac.retire; 배정 없음·기본 그룹·마지막 관리자 및 보안 epoch 확인 |
 | 관리자 작업 이력 | 해당 없음 | — | 불변 감사, 삭제 금지 |
 | 승인 관리 | 해당 없음 | — | 승인/반려 권위 결정; 불변 이력 삭제 금지 |
-| 설정 적용 이력 | 객체/영역/전체/노드 재적재 또는 작업 재조회 | — | 결과 조회·허용 재시도/롤백; 이력 삭제 금지 |
+| 설정 적용 이력 | 객체/영역/전체/노드 재적재 또는 작업 재조회 | — | 결과 조회·실패 인스턴스 재적용·롤백(권한자가 바로 실행, 04 U103); 이력 삭제 금지 |
 | 설정 이관 | 후보는 해당 설정 메뉴에서 적용 | 작업 취소 | 가져오기 후보는 원래 메뉴 계약; 임시 작업 TTL/취소, 원천 설정 삭제 금지 |
 | 메뉴 관리 | 탐색 캐시 무효화 확인 | 숨김 | MENU-05/menu.delete; 빈 사용자 그룹만, 탐색 cache 무효화 확인·보호 route 금지 |
 | 공통 코드 관리 | 레코드·선택·메뉴 전체·시스템 전체 | 중지 | 공통 코드 보호 종류/값·모든 사용처; 기존 승인 범위에만 폐기 허용 |
@@ -208,6 +214,8 @@ C228~C232의 정확 제어/근사 관측·메모리 상한·노드/군 한도·�
 **검수/인계:** D02 공통 lifecycle 판정·권위 검증, D03~09 도메인 조건, D10 범위/manifest/노드 ACK·복구, D11 전 메뉴 UI, D12 S06~12 및 통합 회귀. [공통 UI 조작 시안](configuration-lifecycle-preview.html)은 32개 영역의 적용/비적용, 레코드/선택/메뉴/전체 동기화, 승인·부분 ACK·0대·참조·미확정·권한 및 보안/탐색 대응을 검토한다. 실제 권위 DB/런타임 시험은 개발 이후이며 독립 시안이 제품 구현을 증명하지 않는다.
 
 ### 3.2 성능·장애 인수 체크 (P03/P05/P10/P11/D12)
+
+설계 기준선에서는 S01~S12 전부 실제 실행 NOT_RUN이다. 제품 검증 결과는 각 묶음의 실제 실행 증거로 판정한다.
 
 | 인수 ID | 주 시험 소유 D / PoC | 실제 자극 및 관측해야 할 독립 합격 증거 |
 |---|---|---|
@@ -237,7 +245,7 @@ C228~C232의 정확 제어/근사 관측·메모리 상한·노드/군 한도·�
 관리 plane: 권한/후보 CAS → DB revision/manifest → 변경 신호 → 준비/컴파일 → 원자 적용/실제 ACK
 거래 plane: local admission → immutable plan handle → 승인된 인증/인가·정책/route
            → 필요한 전역/보안 권위 허가 및 송신 의도 → 비동기 transport → 단회 종결
-기록 plane: 필수 권위 commit/spool(승인된 경계) | 보호된 선택 로그 유한 sink
+기록 plane: 필수 권위 commit/저널(승인된 경계) | 보호된 선택 로그 유한 sink
 관측 plane: 정확 local gauge + 관측 counter → 공유 5초 sampler/ring → 노드 수집 cache → UI/알림/파일
 ```
 
@@ -272,7 +280,7 @@ C228~C232의 정확 제어/근사 관측·메모리 상한·노드/군 한도·�
 | policy | typed extraction/compiled CEL·regex/response/assignment | 후보 저장·준비만; 정상 실행 lookup SQL 0 | 추출·검증·설정·응답·통신 정책; 참조/실효 버전 | D04/D03/D08 |
 | traffic | 정확 local permit·bounded queue, 집계 분리 | 필요한 strict rate_counter/lease·UNKNOWN 권위만; 변경은 기존 release | 호출량·부하 관리/Adapter; 로컬·군·권위 점유·누락 구분 | D07 |
 | asyncjob | 제한 worker와 wake-up 힌트, 준비된 정책 | durable 접수/claim/lease/fence/결과/전달; DB 없는 성공 접수 금지 | 통신·비동기 관리/거래 상세; 접수·실행·전달 상태 분리 | D08 |
-| transaction | 안전 metadata, 제한 기록 queue/spool | 필수 trace/attempt 및 허용된 선택 상세, 실제 로그 조회 | 거래 로그/상세; 기록 당시 모드·지연·보존·권한 | D09 |
+| transaction | 안전 metadata, 제한 기록 queue/저널 | 필수 trace/attempt 및 허용된 선택 상세, 실제 로그 조회 | 거래 로그/상세; 기록 당시 모드·지연·보존·권한 | D09 |
 | logconfig | generation별 실효 DB/파일 로그 설정 | 설정 변경·보존 권위, 선택 저장은 정책에 따라 | DB/파일 로그 설정; 현재/후보/실효·실제 노드 반영 | D09/D10 |
 | audit | 사건 metadata/보호된 제한 전달 | 필수 불변 감사/인증 사건; 선택 진단과 분리 | 관리자 작업/인증 이력; 현재 정책과 발생 당시 구별 | D02/D05/D09 |
 | operations | 5초 bounded ring, 공유 노드 view cache, Health scheduler | membership/heartbeat, 기존 endpoint_health 최신 행, 승인 override 및 사건/작업 권위; TPS/active 등 metric raw/집계 DB 금지 | 대시보드·인스턴스·서비스 통제·Adapter 운영 상태; freshness/coverage | D10 |
@@ -288,7 +296,7 @@ C228~C232의 정확 제어/근사 관측·메모리 상한·노드/군 한도·�
 
 Health 검사 DB 최신 행은 03의 endpoint/node·boot/generation/seq·valid_until 계약을 유지하며 실시간 Gauge/TPS 이력 적재와 구별한다. 업무 경로는 메모리 관측을 소비한다. 주기별 최신 행 upsert와 제한된 batch, 늦은 결과 CAS 거절을 권장하며 승인 freshness를 훼손하는 생략은 금지한다. 외부 OAuth의 `oauth_external_cache` 권위 보호 저장 및 갱신 fence도 유지하고 노드별 cache hit마다 조회를 새로 추가하지 않는다(기존 즉시 무효화/권위 검사 우선).
 
-**권위 장애 결정:** 설정 준비 실패→이전 활성 유지; 권위 fence 불명→해당 신규 송신 차단; strict DB 불명→새 permit 거절; telemetry 단절→N/A 및 자동 회복의 승인 안전 경계, 관측 자체로 거래 종료 금지; 선택 로그 장애→해당 mode/기록 계약의 유한 실패 경계; 필수 기록 실패→기존 commit/spool/차단 계약; 노드 재합류→현재 manifest/digest·보안 fence·실제 ACK/readiness. DB 장애 전체 허용/전체 차단이라는 단일 스위치로 구현하지 않는다. 진행 거래/원격 UNKNOWN 및 보안 회수는 기존 안전 계약이 우선한다.
+**권위 장애 결정:** 설정 준비 실패→이전 활성 유지; 권위 fence 불명→해당 신규 송신 차단; strict DB 불명→새 permit 거절; telemetry 단절→N/A 및 자동 회복의 승인 안전 경계, 관측 자체로 거래 종료 금지; 선택 로그 장애→해당 mode/기록 계약의 유한 실패 경계; 필수 기록 실패→기존 commit/저널/차단 계약; 노드 재합류→현재 manifest/digest·보안 fence·실제 ACK/readiness. DB 장애 전체 허용/전체 차단이라는 단일 스위치로 구현하지 않는다. 진행 거래/원격 UNKNOWN 및 보안 회수는 기존 안전 계약이 우선한다.
 
 **업무 유형별 DB 장애 적용 결정표 (R123-01/02, R121-08/13):** 아래는 기존 Q0~Q5의 실행 경계를 구체화한 것이며 DB 장애 시 fail-open을 신설하지 않는다. 로그 모드 OFF/PLAIN/ENCRYPTED는 선택 상세만 바꾸고 필수 권위 상태는 바꾸지 않는다.
 
@@ -334,7 +342,7 @@ P11/D12 필수 실물 증거: 단일/VIP/multi-host 각각의 TLS·잘못된 clu
 **요청 처리 순서(고정):**
 
 1. **인증:** 세션 유효, CSRF, 보안 세대(epoch)·세션 fence. 실패 401.
-2. **인가:** 현재 권한 그룹 기준으로 `메뉴 ID:행위` 권한 키를 서버가 다시 판정(UI가 보낸 권한·역할 값 무시). 대상 객체 범위, 본인 신청 승인 금지(AP01 시스템 관리자 예외), 즉시 승인 = approve + 시스템 관리자 자격(U54), 권한 그룹 부여·계정 조치는 대상의 실효 권한이 요청자의 실효 권한 안에 있을 때만(U64). 실패 403, 존재를 숨겨야 하는 경로는 404.
+2. **인가:** 현재 권한 그룹 기준으로 `메뉴 ID:행위` 권한 키를 서버가 다시 판정(UI가 보낸 권한·역할 값 무시). 대상 객체 범위, 승인 대상 메뉴는 해당 메뉴의 approve 권한으로 즉시 승인 여부 판정(04 U102), 관리 메뉴는 별도 승인 없이 해당 행위 권한과 저장 전 검증을 적용, 권한 그룹 부여·계정 조치는 대상의 실효 권한이 요청자의 실효 권한 안에 있을 때만(U64). 실패 403, 존재를 숨겨야 하는 경로는 404.
 3. **입력:** 허용 필드 화이트리스트(서버 관리 필드·감사 필드 바인딩 금지), 타입·길이·형식·코드 그룹(§2.3)·범위·참조 존재·상태 전이·revision(낙관적 잠금 409). 실패 400/409/422.
 4. **부하 상한:** 아래 표. 초과는 400(범위)·429(동시성)·503(풀 포화)으로 거절하고 화면은 이전 결과를 유지한다.
 5. **실행 직전 권위 재확인:** 승인 digest·fence·대상 상태를 실행 트랜잭션 안에서 다시 확인.
@@ -357,7 +365,7 @@ P11/D12 필수 실물 증거: 단일/VIP/multi-host 각각의 TLS·잘못된 clu
 
 - 승인 기술과 기능 그룹별 OSS–자체 개발 경계는 [런타임 아키텍처 §2·§7](runtime-architecture.md#7-기능-그룹-계약-카드)이 단일 원천이다. 그 표에 없는 라이브러리·버전은 추가하지 않는다(Gradle version catalog·dependency lock·verification 실패).
 - 선정 프레임워크의 기본 기능(SCG 라우팅·헤더 필터, Spring Security 인증, Resilience4j 격리, Spring Kafka/AMQP container, Flyway, POI 등)을 다시 만들지 않는다. 같은 목적의 공통 컴포넌트를 두 개 만들지 않는다(ArchUnit 규칙).
-- 신규 기술·버전 변경은 [런타임 아키텍처 §8.1](runtime-architecture.md#81-기술구조-변경-절차-agents-1-item-7과-동일) 8단계 절차와 사용자 승인 후, 정본을 먼저 고친 다음 구현한다.
+- 신규 기술·버전 변경은 [런타임 아키텍처 §8.1](runtime-architecture.md#81-기술구조를-바꾸는-절차-agents-1-7과-같음) 8단계 절차와 사용자 승인 후, 정본을 먼저 고친 다음 구현한다.
 
 ## 4. 용어·명명·계약 표준
 
@@ -379,7 +387,7 @@ P11/D12 필수 실물 증거: 단일/VIP/multi-host 각각의 TLS·잘못된 clu
 | 요구·범위·ADR | 요구 ID→소유 모듈→DB→거래→UI→시험→문서; 주요 설계 선택·대안·변경 영향·근거. 승인 없는 범위 확장 차단. |
 | 의존성/구조 | Java package/TS import 방향·순환·중복 책임·운영 mock 참조·실제 classpath 검사. 공개 interface와 내부 구현 분리. |
 | 거래 계약 | version/호환, HTTP status/안전 오류 code, 입력 schema, idempotency/revision, pagination/search, 취소/결과 불명. OAuth/중계 원본 계약 유지. |
-| DB 모델 | 실제 FK/UQ/CHECK/인덱스/트랜잭션, 시간·단위·보호·migration·재실행, 48개 원천의 UI 매핑 및 단일 write owner. SQL injection/동적 명령 금지. |
+| DB 모델 | 실제 FK/UQ/CHECK/인덱스/트랜잭션, 시간·단위·보호·migration·재실행, 03 §6.3의 물리 원천 59개(기본 48 + 통계 4 + 저널 누락 1 + 실행·회차 6)별 화면·기능 연결 및 단일 쓰기 책임. SQL injection/동적 명령 금지. |
 | 보안 | OWASP ASVS 기준에서 인증/인가/입력/세션/암호/비밀/SSRF/로그·의존성 해당 요구를 추적. 외부 코드/템플릿 실행 금지, 권한 기본 거부, 보호 원문 0건. |
 | 관측/성능 | OpenTelemetry 의미 규칙 참조(신규 운영 의존성 강제 아님), trace/correlation/error code·낮은 cardinality, hot path SQL/compile·부하/장애/동기화 계측. |
 | UI/접근성 | 공통 디자인 토큰·업무 Feature·카탈로그 resolver·검색/권한/후보/상태/복귀·키보드·zoom·실제 브라우저 전체 흐름. 정본–React–HTML 동기화 및 화면별 원천 기대값. |
@@ -416,11 +424,11 @@ D01에서 Java lint/정적 경계/메시지 코드·리터럴 검사, DB 명명/
 
 | 경로 | 권위 트랜잭션 그룹 (최소 설계 분리) | 계측/비용 |
 |---|---|---|
-| HTTP 동기 strict OFF | 송신 전 intent → 필수 결과/종료 기록 | U59: 둘 다 저널 fsync(그룹 커밋), 거래 경로 DB 왕복 0, DB는 적재기가 묶음 반영; Q1/Q3 실제 statement·왕복 수 측정. ingress 거절은 송신 A를 생성하지 않되 필수 감사/거절 기록 유지. |
-| HTTP 동기 strict ON | A에 Q2 scope 허가/lease 및 송신 전 fence/intent 결합 가능성 검증 → B 결과·종료·안전 permit 반환 | 공유 scope 수 s에 따라 비용 증가. 잠금은 고정 scope 순서, 외부 I/O 전 commit. 불명/미종결 permit 보존. 별도 transaction이 필수면 비용 별도 계상. |
-| broker 원천 → HTTP/broker | A 앞에 안정 identity/digest 권위 claim(동일 안전 트랜잭션으로 결합 가능성 검증) → B → 원천 ACK/commit → C 원천 결과 확인·필수 복구 증거 | broker 왕복과 DB 왕복 분리. 중복 수신은 확인된 멱등 결과만 사용. 원천 완료 실패에 대상 송신 반복 금지. |
+| HTTP·TCP 동기, 멱등 선점·엄격 전역 허가 등 DB 권위 처리 없음 | 송신 전 intent → 필수 결과/종료 기록 | U59: 둘 다 저널 fsync(그룹 커밋), 거래 경로 DB 왕복 0, DB는 적재기가 묶음 반영; Q1/Q3 실제 statement·왕복 수 측정. ingress 거절은 송신 A를 생성하지 않되 필수 감사와 거절 최소 이력은 건별로 보존하고 저널 내구 확인 비용도 계측한다(04 U97). |
+| HTTP·TCP 동기 DB 권위 처리 | A에 필요한 멱등 선점과 Q2 scope 허가/lease 및 송신 전 fence/intent 결합 가능성 검증 → B 결과·종료·안전 permit 반환 | 공유 scope 수 s에 따라 비용 증가. 잠금은 고정 scope 순서, 외부 I/O 전 commit. 불명/미종결 permit 보존. 별도 transaction이 필수면 비용 별도 계상. |
+| broker 원천 → HTTP/TCP/broker | A 앞에 안정 identity/digest 권위 claim(동일 안전 트랜잭션으로 결합 가능성 검증) → B → 원천 ACK/commit → C 원천 결과 확인·필수 복구 증거 | broker 왕복과 DB 왕복 분리. 중복 수신은 확인된 멱등 결과만 사용. 원천 완료 실패에 대상 송신 반복 금지. |
 | 영속 비동기 및 Callback | 접수 commit → worker claim → 실제 시도 A/B → 완료/전달 상태; Callback은 독립 claim/A/B | 접수 202는 실제 접수 commit 뒤. 업무/전달/알림의 실패율·시도율·상태 갱신 각각 계측. |
-| 파일 동기 스트리밍 | A/B 및 승인된 필수 spool/metadata; 파일 stream 대기와 DB connection 분리 | 실제 body bytes/시간 및 버퍼 상한 별도; 파일 비동기 제외 유지. |
+| HTTP 파일 동기 스트리밍 | A/B 및 승인된 필수 저널/metadata; 파일 stream 대기와 DB connection 분리 | 실제 body bytes/시간 및 버퍼 상한 별도; 파일 비동기 제외 유지. |
 | Q4 OFF / PLAIN / ENCRYPTED | OFF 선택 상세 0; PLAIN 보호 정책의 선택 sink; ENCRYPTED 암호화 후 선택 sink | batch b건이면 선택 sink commit 후보 ceil(n/b), 최종 기록/복구·유실 방지 계약 우선. 키/로그 정책 Q0 조회 0, 암호화 비용 별도. |
 
 정량 산식: 각 프로파일 i의 업무 TPS `T_i`, 송신 시도 배율 `a_i`, 실제 권위 transaction/attempt `c_i`, SQL/attempt `q_i`, roundtrip/attempt `r_i`에 대해 `commit/s = Σ(T_i*a_i*c_i)+접수/원천/Callback/Q5 별도`, SQL·roundtrip도 각각 q_i/r_i를 대입한다. 동일 그룹이 두 항목에 중복 합산되지 않도록 측정 label을 고정한다. 1,000 TPS/노드 지속 및 2,000 TPS/노드 피크 **후보**로 단순 A/B 2 commit 가정이면 2,000/4,000 commit/s/노드, 3대 전체 6,000/12,000 commit/s(전역 제한 및 다른 부하 미반영). 3그룹이면 9,000/18,000 commit/s. A/B 각각 4 statements, 2 roundtrip이라는 예시 가정에서는 3대 지속 24,000 statements/s, 12,000 roundtrip/s. 이는 DB 성능 실측이 아니며 공유 scope·Q4/Q5·실제 재시도/claim 등을 별도 더해야 한다. 관리/관측 SQL을 거래 TPS에 곱하지 않는다.
@@ -429,7 +437,7 @@ D01에서 Java lint/정적 경계/메시지 코드·리터럴 검사, DB 명명/
 
 **동시 관리 부하의 예약·취소·disk full:** [OP02/03/09 동시 물리 보호](adapter-capacity-contract.md#58-운영-보호-및-설정-추천의-추가-상세화-c240)를 Q5 및 P09/S07~11에 적용한다. 권위·필수 기록의 보호 예약을 관리 조회/Excel/정리 작업에 넘기지 않는다.
 
-정리 순서: 미확정/멱등/보호 참조 및 legal hold 검사 → 선택 상세·spool·작업 결과의 승인 TTL 및 FK 선행 의존 해소 → 종료 확인 및 멱등/lineage 보호를 충족한 root만 정리. 단순 오래된 날짜로 root 삭제 금지. 소량 batch/cursor, 짧은 transaction, 제한된 DB pool, 피크 시 보존 작업 감속 및 WAL/replication lag 확인. 실제 FK/partition drop/DDL/backup restore는 D12 인수. CAP-Q 미달 시 먼저 Q0/중복 SQL 제거→동일 의미 내 권위 결합/batch→공유 scope 경합·노드/DB pool 예산 비교→안전 예약 후보 검증. hard limit/필수 기록/보안 완화·새 파티션 구조·외부 인프라 도입은 별도 승인 없이 금지한다.
+정리 순서: 미확정/멱등/보호 참조 및 legal hold 검사 → 선택 상세·저널·작업 결과의 승인 TTL 및 FK 선행 의존 해소 → 종료 확인 및 멱등/lineage 보호를 충족한 root만 정리. 단순 오래된 날짜로 root 삭제 금지. 소량 batch/cursor, 짧은 transaction, 제한된 DB pool, 피크 시 보존 작업 감속 및 WAL/replication lag 확인. 실제 FK/partition drop/DDL/backup restore는 D12 인수. CAP-Q 미달 시 먼저 Q0/중복 SQL 제거→동일 의미 내 권위 결합/batch→공유 scope 경합·노드/DB pool 예산 비교→안전 예약 후보 검증. hard limit/필수 기록/보안 완화·새 파티션 구조·외부 인프라 도입은 별도 승인 없이 금지한다.
 
 
 C259의 Memory-First, 자원 한도 및 실제 인수는 [VR-06/08](virtual-response-contract.md#vr-06-성능기록운영)에 연결한다.

@@ -28,7 +28,7 @@ export interface FieldSpec {
   readonly kind: FieldKind;
   readonly required?: boolean;
   /**
-   * 조건부 필수: 다른 칸의 값에 따라 필수가 된다(예: 영업일 기준 실행이면 캘린더 필수). 빈 값 처리보다 먼저 판정하고
+   * 조건부 필수: 다른 칸의 값에 따라 필수가 된다(예: 근무일 기준 실행이면 캘린더 필수). 빈 값 처리보다 먼저 판정하고
    * 필수 표시도 그 조건에 따라 바뀐다. 단건·복사·엑셀·이관과 서버가 같은 명세로 검증한다.
    */
   readonly requiredWhen?: (v: Values) => string | false;
@@ -54,7 +54,7 @@ export interface FieldSpec {
   readonly pattern?: RegExp;
   readonly patternMessage?: string;
   /**
-   * ID 칸(kind 'id')의 유형 코드. 다른 입력값(유형·용도 등)으로 ID 앞 세 글자가 정해지면 그 값을 돌려준다(04 U50).
+   * ID 칸(kind 'id')의 추천 유형 코드. 다른 입력값(유형·용도 등)으로 추천 앞 세 글자가 정해지면 그 값을 돌려준다(04 U50). 예시·다음 번호 제안에만 쓰고 강제하지 않는다(04 U97).
    * 빈 문자열이면 아직 정해지지 않은 것으로 보고 잠그지 않는다.
    */
   readonly typeCode?: (v: Values) => string;
@@ -66,6 +66,8 @@ export interface FieldSpec {
   readonly section?: string;
   /** 신규 기본값. */
   readonly initial?: string | ((lists: Lists) => string);
+  /** 권한처럼 복사해서는 안 되는 값은 신규 등록의 기본값으로 초기화한다. */
+  readonly resetOnCopy?: boolean;
   /** 목록 열 위치(상세 → 수정 양식 값 채우기). */
   readonly column?: number;
   readonly wide?: boolean;
@@ -96,13 +98,21 @@ export interface ActionSpec {
   readonly reauth?: boolean;
   /** 현재 행에서 사용할 수 없는 이유. 빈 문자열이면 사용 가능. 권한은 있으나 상태 때문에 못 쓰는 조치는 숨기지 않고 이유를 보여 준다(권한이 없는 조치는 화면이 그리지 않는다, 04 U88). */
   readonly blockedBy?: (row: Row, lists: Lists) => string;
-  /** 이 행에서 아예 해당 없는 조치(예: 비동기 정책 전용 시험)는 표시하지 않는다. */
-  readonly appliesTo?: (row: Row) => boolean;
+  /**
+   * 이 행에서 아예 해당 없는 조치(예: 비동기 정책 전용 시험)는 표시하지 않는다.
+   * values는 대상의 현재 설정값이다. 목록 열에 없는 값(예: Client 인증 방식)으로 판정할 때 쓰며, 아직 읽지 못했으면 undefined다.
+   */
+  readonly appliesTo?: (row: Row, values?: Values) => boolean;
   /**
    * 다른 메뉴로 이동하는 조치(예: [승인 상세], [인스턴스 관리], [거래 등록 관리로 이동]). 이동은 상태를 바꾸지 않으므로
    * 사유·확인창 없이 바로 이동하며, 이동한 화면에서 대상 메뉴의 조회 권한을 다시 확인한다.
    */
   readonly route?: (row: Row) => string | RouteTarget;
+  /**
+   * 본문 전용 조치(04 U99): 그 기능이 딸린 본문(예: 연간 달력의 연도 생성·날짜 지정·연도 확정)의 도구 줄에만 두고 업무 조치 표에는 두지 않는다.
+   * 본문은 같은 화면의 조치 통로(ActionBridge)로 열며 권한·사용 불가 사유·사유·본인 확인 규칙은 업무 조치와 같다.
+   */
+  readonly content?: boolean;
 }
 /**
  * 이동 대상. '대상 상세'는 openId로 한 건, '관련 N건'은 conditions로 같은 조건 목록, 메뉴만 주면 전체 목록이다.
@@ -163,7 +173,7 @@ export function validateValues(
     if (f.kind === 'readonly') continue;
     if (f.kind === 'id') {
       if (creating) {
-        const err = idError(screen, value, f.typeCode?.(v) || undefined);
+        const err = idError(screen, value);
         if (err) e[f.key] = err;
       }
       continue;

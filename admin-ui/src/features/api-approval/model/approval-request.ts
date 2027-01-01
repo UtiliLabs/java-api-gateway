@@ -59,7 +59,7 @@ export interface ApprovalPort {
   decide(id: string, decision: ApprovalDecision, comment: string): Promise<ApprovalRequestView>;
 }
 export class ApprovalError extends Error {
-  constructor(readonly code: 'UNAVAILABLE' | 'FORBIDDEN' | 'SELF_APPROVAL' | 'STATE_CHANGED' | 'INVALID') {
+  constructor(readonly code: 'UNAVAILABLE' | 'FORBIDDEN' | 'STATE_CHANGED' | 'INVALID') {
     super(code);
   }
 }
@@ -82,7 +82,6 @@ export function validateDecision(decision: ApprovalDecision, comment: string): s
 export const approvalErrorText: Record<ApprovalError['code'], string> = {
   UNAVAILABLE: '승인 정보를 불러올 수 없습니다. 잠시 후 다시 시도하세요.',
   FORBIDDEN: '이 신청을 처리할 권한이 없습니다.',
-  SELF_APPROVAL: '본인이 신청한 건은 승인할 수 없습니다.',
   STATE_CHANGED: '다른 사용자가 먼저 처리했습니다. 최신 상태를 확인하세요.',
   INVALID: '입력값을 확인하세요.'
 };

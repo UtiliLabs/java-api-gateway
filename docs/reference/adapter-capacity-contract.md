@@ -1,6 +1,6 @@
 # Adapter 용량 보호·운영 비용·확장 계약 (r112)
 
-**현행 보완 원천 — C228~C237 및 C261.** 01 T23/OPS-002/SCP-007/API-001/TGT-001~008/HTTP-005/MTR-001~004/HA-006/OPS-004·007/ERR-004, 02 A.02~04/A.14/A.16/A.24, 03 §6.3~6.6/§7.27 및 기존 P05/P10을 구체화한다. 기존 96개 기능 ID, 48개 물리 원천, 19개 Java 모듈, 메뉴·권한 범위와 1차 HTTP/HTTPS·Kafka·RabbitMQ 범위(C255~256)를 적용한다. TCP 업무 중계는 후속이다. 이 문서가 신규 요구의 현재 설계 원천이며 Word의 기존 해당 표현에 우선 적용한다. 나머지 Word 계약은 유지한다. `CAP-xx`는 기존 ID의 세부 추적 번호이지 독립 기능이나 별도 승인 권한이 아니다. 운영 수치 및 정확한 추가 schema key의 P10 확정 조건은 유지한다. §5.1~5.5는 01 T23/OPS-002/SCP-007 및 통합 표준 §3의 Memory-First 세부 실행 계약이다. 기존 5초/60+1 ring, 통계 DB 미사용, 엄격 전역 한도의 DB 권위는 유지한다.
+**현행 보완 원천 — C228~C237 및 C261.** 01 T23/OPS-002/SCP-007/API-001/TGT-001~008/HTTP-005/MTR-001~004/HA-006/OPS-004·007/ERR-004, 02 A.02~04/A.14/A.16/A.24, 03 §6.3~6.6/§7.27 및 기존 P05/P10을 구체화한다. 기존 96개 기능 ID와 19개 Java 모듈을 유지한다. 03 §6.3의 기본 48개 및 추가 11개 물리 원천을 따른다. 1차 수신·송신은 HTTP/HTTPS·TCP·Kafka·RabbitMQ의 16개 조합이다(04 U66). TCP의 연결별 진행 건수·프레임 길이·읽기 제한·세션 범위는 [핵심 엔진 §2.2.2](core-engine-design.md#222-tcp-adapter-실행-계약-04-u66), 공통 허가·대기·격리는 이 문서를 적용한다. TCP Health 점검은 별도 예산을 쓴다. 이 문서가 신규 요구의 현재 설계 원천이며 Word의 기존 해당 표현에 우선 적용한다. 나머지 Word 계약은 유지한다. `CAP-xx`는 기존 ID의 세부 추적 번호이지 독립 기능이나 별도 승인 권한이 아니다. 운영 수치 및 정확한 추가 schema key의 P10 확정 조건은 유지한다. §5.1~5.5는 01 T23/OPS-002/SCP-007 및 통합 표준 §3의 Memory-First 세부 실행 계약이다. 기존 5초/60+1 ring, 통계 DB 미사용, 엄격 전역 한도의 DB 권위는 유지한다.
 
 ## 1. 설정과 실제 제한의 단일 책임
 
@@ -53,7 +53,7 @@ OS/Connector (연결·handshake·header 제한)
 | F06 | TGT 송신 시작 후 timeout/부분 송신/응답 유실 | 미commit이면 504 등 기존 결과 불명 응답, HTTP/1.1 불안전 연결 폐기, HTTP/2는 가능한 해당 stream reset | UNKNOWN, 원격 종료 미확인 permit 유지. 자동 재송신·강제 해제 금지 |
 | F07 | 응답 commit 이후 오류, stream 제한 초과 | 새로운 HTTP 상태·오류 Body 주입 금지; 해당 stream/연결 정리, 이미 전송된 bytes 표시 | 부분 전송·원격 결과 미확인 여부 독립, 성공으로 위장 금지 |
 | F08 | 클라이언트 disconnect/관리 승인된 차단·종료 | 미송신 대기 즉시 제거, 진행은 기존 drain/안전 deadline; 응답 불가면 transport 취소·정리 | 로컬 완료와 원격 점유·업무 결과 분리, 다른 거래/stream 정리 금지(연결 전체 장애는 예외) |
-| F09 | DB 권위/필수 기록 실패, generation fence 불명 | 신규 승인/송신 fail-closed; 기존 진행은 승인된 안전 종료/spool 계약 | 다른 노드의 허가를 로컬 counter로 대신하지 않음, 결과 재확인 |
+| F09 | DB 권위/필수 기록 실패, generation fence 불명 | 신규 승인/송신 fail-closed; 기존 진행은 승인된 안전 종료/저널 계약 | 다른 노드의 허가를 로컬 counter로 대신하지 않음, 결과 재확인 |
 | F10 | 임계치 초과·CB OPEN·노드 이상 | 범위 내 신규 차단, 대기 제거/만료 정책 적용, 필요한 진행만 F06~08 정리; 자원 예산 분리 | 원인별 이벤트·알림, 공유 OPEN과 endpoint CB 구분 |
 | F11 | 임계 회복 | fresh 표본·dwell·hysteresis·제한된 probe/허가로 RECOVERING→NORMAL | 재유입 한도 유지, 반복 실패 OPEN, 수동 통제/승인 fence/UNKNOWN 점유 우선 |
 | F12 | 제한 정책 축소·노드 증설/축소 | 현재 점유·기존 rate 이력 보존, 새 허가 차단 및 peak budget 검증; graceful drain | 무허가 초기화 금지, 기존 요청/원격 permit 별도 추적 |
@@ -93,10 +93,10 @@ OS/Connector (연결·handshake·header 제한)
 |---|---|---|
 | Socket/FD, TLS handshake, HTTP stream | listener/Connector→연결/stream close 확인; handshake 전 거래 ID 가정 금지 | listener별 연결/handshake rate/동시성 + 전체 FD; HTTP/2 stream 별도 |
 | worker, queue, timer | executor/task ticket·enqueue/dequeue/CAS/terminal | 공용 실행기+scope/lane별 bounded permits; 대기·실행 분리, 비차단 timer·가상 응답도 전체 budget 사용 |
-| heap/direct buffers, 파일 | codec/stream/chunk byte ticket, 파일 owner; release 확인 | body/header/chunk·동시 aggregate hard cap; spool quota·디스크 여유와 실제 IO 비용 |
+| heap/direct buffers, 파일 | codec/stream/chunk byte ticket, 파일 owner; release 확인 | body/header/chunk·동시 aggregate hard cap; 저널 quota·디스크 여유와 실제 IO 비용 |
 | TGT pool 및 원격 permit | 연결/stream 종료와 원격 종료 증거 독립; UNKNOWN 유지 | endpoint/pool/인증서 정책별 상한과 TGT/그룹 전역 lease; 실제 호출만 차감 |
 | DB | Q0 설정 SQL 0, Q1~Q5 실제 transaction 및 pool checkout/return | 권위/필수 기록/복구 최소 예약; 관리 대량 조회 제한, lock을 I/O 중 보유하지 않음 |
-| 로그/디스크 | 선택 로그와 필수 권위 기록 분리; 기존 bounded spool/내구성 실패 처리 | 선택 진단·대량 export부터 제한, 필수 기록 실패 시 안전 차단(F09), 디스크 한도와 cleanup 예약 |
+| 로그/디스크 | 선택 로그와 필수 권위 기록 분리; 기존 bounded 저널/내구성 실패 처리 | 선택 진단·대량 export부터 제한, 필수 기록 실패 시 안전 차단(F09), 디스크 한도와 cleanup 예약 |
 | OAuth/Health/알림/broker/관리 | lane ticket + 각 소유 모듈의 연결/queue/ack 관리 | 별도 제한된 lane, 관리 read/export/진단 먼저 감소; security/Health probe 폭주 금지; 필수 작업 최소 예약 |
 
 노드 보호는 원인별 실제 관측 및 여유 예산과 hard cap을 조합한다. 과부하 시 비필수 보조/관리 조회/Excel/선택 진단을 제한하고 새 업무의 안전한 admission을 유지하다가 실제 공통 자원 고갈 임박 시에만 노드 전체 신규 수용을 줄인다. 회수/연결 종료·필수 기록·인증 필수 처리·복구 경로의 실행 예약은 기존 `bootstrap/operations`와 owner가 공동 계산하되 이미 소진된 물리 자원을 예약이라는 이름으로 추가 확보할 수 있다고 가정하지 않는다. JVM 재시작은 개별 업무 장애 처리의 기본 정책이 아니며 별도 기존 승인 장애/rolling 절차만 적용한다.
@@ -106,7 +106,7 @@ OS/Connector (연결·handshake·header 제한)
 **실시간 경로 및 비용 불변식 (C261 성능 보강).** 아래 표는 공통 실행기의 기존 CAP/MTR 처리 책임을 상세화하며 새 보호 엔진·카운터·저장소를 만들지 않는다. 정상 요청의 보호 비용은 전체 등록 수가 아니라 컴파일된 해당 경로의 제한 수 K와 실제 사용하는 자원 축 R에만 비례한다. K와 R에는 유한 승인 상한을 둔다. 핫 경로는 이미 선택된 immutable route의 직접 참조, 현 상태 bit/epoch, 기존 호출량 계수, 실제 실행 허가/반환 및 기존 관측 업데이트만 사용한다. 상태 판정/통계/집계·이력 직렬화/자원 분석은 별도 제한된 기존 작업에서 수행한다. 단, 실제 hard cap 및 긴급 fence는 해당 할당/송신 직전에 즉시 확인하여 평가 주기 사이에도 초과를 허용하지 않는다.
 
 
-**핫 경로 허용 연산(전체 목록).** ① 캐시된 정책·보호 상태 확인 ② 기존 카운터 증감 ③ 실행 허가 획득·반환 ④ 장애 Endpoint 제외(기존 CB/Health 상태 참조) ⑤ 기존 지연 집계 갱신(04 U55 거래 통계 기록기의 메모리 카운터·고정 구간 분포 갱신 포함, DB/네트워크 0). 이 밖의 판정·통계·이력·자원 분석은 비동기 기존 작업으로 분리하고 거래당 DB/네트워크 추가 0건, 보호 엔진 자체 자원(메모리·작업 수·이벤트) 상한을 적용한다.
+**핫 경로 허용 연산(전체 목록).** ① 캐시된 정책·보호 상태 확인 ② 기존 카운터 증감 ③ 실행 허가 획득·반환 ④ 장애 Endpoint 제외(기존 CB/Health 상태 참조) ⑤ 실시간 관측용 지연 분포 갱신(고정 구간, DB·네트워크 추가 0회). 거래 통계는 기존 최종 기록의 차원을 적재기가 읽는다(04 U59). 이 밖의 판정·통계·이력·자원 분석은 비동기 기존 작업으로 분리하고 거래당 DB/네트워크 추가 0건, 보호 엔진 자체 자원(메모리·작업 수·이벤트) 상한을 적용한다.
 
 | 단계 | 핫 경로의 책임 | 분리된 책임 / 금지 |
 |---|---|---|
@@ -153,13 +153,13 @@ OS/Connector (연결·handshake·header 제한)
 | 서비스 통제 관리 (`service-controls`, A.16 SVC-04/07) | 기존 계획 점검/긴급 통제. 현재 자동 제한과 수동 통제의 독립 원인·적용 범위·진행 영향·노드 ACK. 새 통제 버튼이나 권한을 만들지 않음 | 종료/해제는 자신의 통제만 해제, 다른 OPEN/한도/UNKNOWN 상태 유지. 강제 permit 반환/임의 retry 금지. |
 | 알림·거래·설정 적용 이력 | 기존 알림 설정의 허용된 이벤트/수신 규칙 사용. 과부하/복구 reason과 시각/범위, 거래 단계/attempt/종료와 결과 불명, 적용 generation/ACK | 누락된 이벤트 유형·정확 코드가 있으면 공통 카탈로그/P10에서 확정. 알림 중복 억제/자원 한도; 미결 발송 주기 추정 금지. 로그 OFF여도 필수 권위 사건 보존. |
 
-**공통 조작:** 서버 인가 read/create/edit/clone/validate/retire/export 등 기존 행위의 승인 범위만 사용. 복사등록은 새로운 ID와 기존 허용 설정값만, 비밀·활성 상태·운영 이력·rate/lease·통제 상태 미복사. 기존 대상에 승인된 Excel 양식은 새 허용 필드를 동일 DTO/schema/단위/상속 의미로 추가하며 import 전 검증·행별 오류·전건 원자 후보 저장·비밀 제외. 신규 Excel 대상 여부나 권한을 임의 확대하지 않는다. 현재값/후보값/실효값은 비교 표시, 422 입력 유지·409 재조회·403 보호 제거·응답 유실 결과 조회. 배포 버튼은 실제 권위 확인까지 성공 표시 금지. 검증·동기화·오류·복귀는 `CandidateActions`, `DetailFields`, `RecordHeader`, `Feedback`, `RecordsTable` 등 재사용.
+**공통 조작:** 서버 인가 read/create/edit/clone/validate/retire/export 등 기존 행위의 승인 범위만 사용. 복사등록은 새로운 ID와 기존 허용 설정값만, 비밀·활성 상태·운영 이력·rate/lease·통제 상태 미복사. 기존 대상에 승인된 Excel 양식은 새 허용 필드를 동일 DTO/schema/단위/상속 의미로 추가하며 import 전 검증·행별 오류·전건 원자 후보 저장·비밀 제외. 신규 Excel 대상 여부나 권한을 임의 확대하지 않는다. 현재값/후보값/실효값은 비교 표시, 422 입력 유지·409 재조회·403 보호 제거·응답 유실 결과 조회. 배포 버튼은 실제 권위 확인까지 성공 표시 금지. 검증·동기화·오류·복귀는 `CandidateActions`, `DetailFields`, `RecordFrame`, `Feedback`, `RecordsTable` 등 재사용.
 
 ## 5. DB/API/캐시 및 확장 규칙
 
 - 설정의 유일한 물리 원천은 `config_object/config_version` 및 `config_reference`/release 계열. 기존 `target_adapter.max_connections` 논리 필드 및 SRC typed 수신 한도, `traffic_policy`의 rate/concurrency/queue/timeout/breaker/size/retry 구성 재사용. 신규 필드의 기존 key 충돌/단위/이관 호환성, JSON Schema·SQL CHECK·허용 override·환경 기본값은 P10에서 확정한다. 새 테이블/중복 컬럼/별도 정책 엔진 금지. 노드 물리 연결·stream·queue의 실제 admission 카운터는 로컬 정확 제어 권위, 별도 집계/표출은 bounded 메모리 관측(전역 허가 비권위), 전역 `rate_counter/concurrency_lease`는 기존 DB 권위. 원격 종료 증거·attempt/fence를 기존 원천에 연결한다. 기존 MTR-002 비용/시간 단위와 UNKNOWN 승인 조건을 해제하지 않는다.
 - 읽기 DTO: 대상 ID/종류, scope, 정책 참조/revision, 설정값/상속 여부/실효값·출처/단위, 관측값/시각/노드 boot/generation/품질(STALE/미관측 포함), 제한 사유 및 허용 조작. 쓰기 DTO: 허용 설정·참조·base revision/digest만. 사용량/실효값/권한/보호/lease/ACK는 서버 권위 값이며 입력으로 받지 않는다. 기존 거래 경로·권한 사용, 새 wire key와 정확 코드 확정 전 구현 금지.
-- 정적 설정·참조·임계값은 후보 준비에서 검증/컴파일해 immutable snapshot에 캐시. hot path 설정/정책 DB SELECT 0회. 로컬 hard ceiling은 빠른 선차단으로 비싼 권위 접근 감소. 승인된 엄격 전역 rate/lease/fence/필수 쓰기는 DB 원자 계약 유지. 관측 집계는 bounded memory, 배치/주기적 표출; 매 요청 UI polling/DB 통계 저장 금지. 이력은 기존 보존·샘플링·이벤트 정책을 사용하되 권위 증거 유실 금지. 장애 알림/Health/관리 API의 rate/timeout과 cardinality도 제한.
+- 정적 설정·참조·임계값은 후보 준비에서 검증/컴파일해 immutable snapshot에 캐시. hot path 설정/정책 DB SELECT 0회. 로컬 hard ceiling은 빠른 선차단으로 비싼 권위 접근 감소. 승인된 엄격 전역 rate/lease/fence/필수 쓰기는 DB 원자 계약 유지. 관측 집계는 bounded memory, 배치/주기적 표출; 매 요청 UI polling/DB 통계 저장 금지. 샘플링은 선택 진단에 한정한다. 거절 이력·필수 사건·권위 증거는 건별 보존한다. 장애 알림/Health/관리 API의 rate/timeout과 cardinality도 제한.
 - **기능 추가 비용:** 기존 gateway 실행 순서/traffic admission 인터페이스를 유지하고 adapter transport가 protocol capability(연결·stream·취소·종료 증거)를 제공. 새 정책 종류는 소유 모듈에 typed evaluator/schema/검증/표출/Excel/이관/테스트를 추가; 공통 실행기·DTO·관리 UI를 통째로 복제하지 않는다. 실제 두 사용처가 없으면 범용 프레임워크·별도 서비스·Redis/MQ를 추가하지 않는다. 미래 TCP 업무는 별도 승인 후 listener/framing/codec·업무 종료 확인 capability 추가; 현재 TCP Health 외 구현 금지.
 - 변경의 사전 영향 검수: ① 요구/단위/기본값/상속 ② 실행·실패·자원 수명 ③ 원천/버전·거래/인가 ④ 목록·상세·등록·수정·복사·Excel·미리보기·적용/복귀 ⑤ 로그·관측·통제/알림·복구 ⑥ 설치/업그레이드·문서·시험. 해당 없음은 근거를 기록하고, 누락/중복/운영 수작업 증가 시 변경 범위에서 해결. 공통 구조 개선은 영향을 받는 업무 전체 회귀. 기존 정상 설정·공개 API·권한은 승인 없는 변경 금지.
 
@@ -172,7 +172,7 @@ OS/Connector (연결·handshake·header 제한)
               │ 필수 권위만                      ▼
  SRC → gateway → RuntimeSnapshot + local admission → TGT
        │           정확 계수 / 허가·반환       │
-       ├── 원천 거래/attempt/필수 감사 ──► 권위 기록·spool
+       ├── 원천 거래/attempt/필수 감사 ──► 권위 기록·저널
        ├── 선택 파일/DB 로그 ───────────► 별도 유한 sink
        └── 메모리 counter/histogram ────► 5초 sampler / ring
                                               │
@@ -188,10 +188,10 @@ OS/Connector (연결·handshake·header 제한)
 | MF-03 | 수신/허용/차단/attempt/완료/error/bytes·latency | 기존 Micrometer/JDK 계수, LongAdder 등 관측 전용 및 고정 histogram. 요청별 샘플 객체/DB 집계 없음 | 5초 sampler, 완료 60구간+현재 1구간, 고정 범위/labels |
 | MF-04 | 전역 현재 관측 및 UI | operations가 노드 내부 관리 API에서 공유 수집, immutable view cache. 화면마다 DB 집계·노드 fan-out 금지 | node/boot/generation/seq/UTC window, freshness/coverage. 미수신 N/A, 0 아님 |
 | MF-05 | 엄격 전역 rate/quota/lease·UNKNOWN, 회수/fence | 기존 rate_counter/concurrency_lease 및 권위 트랜잭션. 로컬 값은 선차단·관측 전용 | 원자 권위 검사, 시간/세대/종료 증거. DB 불명 신규 승인 차단 |
-| MF-06 | 필수 거래 상태/attempt/멱등/async/감사 | 기존 내구성 기록·기존 spool 계약. 캐시/파일 집계로 대체 금지 | 송신 전 필수 내구화(U59: attempt/trace는 로컬 저널 fsync, 멱등·async 접수·감사는 DB commit), 기록별 승인 복구·멱등. 로그 OFF와 독립 |
+| MF-06 | 필수 거래 상태/attempt/멱등/async/감사 | 기존 내구성 기록·기존 저널 계약. 캐시/파일 집계로 대체 금지 | 송신 전 필수 내구화(U59: attempt/trace는 로컬 저널 fsync, 멱등·async 접수·감사는 DB commit), 기록별 승인 복구·멱등. 로그 OFF와 독립 |
 | MF-07 | 파일 로그/선택 DB 로그 | 기록 시점 활성 로그 설정 캐시, 별도 제한된 기록 자원. 기존 평문/암호화/OFF 정책 유지 | 보호 변환 후 sink, 기록 모드/세대/UID 일관. 선택 기록의 batch·비동기화는 원래 내구성 계약 허용 시만 |
 | MF-08 | 구성 동기화/노드 상태 | 기존 release/manifest/ACK/heartbeat 권위. metric 값을 heartbeat 또는 config DB에 복제 금지 | 변경 신호+제한된 reconciliation, 실제 ACK. 업무량과 독립된 주기 |
-| MF-09 | 운영 집계·오류 이벤트 | 현재 관측 ring/cache, 기존 파일 로그의 허용 집계/기존 운영 사건 기록. 별도 통계 DB 테이블/주기 SQL 집계 없음(예외: 04 U55 거래 통계 `api_usage_*` — 노드 메모리 카운터를 1분 일괄 저장, 거래 경로 DB 0) | 정해진 주기/상태 전이·rate 제한·반복 억제. 필수 감사 및 개별 권위 사건은 억제하지 않음 |
+| MF-09 | 운영 집계·오류 이벤트 | 현재 관측 ring/cache, 기존 파일 로그의 허용 집계/기존 운영 사건 기록. 실시간 관측은 메모리에서 읽는다. 기간별 거래 통계는 최종 기록 적재와 같은 DB 트랜잭션에서 시간별로 집계한다(04 U55·U59). 별도 기록기와 거래 경로의 통계용 DB 호출은 없다 | 정해진 주기/상태 전이·rate 제한·반복 억제. 필수 감사 및 개별 권위 사건은 억제하지 않음 |
 | MF-10 | 업무 로그 조회 및 관리 다운로드 | 실제 저장 기록의 권위 조회, 기간/페이지/권한/시간 상한, 별도 pool | 필요한 요청 시만 DB, 민감 정보 캐시 금지, 로그아웃/회수 시 폐기 |
 
 **정확 제어와 근사 관측의 분리:** 로컬 허가 시점에 카운터의 check+reserve는 원자적으로 처리한다. permit 객체/상태는 해당 연결/요청 수명에 한정하며 등록된 scope의 제한된 레지스트리를 사용한다. 요청 ID·Header 원문·임의 Client·URI·오류 메시지 문자열을 metric label로 등록하지 않는다. local connection count는 실제 물리 소켓 close 완료, 업무 active는 해당 요청의 최종 로컬 자원 정리, queue는 제거/승격 완료에 각각 1회 반환한다. timeout callback과 정상 완료·취소가 경합해도 CAS 등 단회 종결로 음수/중복 반환을 막는다. 실제 connection pool 지표를 다시 별도 추정하지 않는다. 정책 세대 교체 후에도 안정 scope ID의 활성 점유를 공유하고 retired 자원 반환까지 합산한다. 세대 변경으로 counter 초기화·제한 우회 금지. 부하 제어용 시간은 단조 경과, UI 시각은 UTC/KST 기존 표기. 관측 LongAdder의 비원자 복합 읽기를 권위 한도 판정에 사용하지 않는다.
@@ -208,7 +208,7 @@ OS/Connector (연결·handshake·header 제한)
 - 일반 거래의 설정·실효 정책·로그 레벨·운영 지표 SQL은 0회. DB 접근이 필요한 기존 권위(엄격 전역 admission/dispatch, 즉시 회수/인가, 내구성/멱등/async/필수 감사)는 동일 트랜잭션 내 재조회 제거·필요 컬럼·인덱스·별도 풀로 최소화한다. 권위 write/commit/fence의 의미를 지키면서 결합 가능한 작업만 결합한다. 소켓 I/O 중 DB transaction 유지 금지. DB에 실시간 active 수·TPS·raw metric을 기록하거나 UI의 COUNT 반복 실행으로 실시간 값 산출 금지.
 - 전역 제한의 로컬 예약 예산은 기존 01의 PoC 후보이며 현재 기본 비활성. 이후 별도 승인 시에만 기존 권위 계약 안에서 검토한다. 노드에 나눠준 미사용 예약과 실행/UNKNOWN의 합이 전역 상한 이하, epoch/fence와 재분배·실행 증거를 만족해야 한다. 분리/재기동/축소 시 이전 권한의 실제 무효 확인 전 재할당 금지. strict rolling의 시간 창 전체에서 제한을 보장하지 못하는 batch/rate token은 불허. 활성 전역 상한을 로컬 합산으로 대체하지 않는다. 이 검증 전 현재 DB 권위 경로 유지.
 - 파일 로그와 운영 집계는 같은 메모리 snapshot을 사용하되 각 기록 시각/구간·scope·노드·generation·reason·observed coverage를 표시. 파일 로그 수준 및 DB 업무 원문 저장 설정은 독립. 원문 평문 기본/암호화/OFF의 기존 계약 변경 없음. 비밀 제거/보호 변환은 queue 입구 전에 수행, 원문·비밀을 관측 ring에 적재하지 않는다. 통계 파일/발송은 기존 허용 로그 기능에 연결하며 승인 없는 별도 통계 배치나 저장소를 만들지 않는다. 권위 거래 UID·attempt는 기존 원천에 남고 관측 요약에 거래별 UID를 쌓지 않는다. 로그·지표는 서로 대조 가능하되 늦은 commit/샘플 경계·로그 OFF로 숫자가 다를 수 있음을 UI에 명시.
-- sink별 bounded queue/bytes·파일 회전·디스크 여유·write timeout·재시도 상한, 관리/업무 권위 자원과 별도 예산. 포화 시 선택 진단/집계 출력 축소 및 상태 전이 경보, 필수 기록은 기존 승인 spool/안전 차단 적용. 필수 기록 유실·무한 메모리·WAS 종료·허위 성공 금지. spool full 또는 내구성 불명은 신규 필수 업무를 안전하게 거절하고 기존 기록을 보존한다. 동일 사건 재처리는 기존 UID/멱등 키로만 수행하며 중복 기록/무한 재시도 금지. 기존 실패/회복 경보는 별도 경량 제한 경로로 기록, 오류 로그 폭주로 원 장애 확대 금지.
+- sink별 bounded queue/bytes·파일 회전·디스크 여유·write timeout·재시도 상한, 관리/업무 권위 자원과 별도 예산. 포화 시 선택 진단/집계 출력 축소 및 상태 전이 경보, 필수 기록은 기존 승인 저널/안전 차단 적용. 접수된 거절의 최소 이력도 건별 필수 기록이다([핵심 엔진 §1.7](core-engine-design.md#17-성능-예산과-본문기록-규칙), 04 U97). 반복 억제·샘플링은 이 이력과 필수 보안 사건에 적용하지 않는다. 필수 기록 유실·무한 메모리·WAS 종료·허위 성공 금지. 저널 full 또는 내구성 불명은 신규 필수 업무를 안전하게 거절하고 기존 기록을 보존한다. 동일 사건 재처리는 기존 UID/멱등 키로만 수행하며 중복 기록/무한 재시도 금지. 기존 실패/회복 경보는 별도 경량 제한 경로로 기록, 오류 로그 폭주로 원 장애 확대 금지.
 - DB 설정 동기화는 기존 LISTEN 등록 commit→권위 generation/digest 조회→중복/누락/역전 reconciliation→후보 준비·검증→원자 전환→실제 노드 ACK. 설정/로그레벨 변경을 요청마다 DB에서 확인하지 않는다. 권위/보안 fence 불명 시 기존 HA 계약대로 신규 처리 차단; 단순 관측 실패로 활성 거래를 무조건 중단하지 않으며 관측 의존 자동 허가·회복은 승인 안전 상태로 유지한다. 캐시 무효화·재동기화는 실행 점유/UNKNOWN/로그 이력을 지우지 않는다.
 
 ### 5.4 유지보수 비용과 설계 인수
@@ -221,7 +221,7 @@ OS/Connector (연결·handshake·header 제한)
 | S03/S07 (D03/D07/D10) | 연결/업무/대기/stream 단위, 단회 반환 경합, 1/2/N노드·포화·정책 축소·부하 중 다른 서비스 정상, heap/FD/queue/DB pool 분리 |
 | S08/S09 (D07/D10) | DB 장애·boot/fence/UNKNOWN·권위 접근과 관측 분리, 중복/역순/누락 수집, 엄격 전역 초과 0 |
 | S11/S12 (D10/D11) | 화면/로그 동일 관측 시각·단위/coverage, 실제 ACK, 권한 회수, no fan-out/UI DB 집계, 과부하 시 관리 UX 안전 |
-| D09/D12/P07/P09/P10/P11 | 로그 mode·spool/디스크 full·선택 기록 제한과 필수 내구성, 5초 bounded 집계·관측 ON/OFF 성능, 기능 추가 시 공통 영향 회귀 |
+| D09/D12/P07/P09/P10/P11 | 로그 mode·저널/디스크 full·선택 기록 제한과 필수 내구성, 5초 bounded 집계·관측 ON/OFF 성능, 기능 추가 시 공통 영향 회귀 |
 
 ### 5.5 다중 노드 용량·동기화·장애 격리 (C232)
 
@@ -389,7 +389,7 @@ UI 권장 구현: 기존 공통 폼에서 `CapacitySummary` / `CapacityScenarioP
 | D07 | rate/quota/rolling/queue/permit·전역 경합·UNKNOWN·권위 DB 실패·정책 축소, P05/P10/P11 |
 | D08/D09 | 영속 비동기 queue/Callback 동일 경계, attempt/trace/로그 OFF/결과 불명·보호·재실행 금지 |
 | D10/D11 | 자동/수동/Health/CB 상태, 운영 예산/알림·화면 연결/조작·권한·공통 기능 및 실제 ACK |
-| D12 | 실제 1/2/3/N 노드, 폭주·slow I/O·DB 장애·재시도·다른 그룹 격리, CPU/heap/native/FD/DB·spool/관리 응답 및 정상 기능 회귀; 운영 수치/성능 합격은 승인 기준으로만 판정 |
+| D12 | 실제 1/2/3/N 노드, 폭주·slow I/O·DB 장애·재시도·다른 그룹 격리, CPU/heap/native/FD/DB·저널/관리 응답 및 정상 기능 회귀; 운영 수치/성능 합격은 승인 기준으로만 판정 |
 
 현행 설계 검산은 [시나리오 원장](../artifacts/r108-capacity-cases.json)에 기록한다. 수치는 검토 예시이며 운영 권위값이 아니다. 이 보완편은 실제 제품/검토 React의 신규 조작 완료나 전체 G04~G12 종결 증거가 아니다.
 

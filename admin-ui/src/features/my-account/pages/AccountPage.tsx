@@ -1,6 +1,9 @@
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
-import {RecordHeader} from '../../../shared/ui/pages/RecordHeader';
+import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
+import {Section} from '../../../shared/ui/pages/Section';
+import {DetailTable} from '../../../shared/ui/pages/DetailTable';
+import {FormField, FormSection} from '../../../shared/ui/forms/FormParts';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {UiPort} from '../../../shared/api/ui-port';
 import {
@@ -255,23 +258,47 @@ export class AccountPage extends React.Component<Props, State> {
       )}
     </label>
   );
+  /** 선택 항목(이메일·전화번호): 기존 값 유지·새 값 입력·삭제를 고르고, 새 값이면 같은 줄에서 입력한다. */
   private optionalField = (key: 'email' | 'phone', label: string) => {
     const mode = key === 'email' ? this.state.emailMode : this.state.phoneMode;
+    const error = this.state.fields[key];
     return (
-      <div className="optional-field">
-        <label htmlFor={'account-mode-' + key}>{label} (선택)</label>
-        <select
-          id={'account-mode-' + key}
-          value={mode}
-          onChange={e => this.optional(key, e.target.value as OptionalMode)}
-          disabled={this.state.busy}
-        >
-          <option value="keep">기존 값 유지</option>
-          <option value="set">새 값 입력</option>
-          <option value="clear">삭제</option>
-        </select>
-        {mode === 'set' && this.field(key, label, true, key === 'email' ? 'email' : 'tel', key === 'email' ? 254 : 32)}
-      </div>
+      <FormField name={label}>
+        <div className="form-line">
+          <select
+            id={'account-mode-' + key}
+            aria-label={`${label} 변경 방법`}
+            value={mode}
+            onChange={e => this.optional(key, e.target.value as OptionalMode)}
+            disabled={this.state.busy}
+          >
+            <option value="keep">기존 값 유지</option>
+            <option value="set">새 값 입력</option>
+            <option value="clear">삭제</option>
+          </select>
+          {mode === 'set' && (
+            <input
+              id={'account-' + key}
+              name={'account-' + key}
+              aria-label={label}
+              type={key === 'email' ? 'email' : 'tel'}
+              autoComplete="off"
+              required
+              maxLength={key === 'email' ? 254 : 32}
+              disabled={this.state.busy}
+              aria-invalid={!!error}
+              aria-describedby={error ? 'error-' + key : undefined}
+              value={this.state[key]}
+              onChange={e => this.setField(key, e.target.value)}
+            />
+          )}
+        </div>
+        {error && (
+          <span className="field-error" id={'error-' + key}>
+            {error}
+          </span>
+        )}
+      </FormField>
     );
   };
   render() {
@@ -286,182 +313,81 @@ export class AccountPage extends React.Component<Props, State> {
     if (!p)
       return (
         <section className="panel account-panel">
-          <div className="record-body">
-            <Feedback kind="error">{s.error}</Feedback>
-            <button onClick={() => void this.load(this.props.initialMode)}>다시 조회</button>
-          </div>
+          <Feedback kind="error">{s.error}</Feedback>
+          <button onClick={() => void this.load(this.props.initialMode)}>다시 조회</button>
         </section>
       );
+    const action = s.mode === 'profile' ? '저장' : s.mode === 'password' ? '비밀번호 변경' : '세션 종료';
     return (
       <div className="account-workspace">
         {s.notice && <Feedback kind="success">{s.notice}</Feedback>}
         {s.mode === 'view' ? (
-          <div className="component-group">
-            <section className="panel account-panel">
-              <RecordHeader
-                eyebrow="PROFILE"
-                title="내 계정 정보"
-                description="개인정보는 보호된 형태로 표시됩니다."
-                actions={
-                  <div className="record-actions">
-                    <button onClick={() => this.begin('password')}>비밀번호 변경</button>
-                    <button className="primary" onClick={() => this.begin('profile')}>
-                      정보 수정
-                    </button>
-                  </div>
-                }
-              />
-              <div className="record-body">
-                <DetailFields
-                  fields={[
-                    ['계정 ID', p.id],
-                    ['직원명', p.displayName],
-                    ['사번', p.employeeNo],
-                    ['조직', p.organization],
-                    ['이메일', p.email],
-                    ['전화번호', p.phone],
-                    ['권한 그룹', p.role],
-                    ['상태', p.status],
-                    ['마지막 로그인', this.format(p.lastLogin)],
-                    ['비밀번호 변경일', this.format(p.passwordChanged)],
-                    ['만료 예정일', this.format(p.passwordExpires)],
-                    ['MFA 상태', p.mfaEnabled ? '등록' : '미등록']
-                  ]}
-                />
-              </div>
-            </section>
-            <section className="panel account-panel">
-              <RecordHeader
-                eyebrow="SESSIONS"
-                title={
-                  <span>
-                    접속 세션 <span className="session-count">{s.sessions.length}</span>
-                  </span>
-                }
-                description="본인 계정의 접속 세션을 확인하고 종료할 수 있습니다."
-                actions={<button onClick={() => void this.load()}>새로고침</button>}
-              />
-              <div className="table-scroll">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>기기</th>
-                      <th>접속 시각</th>
-                      <th>마지막 활동</th>
-                      <th>상태</th>
-                      <th>관리</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {s.sessions.map(item => (
-                      <tr key={item.id}>
-                        <td>{item.device}</td>
-                        <td>{this.format(item.connectedAt)}</td>
-                        <td>{this.format(item.lastActive)}</td>
-                        <td>
-                          <span className={'status ' + (item.current ? 'good' : 'neutral')}>
-                            {item.current ? '현재 세션' : '접속 중'}
-                          </span>
-                        </td>
-                        <td>
-                          <button onClick={() => (item.current ? this.props.onLogout() : this.begin('revoke', item))}>
-                            {item.current ? '로그아웃' : '세션 종료'}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {!s.sessions.length && <div className="empty">접속 세션이 없습니다.</div>}
-              </div>
-            </section>
-          </div>
-        ) : (
-          <section className="panel record-page account-editor">
-            <RecordHeader
-              eyebrow="ACCOUNT SECURITY"
-              title={s.mode === 'profile' ? '내 정보 수정' : s.mode === 'password' ? '비밀번호 변경' : '접속 세션 종료'}
-              description={
-                s.mode === 'profile'
-                  ? '본인 정보만 변경할 수 있습니다.'
-                  : s.mode === 'password'
-                    ? '변경하면 모든 기존 세션이 종료됩니다.'
-                    : '선택한 다른 접속 세션을 종료합니다.'
-              }
-              actions={
-                <button disabled={s.busy} onClick={this.cancel}>
-                  돌아가기
+          <RecordFrame
+            label="내 계정"
+            recordId={p.id}
+            title={`${p.displayName} · ${p.id}`}
+            actions={
+              <>
+                <button onClick={() => this.begin('password')}>비밀번호 변경</button>
+                <button className="primary" onClick={() => this.begin('profile')}>
+                  정보 수정
                 </button>
-              }
-            />
-            <form onSubmit={this.submit} noValidate>
-              <div className="record-body">
-                {s.mode === 'profile' && !s.stage ? (
-                  <div className="component-group">
-                    <div className="account-context">
-                      <b>계정 ID</b>
-                      <span>{p.id}</span>
-                      <b>권한 그룹</b>
-                      <span>{p.role}</span>
-                    </div>
-                    <div className="form-grid">
-                      {this.field('name', '직원명', true, 'text', 80)}
-                      {this.optionalField('email', '이메일')}
-                      {this.optionalField('phone', '전화번호')}
-                    </div>
-                  </div>
-                ) : s.mode === 'profile' ? (
-                  <div className="component-group">
-                    <p className="account-info">변경할 정보를 확인하고 현재 비밀번호를 입력하세요.</p>
-                    <dl className="details">
-                      <div>
-                        <dt>직원명</dt>
-                        <dd>{s.name}</dd>
-                      </div>
-                      <div>
-                        <dt>이메일</dt>
-                        <dd>{s.emailMode === 'keep' ? '기존 값 유지' : s.emailMode === 'clear' ? '삭제' : s.email}</dd>
-                      </div>
-                      <div>
-                        <dt>전화번호</dt>
-                        <dd>{s.phoneMode === 'keep' ? '기존 값 유지' : s.phoneMode === 'clear' ? '삭제' : s.phone}</dd>
-                      </div>
-                    </dl>
-                    <div className="form-grid">{this.field('current', '현재 비밀번호', true, 'password')}</div>
-                  </div>
-                ) : s.mode === 'password' ? (
-                  <div className="component-group">
-                    <div className="form-grid">
-                      {this.field('current', '현재 비밀번호', true, 'password')}
-                      {this.field('next', '새 비밀번호', true, 'password')}
-                      {this.field('confirmation', '새 비밀번호 확인', true, 'password')}
-                    </div>
-                    {s.stage && (
-                      <div className="notice">비밀번호를 변경하고 모든 세션을 종료합니다. 다시 한번 확인하세요.</div>
-                    )}
-                  </div>
-                ) : (
-                  <div className="component-group">
-                    <dl className="details">
-                      <div>
-                        <dt>기기</dt>
-                        <dd>{s.target?.device}</dd>
-                      </div>
-                      <div>
-                        <dt>접속 시각</dt>
-                        <dd>{this.format(s.target?.connectedAt || '')}</dd>
-                      </div>
-                    </dl>
-                    <div className="form-grid">
-                      {this.field('reason', '종료 사유', true, 'text', 500)}
-                      {this.field('current', '현재 비밀번호', true, 'password')}
-                    </div>
-                    {s.stage && <div className="notice">선택한 접속 세션을 종료할까요?</div>}
-                  </div>
-                )}
-                {s.error && <Feedback kind="error">{s.error}</Feedback>}
-              </div>
-              <footer className="record-footer">
+              </>
+            }
+          >
+            {/* 개인정보(이메일·전화번호)는 서버가 가린 값으로만 보인다. */}
+            <Section title="기본 정보">
+              <DetailFields
+                fields={[
+                  ['계정 ID', p.id],
+                  ['직원명', p.displayName],
+                  ['사번', p.employeeNo],
+                  ['조직', p.organization],
+                  ['이메일', p.email],
+                  ['전화번호', p.phone],
+                  ['권한 그룹', p.role],
+                  ['상태', {status: p.status}]
+                ]}
+              />
+            </Section>
+            <Section title="로그인 · 비밀번호">
+              <DetailFields
+                fields={[
+                  ['마지막 로그인', this.format(p.lastLogin)],
+                  ['MFA 상태', p.mfaEnabled ? '등록' : '미등록'],
+                  ['비밀번호 변경일', this.format(p.passwordChanged)],
+                  ['만료 예정일', this.format(p.passwordExpires)]
+                ]}
+              />
+            </Section>
+            <Section title="접속 세션" caption={`${s.sessions.length}개`} action={<button onClick={() => void this.load()}>새로고침</button>}>
+              <DetailTable
+                label="접속 세션"
+                columns={['기기', '접속 시각', '마지막 활동', '상태', '관리']}
+                rows={s.sessions.map(item => [
+                  item.device,
+                  this.format(item.connectedAt),
+                  this.format(item.lastActive),
+                  {status: item.current ? '현재 세션' : '접속 중', tone: item.current ? 'good' : 'neutral'},
+                  <button key={item.id} onClick={() => (item.current ? this.props.onLogout() : this.begin('revoke', item))}>
+                    {item.current ? '로그아웃' : '세션 종료'}
+                  </button>
+                ])}
+                empty="접속 세션이 없습니다."
+              />
+            </Section>
+          </RecordFrame>
+        ) : (
+          <RecordFrame
+            label={s.mode === 'profile' ? '내 정보 수정' : s.mode === 'password' ? '비밀번호 변경' : '접속 세션 종료'}
+            title={s.mode === 'profile' ? '내 정보 수정' : s.mode === 'password' ? '비밀번호 변경' : '접속 세션 종료'}
+            actions={
+              <button disabled={s.busy} onClick={this.cancel}>
+                취소
+              </button>
+            }
+            footer={
+              <>
                 <button type="button" disabled={s.busy} onClick={this.cancel}>
                   취소
                 </button>
@@ -470,31 +396,77 @@ export class AccountPage extends React.Component<Props, State> {
                   <button
                     type="button"
                     disabled={s.busy}
-                    onClick={() =>
-                      this.setState({stage: false, current: '', next: '', confirmation: '', error: '', fields: {}})
-                    }
+                    onClick={() => this.setState({stage: false, current: '', next: '', confirmation: '', error: '', fields: {}})}
                   >
                     계속 편집
                   </button>
                 )}
-                <button className="primary" type="submit" disabled={s.busy}>
-                  {s.busy
-                    ? '처리 중…'
-                    : s.stage
-                      ? s.mode === 'profile'
-                        ? '확인 · 저장'
-                        : s.mode === 'password'
-                          ? '확인 · 비밀번호 변경'
-                          : '확인 · 세션 종료'
-                      : s.mode === 'profile'
-                        ? '저장 확인'
-                        : s.mode === 'password'
-                          ? '변경 확인'
-                          : '종료 확인'}
+                {/* 1단계 [다음]에서 입력을 검사하고, 2단계에서 한 번 더 확인한 뒤 실행한다. */}
+                <button className="primary" type="submit" form="account-form" disabled={s.busy}>
+                  {s.busy ? '처리 중…' : s.stage ? action : '다음'}
                 </button>
-              </footer>
+              </>
+            }
+          >
+            <form id="account-form" onSubmit={this.submit} noValidate>
+              {s.mode === 'profile' && !s.stage ? (
+                <FormSection title="기본 정보" note="본인 정보만 바꿀 수 있습니다. 권한 그룹은 관리자가 바꿉니다.">
+                  <label>
+                    계정 ID
+                    <input disabled value={p.id} />
+                  </label>
+                  <label>
+                    권한 그룹
+                    <input disabled value={p.role} />
+                  </label>
+                  {this.field('name', '직원명', true, 'text', 80)}
+                  {this.optionalField('email', '이메일')}
+                  {this.optionalField('phone', '전화번호')}
+                </FormSection>
+              ) : s.mode === 'profile' ? (
+                <>
+                  <Section title="바꿀 내용">
+                    <DetailFields
+                      fields={[
+                        ['직원명', s.name],
+                        ['이메일', s.emailMode === 'keep' ? '기존 값 유지' : s.emailMode === 'clear' ? '삭제' : s.email],
+                        ['전화번호', s.phoneMode === 'keep' ? '기존 값 유지' : s.phoneMode === 'clear' ? '삭제' : s.phone]
+                      ]}
+                    />
+                  </Section>
+                  <FormSection title="본인 확인" note="바꿀 내용을 확인하고 현재 비밀번호를 입력하세요.">
+                    {this.field('current', '현재 비밀번호', true, 'password')}
+                  </FormSection>
+                </>
+              ) : s.mode === 'password' ? (
+                <FormSection title="비밀번호" note="바꾸면 모든 접속 세션이 종료되고 새 비밀번호로 다시 로그인합니다.">
+                  {this.field('current', '현재 비밀번호', true, 'password')}
+                  {this.field('next', '새 비밀번호', true, 'password')}
+                  {this.field('confirmation', '새 비밀번호 확인', true, 'password')}
+                </FormSection>
+              ) : (
+                <>
+                  <Section title="종료할 세션">
+                    <DetailFields
+                      fields={[
+                        ['기기', s.target?.device || '—'],
+                        ['접속 시각', this.format(s.target?.connectedAt || '')]
+                      ]}
+                    />
+                  </Section>
+                  <FormSection title="종료 정보">
+                    {this.field('reason', '종료 사유', true, 'text', 500)}
+                    {this.field('current', '현재 비밀번호', true, 'password')}
+                  </FormSection>
+                </>
+              )}
             </form>
-          </section>
+            {s.stage && s.mode === 'password' && (
+              <Feedback kind="warning">비밀번호를 바꾸고 모든 접속 세션을 종료합니다. 맞으면 [비밀번호 변경]을 누르세요.</Feedback>
+            )}
+            {s.stage && s.mode === 'revoke' && <Feedback kind="warning">선택한 접속 세션을 종료합니다. 맞으면 [세션 종료]를 누르세요.</Feedback>}
+            {s.error && <Feedback kind="error">{s.error}</Feedback>}
+          </RecordFrame>
         )}
       </div>
     );

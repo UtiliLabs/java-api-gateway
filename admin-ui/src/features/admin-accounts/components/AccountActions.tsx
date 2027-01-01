@@ -1,5 +1,7 @@
 import * as React from 'react';
-import {BlockedHints} from '../../../shared/ui/pages/BlockedHints';
+import {ActionRow, ActionTable} from '../../../shared/ui/pages/ActionTable';
+import {HeaderActions} from '../../../shared/ui/pages/RecordFrame';
+import {Section} from '../../../shared/ui/pages/Section';
 import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
@@ -47,7 +49,7 @@ const groups: readonly {title: string; actions: readonly AccountAction[]}[] = [
 ];
 
 /**
- * 관리자 계정 상세 하단의 계정 조치(02 ADM-05~08·ENABLE·12·16, UI-19-03~05).
+ * 관리자 계정 상세 맨 아래의 업무 조치(02 ADM-05~08·ENABLE·12·16, UI-19-03~05).
  * 모든 조치는 [버튼 → 사유·본인 비밀번호 입력 → 확인창 → 결과] 한 흐름으로 동작한다.
  * 결과를 알 수 없는 응답은 성공으로 표시하지 않고 재조회를 안내하며, 같은 요청을 자동 재전송하지 않는다.
  */
@@ -141,14 +143,9 @@ export class AccountActions extends React.Component<Props, State> {
     const {security: s, action, busy} = this.state;
     if (!s)
       return (
-        <section className="rv-panel account-actions">
-          <header className="rv-panel-head">
-            <div>
-              <h3>계정 조치</h3>
-            </div>
-          </header>
-          {this.state.error ? <Feedback kind="error">{this.state.error}</Feedback> : <p className="rv-caption">계정 상태 확인 중…</p>}
-        </section>
+        <Section title="업무 조치">
+          {this.state.error ? <Feedback kind="error">{this.state.error}</Feedback> : <p className="section-note">계정 상태 확인 중…</p>}
+        </Section>
       );
     const meta = action ? accountActions[action] : null;
     const canEdit = s.permissions.includes('admin.edit'),
@@ -158,88 +155,79 @@ export class AccountActions extends React.Component<Props, State> {
       s.permissions.includes(accountActions[a].permission) && (a === 'enable' ? !s.enabled : a === 'disable' ? s.enabled : true);
     const shownGroups = groups.map(g => ({title: g.title, actions: g.actions.filter(visible)})).filter(g => g.actions.length > 0);
     return (
-      <section className="rv-panel account-actions" aria-label="계정 조치">
-        <header className="rv-panel-head">
-          <div>
-            <h3>계정 조치</h3>
-            <p>
-              사유·비밀번호 확인 후 즉시 반영됩니다.
-            </p>
-          </div>
-          <div className="rv-actions">
-            {this.props.onEdit && canEdit && (
-              <button disabled={busy || !!action || !!s.restricted} title={s.restricted} onClick={() => this.props.onEdit!('edit')}>
-                수정
-              </button>
-            )}
-            {this.props.onEdit && canCreate && (
+      <Section title="업무 조치" caption="사유·비밀번호 확인 후 즉시 반영됩니다.">
+        {this.props.onEdit && (
+          <HeaderActions>
+            {canCreate && (
               <button disabled={busy || !!action} onClick={() => this.props.onEdit!('copy')}>
                 복사등록
               </button>
             )}
-          </div>
-        </header>
+            {canEdit && (
+              <button className="primary" disabled={busy || !!action || !!s.restricted} title={s.restricted} onClick={() => this.props.onEdit!('edit')}>
+                수정
+              </button>
+            )}
+          </HeaderActions>
+        )}
         {s.restricted && <p className="rv-alert info">{s.restricted}</p>}
         {this.state.result && <Feedback kind="success">{this.state.result}</Feedback>}
         {this.state.delivery && <p className="rv-alert info">{this.state.delivery}</p>}
         {this.state.revealed && (
-          <div className="account-revealed">
+          <>
             <DetailFields fields={this.state.revealed} />
-            <button onClick={() => this.setState({revealed: null, result: ''})}>다시 가리기</button>
-          </div>
+            <div className="action-buttons end">
+              <button onClick={() => this.setState({revealed: null, result: ''})}>다시 가리기</button>
+            </div>
+          </>
         )}
         {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
-        {this.state.uncertain && <button onClick={() => void this.load()}>계정 상태 다시 조회</button>}
-        <div className="account-action-groups">
-          {shownGroups.map(g => (
-            <div key={g.title} className="account-action-group">
-              <h4>{g.title}</h4>
-              <div className="rv-actions">
-                {/* 사용 중지/재개는 현재 상태에 맞는 하나만 보여 준다(visible). */}
-                {g.actions.map(a => {
-                    const block = actionBlock(a, s);
-                    return (
-                      <button
-                        key={a}
-                        className={accountActions[a].danger ? 'danger' : ''}
-                        aria-pressed={action === a}
-                        disabled={busy || !!block || this.state.uncertain}
-                        title={block || accountActions[a].help}
-                        onClick={() => this.start(a)}
-                      >
-                        {accountActions[a].label}
-                      </button>
-                    );
-                  })}
-              </div>
-              {/* 사용할 수 없는 조치는 접힌 한 줄로 이유를 보여 준다(마우스 없이도 확인 가능, 화면은 간결하게). */}
-              <BlockedHints
-                items={g.actions.map(a => [accountActions[a].label, actionBlock(a, s)] as const).filter(([, b]) => b && b !== s.restricted)}
-              />
-            </div>
-          ))}
-        </div>
+        {this.state.uncertain && (
+          <div className="action-buttons">
+            <button onClick={() => void this.load()}>계정 상태 다시 조회</button>
+          </div>
+        )}
+        <ActionTable>
+          {shownGroups.map(g => {
+            // 사용 중지/재개는 현재 상태에 맞는 하나만 보인다(visible). 못 쓰는 조치는 이유를 같은 줄에 보인다.
+            const items = g.actions.map(a => [a, actionBlock(a, s)] as const);
+            return (
+              <ActionRow key={g.title} name={g.title} blocked={items.filter(([, why]) => why !== s.restricted).map(([a, why]) => [accountActions[a].label, why])}>
+                {items.map(([a, block]) => (
+                  <button
+                    key={a}
+                    className={accountActions[a].danger ? 'danger' : ''}
+                    aria-pressed={action === a}
+                    disabled={busy || !!block || this.state.uncertain}
+                    title={block || accountActions[a].help}
+                    onClick={() => this.start(a)}
+                  >
+                    {accountActions[a].label}
+                  </button>
+                ))}
+              </ActionRow>
+            );
+          })}
+        </ActionTable>
         {action && meta && (
           <form
-            className="account-action-form"
+            className="action-form"
             onSubmit={e => {
               e.preventDefault();
               this.review();
             }}
           >
             <h4>{meta.label}</h4>
-            <p className="rv-caption">{meta.help}</p>
+            <p>
+              {meta.help} <b>결과:</b> {meta.effect}
+            </p>
             <div className="form-grid">
               <label>
                 대상 계정
                 <input value={`${s.name} · ${s.loginId}`} disabled />
               </label>
-              <label>
-                처리 결과
-                <input value={meta.effect} disabled title={meta.effect} />
-              </label>
               <label className="wide">
-                처리 사유 <small>500자 이내 · 감사 이력에 기록</small>
+                처리 사유 <small>500자 이내</small>
                 <textarea
                   ref={n => {
                     this.reasonInput = n;
@@ -257,7 +245,7 @@ export class AccountActions extends React.Component<Props, State> {
                 />
               </label>
               <label>
-                본인 확인 <small>조치하는 관리자의 현재 비밀번호</small>
+                본인 확인 <small>내 비밀번호</small>
                 <input
                   type="password"
                   aria-label="본인 확인 비밀번호"
@@ -269,7 +257,7 @@ export class AccountActions extends React.Component<Props, State> {
               </label>
             </div>
             {this.state.fieldError && <Feedback kind="error">{this.state.fieldError}</Feedback>}
-            <div className="rv-actions">
+            <div className="action-buttons end">
               <button type="button" onClick={this.cancel} disabled={busy}>
                 취소
               </button>
@@ -289,7 +277,7 @@ export class AccountActions extends React.Component<Props, State> {
             onConfirm={() => void this.run()}
           />
         )}
-      </section>
+      </Section>
     );
   }
 }

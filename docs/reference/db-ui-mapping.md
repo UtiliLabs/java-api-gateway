@@ -1,6 +1,6 @@
 # DB 물리 테이블–업무–관리 화면 연결 계약
 
-r132 현행 · C220~C225 · 03 §6.3의 물리 후보 47개 및 Flyway 이력 1개를 정확히 연결한다. 이 표는 **화면/소유권 설계**이며 실제 화면 구현·권한 승인·DDL 인수 증거가 아니다. 관리 UI는 테이블 편집기가 아니다. 행위의 서버 권한·보호·감사·revision 및 기존 01~03의 업무 계약을 적용한다. 화면명이 기존 원천과 다르면 동일 업무의 기존 상세/탭/조작으로 구현하고 별도 메뉴를 임의 생성하지 않는다. 설치 상태는 Quick Start CLI/관리자 시스템 진단의 읽기 전용 상태로 연결한다. 원문 비밀, 내부 lock, hash, 암호문, lease 및 이력에는 직접 등록/수정/삭제 버튼을 제공하지 않는다.
+03 §6.3~6.3.3의 물리 원천 59개를 연결한다. 기존 48개(제품 47개와 Flyway 이력)와 통계·저널·실행 원천 11개를 합산한 수다. 이 표는 **화면/소유권 설계**이며 실제 화면 구현·권한 승인·DDL 인수 증거가 아니다. 관리 UI는 테이블 편집기가 아니다. 행위의 서버 권한·보호·감사·revision 및 기존 01~03의 업무 계약을 적용한다. 화면명이 기존 원천과 다르면 동일 업무의 기존 상세/탭/조작으로 구현하고 별도 메뉴를 임의 생성하지 않는다. 설치 상태는 Quick Start CLI/관리자 시스템 진단의 읽기 전용 상태로 연결한다. 원문 비밀, 내부 lock, hash, 암호문, lease 및 이력에는 직접 등록/수정/삭제 버튼을 제공하지 않는다.
 
 | 물리 테이블 | 책임 패키지 (io.utililabs.jag 하위) | 연결할 UI/설치 경로 | 허용 관리 형태 | 일관성 경계 |
 |---|---|---|---|---|
@@ -52,11 +52,22 @@ r132 현행 · C220~C225 · 03 §6.3의 물리 후보 47개 및 Flyway 이력 1�
 | admin_menu_action | admin | 메뉴 / 권한 그룹 상세 | 읽기 전용; 제품 migration | 불변 행위 계약 |
 | config_change | configuration | 설정 적용 이력 | 증분 manifest 조회 | release |
 | node_cache_state | configuration | 인스턴스 / 설정 적용 이력 | 영역별 세대·digest·상태 조회 | 권위 ACK |
+| journal_gap | transaction | 거래 로그 조회 / 인스턴스 관리 | 회수 불가 범위·사유 조회 | I2 · 노드·부팅 세대·저널 순번 구간 |
+| api_usage_hourly | transaction | 거래 통계 | 시간별·시간대별 집계 조회 | I7 · 최초 결과 확정과 같은 적재 트랜잭션 |
+| api_usage_daily | operations | 거래 통계 | 일별 집계 조회 | I7 · 날짜별 단일 집계와 지연 적재 재집계 |
+| api_usage_monthly | operations | 거래 통계 | 월별·연별 집계 조회 | I7 · 일 집계 보정 후 해당 월 재집계 |
+| api_usage_gap | transaction | 거래 통계 | 누락 구간·사유 조회 | I7 · journal_gap의 시간 구간 투영 |
+| schedule_fire | asyncjob | 스케줄 관리 / 실행 현황 조회 | 회차·누락 확인 | J3 · 스케줄과 예정 시각으로 회차 중복 차단 |
+| job_run | asyncjob | 실행 현황 조회 / 거래 로그 조회 | 실행·중지·취소·재처리 | J3 · 실행 키·슬롯·임대·세대 검증 |
+| job_run_event | asyncjob | 실행 현황 조회 | 소유권·인계 이력 조회 | J3 · 실행 ID와 세대별 불변 사건 |
+| job_run_file | asyncjob | 실행 현황 조회 | 파일 결과 확인·승인된 범위 재처리 | J4 · 파일 중복 수집 방지와 완료 확인 |
+| job_run_record | asyncjob | 실행 현황 조회 | 레코드 결과·대사·재처리 | J5 · TGT 결과와 SRC 갱신 분리 |
+| job_record_key | asyncjob | 실행 현황 조회 | 중복 판정 결과 조회 | J5 · 레코드 멱등 키와 처리 증거 대조 |
 
-**C228~C232 추가 연결:** [용량 계약 §5](adapter-capacity-contract.md)의 설정은 기존 config/release 및 traffic_policy 논리 원천, 엄격 전역 업무 한도는 기존 rate_counter/concurrency_lease, 설정 ACK는 node_cache_state/node_deployment_status를 사용한다. 실시간 local gauge/metric DB 원천 추가 금지. 전역 물리 연결 강제 필요 및 기존 lease 표현·정확한 schema key는 P10 미결. 물리 원천 표 48개 및 JSON 매핑 변경 없음.
+**C228~C232 추가 연결:** [용량 계약 §5](adapter-capacity-contract.md)의 설정은 기존 config/release 및 traffic_policy 논리 원천, 엄격 전역 업무 한도는 기존 rate_counter/concurrency_lease, 설정 ACK는 node_cache_state/node_deployment_status를 사용한다. 실시간 local gauge/metric DB 원천 추가 금지. 전역 물리 연결 강제 필요 및 기존 lease 표현·정확한 schema key는 P10 미결. 이 용량 계약에 따른 물리 원천 추가는 없다.
 
 ## 검수
-D01에서 물리명/컬럼/제약과 소유 Repository를 고정하고 D02~D11에서 각 행을 실제 route/action/API·권한·조회/명령·시험 ID에 연결한다. 동일 물리 테이블을 여러 업무가 사용하는 것은 가능하지만 쓰기 권위는 하나다. 실물 migration, 실제 UI 접근/보호, 참조 무결성, 동기화 결과는 D12에서 확인한다. 48행 연결은 설계 색인 완성이지 G11 합격이 아니다. 6.3 물리와 6.4 논리 사전의 누락을 따로 해석하지 않는다. 동일 원천의 권위/보호는 6.3의 최신 조건과 6.4의 상세 필드를 함께 적용하며 중복 저장을 만들지 않는다. OAU-002 3개 원천(인가 상태·Refresh Family·업무 IdP 연계)은 04 U66으로 1차 운영 원천이며 Client·인증 정책·토큰 관리 화면이 조작한다. [r132 교차 검수](../artifacts/r132-db-cross-review.json).
+D01에서 물리명/컬럼/제약과 소유 Repository를 고정하고 D02~D11에서 각 행을 실제 route/action/API·권한·조회/명령·시험 ID에 연결한다. 동일 물리 테이블을 여러 업무가 사용하는 것은 가능하지만 쓰기 권위는 하나다. 실물 migration, 실제 UI 접근/보호, 참조 무결성, 동기화 결과는 D12에서 확인한다. 기존 G11의 48행은 이력 비교 기준이다. 추가 11행도 해당 묶음에서 실제 인수하고 I8에서 누락 여부를 대조한다. 6.3 물리와 6.4 논리 사전의 누락을 따로 해석하지 않는다. 동일 원천의 권위/보호는 6.3의 최신 조건과 6.4의 상세 필드를 함께 적용하며 중복 저장을 만들지 않는다. OAU-002 3개 원천(인가 상태·Refresh Family·업무 IdP 연계)은 04 U66으로 1차 운영 원천이며 Client·인증 정책·토큰 관리 화면이 조작한다. [r132 교차 검수](../artifacts/r132-db-cross-review.json).
 
 
 ### 원천 명칭 및 세대 재구성 검수(r107)
@@ -73,7 +84,7 @@ D01에서 물리명/컬럼/제약과 소유 Repository를 고정하고 D02~D11�
 
 [OP01~16](adapter-capacity-contract.md#58-운영-보호-및-설정-추천의-추가-상세화-c240): 업무 설정은 기존 config_object/config_version/config_reference, 실제 membership은 node_instance, 정책/권위는 기존 호출량/lease 및 승인된 attempt, 후보 비교/이관은 operation_job 등 기존 원천만 사용한다. 0대에서 일반 설정 저장 가능, 노드 예외는 실제 인가 대상 필요. 실시간 편중/용량/로그 상태/시각 및 원인 후보는 메모리 projection(기존 허용 사건 기록만 영속); 별도 통계 테이블 없음. [FL01~05](operational-ui-contract.md#파일-로그-분리-및-운영-연계-c241)의 레벨/보존은 기존 논리 log_policy와 operation_job, 파일 상태는 관측, 실제 파일은 노드 파일시스템. 산출·가정·경로·원문/ACK를 설정 업로드로 저장하지 않는다. 48개 물리 원천 유지, 신규 정확 필드 미승인 시 P10 차단 유지.
 
-**C246~C249:** [AP02·AP03·LC02·D246](operational-ui-contract.md#메뉴별-승인-및-서버별-adapter-운영-제어-c246c248)의 승인 정책·거래 ID 불변 revision, approval_request 결정·audit, operation_job/operational_override의 노드 명령 권위를 적용. 별도 테이블 추가 없음; exact typed schema/action/P10 인수는 별도.
+**C246~C249:** [AP02·AP03·LC02·D246](operational-ui-contract.md#메뉴별-승인-및-서버별-adapter-운영-제어-c246c248)의 거래 ID 불변 revision, approval_request 결정·audit, operation_job/operational_override의 노드 명령 권위를 적용. 별도 테이블 추가 없음; exact typed schema/action/P10 인수는 별도.
 
 **C250:** [통합 표준 §3.1.1](development-standards.md#311-공통-설정-동기화-및-안전-폐기-c250)의 권위 원천 및 경합 계약을 기존 48개 원천에 적용한다. 등록 객체 폐기는 현재/후보 참조, 실제 대상 ACK/fence 및 보유 자원 검증 후에만 허용.
 
@@ -86,8 +97,9 @@ D01에서 물리명/컬럼/제약과 소유 Repository를 고정하고 D02~D11�
 |---|---|---|
 | 환경 거래 ID | 기존 환경별 config root에 단일 불변 설정 revision(신규 논리 kind 후보 `ENV_TX_ID_POLICY`, 고정 업무 코드 `DEFAULT`). `document.transaction_id_candidates` 배열에 `item_id`, `item_version_id`, `enabled`, `sort_order`; 동일 item·순위 중복 금지, 요청 방향·허용 용도 검증. 거래의 명시 override는 해당 거래 revision에 별도 저장. 모든 item은 동일 환경의 정확 revision을 config_reference에 연결. | snapshot에 환경 root revision을 필수 포함, 거래 override가 없을 때 해당 순서 컴파일. 미확정/누락된 참조는 준비 실패. 대표 ID 미추출 시 내부 UID 사용. 환경 공통 값 변경→영향 거래 재승인→동기화; 0대는 대기. trace의 extraction_config_revision은 실제 적용된 정의로 해석 가능해야 한다. 과거 system_setting 이관은 검증된 현재 값으로 새 후보를 만들고 이전 불변 이력은 추정하지 않는다. |
 | 명령코드별 값 검증 (04 U67) | 03 §6.4의 기존 논리 문서 `cel_script`(→config_version)에 `command_item`(VALUE_ITEM 코드)·`cost_limit`, `cel_rule`에 `commands`[]·`item_code`·`rule_kind`=REQUIRED/ALLOWED/TYPE/LENGTH_EXACT/LENGTH_RANGE/REGEX/COMPOSITE/CEL·`rule_params`(allowed[]·data_type·exact·min·max·length_unit=CHAR/BYTE·regex·logic=AND/OR·terms[2~5]·when{item, op, value})·`expression`·`error_code`·`safe_message`. 구조화 규칙의 `expression`은 서버가 생성해 저장하고 화면은 읽기 전용으로 보인다. 참조 VALUE_ITEM은 정확 revision을 config_reference로 연결. | 후보 검증에서 참조·명령코드 중복·RE2·비용·길이 단위와 항목 인코딩 조합을 검사하고 `명령코드 → 규칙 배열` 불변 맵으로 컴파일해 snapshot에 포함한다. 거래 중 DB 조회·재컴파일 없음. TCP 실패 응답은 SRC Adapter revision의 `errorTemplate`(M01 TCP typed field)을 쓴다. Excel·이관·관리 API는 같은 compiler로 검증한다. |
-| 메뉴 승인 정책 | 기존 config root의 환경별 단일 불변 revision(논리 kind 후보 `APPROVAL_POLICY`, 코드 `DEFAULT`). `document.default_mode` REQUIRED/BYPASS 및 `menu_modes`의 불변 메뉴 코드별 INHERIT/REQUIRED/BYPASS. 미등록 메뉴는 상속, 정책 불명은 REQUIRED. 메뉴 표시명/route 배치와 독립; 읽기 전용/즉시 안전 행위는 서버 action 유형에서 해당 없음 판정. | 승인 정책 자신도 기존 정책/권한 검증; 신규 정책으로 자체 변경을 소급 승인하지 않는다. 후보의 source 메뉴와 영향 거래 메뉴 중 하나라도 REQUIRED면 수동 승인. 권한/정책/대상 digest 변경 시 재검증. 기존 승인 요청을 새 생략 정책으로 자동 승인 금지. UI는 실효 정책 및 변경 전후, 미적용 상태를 공통 표시. |
-| 승인 결정 | approval_request의 불변 요청 payload에는 `policy_version_id`, 영향 대상 revision/digest, 원천/영향 메뉴 코드를 결박한다. 요청 digest에 결정 결과를 뒤늦게 추가하지 않는다. 결정 구분용 필드 후보 `decision_kind=HUMAN/SYSTEM`은 미결 NULL, HUMAN은 approver 필수, SYSTEM은 approver NULL 및 기존 audit_event.actor_kind=SYSTEM. 반려/취소/승인 CAS, 정책 승인 예외도 기존 권위 사용. | 승인/적용 권한 독립. 현재 관리자 자격과 승인 범위 모두 있어야 자체 승인. 표시 그룹명은 관리자 근거 아님. 승인 생략은 검증 후 시스템 결정 이력; 현재 상태에 대한 동일 요청 재조회. 요청·결정·동기화 이력 분리. 보호/회수 우회 금지. |
+| 승인 대상 | 별도 저장 없음(04 U102). 승인 대상 메뉴 목록은 제품 코드 상수이고 누가 승인하는지는 `admin_role_permission`의 `approve` 행위다. 환경·메뉴별 승인 정책 revision(`APPROVAL_POLICY`)은 만들지 않는다. 관리 메뉴 저장은 시스템 결정으로 기록한다. | 정책 미확인 상태가 없으므로 승인 필수 폴백도 없다. 권한 판정 실패는 거부. |
+| 승인 결정 | approval_request의 불변 요청 payload에는 기준 운영 버전(`base_generation`), 영향 대상 revision/digest, 원천/영향 메뉴 코드를 결박한다. 승인 정책 버전은 없다(04 U102). 요청 digest에 결정 결과를 뒤늦게 추가하지 않는다. 결정 구분용 필드 후보 `decision_kind=HUMAN/SYSTEM`은 미결 NULL, HUMAN은 approver 필수, SYSTEM은 approver NULL 및 기존 audit_event.actor_kind=SYSTEM. `HUMAN`이고 요청자와 승인자가 같으면 즉시 승인이다. 관리 메뉴 저장과 그 영향 거래 재승인은 `SYSTEM`이다. 반려/취소/승인은 CAS. | 승인/적용 권한 독립. 즉시 승인은 그 메뉴의 `approve` 권한만 본다(그룹 이름으로 판단하지 않음). 승인 뒤 참조가 바뀌면 적용할 때 다시 확인한다(엔진 적용 묶음 규칙 R4); 현재 상태에 대한 동일 요청 재조회. 요청·결정·동기화 이력 분리. 보호/회수 우회 금지. |
+| 캘린더 | `config_object`(유형 `CALENDAR`, 코드 `CAL-용도-4자리`) · `config_version` document: `weekend_days`[], `extra_holidays`[], `years`{연도: [{`date`, `kind`=BIZ/HOLIDAY/WEEKEND, `name`, `source`=AUTO/MANUAL}]}. 기본값(평일·주말)과 다른 날짜만 저장한다. 스케줄 document가 캘린더 revision을 config_reference로 참조한다. 새 테이블 없음(04 U102). | 저장이 곧 적용. 연도 생성·날짜 지정·엑셀 올리기는 모두 새 revision이고 같은 검증기를 쓴다. 등록되지 않은 연도의 회차는 만들지 않고 알림을 낸다. 쓰는 스케줄이 있으면 사용 중지·삭제를 거절한다. |
 | 계정 ID | 기존 login_id VARCHAR(64) UQ 유지. 권장 정규화: ASCII 영문·숫자 1~64자, Locale.ROOT 소문자 기준, 공백/제어문자 거절, 사용자 개인정보와 분리된 계정 코드. 실제 충돌·이관 대상은 사전 검사, 충돌 시 자동 병합/변경 금지. 사번/이름/연락처/조직 AEAD 및 기존 HMAC 정확 검색 유지. | 저장/검색/로그인 동일 정규화, 비개인 코드만 일반 부분 검색. UI는 입력 가능 형식/중복/이관 오류 표시, 원문 PII 노출 금지. 기존 비밀번호·MFA·세션 fence는 유지. 기존 계정의 자동 변경은 금지. |
 | 권한/참조 키 | admin_role_permission은 기존 role_id·action_code·menu_code·scope_kind·scope_ref의 정규화 identity에 ALLOW/DENY를 결합, 동형 중복 및 NULL 우회 방지(UQ 또는 정규화 키). 권한 그룹/행위/범위 교집합과 DENY 우선은 기존 권위. config_reference는 SNAPSHOT 항목(snapshot_id,object_id) 및 관계(from_version_id,relation_kind,slot,object_id,to_version_id)의 구분 CHECK·별도 고유 제약 후보; 대상 revision의 실제 root/환경 일치. | 한 그룹에서 가져온 행위와 다른 그룹에서 가져온 범위를 곱집합으로 허용하지 않는다. 참조 및 스냅샷 행의 구분 위반·타 환경·잘못된 revision 거절. 참조의 역사 보존과 현재 실행 사용처를 구분. 실제 SQL 제약과 NULL 경합은 P05/P10. |
 | 엄격 rolling | 기존 rate_counter의 scope_key+mode에 대해 rolling 창별 단일 연속 권위 행을 권장(고정 window_start 표현, 달력 quota와 분리). 정책 버전은 새 row로 한도를 초기화하는 키가 아님. DB 단조 논리 시각으로 최근 1초/60초의 허가 이력 유지; 실제 송신 시도 직전 모든 강제 scope의 교집합을 원자 결정. 승인된 상한에서 필요한 이력 크기와 DB 접근 비용 검증. | 1초/60초는 서로 다른 상한, ingress token bucket/일월 quota와 독립. 낮아진 정책으로 교체 시 기존 창 허가를 유지하고 새 허가 중지. 결과 불명/이미 송신한 시도는 임의 환불 금지. 관측 카운터는 권위 아님. 예약 최적화는 안전성 입증 전 비활성. UI에 범위·단위·실효 상한·현재 관측과 권위 상태 구별. |
@@ -104,13 +116,13 @@ D01에서 물리명/컬럼/제약과 소유 Repository를 고정하고 D02~D11�
 | ID | 권위 원천 / 정적 값 | 관리자 행위 및 실패 경계 |
 |---|---|---|
 | M01 | config_object/config_version/config_reference: Adapter direction, protocol HTTP/HTTPS/TCP/KAFKA/RABBITMQ 불변(검토 UI의 HTTP는 HTTP/HTTPS 계열 선택이며 저장값 구분 유지), endpoint 목록, credential/certificate ref, 설정 revision/digest. Kafka SRC topic/group/offset/worker/batch, TGT topic/key/confirm; Rabbit SRC vhost/queue/prefetch/consumer, TGT vhost/exchange/routing key/persistent/confirm; TCP(04 U66) 공통 framing/length 위치·크기·형식·byte order·범위/delimiter/fixed length/payload format/charset/max frame/frame timeout/TLS·mTLS 인증서 ref, SRC 전문 코드 위치·길이/CIDR/최대 연결/ack frame/오류 응답 전문(`{CODE}` 1회, 04 U67), TGT endpoint 1~16/연결 방식·풀/응답 매핑·거래 ID 추출 ref/in-flight/분산/연결·응답 timeout/keepalive/재연결 간격/Health 방식·Heartbeat frame(기존 typed adapter config 재사용, 신규 테이블 없음). 반대 유형 필드 금지; 비밀 원문 없음. | 공통 등록/수정/복사/Excel/이관. 복사 ID/비밀 ref 재선택, 수정 시 유형 불변. connection test는 업무 송수신 금지. 필드 오류·충돌은 전건 미저장. |
-| M02 | 거래 config_version + config_reference: source/target ID+revision, destination/topic/queue 및 유형별 match, 업무 인가와 정책 refs. HTTP-only field는 해당 leg만. | 9조합, 참조/route 충돌·비활성 후보 검증, 모든 변경 승인. 데이터에 의해 임의 broker/destination 변경 금지. |
+| M02 | 거래 config_version + config_reference: source/target ID+revision, destination/topic/queue 및 유형별 match, 업무 인가와 정책 refs. HTTP-only field는 해당 leg만. | 16개 조합(04 U66), 참조/route 충돌·비활성 후보 검증, 모든 변경 승인. 데이터에 의해 임의 broker/destination 변경 금지. |
 | M03 | idempotency_record: 안정 source namespace/identity + digest, 결과 상태/attempt ref; 기존 UQ에 정확 scope 포함. | 같은 완료는 source 완료만 재시도, 충돌/UNKNOWN 차단. tag/offset 단독을 전역 키로 사용 금지. |
 | M04 | transaction_trace: source UID·protocol·identity·원천 완료 권위; transaction_attempt: 실제 송신별 intent/outcome·confirmation evidence·epoch. 필요한 루트/attempt 상태는 동일 권위 트랜잭션으로 반영. transaction_step은 선택 진단만. | NOT_SENT/CONFIRMED/FAILED/UNKNOWN과 source ACK/commit 결과 구분; OFF에서도 필수 복구 상태 유지. |
 | M05 | async_job/async_payload: 기존 내구 작업·보호 payload, 명시 수용/송신 결과; reprocess_request: 원 UID, digest, 새로운 attempt, 증거/승인. | 실패 조회/재처리, 미확정은 권위 증거 없는 실행 금지. DLQ/DLT 확인 전 원천 완료 금지. 민감 데이터 권한 및 보존. |
 | M06 | rate_counter/concurrency_lease: strict 범위/소유 generation·점유 상태; local gauge/lag/depth는 메모리. | 실시간 UI는 snapshot 재사용; 관측 불가와 0 구별, 권위 결과 없는 점유 반환 금지. |
 | M07 | node_instance/node_deployment_status/node_cache_state/endpoint_health: boot/generation/valid_until, 준비/ACK. operational_override: 제어 대상 node+Adapter. | 중지/drain/flush/restart와 설정 사용 중지 구분, 부분 적용·재합류 표시, shared resource 영향 확인. |
-| M08 | approval_request/operation_job/audit_event 및 기존 RBAC catalog: 변경·시험·제어·재처리 별도 action/scope/권위 결과. | 메뉴 표시와 서버 인가 분리, 직접 호출/Excel 우회 거절. 기존 승인 정책/동기화/안전 폐기 적용. |
+| M08 | approval_request/operation_job/audit_event 및 기존 RBAC catalog: 변경·시험·제어·재처리 별도 action/scope/권위 결과. | 메뉴 표시와 서버 인가 분리, 직접 호출/Excel 우회 거절. 승인 대상 규칙(AP01)/동기화/안전 폐기 적용. |
 
 오류는 검증/권한/충돌/미적용/결과 미확인/관측 불가를 분리한다. 이 표는 물리 제약의 실행 검증이나 신규 권한 부여가 아니다. P10에서 기존 UQ/FK/필드 용량의 수용성 실패 시 사용자 확인 후 변경한다.
 
@@ -158,7 +170,7 @@ MSG-07/09/10의 기존 필수 조건을 구체화한다. 기존 48개 물리 원
 
 **원천 완료의 논리 상태 및 키 (M03/M04/M09 공통):** 대상 `NOT_SENT/CONFIRMED/FAILED/UNKNOWN`과 원천 `SOURCE_PENDING/SOURCE_UNKNOWN/SOURCE_UNOBSERVABLE/SOURCE_CONFIRMED`를 독립 projection으로 유지한다. HTTP 원천에는 broker 원천 완료 상태를 적용하지 않는다. 원천 완료 호출 조건은 `(environment, source namespace/identity, digest, transaction UID, attempt ID, active generation, current source owner epoch)` 일치 및 대상 또는 승인 격리의 필수 내구 결과 확정이다. Kafka의 실제 record 순서/next offset·Rabbit의 정확 delivery tag는 해당 owner 수명에 귀속한다. source 완료 명령은 target 송신/새 attempt를 생성하지 않는다. ACK/commit 미확정은 조회/운영 확인만으로 보류 가능하며 성공 강제 변경 조작은 제공하지 않는다. 정확한 논리 타입: UID/참조는 기존 ID 형식, digest는 기존 불변 digest 형식, offset/sequence/delivery tag는 프로토콜의 정수 범위를 손실 없이 보존(브라우저 부동소수점 수로 변환 금지), epoch는 현재 권위의 불투명 식별자. 기록 시점과 조회 cursor는 기존 UTC/안정 키 계약 유지. DB 물리 제약/권위 선점의 전체 수용 및 기존 컬럼 대응은 아직 미종결이며 새 테이블을 추가하지 않는다.
 
-공통 명령 결과는 기존 멱등 namespace와 request digest에 결박한다. 403이면 보호 상세·조치 버튼 제거, 422이면 오류 필드·사유 및 입력 보존, 409이면 최신 revision/epoch/outcome 재조회, 응답 유실이면 동일 request key로 권위 상태 조회. 실제 실행 중 duplicate 요청은 기존 작업으로 귀결되고 독립 attempt를 생성하지 않는다. 조회/재처리/노드 제어/민감 조회 권한은 각각 별도이며 승인 정책 및 감사·보안 회수는 기존 공통 계약을 적용한다. 가정 데이터는 DB 원천, 작업 요청 또는 운영 결과로 이관하지 않는다. M09의 표적 UX는 `review/MessagingOperations.tsx`에 연결한다. 전체 RBAC/실제 거래/DDL 및 재전달 경합은 개발 인수에 남긴다.
+공통 명령 결과는 기존 멱등 namespace와 request digest에 결박한다. 403이면 보호 상세·조치 버튼 제거, 422이면 오류 필드·사유 및 입력 보존, 409이면 최신 revision/epoch/outcome 재조회, 응답 유실이면 동일 request key로 권위 상태 조회. 실제 실행 중 duplicate 요청은 기존 작업으로 귀결되고 독립 attempt를 생성하지 않는다. 조회/재처리/노드 제어/민감 조회 권한은 각각 별도이며 감사·보안 회수는 기존 공통 계약을 적용한다. 가정 데이터는 DB 원천, 작업 요청 또는 운영 결과로 이관하지 않는다. M09의 표적 UX는 `review/MessagingOperations.tsx`에 연결한다. 전체 RBAC/실제 거래/DDL 및 재전달 경합은 개발 인수에 남긴다.
 
 
 C259의 거래/환경/Client typed revision, node 모드 권위, 가상 거래 원천·캐시/점유 구분은 [VR-05](virtual-response-contract.md#vr-05-dbapi-및-정합성)를 적용한다. 기존 48개 물리 원천 유지.

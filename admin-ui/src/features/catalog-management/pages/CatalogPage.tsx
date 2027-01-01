@@ -11,6 +11,7 @@ import {catalogSearchFields,
   CatalogSnapshot,
   CatalogCommand,
   CatalogError,
+  CatalogItem,
   Entry,
   entryOf,
   emptyEntry,
@@ -22,10 +23,12 @@ import {MessageMap, MessageId, messageText} from '../../../shared/messages/catal
 import {RecordsTable} from '../../../shared/ui/tables/RecordsTable';
 import {excelUnavailableReason, type ExcelPort} from '../../../shared/api/excel-port';
 import {excelDownloadHelp} from '../../../shared/config/excel-policy';
-import {RecordHeader} from '../../../shared/ui/pages/RecordHeader';
+import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
+import {Section} from '../../../shared/ui/pages/Section';
+import {DetailTable} from '../../../shared/ui/pages/DetailTable';
+import {FormSection} from '../../../shared/ui/forms/FormParts';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
-import {SyncSummary} from '../../../shared/ui/feedback/SyncSummary';
 import {CandidateActions} from '../../../shared/ui/forms/CandidateActions';
 import {SettingsWorkbook} from '../../configuration-management/components/SettingsWorkbook';
 import type {SettingsWorkbookPort, WorkbookKind} from '../../../shared/api/settings-workbook-port';
@@ -244,14 +247,134 @@ export class CatalogPage extends React.Component<Props, State> {
       this.pending = false;
     }
   };
+  /** 상세: (변경 중인 내용) → 기본 정보 → 등록 및 수정 정보. [적용]은 저장된 변경이 있을 때만 '변경 중인 내용'에 보인다. */
+  private detailView(item: CatalogItem, current: Entry) {
+    const s = this.state;
+    const textName = this.props.kind === 'message' ? '표시 문구' : '설명';
+    const before = item.active;
+    const after = item.candidate;
+    const changes = after
+      ? (
+          [
+            ['이름', before?.name, after.name],
+            ['사용 여부', before ? (before.enabled ? '사용' : '미사용') : undefined, after.enabled ? '사용' : '미사용'],
+            [textName, before?.text, after.text]
+          ] as const
+        )
+          .filter(([, b, a]) => b !== a)
+          .map(([name, b, a]) => [name, b || '—', a || '—'])
+      : [];
+    return (
+      <>
+        {after && (
+          <Section
+            title="변경 중인 내용"
+            caption={before ? '적용하기 전까지는 아래의 현재 설정으로 운영합니다.' : '아직 적용하지 않은 새 항목입니다.'}
+            action={
+              s.snapshot?.canApply ? (
+                <button className="primary" disabled={s.busy} onClick={() => this.setState({confirm: 'apply'})}>
+                  적용
+                </button>
+              ) : undefined
+            }
+          >
+            <DetailTable label="변경 중인 내용" columns={['항목', '현재', '변경 후']} rows={changes} empty="현재 값과 같습니다." />
+          </Section>
+        )}
+        <Section title="기본 정보">
+          <DetailFields
+            fields={[
+              ['식별 코드', current.id],
+              ['그룹', current.group],
+              ['이름', current.name],
+              ['사용 여부', {status: current.enabled ? '사용' : '미사용'}],
+              ['적용 상태', {status: after ? '변경 저장' : '적용 완료'}],
+              ['참조 수', `${current.references}건`],
+              ['구분', current.protected ? '시스템 보호 코드 · 의미와 식별 코드는 바꿀 수 없음' : '사용자 정의'],
+              ['허용 변수', current.variables.map(v => '{' + v + '}').join(', ') || '없음'],
+              [textName, current.text]
+            ]}
+          />
+        </Section>
+        <Section title="등록 및 수정 정보">
+          <DetailFields fields={auditColumns.map((c, i) => [c, auditValues(item.audit)[i]] as const)} />
+        </Section>
+      </>
+    );
+  }
+  /** 등록·수정 입력(공통 입력 표). 그룹·식별 코드는 등록할 때만 정한다. */
+  private form(e: Entry) {
+    const s = this.state;
+    const fixed = s.mode === 'edit';
+    return (
+      <form
+        id="catalog-form"
+        onSubmit={ev => {
+          ev.preventDefault();
+          void this.validate(true);
+        }}
+      >
+        <RequiredNote />
+        <fieldset disabled={s.busy || !!s.confirm}>
+          <FormSection
+            title="기본 정보"
+            note={`허용 변수: ${e.variables.map(v => '{' + v + '}').join(', ') || '없음'} · 다른 설정이 쓰고 있는 항목은 사용 중지할 수 없습니다.`}
+          >
+            <label>
+              그룹
+              <input
+                aria-required={!fixed}
+                disabled={fixed}
+                value={e.group}
+                placeholder={this.props.kind === 'code' ? 'BIZ_CATEGORY' : 'CUSTOM'}
+                onChange={ev => this.change({group: ev.target.value, id: ''})}
+              />
+            </label>
+            <label>
+              식별 코드
+              <input
+                aria-required={!fixed}
+                disabled={fixed}
+                value={e.id}
+                placeholder="GROUP.CODE"
+                onChange={ev => this.change({id: ev.target.value})}
+              />
+            </label>
+            <label>
+              이름
+              <input aria-required="true" maxLength={80} value={e.name} onChange={ev => this.change({name: ev.target.value})} />
+            </label>
+            <label>
+              사용 여부
+              <select
+                disabled={e.protected || e.references > 0}
+                value={e.enabled ? 'Y' : 'N'}
+                onChange={ev => this.change({enabled: ev.target.value === 'Y'})}
+              >
+                <CodeOptions group="USE_YN" />
+              </select>
+            </label>
+            <label className="wide">
+              {this.props.kind === 'message' ? '표시 문구' : '설명'}
+              <textarea aria-required="true" maxLength={1000} rows={4} value={e.text} onChange={ev => this.change({text: ev.target.value})} />
+            </label>
+          </FormSection>
+        </fieldset>
+      </form>
+    );
+  }
   render() {
     const s = this.state,
       kind = this.props.kind,
       title = kind === 'code' ? '공통 코드 관리' : '공통 메시지 관리',
       item = s.snapshot?.items.find(i => entryOf(i).id === s.selected),
       detail = item ? entryOf(item) : null,
+      // 기본 정보는 지금 운영 중인 값(적용값)을 보인다. 아직 한 번도 적용하지 않은 항목만 저장된 값을 보인다.
+      current = item ? item.active || item.candidate : null,
       e = s.entry,
-      editing = ['create', 'edit', 'copy'].includes(s.mode);
+      editing = ['create', 'edit', 'copy'].includes(s.mode),
+      noun = kind === 'code' ? '공통 코드' : '공통 메시지',
+      modeName = s.mode === 'edit' ? '수정' : s.mode === 'copy' ? '복사등록' : '등록';
     const canWrite = !!s.snapshot?.canWrite;
     const route = kind === 'code' ? 'common-codes' : 'common-messages';
     const workbook = this.props.workbook?.supports(route) ? this.props.workbook : undefined;
@@ -289,7 +412,7 @@ export class CatalogPage extends React.Component<Props, State> {
               void this.props.excel
                 ?.exportList(kind === 'code' ? 'common-codes' : 'common-messages', table.columns, list.map(r => r[0]), '', table.values)
                 .then(
-                  r => this.setState({notice: `${r.fileName} (${r.count}건)을 내려받았습니다. 고친 뒤 [엑셀 업로드]로 올리면 변경 후보로 검증합니다.`, error: ''}),
+                  r => this.setState({notice: `${r.fileName} (${r.count}건)을 내려받았습니다. 고친 뒤 [엑셀 업로드]로 올리면 검증한 뒤 변경으로 저장합니다.`, error: ''}),
                   (e: Error) => this.setState({error: e.message})
                 )
             }
@@ -329,203 +452,90 @@ export class CatalogPage extends React.Component<Props, State> {
           />
         )}{' '}
         {s.mode !== 'list' && (
-          <section className="panel record-page">
-            <RecordHeader
-              // 상세 제목은 다른 상세와 같이 '이름 · 식별 코드'로 보인다(04 U83). 등록·수정 화면은 행위 이름을 쓴다.
-              title={
-                s.mode === 'detail' && s.selected
-                  ? ((n = s.snapshot?.items.map(entryOf).find(x => x.id === s.selected)?.name) => (n ? `${n} · ${s.selected}` : s.selected))()
-                  : `${title} ${s.mode === 'edit' ? '수정' : s.mode === 'copy' ? '복사등록' : '신규 등록'}`
-              }
-              eyebrow={`${title} · ${s.mode === 'detail' ? '상세' : s.mode === 'edit' ? '수정' : s.mode === 'copy' ? '복사등록' : '신규 등록'}`}
-              actions={
-                <button disabled={s.busy} onClick={this.close}>
-                  목록으로
-                </button>
-              }
-            />
-            <div className="record-body">
-              {s.mode === 'detail' && detail && item ? (
-                <div className="catalog-group">
-                  <DetailFields
-                    fields={catalogColumns.map(
-                      (c, i) => [c, catalogRows(kind, {...s.snapshot!, items: [item]})[0][i]] as const
-                    )}
-                  />
-                  <section className="record-audit">
-                    <h3>등록 및 수정 정보</h3>
-                    <DetailFields fields={auditColumns.map((c, i) => [c, auditValues(item.audit)[i]] as const)} />
-                  </section>
-                  <section className="catalog-comparison">
-                    <h3>현재 적용값 / 변경 후보</h3>
-                    <div className="form-grid">
-                      {[
-                        {label: '현재 적용값', entry: item.active, empty: '아직 적용된 값이 없습니다.'},
-                        {label: '변경 후보', entry: item.candidate, empty: '저장된 변경 후보가 없습니다.'}
-                      ].map(side => (
-                        <section key={side.label} className="catalog-comparison-side" aria-label={side.label}>
-                          <h4>{side.label}</h4>
-                          {side.entry ? (
-                            <DetailFields
-                              fields={[
-                                ['이름', side.entry.name],
-                                ['사용 여부', side.entry.enabled ? '사용' : '미사용'],
-                                [kind === 'message' ? '표시 문구' : '설명', side.entry.text]
-                              ]}
-                            />
-                          ) : (
-                            <p className="muted">{side.empty}</p>
-                          )}
-                        </section>
-                      ))}
-                    </div>
-                    <SyncSummary
-                      messages={this.props.messages}
-                      generation={s.snapshot!.generation}
-                      candidate={!!item.candidate}
-                    />
-                    <p className="muted">
-                      {detail.protected ? '시스템 보호 코드 · 의미와 식별자는 변경할 수 없습니다.' : '사용자 정의 항목'}{' '}
-                      · 허용 변수: {detail.variables.join(', ') || '없음'} · 변경 버전 {item.revision}
-                    </p>
-                  </section>
-                </div>
-              ) : editing && e ? (
-                <form
-                  id="catalog-form"
-                  onSubmit={ev => {
-                    ev.preventDefault();
-                    void this.validate(true);
-                  }}
-                >
-                  <RequiredNote />
-                  <div className="form-grid">
-                    <label>
-                      그룹
-                      <input
-                        aria-required={s.mode !== 'edit'}
-                        disabled={s.mode === 'edit' || s.busy || !!s.confirm}
-                        value={e.group}
-                        placeholder={kind === 'code' ? 'BIZ_CATEGORY' : 'CUSTOM'}
-                        onChange={ev => this.change({group: ev.target.value, id: ''})}
-                      />
-                    </label>
-                    <label>
-                      식별 코드
-                      <input
-                        aria-required={s.mode !== 'edit'}
-                        disabled={s.mode === 'edit' || s.busy || !!s.confirm}
-                        value={e.id}
-                        placeholder="GROUP.CODE"
-                        onChange={ev => this.change({id: ev.target.value})}
-                      />
-                    </label>
-                    <label>
-                      이름
-                      <input
-                        aria-required="true"
-                        maxLength={80}
-                        disabled={s.busy || !!s.confirm}
-                        value={e.name}
-                        onChange={ev => this.change({name: ev.target.value})}
-                      />
-                    </label>
-                    <label>
-                      사용 여부
-                      <select
-                        disabled={e.protected || e.references > 0 || s.busy || !!s.confirm}
-                        value={e.enabled ? 'Y' : 'N'}
-                        onChange={ev => this.change({enabled: ev.target.value === 'Y'})}
-                      >
-                        <CodeOptions group="USE_YN" />
-                      </select>
-                    </label>
-                    <label className="catalog-wide">
-                      {kind === 'message' ? '표시 문구' : '설명'}
-                      <textarea
-                        aria-required="true"
-                        maxLength={1000}
-                        rows={4}
-                        disabled={s.busy || !!s.confirm}
-                        value={e.text}
-                        onChange={ev => this.change({text: ev.target.value})}
-                      />
-                    </label>
-                  </div>
-                  <p className="muted">
-                    허용 변수: {e.variables.map(v => '{' + v + '}').join(', ') || '없음'} · 참조 중인 항목은 사용 중지할
-                    수 없습니다.
-                  </p>
-                  {kind === 'message' && (
-                    <section className="catalog-comparison">
-                      <h3>문구 미리보기</h3>
-                      <p>{e.text || '—'}</p>
-                    </section>
+          <RecordFrame
+            label={s.mode === 'detail' ? `${title} 상세` : `${noun} ${modeName}`}
+            recordId={s.mode === 'detail' ? s.selected || '' : ''}
+            // 상세 제목은 다른 상세와 같이 '이름 · 식별 코드'(04 U83), 등록·수정은 '대상 + 동작'이다.
+            title={
+              s.mode === 'detail'
+                ? current
+                  ? `${current.name} · ${current.id}`
+                  : s.selected
+                : s.mode === 'edit'
+                  ? `${noun} 수정 · ${s.selected}`
+                  : `${noun} ${modeName}`
+            }
+            actions={
+              s.mode === 'detail' ? (
+                <>
+                  <button disabled={s.busy} onClick={this.close}>
+                    목록으로
+                  </button>
+                  {canWrite && detail && !detail.variables.length && <button onClick={() => this.start('copy')}>복사등록</button>}
+                  {canWrite && detail && (
+                    <button className="primary" onClick={() => this.start('edit')}>
+                      수정
+                    </button>
                   )}
-                </form>
-              ) : null}
-              {s.error && <Feedback kind="error">{s.error}</Feedback>}
-              {s.validated && !s.confirm && <Feedback kind="success">{this.msg('UI.CATALOG_VALIDATED')}</Feedback>}
-              {s.uncertain ? (
-                <button disabled={s.busy} onClick={() => void this.load()}>
-                  다시 조회
+                </>
+              ) : (
+                <button disabled={s.busy} onClick={this.close}>
+                  취소
                 </button>
-              ) : s.confirm === 'apply' ? (
-                <ConfirmDialog
-                  title={this.msg('UI.CATALOG_APPLY_CONFIRM')}
-                  message={`${this.state.selected || ''} · ${this.msg('UI.CATALOG_APPLY_GUIDE')}`}
-                  confirmLabel="확인 · 적용"
-                  busy={s.busy}
-                  confirmDisabled={!s.snapshot?.canApply}
-                  onCancel={() => this.setState({confirm: null})}
-                  onConfirm={() => void this.execute()}
-                />
-              ) : null}
-            </div>
-            <footer className="record-footer">
-              {s.uncertain ? null : editing ? (
+              )
+            }
+            footer={
+              editing && e ? (
                 <CandidateActions
                   formId="catalog-form"
                   busy={s.busy}
                   confirm={s.confirm === 'save'}
-                  uncertain={false}
+                  uncertain={s.uncertain}
                   canValidate={!s.busy}
                   canSave={canWrite}
                   cancelLabel="취소"
                   validateLabel="검증"
-                  saveLabel="저장 확인"
+                  saveLabel="저장"
                   confirmTitle={this.msg(
-                    item?.candidate && e && sameEntry(item.active, e)
-                      ? 'UI.CATALOG_RESTORE_CONFIRM'
-                      : 'UI.CATALOG_CANDIDATE_CONFIRM'
+                    item?.candidate && sameEntry(item.active, e) ? 'UI.CATALOG_RESTORE_CONFIRM' : 'UI.CATALOG_CANDIDATE_CONFIRM'
                   )}
-                  confirmMessage={this.msg('UI.CATALOG_PREVIEW', {name: e?.name || ''})}
-                  confirmLabel="확인 · 저장"
-                  recovery={null}
+                  confirmMessage={this.msg('UI.CATALOG_PREVIEW', {name: e.name})}
+                  confirmLabel="저장"
+                  recovery={
+                    <button disabled={s.busy} onClick={() => void this.load()}>
+                      최신 내용 조회
+                    </button>
+                  }
                   onCancel={this.close}
                   onValidate={() => void this.validate()}
                   onContinue={() => this.setState({confirm: null})}
                   onConfirm={() => void this.execute()}
                 />
-              ) : (
-                <div className="record-actions">
-                  {canWrite && (
-                    <span className="record-actions">
-                      {detail && !detail.variables.length && (
-                        <button onClick={() => this.start('copy')}>복사등록</button>
-                      )}
-                      <button onClick={() => this.start('edit')}>수정</button>
-                    </span>
-                  )}
-                  {item?.candidate && s.snapshot?.canApply && (
-                    <button className="primary" onClick={() => this.setState({confirm: 'apply'})}>
-                      적용
-                    </button>
-                  )}
-                </div>
-              )}
-            </footer>
-          </section>
+              ) : undefined
+            }
+          >
+            {s.mode === 'detail' && item && current ? this.detailView(item, current) : editing && e ? this.form(e) : null}
+            {s.error && <Feedback kind="error">{s.error}</Feedback>}
+            {s.validated && !s.confirm && <Feedback kind="success">{this.msg('UI.CATALOG_VALIDATED')}</Feedback>}
+            {s.uncertain && !editing && (
+              <p>
+                <button disabled={s.busy} onClick={() => void this.load()}>
+                  최신 내용 조회
+                </button>
+              </p>
+            )}
+            {s.confirm === 'apply' && (
+              <ConfirmDialog
+                title={this.msg('UI.CATALOG_APPLY_CONFIRM')}
+                message={`${s.selected || ''} · ${this.msg('UI.CATALOG_APPLY_GUIDE')}`}
+                confirmLabel="적용"
+                busy={s.busy}
+                confirmDisabled={!s.snapshot?.canApply}
+                onCancel={() => this.setState({confirm: null})}
+                onConfirm={() => void this.execute()}
+              />
+            )}
+          </RecordFrame>
         )}
       </div>
     );

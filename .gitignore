@@ -4,6 +4,7 @@
 *.[mM][dD]
 *.[mM][aA][rR][kK][dD][oO][wW][nN]
 !/README.md
+!/AGENTS.md
 [jJ][aA][gG]-[pP][hH][aA][sS][eE]1-*
 [jJ][aA][gG]-[vV]*-[wW][oO][rR][kK][iI][nN][gG]*
 [jJ][aA][gG]-[vV]*-[vV][sS][cC][oO][dD][eE]-[rR][oO][oO][tT]*
@@ -74,20 +75,29 @@ Thumbs.db
 *.[rR][aA][rR]
 *.[tT][gG][zZ]
 
-# UI 검토 소스 및 빌드 도구는 Git에서 관리한다.
-# 개발 PC 간 동일한 시안 빌드 환경을 유지하기 위한 정책이다.
-!/admin-ui/review/
-!/admin-ui/review.html
+# 검토 자산은 로컬에 보존한다. 이미 추적된 파일은 별도 승인 후 처리한다.
+/admin-ui/review/
+/admin-ui/review.html
+/admin-ui/index.html
+# 빌드 도구 예외는 유지한다.
 !/admin-ui/tools/offline-preview.cjs
 !/admin-ui/tools/standalone-preview.cjs
 
 # UI 검토용 생성 결과물은 Git에서 제외한다.
-# /admin-ui/preview.html
-# /admin-ui/index.html
+/admin-ui/preview.html
 
 # Markdown, Word 문서 및 docs 디렉터리 Git 관리 허용
 !*.[mM][aA][rR][kK][dD][oO][wW][nN]
 !*.[dD][oO][cC]
 !/docs/
+# 정식 제공 경로의 제품 매뉴얼만 Markdown 제외 규칙에서 해제한다.
+!/docs/user-guide.md
+!/docs/guide/**/*.md
+!/docs/reference/**/*.md
+!/docs/config/**/*.md
+!/docs/examples/**/*.md
 
-# 내부 정본 5종: 로컬에서만 관리하고 저장소에 올리지 않는다(위 문서 허용 규칙보다 뒤에 두어 우선 적용)
+# 내부 정본과 개발 진행 기록은 로컬에만 둔다.
+/JAG-0[1-4]-*
+/REQUIREMENTS.md
+/DEVELOPMENT-STATUS.md

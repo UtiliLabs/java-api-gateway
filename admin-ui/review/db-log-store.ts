@@ -69,7 +69,7 @@ export function createDbLogStore(
   };
   const check = (cmd: DbLogCommand, permission: string) => {
     permit(permission);
-    if (cmd.revision !== revision) throw new DbLogError(409, '설정이 변경되었습니다. 최신 후보를 확인하세요.');
+    if (cmd.revision !== revision) throw new DbLogError(409, '설정이 그 사이 바뀌었습니다. 다시 조회하세요.');
     validateDbLog(cmd.values, limits());
   };
   // 검증은 무부작용, 저장은 후보만 생성한다. 활성 설정과 기존 기록을 변경하는 경로가 없다.

@@ -167,7 +167,7 @@ export function catalogRows(kind: CatalogKind, s: CatalogSnapshot): string[][] {
       e.name,
       e.text,
       e.enabled ? '사용' : '미사용',
-      item.candidate ? '변경 후보' : '적용 완료',
+      item.candidate ? '변경 저장' : '적용 완료',
       String(e.references)
     ];
   });

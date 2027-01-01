@@ -217,7 +217,7 @@ jag:
 | `GATEWAY` | HTTP/HTTPS API Gateway 전체(항상 켜짐) | — |
 | `TCP` | TCP 전문 수신·송신, TCP Health, TCP Polling 업무 | Polling은 `JOB` |
 | `KAFKA` · `RABBITMQ` | 메시징 수신·송신 | — |
-| `JOB` | 처리 단계 거래(파일·DB·TCP Polling SRC 선택지와 처리 단계 입력)·스케줄·영업일 캘린더·실행 현황, 수동 실행·재처리·외부 On-Demand | — |
+| `JOB` | 처리 단계 거래(파일·DB·TCP Polling SRC 선택지와 처리 단계 입력)·스케줄·캘린더·실행 현황, 수동 실행·재처리·외부 On-Demand | — |
 | `FILE` | SFTP·로컬 디렉터리 파일 연계, CHK | `JOB` |
 | `JDBC` | DB 조회·반영, DB to DB | `JOB` |
 | `EDI` | EDIFACT·X12 파일 형식 | `FILE` |
@@ -242,7 +242,7 @@ jag:
 
 | 설정 | 값 | 기본 | 의미 |
 |---|---|---|---|
-| `jag.stats.enabled` (환경 변수 `JAG_STATS_ENABLED`) | `true` · `false` | `true` | 거래 통계 수집·집계 여부. `false`면 기록기를 no-op으로 조립하고 저장·집계 작업을 예약하지 않으며 [거래 통계] 메뉴를 숨긴다 |
+| `jag.stats.enabled` (환경 변수 `JAG_STATS_ENABLED`) | `true` · `false` | `true` | 거래 통계 수집·집계 여부. `false`면 거래 기록을 그대로 적재하되 통계 합산·주기 집계를 끄고 [거래 통계] 메뉴를 숨긴다 |
 
 - 기동 설정이다(조립 범위를 정한다). 바꿀 때는 다른 기동 설정처럼 [Drain] → 재기동 → [복귀]로 한 대씩 바꾼다. 역할이 `ADMIN`인 노드는 거래를 받지 않으므로 기록하지 않고 조회만 한다.
 - 켜 두어도 거래 처리 경로에 통계용 코드·DB 쓰기가 없다. 저널 적재기가 거래 기록을 적재하는 같은 transaction에서 시간 집계를 갱신한다(U59, 유실 없음·중복 없음). 수집량은 묶음당 키 상한·'기타' 접기로 제한한다. 상세는 [핵심 엔진 §거래 통계](../reference/core-engine-design.md#거래-통계-수집집계-04-u55u57).
@@ -288,7 +288,7 @@ D01은 승인된 Java 25 / 외부 Tomcat 11 / PostgreSQL 17 / 단일 WAR을 유�
 |---|---|---|
 | P01 / D01 | 지원 후보별 JDK 배포판·정확 버전, Tomcat·DB·client·broker 정확 버전, OS, TLS/인증 방식, SHA-256/lock·전이 의존·SPDX/NOTICE/SBOM·취약점 판정 기록. 승인된 Apache-2.0 제품 배포와 양립하는 라이선스 경로를 해당 배포물 원문으로 검증. | 다운로드만으로 PASS 금지. 정확 조합으로 깨끗한 빌드/기동/종료 및 배포물 감사 성공; 미확정 조합은 미지원 표기. 기존 승인 범위 충족 불가 시 해당 조합만 차단하고 사용자 결정 요청. |
 | P01 / D01 | 외부 broker·DNS 접속 대상이 없는 HTTP 전용 설치/초기화/재실행 및 0대 사전 설정; Kafka/Rabbit 비활성, 등록하되 미사용, 준비 실패 각각 비교. | 해당 Adapter의 client/socket/thread/worker/queue·재접속 작업 0. 의존 JAR 존재는 사용 중 아님. HTTP/ADM/기존 설치·보안 경계 정상, 업무 없는 설치에서 broker 연결 시도 0. |
-| P02 / D03 | 승인된 Kafka와 RabbitMQ 버전 조합 각각에서 TLS/인가, SRC·TGT 별도 및 HTTP 포함 9조합, 동일 제품 다른 cluster/queue/topic. client ownership과 단계별 생성/close, 부분 준비 실패/반복 enable-disable/restart, 소비·발행·재연결·이전 epoch 차단 및 원천 완료. | 기존 MSG-01~11/M03~07의 결과 및 유실/중복/UNKNOWN 계약을 실제 대조. 연결/worker 등의 종료 후 살아 있는 소유 handle 0; 정상 HTTP와 다른 Adapter 영향을 CAP/S 조건으로 비교. |
+| P02 / D03 | 승인된 Kafka와 RabbitMQ 버전 조합 각각에서 TLS/인가, SRC·TGT 별도 및 HTTP/HTTPS·TCP·Kafka·RabbitMQ 16조합(04 U66), 동일 제품 다른 cluster/queue/topic. TCP 포함 조합은 P13 후 I6에서 전문 길이·분할·병합·연결 종료·재접속을 포함해 별도 검증한다. client ownership과 단계별 생성/close, 부분 준비 실패/반복 enable-disable/restart, 소비·발행·재연결·이전 epoch 차단 및 원천 완료. | 기존 MSG-01~11/M03~07의 결과 및 유실/중복/UNKNOWN 계약을 실제 대조. 연결/worker 등의 종료 후 살아 있는 소유 handle 0; 정상 HTTP와 다른 Adapter 영향을 CAP/S 조건으로 비교. |
 | P11 / D01·D03·D10 | 동일 schema를 읽는 구·신 WAR의 교차 부팅/rolling 적용, 후보와 활성 세대·client 자원 합산, 재배포/종료 후 이전 classloader/thread/socket/connection/작업이 남지 않는지 반복 확인. DB schema version과 typed config 문서 version 및 release digest, 키 버전, 원천 identity/offset/delivery·intent/UNKNOWN·권위 호환을 사전 비교. | 호환성 검증된 구·신 조합에서만 혼합 가동. 구버전이 새 필드/권위 의미를 안전하게 해석 못 하면 사전 차단 및 승인된 순차 전환. 실패 시 새 유입 차단·기존 진행 거래 drain/UNKNOWN 보존, 실패 노드 격리; 정상 활성/안전 구버전 유지. |
 | P11 / D01·D12 | migration 설치 계정만 실행, 운영 계정 migration 금지. migration 전 일관 백업과 호환/복구 시험, 새 schema에서 구 WAR 재기동 가능 여부 확인. 롤백은 승인된 호환 WAR+현재 권위와 새 설정 generation으로 수행. | 파괴적인 자동 downgrade/DB repair/offset reset 금지. 이전 권위 epoch/ACK와 외부 효과를 복원으로 되돌리지 않음. 호환 불가하면 외부 DBA 복구 절차와 서비스 차단 범위를 확인 후 사용자 결정; 실물 검증 없이 운영 지원 주장 금지. |
 

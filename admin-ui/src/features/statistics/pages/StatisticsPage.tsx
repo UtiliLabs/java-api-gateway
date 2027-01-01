@@ -1,7 +1,8 @@
 import * as React from 'react';
+import {DateField} from '../../../shared/ui/forms/DateField';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {paginationItems} from '../../../shared/ui/tables/RecordsTable';
-import {defaultPageSize, preferenceSizes} from '../../../shared/ui/tables/table-preferences';
+import {chartPageSize, preferenceSizes} from '../../../shared/ui/tables/table-preferences';
 import {SearchConditions} from '../../../shared/ui/search/SearchConditions';
 import type {SearchField, SearchSlot} from '../../../shared/ui/search/search-conditions';
 import {TrendChart} from '../components/TrendChart';
@@ -53,7 +54,7 @@ interface State {
   busy: boolean;
   error: string;
   notice: string;
-  /** 구분별 표의 현재 페이지·페이지당 건수(공통 목록과 같은 공통 코드 LIST_PAGE_SIZE 선택지·LIST_PAGE_DEFAULT 기본값, 04 U78). */
+  /** 구분별 표의 현재 페이지·페이지당 건수(공통 코드 LIST_PAGE_SIZE 선택지 · 차트 화면 기본값 LIST_PAGE_DEFAULT/CHART, 04 U78). */
   page: number;
   size: number;
   /** 초기화 시 추가 조건 입력을 다시 그리기 위한 토큰. */
@@ -149,7 +150,7 @@ export class StatisticsPage extends React.Component<Props, State> {
   constructor(props: Props) {
     super(props);
     const q = this.initial();
-    this.state = {draft: q, extra: [], applied: q, appliedExtra: [], options: null, result: null, busy: false, error: '', notice: '', page: 1, size: defaultPageSize, resetToken: 0};
+    this.state = {draft: q, extra: [], applied: q, appliedExtra: [], options: null, result: null, busy: false, error: '', notice: '', page: 1, size: chartPageSize, resetToken: 0};
   }
   /** 빠른 기간의 기준일: 오늘 집계가 있으면 오늘, 없으면 어제(서버가 알려 준 최근 집계 일자 기준). */
   private anchor(options = this.state?.options): string {
@@ -268,13 +269,13 @@ export class StatisticsPage extends React.Component<Props, State> {
       );
     }
     return (
-      <input
+      <DateField
         className="search-value"
-        aria-label={label}
-        type={p === 'day' || p === 'hour' ? 'date' : 'month'}
+        kind={p === 'day' || p === 'hour' ? 'date' : 'month'}
+        label={label}
         value={this.state.draft[key]}
-        aria-invalid={invalid}
-        onChange={e => this.change({[key]: e.target.value} as Partial<UsageQuery>)}
+        invalid={invalid}
+        onChange={v => this.change({[key]: v} as Partial<UsageQuery>)}
       />
     );
   };
@@ -313,15 +314,6 @@ export class StatisticsPage extends React.Component<Props, State> {
     this.setState(s => ({draft, extra, resetToken: s.resetToken + 1}));
     void this.load(draft, extra);
   };
-  /** 적용된 조건 요약(검색 패널 아래 한 줄, 거래 로그의 적용 기간 줄과 같은 위치·형식). */
-  private summary(): string {
-    const a = this.state.applied;
-    const filters = this.state.appliedExtra
-      .filter(x => typeof x.value === 'string' && x.value)
-      .map(x => `${filterLabels[x.field as FilterKey] || x.field} ${x.value as string}`);
-    // 입력 칸은 초안일 수 있으므로 이 줄은 '지금 보이는 결과'의 조건임을 밝힌다([조회] 전 단위·기간을 바꿔도 혼동 없음).
-    return '조회 결과: ' + [`${periodLabels[a.period]} ${a.from} ~ ${a.to}`, `${groupLabels[a.group]}별`, ...filters].join(' · ');
-  }
   render() {
     const {draft: d, applied: q, options, result, busy, error, notice} = this.state;
     // 기간·입력 오류는 입력 즉시 보이고 [조회]를 막는다. 서버도 같은 규칙으로 다시 거절한다(04 U56).
@@ -339,10 +331,7 @@ export class StatisticsPage extends React.Component<Props, State> {
     return (
       <div className="stat-page">
         <section className="panel history-search" aria-label="통계 검색 조건">
-          <div className="history-search-head">
-            <h3>검색 조건</h3>
-            <span className="fine">Asia/Seoul (KST) · 시간별 최근 35일 중 7일 · 일별 최대 93일 · 월별 최대 36개월 · 연별 최대 10년</span>
-          </div>
+          {/* 다른 목록과 같이 검색 칸만 둔다. 시간대·단위별 기간 상한 안내는 화면 도움말에 있다(04 U95). */}
           <form
             role="search"
             aria-label="검색 조건"
@@ -422,10 +411,6 @@ export class StatisticsPage extends React.Component<Props, State> {
           </form>
           {(error || problem) && <Feedback kind="error">{error || problem} 이전 조회 결과를 유지합니다.</Feedback>}
           {notice && <Feedback kind="success">{notice}</Feedback>}
-          <div className="fine history-confirmed">
-            {this.summary()}
-            {result && <> · 집계 기준 {result.collectedUntil}</>}
-          </div>
         </section>
 
         {s && (
@@ -488,7 +473,6 @@ export class StatisticsPage extends React.Component<Props, State> {
           <section className="panel stat-hours" aria-label="시간대별 분포">
             <div className="stat-head">
               <h2>시간대별 분포</h2>
-              <span className="muted">조회 기간의 시각별 하루 평균 · TPS는 그 시간의 평균 초당 건수</span>
             </div>
             {result.hours ? (
               <HourProfile hours={result.hours} />
@@ -504,7 +488,6 @@ export class StatisticsPage extends React.Component<Props, State> {
           <section className="panel stat-codes-panel" aria-label="응답 코드 분포">
             <div className="stat-head">
               <h2>응답 코드 분포</h2>
-              <span className="muted">대상 시스템이 돌려준 코드와 게이트웨이가 만든 코드(차단·제한·시간 초과)를 함께 셉니다.</span>
             </div>
             {/* 2xx가 대부분이라 막대 한 줄로는 오류 코드가 보이지 않는다: 코드 계열 합계를 먼저 보이고, 코드별은 칩으로 나열한다. */}
             <div className="stat-classes">
@@ -540,11 +523,10 @@ export class StatisticsPage extends React.Component<Props, State> {
           <section className="panel stat-group-panel" aria-label={`${groupLabels[q.group]}별 집계`}>
               <div className="stat-head">
                 <h2>{groupLabels[q.group]}별</h2>
-                <span className="muted">{drillable(q.group) ? '행을 누르면 같은 조건의 거래 로그로 이동합니다(최대 24시간).' : `거래 로그로 보려면 기준을 거래로 바꿔 좁히세요.`}</span>
               </div>
               <div className="list-meta">
                 <span>
-                  검색 결과 <b>{result.rows.length}</b>건
+                  검색 결과 <b>{result.rows.length}</b>건<span className="muted"> · 집계 기준 {result.collectedUntil}</span>
                 </span>
                 <div className="table-actions">
                   {this.props.canExport && (
@@ -572,35 +554,35 @@ export class StatisticsPage extends React.Component<Props, State> {
                 <table className="detail-table stat-table">
                   <thead>
                     <tr>
-                      <th className="left">{groupLabels[q.group]}</th>
-                      <th className="right">총 거래</th>
-                      <th className="right">성공</th>
-                      <th className="right">실패</th>
-                      <th className="right" title="실패 중 게이트웨이가 TGT 호출 전에 막은 건수">차단·제한</th>
-                      <th className="right">실패율</th>
-                      <th className="right">평균</th>
-                      <th className="right">P95</th>
-                      <th className="right">최대</th>
+                      <th>{groupLabels[q.group]}</th>
+                      <th className="col-num">총 거래</th>
+                      <th className="col-num">성공</th>
+                      <th className="col-num">실패</th>
+                      <th className="col-num" title="실패 중 게이트웨이가 TGT 호출 전에 막은 건수">차단·제한</th>
+                      <th className="col-num">실패율</th>
+                      <th className="col-num">평균</th>
+                      <th className="col-num">P95</th>
+                      <th className="col-num">최대</th>
                       {narrowable(q.group) && <th className="col-center" title="이 행만 남기고 다른 기준으로 나눠 봅니다">좁혀 보기</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {result.rows.slice((this.state.page - 1) * size, this.state.page * size).map(r => (
                       <tr key={r.key} className={drillable(q.group) ? 'stat-link' : ''} onClick={() => this.drill(r)} tabIndex={drillable(q.group) ? 0 : -1} onKeyDown={e => e.key === 'Enter' && this.drill(r)}>
-                        <td className="left">
+                        <td>
                           {/* 식별자와 이름을 한 묶음으로 둬 머리글 시작선과 맞춘다. */}
                           <span>
                             <b>{r.key}</b> <span className="muted">{r.name}</span>
                           </span>
                         </td>
-                        <td className="right">{n(r.total)}</td>
-                        <td className="right">{n(r.success)}</td>
-                        <td className={'right' + (r.fail ? ' stat-fail' : '')}>{n(r.fail)}</td>
-                        <td className="right">{n(r.blocked)}</td>
-                        <td className="right">{rate(r.fail, r.total)}%</td>
-                        <td className="right">{ms(r.avgMs)}</td>
-                        <td className="right">{ms(r.p95Ms)}</td>
-                        <td className="right">{ms(r.maxMs)}</td>
+                        <td className="col-num">{n(r.total)}</td>
+                        <td className="col-num">{n(r.success)}</td>
+                        <td className={'col-num' + (r.fail ? ' stat-fail' : '')}>{n(r.fail)}</td>
+                        <td className="col-num">{n(r.blocked)}</td>
+                        <td className="col-num">{rate(r.fail, r.total)}%</td>
+                        <td className="col-num">{ms(r.avgMs)}</td>
+                        <td className="col-num">{ms(r.p95Ms)}</td>
+                        <td className="col-num">{ms(r.maxMs)}</td>
                         {narrowable(q.group) && (
                           <td className="col-center">
                             <button

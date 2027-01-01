@@ -9,7 +9,8 @@ import {
   validateDbLog
 } from './db-policy';
 /** A.17 LGC-06/07/10/11/COPY. 공통 모드·정리 시간은 입력 DTO에 포함하지 않는다. */
-export type ScopeKind = 'Adapter' | 'API';
+/** 적용 범위 코드(공통 코드 LOG_SCOPE의 ADAPTER·API). 표시 이름은 [공통 코드 관리]가 정한다. */
+export type ScopeKind = 'ADAPTER' | 'API';
 export type Override<T> = T | 'INHERIT';
 export interface ExceptionTarget {
   kind: ScopeKind;
@@ -51,7 +52,7 @@ export interface DbExceptionPort {
 }
 export const emptyException = (): ExceptionValues => ({
   id: '',
-  kind: 'Adapter',
+  kind: 'ADAPTER',
   targetId: '',
   requestMode: 'INHERIT',
   responseMode: 'INHERIT',

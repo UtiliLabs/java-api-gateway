@@ -34,7 +34,7 @@ const rangeOf = (f: FieldSpec): string => {
 
 /** 설명이 따로 없는 칸의 기본 문장. 입력 종류에서 정한다. */
 const fallback = (f: FieldSpec): string => {
-  if (f.kind === 'id') return '화면이 ID 표준에 맞는 다음 번호를 제안합니다. ID 표준을 지키면 직접 고칠 수 있습니다.';
+  if (f.kind === 'id') return '화면이 추천 형식의 다음 번호를 제안합니다. 추천은 강제가 아니며 영문·숫자·- _ . : 2~64자 안에서 다른 ID를 직접 써도 됩니다. 등록 후에는 바꿀 수 없습니다.';
   if (f.key === 'name') return '목록과 선택 상자에서 알아볼 수 있는 업무 이름을 적습니다.';
   if (f.codeGroup) return `공통 코드 '${codeGroups[f.codeGroup].label}'에서 고릅니다.`;
   if (f.options) return '등록된 항목에서 고릅니다.';

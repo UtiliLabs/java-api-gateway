@@ -13,7 +13,7 @@ export class ExcelToolbar extends React.Component<{onFile: (file: File) => void;
           <span className="excel-inline-actions">
             <button
               disabled={!!this.props.disabledReason}
-              title={this.props.disabledReason || '[엑셀 다운로드]로 받은 파일(같은 양식)을 고쳐 올립니다. 올린 내용은 검증 후 변경 후보로 저장됩니다.'}
+              title={this.props.disabledReason || '[엑셀 다운로드]로 받은 파일(같은 양식)을 고쳐 올립니다. 올린 내용은 검증한 뒤 변경으로 저장하며, 승인·적용하면 반영됩니다.'}
               onClick={() => this.input?.click()}
             >
               엑셀 업로드

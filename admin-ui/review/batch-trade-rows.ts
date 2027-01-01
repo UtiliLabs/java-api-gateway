@@ -42,7 +42,8 @@ export function batchTradeRows(rows: readonly (readonly string[])[], channels: r
     revision: 1,
     enabled: r[6] === '사용',
     candidateStatus: r[7] && r[7] !== '적용 완료' ? r[7] : '',
-    syncStatus: r[7] === '적용 완료' ? '적용 완료' : '미확인',
+    // 적용 상태가 있으면(적용 대기 등) 아직 운영에 올린 적이 없는 것이라 '미적용'으로 둔다('적용 미확인' 경고는 인스턴스 응답을 모를 때만).
+    syncStatus: r[7] === '적용 완료' ? '적용 완료' : r[7] ? '미적용' : '미확인',
     referenceSearch: [r[3] || '', r[4] || ''],
     virtualStatus: '해당 없음'
   }));

@@ -1,11 +1,11 @@
 import {managedAudit} from './audit-fixture';
+import {ConfigurationListRow, ConfigurationRoute} from '../src/features/configuration-management/model/configuration-list';
 import {
-  ConfigurationListRow,
-  ConfigurationRoute
-} from '../src/features/configuration-management/model/configuration-list';
-import {Item, NodeSample, key, syncState, adapterFamily, apiSourceRefs, channelLabel, channelIdFor, channelOf, orderChannels, parseTradeRow, type AdapterChannel} from './design-model';
+  Item, NodeSample, key, syncState, adapterFamily, apiSourceRefs, channelLabel, channelIdFor, channelOf, orderChannels,
+  parseTradeRow, type AdapterChannel
+} from './design-model';
 import {protocolName, type AdapterProtocol} from './messaging-model';
-import {channelRef, familyChannels, parseChannelRef} from '../src/shared/config/adapter-channels';
+import {familyChannels, parseChannelRef} from '../src/shared/config/adapter-channels';
 import {channelSummary} from './adapter-catalog';
 import {adapterHealth} from '../src/shared/config/adapter-channels';
 import {channelState} from './protocol-detail';
@@ -170,7 +170,7 @@ export function projectConfiguration(
     virtualStatus: isApi
       ? // 가상 응답 기본값은 OFF(C259). 설정이 없는 기존 거래도 미사용으로 표시한다.
         (i.api?.virtualResponse?.enabled ? '사용' : '미사용') +
-        (i.candidate?.api?.virtualResponse?.enabled ? ' (후보 사용)' : '')
+        (i.candidate?.api?.virtualResponse?.enabled ? ' (변경 후 사용)' : '')
       : undefined
   };
 }

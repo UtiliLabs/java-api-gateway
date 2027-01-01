@@ -26,7 +26,7 @@ export const codeGroups = {
   USE_YN: {label: '사용 여부', protected: true},
   USE_STATE: {label: '사용 상태', protected: true},
   APPLY_STATE: {label: '적용 상태', protected: true},
-  CANDIDATE_STAGE: {label: '변경 후보 단계', protected: true},
+  CANDIDATE_STAGE: {label: '진행 단계', protected: true},
   INSTANCE_APPLY: {label: '인스턴스 적용', protected: true},
   DEPLOY_STATE: {label: '설정 적용 상태', protected: true},
   APPROVAL_STATE: {label: '승인 상태', protected: true},
@@ -91,6 +91,7 @@ export const codeGroups = {
   MENU_KIND: {label: '메뉴 유형', protected: true},
   MENU_LEVEL: {label: '메뉴 단계', protected: true},
   MENU_VISIBILITY: {label: '메뉴 표시 여부', protected: true},
+  MENU_AUDIENCE: {label: '메뉴 사용 대상', protected: true},
   LOG_CAPTURE: {label: '로그 수집 범위', protected: true},
   PROTECT_SCOPE: {label: '자동 통제 범위', protected: true},
   PROTECT_STATE: {label: '자동 통제 상태', protected: true},
@@ -127,7 +128,6 @@ export const codeGroups = {
   CONTENT_TYPE: {label: 'Content-Type', protected: false},
   CHARSET: {label: '문자셋', protected: false},
   PORT_KIND: {label: '포트 용도', protected: true},
-  APPROVAL_MODE: {label: '승인 정책', protected: true},
   SYNC_SCOPE: {label: '적용 범위', protected: true},
   // 04 U86: 적용 방식. 순차 적용 가능 여부는 변경 내용으로 서버가 판정한다(apply-plan.ts rollingBlockers).
   APPLY_MODE: {label: '적용 방식', protected: true},
@@ -184,7 +184,6 @@ export const codeGroups = {
   EDI_STANDARD: {label: 'EDI 표준', protected: true},
   ALERT_SEVERITY: {label: '알림 심각도', protected: true},
   FILE_FORMAT: {label: '파일 형식', protected: true},
-  HOLIDAY_SOURCE: {label: '공휴일 자료', protected: true},
   RETRY_SCOPE: {label: '재처리 범위', protected: true},
   LIST_PAGE_SIZE: {label: '목록 페이지당 건수', protected: false},
   LIST_PAGE_DEFAULT: {label: '목록 기본 건수', protected: false}
@@ -202,7 +201,7 @@ export const missingCodeReason = (group: CodeGroupId) =>
   `공통 코드 '${codeGroups[group].label}'(${group}) 그룹이 없거나 비어 있어 선택할 수 없습니다. [공통 코드 관리]에서 확인하세요.`;
 
 /**
- * 표시 값 비교. 목록 칸이 'HTTPS → HTTPS', 'Slack · 1개', '미사용 (후보 사용)'처럼 코드 이름을 품은 묶음일 때도
+ * 표시 값 비교. 목록 칸이 'HTTPS → HTTPS', 'Slack · 1개', '미사용 (변경 후 사용)'처럼 코드 이름을 품은 묶음일 때도
  * 구성 토큰이 코드 이름과 같으면 일치로 본다.
  */
 export const codeMatches = (cell: string, name: string) =>

@@ -1,5 +1,6 @@
 import React from 'react';
 import {CodeOptions} from '../src/shared/codes/CodeOptions';
+import {FormGroup} from '../src/shared/ui/forms/FormParts';
 import {fileEnvironment, type FileFields, type JdbcFields, type JobProtocol} from './batch-adapter-model';
 
 /**
@@ -18,7 +19,7 @@ export function BatchAdapterFields(props: {
   const {protocol: p, jdbc: j, file: f} = props;
   if (p === 'JDBC')
     return (
-      <div className="rv-grid two">
+      <FormGroup title="DB 연결">
         <label>
           DB 종류
           <select aria-label="DB 종류" aria-required="true" value={j.dbKind} onChange={e => props.onJdbc({dbKind: e.target.value, driverRef: ''})}>
@@ -33,7 +34,7 @@ export function BatchAdapterFields(props: {
               <option key={d}>{d}</option>
             ))}
           </select>
-          <small className="muted">PostgreSQL Driver는 WAR에 들어 있습니다. 그 밖의 Driver는 설치자가 drivers 폴더에 두고 SHA-256으로 등록·승인한 것만 목록에 나옵니다.</small>
+          <span className="id-hint">설치 때 등록·승인한 Driver만 목록에 나옵니다.</span>
         </label>
         <label>
           DB 접속 계정
@@ -45,24 +46,25 @@ export function BatchAdapterFields(props: {
           </select>
         </label>
         <label>
-          연결 풀 최대
+          연결 풀 최대 (개)
           <input aria-label="연결 풀 최대" inputMode="numeric" value={j.poolMax} onChange={e => props.onJdbc({poolMax: e.target.value})} />
         </label>
         <label>
-          연결 획득 대기(ms)
+          연결 획득 대기 (ms)
           <input aria-label="연결 획득 대기" inputMode="numeric" value={j.acquireMs} onChange={e => props.onJdbc({acquireMs: e.target.value})} />
         </label>
         <label>
-          조회 제한 시간(초)
+          조회 제한 시간 (초)
           <input aria-label="조회 제한 시간" inputMode="numeric" value={j.queryTimeoutSec} onChange={e => props.onJdbc({queryTimeoutSec: e.target.value})} />
         </label>
-        <label className="rv-check">
-          <input type="checkbox" checked={j.readOnly} onChange={e => props.onJdbc({readOnly: e.target.checked})} /> 읽기 전용 계정(SRC 조회 전용 권장)
+        <label className="check-field">
+          읽기 전용 계정
+          <input type="checkbox" checked={j.readOnly} title="조회만 하는 SRC는 읽기 전용 계정을 권장합니다." onChange={e => props.onJdbc({readOnly: e.target.checked})} />
         </label>
-      </div>
+      </FormGroup>
     );
   return (
-    <div className="rv-grid two">
+    <FormGroup title="파일 연결" note={p === 'LOCAL_FILE' ? `허용된 기준 경로: ${fileEnvironment.localRoots.join(' · ')}` : undefined}>
       {p !== 'LOCAL_FILE' && (
         <>
           <label>
@@ -84,16 +86,15 @@ export function BatchAdapterFields(props: {
         <label>
           호스트 키 지문
           <input aria-label="호스트 키 지문" aria-required="true" value={f.hostKey} placeholder="SHA256:…" onChange={e => props.onFile({hostKey: e.target.value})} />
-          <small className="muted">처음 접속에서 자동 신뢰하지 않습니다. 상대 서버 관리자에게 받은 지문을 입력합니다.</small>
+          <span className="id-hint">상대 서버 관리자에게 받은 지문을 입력합니다. 처음 접속에서 자동으로 믿지 않습니다.</span>
         </label>
       )}
-      {p === 'LOCAL_FILE' && <p className="rv-caption">허용된 기준 경로: {fileEnvironment.localRoots.join(' · ')}</p>}
       <label>
-        최대 파일 크기(MB)
+        최대 파일 크기 (MB)
         <input aria-label="최대 파일 크기" inputMode="numeric" value={f.maxFileMb} onChange={e => props.onFile({maxFileMb: e.target.value})} />
       </label>
       <label>
-        임시 저장 상한(MB)
+        임시 저장 상한 (MB)
         <input aria-label="임시 저장 상한" inputMode="numeric" value={f.tempQuotaMb} onChange={e => props.onFile({tempQuotaMb: e.target.value})} />
       </label>
       <label>
@@ -101,9 +102,9 @@ export function BatchAdapterFields(props: {
         <input aria-label="동시 전송 수" inputMode="numeric" value={f.concurrency} onChange={e => props.onFile({concurrency: e.target.value})} />
       </label>
       <label>
-        전송 제한 시간(초)
+        전송 제한 시간 (초)
         <input aria-label="전송 제한 시간" inputMode="numeric" value={f.timeoutSec} onChange={e => props.onFile({timeoutSec: e.target.value})} />
       </label>
-    </div>
+    </FormGroup>
   );
 }

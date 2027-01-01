@@ -24,6 +24,8 @@ def require(ok, msg):
 
 
 def source(doc):
+    # 02는 04 U96으로 md가 되었다. md는 이 도구 없이 바로 읽는다.
+    require(doc != '02', '02는 JAG-02-Admin-UI-Contract.md를 직접 읽는다(04 U96)')
     paths = list(ROOT.glob(f'JAG-{doc}-*.docx')) if doc != 'catalog' else list((ROOT/'docs/reference').glob('catalog-ui-design-*.docx'))
     require(len(paths) == 1, f'{doc}: 단일 원천 필요')
     return paths[0]

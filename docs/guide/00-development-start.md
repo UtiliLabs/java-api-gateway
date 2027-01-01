@@ -21,7 +21,7 @@ JAG 서버 개발을 맡은 사람(또는 AI)이 **첫날 읽는 문서**입니�
 
 ## 2. 이미 준비된 것
 
-> **프로젝트 폴더를 통째로 넘기세요.** `admin-ui/review/`, `admin-ui/index.html`, `.jag-local/`은 Git에 올라가지 않습니다. 저장소만 복제하면 옮길 화면과 시험 도구가 빠집니다.
+> **인수 전에 작업 트리와 Git 색인을 대조합니다.** 정본과 검토 자산은 로컬 전용입니다. 제외 규칙을 추가해도 이미 추적 중인 파일은 남습니다. `git ls-files -- admin-ui/review admin-ui/index.html`로 확인하고, 추적 중인 검토 자료는 공개 전에 승인된 절차로 정리합니다. 로컬 정본과 검수 도구가 있는 작업 트리에서 시작합니다.
 
 | 준비물 | 위치 | 쓰임 |
 |---|---|---|
@@ -38,7 +38,7 @@ JAG 서버 개발을 맡은 사람(또는 AI)이 **첫날 읽는 문서**입니�
 | 묶음 | 옮길 파일 | 옮길 곳 |
 |---|---|---|
 | I2 | `DesignWorkspace.tsx`의 Adapter·거래 편집, `AdapterChannelEditor.tsx`·`HttpFields.tsx`·`TcpFields.tsx`·`BatchAdapterFields.tsx`, `ApiRouteReview.tsx` | `features/configuration-management` |
-| I3 | `DesignWorkspace.tsx`의 설정 변경 승인·설정 적용(적용 방식·적용 계획·롤백)·승인 정책. 롤백 신청 예시(`rollback-store.ts`)와 적용 판정(`apply-plan.ts`는 이미 `src`)은 서버 포트로 | `features/api-approval`, `features/deployment-history` |
+| I3 | `DesignWorkspace.tsx`의 설정 변경 승인·설정 적용(적용 방식·적용 계획·롤백)·관리 메뉴 즉시 반영(`applySystem`, 04 U102). 롤백 신청 예시(`rollback-store.ts`)와 적용 판정(`apply-plan.ts`는 이미 `src`)은 서버 포트로 | `features/api-approval`, `features/deployment-history` |
 | I4 | `TlsPolicyFields.tsx`, `VirtualResponseEditor.tsx` | `features/configuration-management` |
 | I5 | `PolicyReviewEditor.tsx`(추출·검증·값 설정·응답 코드·호출량) | `features/traffic-control`과 정책 feature |
 | I6 | `MessagingFields.tsx`, `MessagingOperations.tsx` | `features/configuration-management` |
@@ -48,7 +48,9 @@ JAG 서버 개발을 맡은 사람(또는 AI)이 **첫날 읽는 문서**입니�
 
 ## 3. I0 — 첫 묶음에서 할 일
 
-1. 버전을 고정합니다: Java 25, Spring Boot 4.1과 Spring Cloud 2025.1.x BOM, Tomcat 11, PostgreSQL 17, Gradle Wrapper.
+착수 전에는 `python docs/tools/verify-design-contract.py --design-only`, `python docs/tools/verify-memory-first-design.py --design-only`, `python docs/tools/verify-module-blueprints.py --design-only`로 설계 문서의 패키지 소유권을 대조합니다. I0에서 골격을 만든 뒤에는 옵션 없이 실행해 Java 디렉터리까지 대조합니다.
+
+1. 버전을 고정합니다: Java 25, Spring Boot 4.1과 Spring Cloud 2025.1.x BOM(최소 2025.1.2), Tomcat 11, PostgreSQL 17, Gradle Wrapper.
 2. 저장소 골격을 만듭니다: `src/main/java/io/utililabs/jag/`의 19개 패키지와 `package-info.java`(책임·경계 한국어 설명), `src/main/resources/db/migration/`.
 3. 자동 검사를 켭니다: 의존성 잠금과 검증, SBOM·취약점·라이선스 검사, ArchUnit 기본 규칙.
 4. `admin-ui` 운영 번들을 WAR에 포함하고 검토용 코드가 0건인지 빌드에서 검사합니다.
@@ -80,24 +82,41 @@ I2에서 중계, 설정 동기화, 거래 기록의 뼈대가 정해집니다. �
 | I1 | 관리자 계정 U23 · 권한 그룹 U24 · 메뉴 U29 · 공통 화면과 내 계정 U30 · 공통 코드 U31 · 공통 메시지 U32 | 인증·인가·세션 공통 경계, 관리 테이블 |
 | I2 | Adapter·통신 설정(SRC/TGT 역할) U02·U79 · 거래 U03의 중계 경로 | HTTP 중계, 동기화, 거래 기록 |
 | I3 | 거래 U03의 등록·승인 · 거래 신청 U04 · 승인 U26 · 설정 적용 이력 U27 · 설정 이관 U28 | 설정 수명주기, 엑셀 |
-| I4 | 인증 정책 U05 · 키·인증서 U06 · Client U07 · Scope U08 · 토큰 U09 · 인증 이력 U10 | 가상 응답 VR-01~08, TLS-01~10 |
-| I5 | 값 추출 U17 · 값 검증 U18 · 값 설정 U19 · 응답 코드 U20 · 호출량·부하 U21 · 서비스 통제 U13 | 용량과 장애 격리 |
-| I6 | 통신·비동기 U22 | 메시징 MSG-01~11, M01~M09 |
-| I7 | 대시보드 U01 · 거래 로그 U11 · 인스턴스 U12 · DB 로그 U14 · 파일 로그 U15 · 알림 U16 · 관리자 이력 U25 | 로그·통계·관측 |
+| I4 | 인증 정책 U05 · 키·인증서 U06 · Client U07 · Scope U08 · 토큰 U09 · 인증 이력 U10 | 가상 응답의 운영 차단·권위 검증, TLS-01~10 |
+| I5 | 값 추출 U17 · 값 검증 U18 · 값 설정 U19 · 응답 코드 U20 · 호출량·부하 U21 · 서비스 통제 U13 | 용량과 장애 격리, 동기·HTTP 파일 가상 응답 |
+| I6 | 통신·비동기 U22 | 메시징 MSG-01~11, M01~M09, 비동기 접수·결과 전달 및 TCP·메시지 가상 응답 |
+| I7 | 대시보드 U01 · 거래 로그 U11 · 인스턴스 U12 · DB 로그 U14 · 파일 로그 U15 · 알림 U16 · 관리자 이력 U25 | 로그·통계·관측, 관리 연결 재시작·복구 |
+| J3 | 스케줄·실행 현황·캘린더 | P12 실행 소유권·회차·인계 및 실행과 거래 로그 연결 |
+| J4 | 파일 거래 | P12 수집·전송·완료 표시 및 파일별 결과 |
+| J5 | JDBC 거래 | P12 선점·결과 불명·SRC 갱신만 재시도 |
+| J6 | EDI 처리 | 형식·구분자·오류 위치 및 자원 상한 |
 | I8 | 위에서 남은 조건 전부와 정본 문서(G10) | 전체 회귀, 출시 판정 |
 
+- I7의 HTTP 경로를 I6보다 먼저 검증합니다. I6와 J3~J6에서 해당 거래의 로그·통계·운영 회귀를 추가합니다.
+- [DB 원천 59개](../reference/db-ui-mapping.md) 중 기존 G11의 48개 외 11개도 I2·I7·J3~J5에서 인수합니다.
 - 기능(G07)과 테이블(G11)은 표의 업무를 구현하는 묶음에서 같은 증거로 함께 닫습니다.
 - 실제로 실행한 증거가 있을 때만 원장을 '통과'로 바꿉니다. 검토용 화면에서 얻은 결과로는 바꾸지 않습니다.
 - **남은 항목은 착수를 막지 않습니다. 출시하려면 모두 0이어야 합니다.**
 
-### 사용자에게 확인할 것
+### 확정된 운영 기준
 
-아래 두 가지는 정해지지 않았습니다. 정해질 때까지 **꺼진 상태**로 만들면 되므로 착수에는 영향이 없습니다.
-
-| 확인할 내용 | 정해질 때까지 | 확인 시점 |
+| 업무 | 개발과 시험 기준 | 확인 묶음 |
 |---|---|---|
-| 메시징, 비동기, 파일 중계에서 가상 응답을 어떻게 돌려줄지 | 일반 HTTP 동기 거래에서만 허용하고 나머지는 거절 | I4 시작 전 |
-| 마지막 남은 관리 접속 경로를 콘솔에서 재시작해도 되는지 | 명령을 막고 서버에서 직접 재시작하도록 안내 | I7 시작 전 |
+| [가상 응답](../reference/virtual-response-contract.md) | 개발·검증에서 동기와 비동기를 지원합니다. 접수·최종 결과·원천 완료를 구분하고 운영 차단과 실제 대상 송신 0건을 확인합니다. | I4·I5·I6 |
+| [관리 연결 제어](../reference/operational-ui-contract.md) | 마지막 경로도 콘솔에서 재시작합니다. 접속 중단 경고, 접수와 결과 조회, 중복 방지, 서버 직접 복구를 확인합니다. | P01/P02·I7 |
+
+### 개발 PC Docker 재사용
+
+개발 착수 후 해당 묶음의 도구가 필요한 시점에만 `docker context show`, `docker ps -a`, `docker image ls --digests`로 로컬 자원을 확인합니다. 승인한 이미지의 버전과 ID를 대조합니다. 설계 검토 중에는 조회하거나 설치하지 않습니다. 원격 context, 조회 실패, 별칭 또는 버전 불명은 설치 근거가 될 수 없습니다.
+
+| 점검 결과 | 개발·시험 방법 |
+|---|---|
+| 호환되는 기존 컨테이너 | 실행 중이면 연결합니다. 중지·생성 상태면 설정·마운트·포트와 다른 서비스 영향을 확인하고 같은 컨테이너를 시작합니다. 전용 DB·스키마, 토픽·그룹, vhost, 디렉터리로 데이터를 분리합니다. |
+| 컨테이너가 없고 호환 이미지가 있음 | 기존 ID와 태그를 확인하고 `--pull=never`로 필요한 인스턴스만 만듭니다. PostgreSQL 18이 있어도 PostgreSQL 17 시험은 17 이미지로 합니다. |
+| 둘 다 없음 | 승인된 버전·플랫폼과 별칭을 확인하고 설치 직전에 한 번 더 조회합니다. 없는 버전만 한 번 가져오고 이후에는 재사용합니다. 이동 태그를 무조건 갱신하지 않습니다. |
+| 기존 환경이 격리 불가, 충돌 또는 손상 | 자동 삭제·재설치하지 않습니다. 다른 사용자의 자원을 보존하고 충돌을 해소한 뒤 다시 확인합니다. |
+
+Testcontainers도 이미 가동한 서비스의 접속 정보부터 사용합니다. 기존 컨테이너를 시험 종료 시 삭제 대상으로 등록하지 않습니다. 다중 노드·장애 주입 시험에 필요한 수량을 먼저 대조하고 부족한 노드만 같은 이미지로 구성합니다. 초기화·장애 주입은 전용 시험 범위에서만 수행합니다. 종료 시 직접 만든 시험 데이터와 임시 자원만 정리합니다.
 
 ## 6. 묶음마다 지킬 것
 

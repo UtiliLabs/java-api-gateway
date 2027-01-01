@@ -14,10 +14,6 @@ const query = new URLSearchParams(location.search);
 const theme = applyTheme(resolveTheme({primary: query.get('brand') || undefined, nav: query.get('nav') || undefined}));
 createRoot(node).render(
   <ConfigProvider theme={antdTheme(theme)}>
-    <App
-      port={createReviewPort()}
-      reviewDesign={reviewDesign}
-      qaMode={query.get('qa') === '1'}
-    />
+    <App port={createReviewPort()} reviewDesign={reviewDesign} />
   </ConfigProvider>
 );

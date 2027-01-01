@@ -32,8 +32,6 @@ export interface Session {
    * 화면은 메뉴 표시와 버튼 활성·비활성에만 쓰며, 인가는 서버가 실행 직전에 다시 한다.
    */
   readonly permissions?: readonly string[];
-  /** 시스템 관리자 자격(AP01): 대상 승인 권한이 있으면 본인 신청 건도 승인할 수 있다. 서버가 판단해 내려준다. */
-  readonly selfApproval?: boolean;
   /**
    * 이 설치에서 켜진 기능 모듈(04 U71, `shared/config/feature-modules.ts`). 서버가 빌드 포함 여부와 설치 설정으로 계산해 내려준다.
    * 화면은 꺼진 모듈의 메뉴·선택지를 숨기는 데만 쓰고, 꺼진 모듈의 요청은 서버가 거절한다. 없으면 전체 모듈로 본다.

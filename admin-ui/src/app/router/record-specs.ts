@@ -1,3 +1,5 @@
+import {cronProblem} from '../../shared/config/schedule-cron';
+export {cronProblem};
 import type {Row} from '../../shared/api/ui-port';
 import {retryBlocked, rollbackBlocked} from '../../features/deployment-history/model/deployment-display';
 import {ActionSpec, FieldSpec, Lists, ScreenSpec, Values, cidrPattern} from '../../shared/ui/forms/record-spec';
@@ -8,7 +10,7 @@ import {codeNames, type CodeBook} from '../../shared/codes/code-book';
  * 메뉴별 등록 양식·상세 조치 명세(02 부록 A 버튼·행위 계약 · UI-xx 세부 입력 계약 원천).
  * 원천 ID: Client UI-15 · Scope UI-40-02 · 인증 정책 UI-40-01/41-01 · 키·인증서 A.08 · 통신·비동기 UI-28 ·
  * 알림 UI-32/33 · 서비스 통제 UI-35 · 토큰 UI-16 · 거래 로그 UI-27/29 · 설정 이관 UI-26 ·
- * 거래 실행 관리(처리 단계 거래·스케줄·영업일 캘린더·실행 현황, 04 U69).
+ * 거래 실행 관리(처리 단계 거래·스케줄·캘린더·실행 현황, 04 U69).
  * 버튼 이름·확인창 제목·결과 문구는 같은 이름을 쓰고 화면별 별칭을 만들지 않는다.
  */
 const ids = (lists: Lists, screen: string) => (lists[screen] || []).map(r => r[0]);
@@ -73,7 +75,7 @@ const clients: ScreenSpec = {
     {key: 'audience', label: 'Audience', kind: 'multi', required: true, codeGroup: 'AUDIENCE', initial: 'jag-api', section: '인증'},
     {key: 'accessPolicy', label: 'Access 정책', kind: 'select', required: true, options: l => ['상속 (TKN-COM-001)', ...ids(l, 'auth-policies').filter(x => x.startsWith('TKN-') && x !== 'TKN-COM-001')], initial: '상속 (TKN-COM-001)', section: '인증'},
     {key: 'ips', label: '허용 IP/CIDR', kind: 'textarea', required: true, column: 4, when: v => !isPublic(v), pattern: cidrPattern, patternMessage: '한 줄에 하나씩 IPv4/IPv6 주소 또는 CIDR(예: 10.10.30.0/24)로 입력하세요.', placeholder: '10.10.30.21\n10.10.31.0/24', section: '접근 제한'},
-    {key: 'virtualUse', label: '가상 응답 이용', kind: 'select', required: true, codeGroup: 'VIRTUAL_USE', initial: '사용 안 함', section: '접근 제한', hint: '개발·테스트 환경에서만 적용됩니다. 운영 환경에서는 허용해도 항상 차단합니다.'}
+    {key: 'virtualUse', label: '가상 응답 이용', kind: 'select', required: true, codeGroup: 'VIRTUAL_USE', resetOnCopy: true, initial: '사용 안 함', section: '접근 제한', hint: '개발·테스트 환경에서만 적용됩니다. 운영 환경에서는 허용해도 항상 차단합니다.'}
   ],
   actions: [
     {
@@ -81,6 +83,8 @@ const clients: ScreenSpec = {
       label: 'Secret 발급·교체',
       group: '자격 증명',
       reauth: true,
+      // 인증서(tls_client_auth)·서명(private_key_jwt) 방식 Client는 Secret을 쓰지 않는다.
+      appliesTo: (_r, v) => !!v && (v.authMethod || 'client_secret_basic').startsWith('client_secret'),
       help: '새 Client Secret을 발급합니다. 기존 Secret은 유예 종료 시각까지 함께 사용할 수 있습니다.',
       effect: '새 Secret을 지금 한 번만 표시하고, 기존 Secret은 유예 종료 후 사용할 수 없게 됩니다.',
       fields: [
@@ -158,7 +162,7 @@ const logTargets = (l: Lists, v: Values) =>
 
 const fileLogs: ScreenSpec = {
   editable: true,
-  description: 'Adapter·처리 단계 거래·인스턴스별 파일 로그 수준을 바꿉니다. 저장하면 재기동 없이 모든 인스턴스에 바로 반영됩니다(보안 즉시 반영 경로).',
+  description: 'Adapter·처리 단계 거래·인스턴스별 파일 로그 수준을 바꿉니다. 저장하면 재기동 없이 바로 반영됩니다.',
   form: [
     {key: 'kind', label: '대상 구분', kind: 'select', required: true, column: 1, fixedOnEdit: true, codeGroup: 'LOG_TARGET_KIND', hint: 'Adapter를 고르면 그 Adapter의 수신·송신 통신 설정 단계를, 처리 단계 거래(파일·DB·Polling)를 고르면 선점·청크·파일 단계를 진단 수준으로 기록합니다.'},
     {key: 'id', label: '대상 ID', kind: 'select', required: true, column: 0, fixedOnEdit: true, options: logTargets, hint: '구분을 먼저 고르면 해당 등록 대상만 보입니다.'},
@@ -209,7 +213,7 @@ const fileLogs: ScreenSpec = {
 };
 
 /** 인증서·키 파일이 아니라 접속 계정·비밀 값을 보관하는 용도(ID 유형 SEC). SSH 키만 키 파일을 함께 받는다. */
-const secretUsages = ['DB 접속 계정', 'SSH 키', '파일 서버 계정', 'SMTP 계정', '서명 비밀'];
+const secretUsages = ['DB 접속 계정', 'SSH 키', '파일 서버 계정', '송신 인증 비밀', '브로커 접속 계정', 'SMTP 계정', '서명 비밀'];
 const isSecret = (v: Values) => secretUsages.includes(v.usage);
 const keyFile = (v: Values) => !isSecret(v) || v.usage === 'SSH 키';
 
@@ -224,7 +228,7 @@ const keys: ScreenSpec = {
     {key: 'privateKey', label: '개인키', kind: 'readonly', initial: '받지 않음 · 공개 인증서만 등록', when: v => ['호출자 신뢰 CA', '호출자 인증서', '대상 신뢰 CA'].includes(v.usage)},
     {key: 'file', label: '인증서·키 파일', kind: 'file', required: true, when: keyFile, hint: 'PEM 또는 PKCS#12(.p12). SSH 키는 OpenSSH 개인키. 개인키 원문은 암호화 저장되고 화면에 다시 표시되지 않습니다.'},
     {key: 'passphrase', label: '파일 비밀번호', kind: 'secret', when: keyFile, hint: 'PKCS#12·암호화된 SSH 키만 입력합니다. 저장하지 않습니다.'},
-    {key: 'login', label: '접속 계정', kind: 'text', required: true, maxLength: 128, when: v => ['DB 접속 계정', '파일 서버 계정', 'SMTP 계정', 'SSH 키'].includes(v.usage), section: '비밀'},
+    {key: 'login', label: '접속 계정', kind: 'text', required: true, maxLength: 128, when: v => ['DB 접속 계정', '파일 서버 계정', '브로커 접속 계정', 'SMTP 계정', 'SSH 키'].includes(v.usage), section: '비밀'},
     {key: 'secretValue', label: '비밀번호·비밀 값', kind: 'secret', required: true, when: v => isSecret(v) && v.usage !== 'SSH 키', hint: '암호화 저장하고 다시 표시하지 않습니다. 교체는 [키 교체]로 합니다.', section: '비밀'},
     {key: 'smtpHost', label: 'SMTP 서버', kind: 'text', required: true, maxLength: 253, when: v => v.usage === 'SMTP 계정', placeholder: 'smtp.corp.local', section: '비밀'},
     {key: 'smtpPort', label: 'SMTP 포트', kind: 'number', required: true, min: 1, max: 65535, initial: '587', when: v => v.usage === 'SMTP 계정', hint: 'STARTTLS(587) 또는 TLS(465)만 씁니다. 평문 25는 거절합니다.', check: v => (v.smtpPort === '25' ? '평문 SMTP(25)는 쓸 수 없습니다. 587 또는 465를 쓰세요.' : ''), section: '비밀'},
@@ -275,7 +279,7 @@ const communication: ScreenSpec = {
   form: [
     {key: 'id', label: '정책 ID', kind: 'id', column: 0, typeCode: v => ({타임아웃: 'TMO', Health: 'HLC', 비동기: 'ASY'})[v.type as '타임아웃'] || ''},
     nameField('정책 이름'),
-    {key: 'type', label: '유형', kind: 'select', required: true, column: 2, fixedOnEdit: true, codeGroup: 'COMM_POLICY_TYPE', hint: '고르면 ID 앞 세 글자가 정해집니다(타임아웃=TMO, Health=HLC, 비동기=ASY).'},
+    {key: 'type', label: '유형', kind: 'select', required: true, column: 2, fixedOnEdit: true, codeGroup: 'COMM_POLICY_TYPE', hint: '고르면 ID 추천 앞부분이 바뀝니다(타임아웃=TMO, Health=HLC, 비동기=ASY). 다른 ID도 쓸 수 있습니다.'},
     useField,
     {key: 'timeout', label: '응답 제한 시간', kind: 'number', unit: '초', required: true, min: 1, max: 300, initial: '30', when: v => v.type === '타임아웃', section: '처리'},
     {key: 'retry', label: '재시도 횟수', kind: 'number', unit: '회', required: true, min: 0, max: 2, initial: '0', when: v => v.type !== 'Health', section: '처리', hint: '송신 결과를 알 수 없는 거래는 재시도하지 않습니다(중복 처리 방지).'},
@@ -355,7 +359,7 @@ const recipients: ScreenSpec = {
     },
     useField,
     {key: 'channels', label: '전달 채널', kind: 'multi', required: true, codeGroup: 'ALERT_CHANNEL', column: 4, section: '채널', hint: "'관리자 화면'은 수신자 본인 화면의 알림입니다. Slack·Mattermost·Webhook은 그룹 공용 채널로 보냅니다."},
-    {key: 'slack', label: 'Slack Webhook URL', kind: 'secret', when: v => (v.channels || '').includes('Slack'), placeholder: 'https://hooks.slack.com/services/…', hint: '수정 시 비워 두면 기존 값을 유지합니다.', section: '채널'},
+    {key: 'slack', label: 'Slack Webhook URL', kind: 'secret', when: v => (v.channels || '').includes('Slack'), placeholder: 'https://hooks.slack.com/services/…', hint: '수정 시 비워 두면 기존 값을 유지합니다. 인터넷이 없는 곳은 메일·사내 메신저 Webhook을 씁니다.', section: '채널'},
     {key: 'mattermost', label: 'Mattermost Webhook URL', kind: 'secret', when: v => (v.channels || '').includes('Mattermost'), placeholder: 'https://mattermost.corp.local/hooks/…', hint: '수정 시 비워 두면 기존 값을 유지합니다.', section: '채널'},
     {key: 'emails', label: '수신 메일 주소', kind: 'textarea', required: true, maxLength: 2000, when: v => (v.channels || '').includes('Email'), placeholder: 'ops@corp.local\nbatch@corp.local', hint: '한 줄에 하나씩, 최대 20개. 메일은 공통 발송 실행기로 보내며 실패해도 거래를 막지 않습니다.', section: '채널'},
     {key: 'smtpKey', label: 'SMTP 계정', kind: 'select', required: true, when: v => (v.channels || '').includes('Email'), options: l => secretsOf(l, 'SMTP 계정'), hint: '[키·인증서 관리]에 등록한 SMTP 계정 비밀(SEC)을 고릅니다. 서버 주소·포트·TLS는 그 비밀에 함께 저장됩니다.', section: '채널'},
@@ -408,7 +412,7 @@ const serviceControls: ScreenSpec = {
 const outcome = (r: Row) => String(r[6] || '');
 const transactions: ScreenSpec = {
   actions: [
-    {id: 'reveal', label: '민감 Header·Body 조회', group: '조회', reauth: true, help: '마스킹된 개인정보·인증값의 원문을 업무 목적에 한해 일시 조회합니다.', effect: '원문을 이 화면에만 일시 표시하며 조회 사유는 감사 이력에 남습니다.', fields: [{key: 'purpose', label: '조회 목적', kind: 'select', required: true, codeGroup: 'REVEAL_PURPOSE'}]},
+    {id: 'reveal', label: '민감 Header·Body 조회', group: '조회', content: true, reauth: true, help: '마스킹된 개인정보·인증값의 원문을 업무 목적에 한해 일시 조회합니다.', effect: '원문을 이 화면에만 일시 표시하며 조회 사유는 감사 이력에 남습니다.', fields: [{key: 'purpose', label: '조회 목적', kind: 'select', required: true, codeGroup: 'REVEAL_PURPOSE'}]},
     {id: 'confirm-unknown', label: '결과 미확인 확인', group: '결과 확정', help: '대상 시스템에서 처리 여부를 확인한 결과를 기록합니다. 근거 없이 성공·실패로 바꾸지 않습니다.', effect: '확인 결과와 근거를 거래에 기록합니다(원 거래 상태는 보존).', appliesTo: r => /결과 불명|결과 미확인/.test(outcome(r)), fields: [{key: 'result', label: '대상 시스템 확인 결과', kind: 'select', required: true, codeGroup: 'UNKNOWN_CONFIRM'}, {key: 'evidence', label: '확인 근거', kind: 'text', required: true, maxLength: 200, placeholder: '주문 시스템 담당 김OO 확인 · 주문번호 2026121300123'}]},
     {id: 'reprocess', label: '재처리 요청', group: '결과 확정', help: '대상 시스템이 처리하지 않았음이 확인된 거래만 같은 거래 ID로 재처리를 요청합니다. 승인 후 실행됩니다.', effect: '재처리 신청을 만들고 승인 관리로 보냅니다.', appliesTo: r => /결과 불명|결과 미확인|실패/.test(outcome(r)), fields: [{key: 'checked', label: '대상 시스템 미처리를 확인했습니다', kind: 'check', required: true}]},
     {id: 'resend-callback', label: 'Callback 재전송', group: '결과 확정', help: '업무는 완료됐지만 결과 통보에 실패한 거래의 Callback을 다시 보냅니다. 같은 전달 ID를 사용해 중복 수신을 막습니다.', effect: 'Callback을 1회 재전송합니다.', appliesTo: r => /전달 실패/.test(outcome(r))},
@@ -436,7 +440,7 @@ const transfer: ScreenSpec = {
   actions: [
     {id: 'revalidate', label: '다시 검증', group: '검증', reason: false, help: '대상 환경의 현재 설정과 참조·버전 충돌을 다시 확인합니다.', effect: '검증 결과를 갱신합니다.'},
     {id: 'diff', label: '충돌 비교', group: '검증', reason: false, help: '패키지와 대상 환경 설정의 차이를 항목별로 보여 줍니다.', effect: '추가·변경·충돌 건수를 보여 줍니다.'},
-    {id: 'stage', label: '변경 후보 저장', group: '반영', help: '검증된 패키지를 대상 환경의 변경 후보로 등록합니다. 승인·적용 후 반영됩니다.', effect: '변경 후보를 만들고 승인 관리로 보냅니다.', blockedBy: r => (state(r) !== '검증 완료' ? '검증 완료된 패키지만 후보로 저장할 수 있습니다.' : '')}
+    {id: 'stage', label: '변경 저장', group: '반영', help: '검증된 패키지를 대상 환경의 변경으로 저장합니다. 승인·적용 후 반영됩니다.', effect: '변경을 저장하고 승인 관리로 보냅니다.', blockedBy: r => (state(r) !== '검증 완료' ? '검증 완료된 패키지만 변경으로 저장할 수 있습니다.' : '')}
   ]
 };
 
@@ -448,8 +452,8 @@ const adminOnly = (r: Row) => r[6] === '관리 전용';
 /* ── 인스턴스 관리(A.15 INS-06~09): 메모리 설정 사본의 정합성 확인·재적재와 운영 조치 ── */
 const instances: ScreenSpec = {
   actions: [
-    // 이 인스턴스 설정 맞추기(04 U88 A): 버전이 다르면 재적재, 승인된 변경은 적용 대기에서 전체 적용, 실패한 회차는 적용 이력에서 재적용.
-    // 인스턴스 하나에만 새 버전을 올리는 길은 두지 않는다(04 U86).
+    // 이 인스턴스 설정 맞추기(04 U88 A): 버전이 다르면 이 인스턴스만 재적재한다. 승인된 변경의 적용과 실패 회차 재적용은
+    // [설정 적용 관리]의 일이라 여기 두지 않는다. 인스턴스 하나에만 새 버전을 올리는 길은 없다(04 U86).
     {
       id: 'resync',
       label: '재적재',
@@ -464,24 +468,6 @@ const instances: ScreenSpec = {
           : r[4] === '일치'
           ? `이미 운영 설정(버전 ${r[3]})과 일치합니다.`
           : ''
-    },
-    {
-      id: 'go-apply-pending',
-      label: '적용 대기 보기',
-      group: '이 인스턴스 설정 맞추기',
-      reason: false,
-      help: '승인된 변경을 운영에 반영합니다. 적용은 이 인스턴스를 포함한 모든 게이트웨이 인스턴스에 함께 합니다(인스턴스 하나만 새 버전으로 올리지 않음).',
-      effect: '설정 적용 관리 › 적용 대기로 이동합니다.',
-      route: () => 'sync-management'
-    },
-    {
-      id: 'go-apply-history',
-      label: '적용 이력 보기',
-      group: '이 인스턴스 설정 맞추기',
-      reason: false,
-      help: '이 인스턴스가 쓰는 설정 버전의 적용 결과를 봅니다. 실패한 인스턴스만 다시 적용하거나 이전 버전으로 되돌리는 일은 적용 이력 상세에서 합니다.',
-      effect: '설정 적용 관리 › 적용 이력으로 이동합니다(설정 버전 조건).',
-      route: r => ({route: 'deployment-history', conditions: [{label: '설정 버전', value: r[3]}]})
     },
     {
       id: 'drain',
@@ -535,29 +521,11 @@ const requestState = (r: Row) => String(r[8] || '');
 const apiRequests: ScreenSpec = {
   actions: [
     {
-      id: 'go-apis',
-      label: '거래 등록 관리로 이동',
-      group: '신청 시작',
-      reason: false,
-      help: '등록·변경·사용 권한·해지 신청은 거래 등록 관리에서 시작합니다. 신청 내역은 이미 낸 신청의 상태 관리용입니다.',
-      effect: '거래 등록 관리 화면으로 이동합니다.',
-      route: () => 'apis'
-    },
-    {
-      id: 'go-approval',
-      label: '승인 상세',
-      group: '신청 시작',
-      reason: false,
-      help: '승인자가 보는 승인 상세(검증 결과·변경 전후 비교·처리 이력)로 이동합니다. 처리가 끝난 신청은 읽기 전용입니다.',
-      effect: '[승인 관리 · 거래 신청 승인]에서 이 신청을 바로 엽니다.',
-      route: r => ({route: 'approvals', openId: r[0]})
-    },
-    {
       id: 'withdraw',
       label: '신청 취소',
       group: '신청 상태',
       danger: true,
-      help: '아직 승인되지 않은 본인 신청을 철회합니다. 서버가 신청자를 확인하며, 다른 사람의 신청은 승인 권한자가 [승인 관리]에서 반려합니다. 신청 기록은 보존되고 설정 후보는 초안으로 돌아갑니다.',
+      help: '아직 승인되지 않은 본인 신청을 철회합니다. 서버가 신청자를 확인하며, 다른 사람의 신청은 승인 권한자가 [승인 관리]에서 반려합니다. 신청 기록은 보존되고 변경은 저장 단계로 돌아갑니다.',
       effect: '신청 상태를 철회로 바꾸고 승인 대기 목록에서 뺍니다. 운영 설정은 바뀌지 않습니다.',
       blockedBy: r => (requestState(r) !== '승인 대기' ? `승인 대기 중인 신청만 취소할 수 있습니다(현재 ${requestState(r)}).` : '')
     },
@@ -565,7 +533,7 @@ const apiRequests: ScreenSpec = {
       id: 'resubmit',
       label: '재신청',
       group: '신청 상태',
-      help: '반려 사유를 반영해 같은 설정 후보로 다시 신청합니다. 새 신청 ID가 만들어지고 반려된 신청 기록은 그대로 남습니다.',
+      help: '반려 사유를 반영해 같은 설정 변경으로 다시 신청합니다. 새 신청 ID가 만들어지고 반려된 신청 기록은 그대로 남습니다.',
       effect: '새 신청을 만들어 승인 대기로 보냅니다.',
       blockedBy: r => (requestState(r) !== '반려' ? '반려된 신청만 재신청할 수 있습니다. 내용을 고치려면 거래 등록 관리의 해당 거래에서 수정하세요.' : ''),
       fields: [{key: 'checked', label: '반려 사유를 확인하고 설정을 보완했습니다', kind: 'check', required: true}]
@@ -582,39 +550,10 @@ const apiRequests: ScreenSpec = {
   ]
 };
 
-/**
- * Cron 식 검사(의견서 UI-06): 엔진과 같은 Spring CronExpression 6필드(초 분 시 일 월 요일)만 허용하고 최소 간격 10초를 지킨다.
- * 5필드(분 시 일 월 요일)를 입력하면 초 0으로 보정한 식을 안내한다(몰래 바꾸지 않음). 서버가 같은 규칙으로 다시 검증한다.
- */
-const cronToken = /^(\*|\?|[0-9A-Za-z]+(-[0-9A-Za-z]+)?)(\/\d+)?(,(\*|[0-9A-Za-z]+(-[0-9A-Za-z]+)?)(\/\d+)?)*$/;
-export function cronProblem(cron = ''): string {
-  const p = cron.trim().split(/\s+/).filter(Boolean);
-  if (p.length === 5) return `초를 포함한 6필드(초 분 시 일 월 요일)로 입력하세요. 초 0으로 보정하면 '0 ${p.join(' ')}'입니다.`;
-  if (p.length !== 6 || !p.every(x => cronToken.test(x))) return '초 분 시 일 월 요일 6개 항목을 씁니다(예: 0 0 2 * * MON-FRI = 평일 02:00:00).';
-  const sec = p[0];
-  const step = /^(?:\*|\d+(?:-\d+)?)\/(\d+)$/.exec(sec);
-  const list = sec.split(',').map(Number);
-  const tooFast =
-    sec === '*' ||
-    /^\d+-\d+$/.test(sec) ||
-    (!!step && Number(step[1]) < 10) ||
-    (list.length > 1 && list.every(Number.isFinite) && [...list].sort((a, b) => a - b).some((x, i, a) => (i ? x - a[i - 1] : 60 - a[a.length - 1] + a[0]) < 10));
-  return tooFast ? '실행 간격은 최소 10초입니다. 초 항목을 0 또는 */10 이상으로 쓰세요.' : '';
-}
-
 /* ── 설정 적용 이력(A.30 DEP-05~07, 04 U85): 이력은 바꾸지 않고 새 적용 세대로만 다시 적용하거나 되돌린다 ── */
 const deploymentRows = (lists: Lists) => lists['deployment-history'] || [];
 const deployments: ScreenSpec = {
   actions: [
-    {
-      id: 'go-instances',
-      label: '인스턴스 관리',
-      group: '확인',
-      reason: false,
-      help: '이 적용이 반영되지 않은 인스턴스를 확인하고 [재적재]합니다.',
-      effect: '인스턴스 관리 화면으로 이동합니다.',
-      route: () => 'instances'
-    },
     {
       id: 'retry-failed',
       label: '실패 인스턴스만 재적용',
@@ -655,8 +594,8 @@ const roleGroups: ScreenSpec = {
     {key: 'id', label: '그룹 ID', kind: 'id', column: 0, section: '기본 정보'},
     nameField('그룹 이름'),
     {...useField, column: 3, initial: '사용', hint: '미사용 그룹에 속한 계정은 이 그룹의 권한을 쓸 수 없습니다.', section: '기본 정보'},
-    {key: 'envs', label: '적용 환경', kind: 'multi', required: true, codeGroup: 'ENV', initial: '개발, 검증', section: '권한 범위', hint: '운영 환경 권한은 꼭 필요한 그룹에만 줍니다.'},
-    {...describe, section: '권한 범위'}
+    {key: 'envs', label: '적용 환경', kind: 'multi', required: true, codeGroup: 'ENV', initial: '개발, 검증', section: '기본 정보', hint: '운영 환경 권한은 꼭 필요한 그룹에만 줍니다.'},
+    {...describe, section: '기본 정보'}
   ],
   actions: [
     {
@@ -687,7 +626,7 @@ const roleGroups: ScreenSpec = {
         r[0] === 'ADMIN'
           ? '시스템 관리자 그룹은 중지할 수 없습니다(마지막 관리자 보호).'
           : accounts(r) > 0
-          ? `계정 ${accounts(r)}개가 이 그룹을 사용 중입니다. [권한 관리]에서 계정의 권한 그룹을 먼저 바꾸세요.`
+          ? `계정 ${accounts(r)}개가 이 그룹을 사용 중입니다. [관리자 계정 관리]에서 계정의 권한 그룹을 먼저 바꾸세요.`
           : ''
     },
     {
@@ -796,10 +735,11 @@ export const internalRunBlock = (l: Lists, id: string): string => {
   return '';
 };
 /** 요청 값에 비밀을 그대로 적지 않게 한다: 인증·비밀번호·토큰 같은 이름은 {secret:SEC-…} 참조로만 받는다(04 U89). */
-export const secretLiteral = (text: string) =>
-  text
-    .split('\n')
-    .find(line => /(authorization|password|passwd|secret|token|api[-_]?key|cookie)/i.test(line) && !/\{secret:[A-Z]{3}-[A-Z0-9]{2,4}-\d{3}\}/.test(line));
+export function secretLiteral(text: string): boolean {
+  // 각 민감 키의 값만 따로 검사한다. 다른 항목의 정상 참조가 같은 줄의 평문을 가리지 않게 한다.
+  const safe = text.replace(/(?:authorization|password|passwd|secret|token|api[-_]?key|cookie)["']?\s*[:=]\s*["']?(?:Bearer\s+)?\{secret:[A-Z]{3}-[A-Z0-9]{2,4}-\d{3}\}["']?(?=\s*(?:[,}&\n]|$))/gi, '');
+  return /(authorization|password|passwd|secret|token|api[-_]?key|cookie)/i.test(safe.replace(/\{secret:[A-Z]{3}-[A-Z0-9]{2,4}-\d{3}\}/g, ''));
+}
 const requestSources = ['HTTP', 'TCP', 'KAFKA', 'RABBITMQ'];
 const sqlField = (key: string, stage: SqlStageCode, when: (v: Values) => boolean, required = true, hint?: string): FieldSpec => ({
   key,
@@ -808,12 +748,12 @@ const sqlField = (key: string, stage: SqlStageCode, when: (v: Values) => boolean
   required,
   maxLength: 8000,
   wide: true,
-  section: '처리 단계 (쓰는 단계만)',
+  section: '처리 단계',
   when,
   hint: hint || `${sqlStageKinds[stage].join('·')} 한 문장. 값은 :이름 바인딩으로만 넣습니다(예약: ${reservedBinds.slice(0, 4).map(x => ':' + x).join(' ')} …).`,
   check: v => sqlIssue(stage, v[key] || '') || ''
 });
-const toggle = (key: string, label: string, when: (v: Values) => boolean, hint?: string): FieldSpec => ({key, label, kind: 'check', section: '처리 단계 (쓰는 단계만)', when, hint});
+const toggle = (key: string, label: string, when: (v: Values) => boolean, hint?: string): FieldSpec => ({key, label, kind: 'check', section: '처리 단계', when, hint});
 const runStates = (r: Row) => r[9];
 
 /**
@@ -825,12 +765,12 @@ const runStates = (r: Row) => r[9];
 const jobs: ScreenSpec = {
   approval: true,
   editable: true,
-  description: '파일·DB를 읽어 오거나 TCP Polling으로 받아 오는 거래의 처리 단계를 정합니다. 단계와 옵션은 쓰는 것만 켭니다. 거래는 언제 실행할지 갖지 않습니다: 실행 계기(스케줄·수동·On-Demand·선행 거래 연계·재처리)는 따로 정하고 같은 거래 정의를 재사용합니다(04 U89).',
+  description: '파일·DB·TCP Polling으로 받아 오는 거래의 처리 단계를 정합니다. 언제 실행할지는 [스케줄 관리]·수동 실행 등 실행 계기에서 따로 정합니다.',
   form: [
     {key: 'id', label: '거래 코드', kind: 'id', column: 0, typeCode: () => 'TRX'},
     nameField('거래 이름'),
     // SRC를 먼저 고르고 TGT를 고르면 처리 방식이 정해진다(04 U89: 유형 선택 단계 없음). 아래 단계·옵션은 처리 방식에 맞는 것만 보인다.
-    {key: 'src', label: 'SRC', kind: 'select', required: true, column: 3, fixedOnEdit: true, options: (l, _v, codes) => processSources(l, codes), hint: '파일·DB를 읽어 오는 수신 통신 설정(Adapter ID · 설정명)입니다. TCP Polling은 예외로 TCP Client 설정의 연결로 요청 전문을 보내 응답을 받아 옵니다(04 U79). 요청·메시지를 받는 SRC(HTTP·TCP Server·Kafka·RabbitMQ)는 [거래 등록 관리 > ＋ 신규 등록]의 SRC 선택에서 고릅니다.'},
+    {key: 'src', label: 'SRC', kind: 'select', required: true, column: 3, fixedOnEdit: true, options: (l, _v, codes) => processSources(l, codes), hint: '파일·DB를 읽어 오는 수신 통신 설정(Adapter ID · 설정명)입니다. TCP Polling은 예외로 TCP Client 설정의 연결로 요청 전문을 보내 응답을 받아 옵니다. 요청·메시지를 받는 SRC(HTTP·TCP Server·Kafka·RabbitMQ)는 [거래 등록 관리 > ＋ 신규 등록]의 SRC 선택에서 고릅니다.'},
     {key: 'tgt', label: 'TGT', kind: 'select', required: true, column: 4, options: (l, v, codes) => (v.src ? processTargets(l, v.src, codes) : []), hint: 'SRC에 맞는 송신 통신 설정만 보입니다. 첫 설정을 자동으로 고르지 않습니다.', check: v => (v.src && v.src === v.tgt ? 'SRC와 TGT는 서로 다른 통신 설정이어야 합니다.' : v.src && v.tgt && !v.type ? '이 SRC와 TGT 조합은 처리할 수 없습니다. SRC에 맞는 TGT를 고르세요.' : '')},
     {key: 'type', label: '처리 단계 유형', kind: 'readonly', column: 2, derive: (v, l) => processType(l, v.src, v.tgt), when: v => !!v.src && !!v.tgt, hint: 'SRC·TGT 종류로 정해집니다(공통 코드 JOB_TYPE). 엑셀 양식에 적은 값도 저장할 때 SRC·TGT로 다시 계산합니다.'},
     // 실행 계기 요약(목록 열). 거래 정의가 실행 시각을 갖지 않으므로 입력 칸이 아니라 저장 때 실행 허용 설정에서 만든다(04 U89).
@@ -857,12 +797,12 @@ const jobs: ScreenSpec = {
     {key: 'pollBody', label: 'Polling 요청 본문', kind: 'textarea', maxLength: 4000, section: 'TCP Polling', when: polling, hint: '고정 본문 + 허용 변수({bizDate})만 씁니다.'},
     toggle('usePre', '선행 SQL 사용', v => dbSrc(v) || dbTgt(v), '실행 시작 때 한 번 실행합니다(기준 시각 기록 등).'),
     sqlField('pre', 'PRE', v => on(v, 'usePre') && (dbSrc(v) || dbTgt(v))),
-    {key: 'claimMode', label: '작업 선점 방식', kind: 'select', required: true, codeGroup: 'CLAIM_MODE', initial: '선점 없음(단일 실행)', section: '처리 단계 (쓰는 단계만)', when: dbSrc, hint: '여러 인스턴스·병렬 실행에서 같은 레코드를 두 번 처리하지 않게 합니다. Row Lock은 엔진이 조회에 잠금 절을 붙입니다.'},
+    {key: 'claimMode', label: '작업 선점 방식', kind: 'select', required: true, codeGroup: 'CLAIM_MODE', initial: '선점 없음(단일 실행)', section: '처리 단계', when: dbSrc, hint: '여러 인스턴스·병렬 실행에서 같은 레코드를 두 번 처리하지 않게 합니다. Row Lock은 엔진이 조회에 잠금 절을 붙입니다.'},
     sqlField('claim', 'CLAIM', v => dbSrc(v) && ['조건부 UPDATE', '상태값'].includes(v.claimMode), true, 'UPDATE 한 문장. :runId·:fenceToken(세대 번호)으로 소유자를 기록하고 :limit 건만 선점합니다.'),
     sqlField('query', 'QUERY', dbSrc),
     sqlField('apply', 'APPLY', dbTgt),
-    {key: 'writeBack', label: '처리 결과를 SRC 레코드에 반영', kind: 'check', section: '처리 단계 (쓰는 단계만)', when: dbSrc, hint: '레코드마다 TGT 결과(성공·실패·결과 불명)를 SRC에 다시 씁니다. TGT 성공 후 SRC 갱신만 실패하면 SRC 갱신만 다시 실행합니다.'},
-    {key: 'recordKey', label: '레코드 식별 열', kind: 'text', required: true, maxLength: 64, placeholder: 'order_no', section: '처리 단계 (쓰는 단계만)', when: v => dbSrc(v) && on(v, 'writeBack'), pattern: /^[A-Za-z_][A-Za-z0-9_]{0,63}(,\s*[A-Za-z_][A-Za-z0-9_]{0,63})*$/, patternMessage: 'SRC 조회 결과의 열 이름(여러 개는 쉼표)입니다.', hint: '조회 순서가 아니라 이 열 값으로 결과를 잇습니다.'},
+    {key: 'writeBack', label: '처리 결과를 SRC 레코드에 반영', kind: 'check', section: '처리 단계', when: dbSrc, hint: '레코드마다 TGT 결과(성공·실패·결과 불명)를 SRC에 다시 씁니다. TGT 성공 후 SRC 갱신만 실패하면 SRC 갱신만 다시 실행합니다.'},
+    {key: 'recordKey', label: '레코드 식별 열', kind: 'text', required: true, maxLength: 64, placeholder: 'order_no', section: '처리 단계', when: v => dbSrc(v) && on(v, 'writeBack'), pattern: /^[A-Za-z_][A-Za-z0-9_]{0,63}(,\s*[A-Za-z_][A-Za-z0-9_]{0,63})*$/, patternMessage: 'SRC 조회 결과의 열 이름(여러 개는 쉼표)입니다.', hint: '조회 순서가 아니라 이 열 값으로 결과를 잇습니다.'},
     sqlField('postOk', 'POST_OK', v => dbSrc(v) && on(v, 'writeBack')),
     sqlField('postFail', 'POST_FAIL', v => dbSrc(v) && on(v, 'writeBack'), false),
     toggle('useUnknown', '결과 불명 처리 SQL 사용', v => dbSrc(v) && on(v, 'writeBack'), '결과를 알 수 없는 레코드를 SRC에 표시합니다(자동 재실행하지 않음).'),
@@ -894,22 +834,20 @@ const jobs: ScreenSpec = {
       reauth: true,
       help: '선언된 파라미터로 지금 실행합니다. 스케줄과 같은 실행 엔진·중복 방지를 씁니다.',
       effect: '새 실행 건(RUN-)을 만들고 [실행 현황 조회]에서 진행을 볼 수 있습니다.',
-      blockedBy: r => (r[6] !== '사용' ? '미사용 거래는 실행할 수 없습니다. 사용으로 바꾸고 적용한 뒤 실행하세요.' : r[7] !== '적용 완료' ? '적용되지 않은 변경 후보가 있습니다. 적용한 뒤 실행하세요.' : ''),
+      blockedBy: r => (r[6] !== '사용' ? '미사용 거래는 실행할 수 없습니다. 사용으로 바꾸고 적용한 뒤 실행하세요.' : r[7] !== '적용 완료' ? '적용되지 않은 변경이 있습니다. 적용한 뒤 실행하세요.' : ''),
       fields: [
         {key: 'bizDate', label: '업무일자', kind: 'date', required: true},
         {key: 'params', label: '파라미터 값', kind: 'textarea', maxLength: 500, placeholder: 'limit=1000', hint: '거래에 선언된 이름만 받습니다.'},
         {key: 'checked', label: '실행 전 점검 결과를 확인했습니다', kind: 'check', required: true}
       ]
     },
-    {id: 'diagnose', label: '진단 로그 켜기', group: '진단', help: '이 거래 실행만 파일 로그를 DEBUG로 남깁니다. 종료 시각이 지나면 원래 수준으로 자동 복귀합니다.', effect: '모든 인스턴스에 이 거래의 진단 수준을 적용합니다(최대 24시간).', fields: [{key: 'until', label: '종료 시각', kind: 'datetime', required: true, hint: '지금부터 24시간 이내.'}]},
-    {id: 'executions', label: '실행 현황 보기', group: '조회', help: '이 거래의 실행 건 목록으로 이동합니다.', effect: '[실행 현황 조회]를 거래 코드 조건으로 엽니다.', route: r => ({route: 'executions', conditions: [{label: '거래 코드', value: r[0]}]})}
   ]
 };
 
 const schedules: ScreenSpec = {
   approval: true,
   editable: true,
-  description: '거래를 언제 실행할지 정합니다. 어떤 거래든 대상으로 고를 수 있고 한 거래에 스케줄을 여러 개 둘 수 있습니다. 실행 자체는 공통 실행 엔진이 하며, 같은 회차는 한 인스턴스만 실행합니다.',
+  description: '거래를 언제 실행할지 정합니다. 한 거래에 시각이 다른 스케줄을 여러 개 둘 수 있습니다.',
   form: [
     {key: 'id', label: '스케줄 ID', kind: 'id', column: 0, typeCode: () => 'SCH'},
     nameField('스케줄 이름'),
@@ -920,22 +858,22 @@ const schedules: ScreenSpec = {
     useField,
     {key: 'kind', label: '실행 조건', kind: 'select', required: true, codeGroup: 'SCHEDULE_KIND', initial: '매일', section: '실행 조건'},
     {key: 'at', label: '실행 일시', kind: 'datetime', required: true, section: '실행 조건', when: v => v.kind === '특정 일시'},
-    {key: 'times', label: '실행 시각', kind: 'text', required: true, maxLength: 200, initial: '00:10', placeholder: '00:10, 12:00', section: '실행 조건', when: v => ['매일', '매주', '매월', '매월 말일', '첫 영업일', '마지막 영업일', 'N번째 영업일'].includes(v.kind), pattern: /^([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d){0,23}$/, patternMessage: 'HH:mm 형식, 여러 개는 쉼표로 구분합니다(최대 24개).'},
+    {key: 'times', label: '실행 시각', kind: 'text', required: true, maxLength: 200, initial: '00:10', placeholder: '00:10, 12:00', section: '실행 조건', when: v => ['매일', '매주', '매월', '매월 말일', '첫 근무일', '마지막 근무일', 'N번째 근무일'].includes(v.kind), pattern: /^([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d){0,23}$/, patternMessage: 'HH:mm 형식, 여러 개는 쉼표로 구분합니다(최대 24개).'},
     {key: 'minute', label: '매시 실행 분', kind: 'number', unit: '분', required: true, min: 0, max: 59, initial: '0', section: '실행 조건', when: v => v.kind === '매시간'},
     {key: 'interval', label: '실행 간격', kind: 'number', unit: '초', required: true, min: 10, max: 86400, initial: '900', section: '실행 조건', when: v => v.kind === '일정 간격', hint: '최소 10초(엔진 계약). 예: 900초 = 15분, 3600초 = 1시간.'},
     {key: 'weekdays', label: '요일', kind: 'multi', required: true, codeGroup: 'WEEKDAY', section: '실행 조건', when: v => v.kind === '매주'},
     {key: 'dayOfMonth', label: '실행 일', kind: 'number', unit: '일', required: true, min: 1, max: 31, initial: '1', section: '실행 조건', when: v => v.kind === '매월', hint: '없는 날(예: 2월 30일)은 그 달 말일에 실행합니다.'},
-    {key: 'nth', label: '몇 번째 영업일', kind: 'number', unit: '번째', required: true, min: 1, max: 23, initial: '3', section: '실행 조건', when: v => v.kind === 'N번째 영업일'},
+    {key: 'nth', label: '몇 번째 근무일', kind: 'number', unit: '번째', required: true, min: 1, max: 23, initial: '3', section: '실행 조건', when: v => v.kind === 'N번째 근무일'},
     {key: 'cron', label: 'Cron', kind: 'text', required: true, maxLength: 100, placeholder: '0 0 2 * * MON-FRI', section: '실행 조건', when: v => v.kind === 'Cron', check: v => cronProblem(v.cron), hint: '초 분 시 일 월 요일 6필드(Spring CronExpression, 엔진과 같음). 최소 간격 10초. 다음 실행 10회 미리보기로 확인하세요.'},
     {key: 'window', label: '실행 허용 시간대', kind: 'text', maxLength: 11, placeholder: '06:00-23:55', section: '실행 조건', when: v => ['매시간', '일정 간격', 'Cron'].includes(v.kind), pattern: /^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/, patternMessage: 'HH:mm-HH:mm 형식입니다.'},
     {key: 'zone', label: '시간대', kind: 'select', required: true, codeGroup: 'TIME_ZONE', initial: 'Asia/Seoul', section: '실행 조건'},
     {key: 'start', label: '시작일', kind: 'date', section: '실행 조건', when: v => v.kind !== '특정 일시'},
     {key: 'end', label: '종료일', kind: 'date', section: '실행 조건', when: v => v.kind !== '특정 일시', check: v => (v.start && v.end && v.end < v.start ? '종료일은 시작일 이후여야 합니다.' : '')},
-    {key: 'calendar', label: '영업일 캘린더', kind: 'select', options: l => ids(l, 'calendars'), section: '캘린더', when: v => v.kind !== '특정 일시', requiredWhen: v => (['첫 영업일', '마지막 영업일', 'N번째 영업일'].includes(v.kind) ? '영업일 기준 실행(첫·마지막·N번째 영업일)은 영업일 캘린더가 필요합니다.' : false), hint: '확정된 연도만 씁니다. 확정되지 않은 연도의 회차는 실행하지 않고 [스케줄 실행 누락] 알림을 보냅니다.'},
-    {key: 'policy', label: '캘린더 정책', kind: 'select', required: true, codeGroup: 'CALENDAR_POLICY', initial: '영업일만', section: '캘린더', when: v => !!v.calendar && !['첫 영업일', '마지막 영업일', 'N번째 영업일'].includes(v.kind)},
+    {key: 'calendar', label: '캘린더', kind: 'select', options: l => ids(l, 'calendars'), section: '캘린더', when: v => v.kind !== '특정 일시', requiredWhen: v => (['첫 근무일', '마지막 근무일', 'N번째 근무일'].includes(v.kind) ? '근무일 기준 실행(첫·마지막·N번째 근무일)은 캘린더가 필요합니다.' : false), hint: '확정된 연도만 씁니다. 확정되지 않은 연도의 회차는 실행하지 않고 스케줄 실행 누락 알림을 보냅니다.'},
+    {key: 'policy', label: '캘린더 정책', kind: 'select', required: true, codeGroup: 'CALENDAR_POLICY', initial: '근무일만', section: '캘린더', when: v => !!v.calendar && !['첫 근무일', '마지막 근무일', 'N번째 근무일'].includes(v.kind)},
     {key: 'exclude', label: '제외 날짜', kind: 'textarea', maxLength: 2000, placeholder: '2026-12-31', section: '캘린더', when: v => v.kind !== '특정 일시', pattern: /^\d{4}-\d{2}-\d{2}$/, patternMessage: '한 줄에 날짜 하나(YYYY-MM-DD)입니다.'},
-    {key: 'misfire', label: '누락 회차 처리', kind: 'select', required: true, codeGroup: 'MISFIRE_POLICY', initial: '1회만 실행', section: '누락·중복', hint: '전체 인스턴스가 멈춰 지난 회차를 놓쳤을 때입니다.'},
-    {key: 'misfireMax', label: '최대 보충 회차', kind: 'number', unit: '회', required: true, min: 1, max: 24, initial: '3', section: '누락·중복', when: v => (v.misfire || '').startsWith('모두 실행')},
+    {key: 'misfire', label: '누락 회차 처리', kind: 'select', required: true, codeGroup: 'MISFIRE_POLICY', initial: '1회만 실행', section: '실행 조건', hint: '전체 인스턴스가 멈춰 지난 회차를 놓쳤을 때입니다.'},
+    {key: 'misfireMax', label: '최대 보충 회차', kind: 'number', unit: '회', required: true, min: 1, max: 24, initial: '3', section: '실행 조건', when: v => (v.misfire || '').startsWith('모두 실행')},
     // 요청 값(04 U89): 요청을 받는 거래를 스케줄이 부를 때 쓸 Header·Body·파라미터. 게이트웨이 자신에게 HTTP로 다시 보내지 않고
     // 같은 거래 처리 로직을 내부에서 실행한다. 외부 호출자 인증 대신 스케줄 실행 주체의 거래 실행 권한을 실행 직전에 다시 확인한다.
     {
@@ -943,7 +881,7 @@ const schedules: ScreenSpec = {
       label: '요청 Header',
       kind: 'textarea',
       maxLength: 2000,
-      section: '요청 값 (요청을 받는 거래)',
+      section: '요청 값',
       when: v => ['HTTP', 'KAFKA', 'RABBITMQ'].includes(v.targetSource),
       placeholder: 'X-Biz-Date: {bizDate}',
       pattern: /^[A-Za-z0-9-]{1,64}:\s?.{0,500}$/,
@@ -956,7 +894,7 @@ const schedules: ScreenSpec = {
       label: '요청 파라미터',
       kind: 'textarea',
       maxLength: 2000,
-      section: '요청 값 (요청을 받는 거래)',
+      section: '요청 값',
       when: v => v.targetSource === 'HTTP',
       placeholder: 'date={bizDate}',
       pattern: /^[A-Za-z0-9_.-]{1,64}=.{0,500}$/,
@@ -969,7 +907,7 @@ const schedules: ScreenSpec = {
       kind: 'textarea',
       maxLength: 8000,
       wide: true,
-      section: '요청 값 (요청을 받는 거래)',
+      section: '요청 값',
       when: v => requestSources.includes(v.targetSource),
       placeholder: '{"date":"{bizDate}"}',
       requiredWhen: v => (['TCP', 'KAFKA', 'RABBITMQ'].includes(v.targetSource) ? 'TCP 전문·메시지 거래는 요청 Body(전문·메시지 본문)가 필요합니다.' : false),
@@ -979,7 +917,7 @@ const schedules: ScreenSpec = {
     describe
   ],
   actions: [
-    {id: 'preview', label: '다음 실행 미리보기', group: '점검', reason: false, help: '캘린더 정책을 적용한 다음 실행 10회를 계산합니다.', effect: '실행 예정 시각 10개를 보여 줍니다.'},
+    {id: 'preview', label: '다음 실행 미리보기', group: '점검', content: true, reason: false, help: '캘린더 정책을 적용한 다음 실행 10회를 계산합니다.', effect: '실행 예정 시각 10개를 보여 줍니다.'},
     {
       id: 'request-preview',
       label: '요청 미리보기',
@@ -1003,26 +941,35 @@ const schedules: ScreenSpec = {
   ]
 };
 
+/** 캘린더 연도 범위 입력(생성·확정 공통). 종료 연도를 비우면 시작 연도 한 해만 처리한다. 서버도 같은 범위 규칙(최대 5년)으로 다시 검사한다. */
+const yearRange = (verb: string): FieldSpec[] => [
+  {key: 'from', label: '시작 연도', kind: 'number', required: true, min: 2000, max: 2100, placeholder: '2027'},
+  {key: 'to', label: '종료 연도', kind: 'number', min: 2000, max: 2100, placeholder: '2028', hint: `비우면 시작 연도 한 해만 ${verb}합니다. 한 번에 최대 5년입니다.`,
+    check: v => (!v.to ? '' : Number(v.to) < Number(v.from) ? '시작 연도보다 빠를 수 없습니다.' : Number(v.to) - Number(v.from) > 4 ? '한 번에 최대 5년까지입니다.' : '')}
+];
+
 const calendars: ScreenSpec = {
-  approval: true,
+  // 관리자 전용 기준 정보(04 U102): 승인·초안·확정 없이 저장하면 바로 쓰인다(반영은 설정 동기화).
   editable: true,
-  description: '영업일·휴일을 연도별로 관리합니다. 초안을 만들어 확인하고 확정한 연도만 스케줄이 씁니다. 확정된 날짜는 자동으로 바뀌지 않습니다.',
+  description: '근무일·휴일을 연도별로 관리합니다. 연도를 만들거나 엑셀로 올리면 바로 쓰이고, 달력에서 날짜를 눌러 고칩니다. 외부 접속 없이 동작합니다.',
   form: [
     {key: 'id', label: '캘린더 ID', kind: 'id', column: 0, typeCode: () => 'CAL'},
     nameField('캘린더 이름'),
     {key: 'purpose', label: '용도', kind: 'select', required: true, column: 2, codeGroup: 'CALENDAR_PURPOSE'},
     useField,
     {key: 'weekend', label: '주말 요일', kind: 'multi', required: true, codeGroup: 'WEEKDAY', initial: '토, 일', section: '기본 규칙'},
-    {key: 'holidaySource', label: '공휴일 자료', kind: 'select', required: true, codeGroup: 'HOLIDAY_SOURCE', initial: '제품 포함 공휴일 자료', section: '기본 규칙', hint: '외부 자료는 초안 생성·대조에만 씁니다. 외부 접속이 실패해도 확정된 캘린더로 계속 실행합니다.'},
     {key: 'extra', label: '용도별 추가 휴무', kind: 'textarea', maxLength: 2000, placeholder: '12-31 금융기관 연말 휴무', section: '기본 규칙', pattern: /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])\s+.{1,40}$/, patternMessage: '한 줄에 "MM-DD 이름" 형식입니다(매년 반복).'},
     {key: 'zone', label: '시간대', kind: 'select', required: true, codeGroup: 'TIME_ZONE', initial: 'Asia/Seoul', section: '기본 규칙'},
     describe
   ],
   actions: [
-    {id: 'generate', label: '다음 연도 초안 생성', group: '연도 관리', help: '주말·공휴일 자료·용도별 추가 휴무로 다음 연도 초안을 만듭니다. 확정 전에는 스케줄이 쓰지 않습니다.', effect: '초안을 만들고 상세 달력에 표시합니다.', blockedBy: r => (/초안|확정/.test(r[4]) ? `${r[4].slice(0, 4)}년은 이미 ${r[4].includes('초안') ? '초안이 있습니다. 확인 후 [연도 확정]하세요.' : '확정되었습니다.'}` : ''), fields: [{key: 'year', label: '연도', kind: 'number', required: true, min: 2026, max: 2100}]},
-    {id: 'confirm', label: '연도 확정', group: '연도 관리', reauth: true, help: '초안을 확인하고 확정합니다. 확정된 날짜는 자동 갱신으로 바뀌지 않습니다(차이는 변경 제안으로만 보입니다).', effect: '확정 연도로 바꾸고 이 캘린더를 쓰는 스케줄의 다음 회차를 다시 계산합니다.', blockedBy: r => (!r[4].includes('초안') ? '확정할 초안이 없습니다. 먼저 [다음 연도 초안 생성]을 하세요.' : '')},
-    {id: 'day-edit', label: '날짜 지정', group: '연도 관리', help: '임시 공휴일·회사 휴무·임시 영업일을 직접 지정합니다. 직접 지정한 날짜는 자동 대조로 바뀌지 않습니다.', effect: '날짜 구분을 바꾸고 사용 스케줄의 회차를 다시 계산합니다.', fields: [{key: 'date', label: '날짜', kind: 'date', required: true}, {key: 'kind', label: '날짜 구분', kind: 'select', required: true, codeGroup: 'DAY_KIND'}, {key: 'note', label: '이름', kind: 'text', required: true, maxLength: 40, placeholder: '창립기념일'}]},
-    {id: 'compare', label: '공휴일 자료 대조', group: '점검', reason: false, help: '최신 공휴일 자료와 확정된 날짜를 비교합니다. 바꾸지 않고 차이만 보여 줍니다.', effect: '변경 제안 목록을 보여 줍니다.'}
+    // 실무는 몇 해를 미리 만들어 둔다: 시작~종료 연도(최대 5년)를 한 번에 만들고 바로 쓴다(초안·확정 단계 없음, 04 U102).
+    // 연도 생성·엑셀 왕복·날짜 지정은 달력에 딸린 기능이라 [연간 달력] 도구 줄과 날짜 누르기에만 둔다(content, 04 U99).
+    {id: 'generate', label: '연도 생성', group: '연도 관리', content: true, help: '지정한 연도(한 번에 최대 5년)의 근무일·휴일을 주말 요일·법정 공휴일(제품 포함 계산)·용도별 추가 휴무로 만듭니다. 만들면 바로 사용하고, 이미 있는 연도는 건너뜁니다.', effect: '연도별 달력을 만들고 [연간 달력]에 만든 연도를 바로 엽니다. 사용 스케줄의 회차를 다시 계산합니다.', fields: yearRange('생성')},
+    // 인터넷이 없는 곳에서도 쓰도록 연도 달력을 엑셀로 주고받는다(04 U101): 내려받아 고친 뒤 올리면 그 연도가 바로 바뀐다.
+    {id: 'year-download', label: '엑셀 내려받기', group: '연도 관리', content: true, reason: false, help: '고른 연도의 날짜별 구분(근무일·휴일·주말)과 이름을 엑셀로 내려받습니다. 아직 만들지 않은 연도는 기본값(주말·법정 공휴일·추가 휴무)으로 채운 양식을 받습니다.', effect: '엑셀 파일(달력 시트: 날짜 | 요일 | 날짜 구분 | 이름)을 내려받습니다.', fields: [{key: 'year', label: '연도', kind: 'number', required: true, min: 2000, max: 2100}]},
+    {id: 'year-upload', label: '엑셀 올리기', group: '연도 관리', content: true, help: '[엑셀 내려받기]로 받은 양식(달력 시트)에 날짜 구분·이름을 고쳐 올립니다. 파일에 든 연도마다 저장하며, 이미 있는 연도는 파일 내용으로 바뀝니다.', effect: '검증을 통과한 연도를 저장하고 연간 달력에 엽니다. 사용 스케줄의 회차를 바로 다시 계산합니다.', fields: [{key: 'file', label: '달력 파일', kind: 'file', required: true, hint: 'XLSX만 받습니다(수식·매크로·외부 링크 불가). 날짜 구분은 근무일·휴일·주말입니다.'}]},
+    {id: 'day-edit', label: '날짜 지정', group: '연도 관리', content: true, help: '달력에서 누른 날짜를 임시 공휴일·회사 휴무·임시 근무일로 지정합니다.', effect: '날짜 구분을 바꾸고 사용 스케줄의 회차를 다시 계산합니다.', fields: [{key: 'date', label: '날짜', kind: 'date', required: true}, {key: 'kind', label: '날짜 구분', kind: 'select', required: true, codeGroup: 'DAY_KIND'}, {key: 'note', label: '이름', kind: 'text', required: true, maxLength: 40, placeholder: '창립기념일'}]},
   ]
 };
 
@@ -1036,7 +983,7 @@ const executions: ScreenSpec = {
       group: '복구',
       reauth: true,
       help: '실패·결과 불명 범위만 골라 새 실행 건으로 다시 처리합니다. 원 실행과 연결되고 같은 중복 방지 엔진을 씁니다.',
-      effect: '재처리 실행 건(RUN-)을 만들고 원 실행 ID를 기록합니다. 이미 성공한 TGT 작업은 다시 하지 않습니다.',
+      effect: '재처리 실행 건(RUN-)을 만들고 원 실행 ID를 기록합니다. 결과 불명은 먼저 대상과 대사합니다. 이미 성공한 TGT 작업은 다시 하지 않습니다.',
       appliesTo: r => ['부분 성공', '실패', '결과 불명', '재처리 대기', '중지'].includes(runStates(r)),
       fields: [
         {key: 'scope', label: '재처리 범위', kind: 'select', required: true, codeGroup: 'RETRY_SCOPE'},
@@ -1044,7 +991,6 @@ const executions: ScreenSpec = {
       ]
     },
     {id: 'confirm-unknown', label: '결과 불명 확인', group: '복구', help: '대상 시스템에서 확인한 결과를 기록합니다. 근거 없이 성공·실패로 바꾸지 않습니다.', effect: '확인 결과와 근거를 실행 건에 기록합니다(원 기록은 보존).', appliesTo: r => runStates(r) === '결과 불명', fields: [{key: 'result', label: '대상 시스템 확인 결과', kind: 'select', required: true, codeGroup: 'UNKNOWN_CONFIRM'}, {key: 'evidence', label: '확인 근거', kind: 'text', required: true, maxLength: 200, placeholder: 'DW 담당 확인 · run_id 기준 500건 존재'}]},
-    {id: 'job', label: '거래 설정 보기', group: '조회', help: '이 실행의 거래 설정으로 이동합니다.', effect: '[거래 등록 관리]에서 이 실행의 거래 상세를 엽니다.', route: r => ({route: 'apis', openId: r[1]})}
   ]
 };
 

@@ -47,7 +47,7 @@
     {
       "table": "config_object",
       "owner": "configuration",
-      "ui": "Adapter·API·정책·공통 코드/메시지",
+      "ui": "Adapter·거래·정책·공통 코드/메시지",
       "operation": "후보 등록/참조",
       "consistency": "release"
     },
@@ -61,14 +61,14 @@
     {
       "table": "api_access_grant",
       "owner": "apicatalog",
-      "ui": "API 사용 권한 / 신청 승인",
+      "ui": "거래 사용 권한 / 신청 승인",
       "operation": "승인된 부여·회수",
       "consistency": "권위 grant/fence"
     },
     {
       "table": "approval_request",
       "owner": "approval",
-      "ui": "API 신청 내역 / 승인 관리",
+      "ui": "거래 신청 내역 / 승인 관리",
       "operation": "승인·반려·취소 명령",
       "consistency": "권위 상태"
     },
@@ -264,7 +264,7 @@
     {
       "table": "runtime_log_event",
       "owner": "logconfig",
-      "ui": "로그 설정 / 운영 진단",
+      "ui": "로그 설정 관리 / 운영 진단",
       "operation": "제한 조회·보존 명령",
       "consistency": "이력 불변"
     },
@@ -337,6 +337,83 @@
       "ui": "인스턴스 / 설정 적용 이력",
       "operation": "영역별 세대·digest·상태 조회",
       "consistency": "권위 ACK"
+    },
+    {
+      "table": "journal_gap",
+      "owner": "transaction",
+      "ui": "거래 로그 조회 / 인스턴스 관리",
+      "operation": "회수 불가 범위·사유 조회",
+      "consistency": "I2 · 노드·부팅 세대·저널 순번 구간"
+    },
+    {
+      "table": "api_usage_hourly",
+      "owner": "transaction",
+      "ui": "거래 통계",
+      "operation": "시간별·시간대별 집계 조회",
+      "consistency": "I7 · 최초 결과 확정과 같은 적재 트랜잭션"
+    },
+    {
+      "table": "api_usage_daily",
+      "owner": "operations",
+      "ui": "거래 통계",
+      "operation": "일별 집계 조회",
+      "consistency": "I7 · 날짜별 단일 집계와 지연 적재 재집계"
+    },
+    {
+      "table": "api_usage_monthly",
+      "owner": "operations",
+      "ui": "거래 통계",
+      "operation": "월별·연별 집계 조회",
+      "consistency": "I7 · 일 집계 보정 후 해당 월 재집계"
+    },
+    {
+      "table": "api_usage_gap",
+      "owner": "transaction",
+      "ui": "거래 통계",
+      "operation": "누락 구간·사유 조회",
+      "consistency": "I7 · journal_gap의 시간 구간 투영"
+    },
+    {
+      "table": "schedule_fire",
+      "owner": "asyncjob",
+      "ui": "스케줄 관리 / 실행 현황 조회",
+      "operation": "회차·누락 확인",
+      "consistency": "J3 · 스케줄과 예정 시각으로 회차 중복 차단"
+    },
+    {
+      "table": "job_run",
+      "owner": "asyncjob",
+      "ui": "실행 현황 조회 / 거래 로그 조회",
+      "operation": "실행·중지·취소·재처리",
+      "consistency": "J3 · 실행 키·슬롯·임대·세대 검증"
+    },
+    {
+      "table": "job_run_event",
+      "owner": "asyncjob",
+      "ui": "실행 현황 조회",
+      "operation": "소유권·인계 이력 조회",
+      "consistency": "J3 · 실행 ID와 세대별 불변 사건"
+    },
+    {
+      "table": "job_run_file",
+      "owner": "asyncjob",
+      "ui": "실행 현황 조회",
+      "operation": "파일 결과 확인·승인된 범위 재처리",
+      "consistency": "J4 · 파일 중복 수집 방지와 완료 확인"
+    },
+    {
+      "table": "job_run_record",
+      "owner": "asyncjob",
+      "ui": "실행 현황 조회",
+      "operation": "레코드 결과·대사·재처리",
+      "consistency": "J5 · TGT 결과와 SRC 갱신 분리"
+    },
+    {
+      "table": "job_record_key",
+      "owner": "asyncjob",
+      "ui": "실행 현황 조회",
+      "operation": "중복 판정 결과 조회",
+      "consistency": "J5 · 레코드 멱등 키와 처리 증거 대조"
     }
   ]
 }

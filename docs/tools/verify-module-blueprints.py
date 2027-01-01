@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """C233 모듈 추천 설계의 소유권 및 D별 참조를 검사한다. 제품 동작 시험이 아니다."""
 import argparse
+from design_sources import package_owners
 import json
 import re
 from pathlib import Path
@@ -40,7 +41,7 @@ def validate(core, req, ui, packages):
         require(refs[int(num)] <= {r[0] for r in records}, f'D{num} 미등록 A번호')
     require(set(refs)==set(range(1,13)), 'D01~12 누락')
     for id_, package, heading, body in records:
-        require('**추천:**' in body and '**확장/검증:**' in body, f'{id_} 구현 또는 검증 구획 누락')
+        require(re.search(r'^\*\*추천(?: \(04 U\d+ 갱신\))?:\*\*', body, re.M) and '**확장/검증:**' in body, f'{id_} 구현 또는 검증 구획 누락')
         require(all(id_ in refs[d] for d in stage_numbers(heading)), f'{id_} 담당 D 연결 누락')
     require('## 5. 기능 추가와 운영 비용을 줄이는 권장 구현 (C233)' in ui, 'UI 추천 설계 누락')
     require(all(x in section for x in ('일반 구현 세부 선택','사용자 확인을 먼저','별도 승인 대상','성능 우위는 가설')), '추천/강제/미검증 경계 누락')
@@ -48,9 +49,9 @@ def validate(core, req, ui, packages):
 
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path); args=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path); p.add_argument('--design-only',action='store_true'); args=p.parse_args()
     core=(ROOT/'docs/reference/core-engine-design.md').read_text(encoding='utf-8'); req=(ROOT/'REQUIREMENTS.md').read_text(encoding='utf-8'); ui=(ROOT/'docs/reference/admin-ui-architecture.md').read_text(encoding='utf-8')
-    packages={p.name for p in (ROOT/'src/main/java/io/utililabs/jag').iterdir() if p.is_dir()}
+    packages=package_owners(args.design_only)
     result=validate(core,req,ui,packages)
     mutants=[('모듈 ID 중복',core.replace('#### A19 `notification`','#### A18 `notification`'),req,ui,packages),('소유권 오기',core.replace('#### A19 `notification`','#### A19 `other`'),req,ui,packages),('필수 구획 누락',core.replace('**확장/검증:**','**기타:**'),req,ui,packages),('D 참조 누락',core,req.replace(' A05·A06·A13.',' A05·A06.'),ui,packages),('UI 추천 누락',core,req,ui.replace('## 5. 기능 추가와 운영 비용을 줄이는 권장 구현 (C233)','## 5. 기타'),packages)]
     failed=[]
@@ -58,7 +59,7 @@ def main():
         try: validate(*inputs)
         except ValueError: failed.append(label)
         else: raise ValueError('부정 검사 미검출: '+label)
-    result.update(scope='추천 설계의 모듈/개발 단계/참조/구획 구조 검사. 성능 및 제품 구현 미검증.',status='PASS',negative_checks=failed)
+    result.update(java_structure='NOT_RUN' if args.design_only else 'PASS',scope='추천 설계의 모듈/개발 단계/참조/구획 구조 검사. 성능 및 제품 구현 미검증.',status='PASS',negative_checks=failed)
     text=json.dumps(result,ensure_ascii=False,indent=2)+'\n'
     if args.output: args.output.write_text(text,encoding='utf-8')
     print(text,end='')

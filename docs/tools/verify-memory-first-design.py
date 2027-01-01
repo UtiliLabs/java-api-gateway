@@ -4,6 +4,7 @@ from pathlib import Path
 import re, json, argparse
 from itertools import product
 from docx import Document
+from design_sources import package_owners
 R = Path(__file__).resolve().parents[2]
 def require(x, reason):
     if not x: raise ValueError(reason)
@@ -27,12 +28,17 @@ def budget_ok(capacity,reserve,physical):
 
 def main():
     std=text('docs/reference/development-standards.md');cap=text('docs/reference/adapter-capacity-contract.md');ui=text('docs/reference/admin-ui-architecture.md')
-    owners={p.name for p in (R/'src/main/java/io/utililabs/jag').iterdir() if p.is_dir()}
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--output',type=Path)
+    parser.add_argument('--design-only',action='store_true')
+    args=parser.parse_args()
+    owners=package_owners(args.design_only)
     n,q=validate(std,cap,ui,owners)
     # Original 01/02/03 source assertions, not merely cross-referencing our own additions.
-    docs={i:Document(next(R.glob(f'JAG-{i:02}-*.docx'))) for i in (1,2,3)}
+    docs={i:Document(next(R.glob(f'JAG-{i:02}-*.docx'))) for i in (1,3)}
     def original(d): return '\n'.join([p.text for p in d.paragraphs]+[c.text for t in d.tables for row in t.rows for c in row.cells])
-    a,b,c=(original(docs[i]) for i in (1,2,3))
+    # 02는 04 U96으로 md(JAG-02-Admin-UI-Contract.md)로 옮겼다.
+    a,c=(original(docs[i]) for i in (1,3));b=next(R.glob('JAG-02-*.md')).read_text(encoding='utf-8')
     source_checks={
         '01 Memory-First distinct from all SQL zero':'Memory-First는 설정 조회 SQL 0의 계약이지 모든 업무 SQL 0이 아니다' in a,
         '01 NOTIFY and reconcile':'LISTEN/NOTIFY 신호 + reconcile' in a,
@@ -66,7 +72,8 @@ def main():
         except ValueError:negative.append(name)
         else:raise ValueError('부정 검사 미검출 '+name)
     result=dict(status='PASS',scope='원본 Word 문구·구조·산술 설계 검산. 제품 동시성/DB/성능/브라우저 실행 아님.',module_contracts=n,db_access_classes=q,original_source_checks=source_checks,pool_budget_cases=count,rolling_restart_arithmetic_cases=4,fanout_arithmetic_cases=fanout,negative_checks=negative,product_execution='NOT_RUN')
-    parser=argparse.ArgumentParser();parser.add_argument('--output',type=Path);args=parser.parse_args();out=json.dumps(result,ensure_ascii=False,indent=2)+'\n'
+    result['java_structure']='NOT_RUN' if args.design_only else 'PASS'
+    out=json.dumps(result,ensure_ascii=False,indent=2)+'\n'
     if args.output:args.output.write_text(out,encoding='utf-8')
     print(out,end='')
 if __name__=='__main__': main()

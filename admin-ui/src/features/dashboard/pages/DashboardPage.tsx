@@ -26,7 +26,7 @@ interface Props {
   environment: string;
   allowed: readonly string[];
   /** 화면 이동. openId를 주면 이동한 목록에서 그 상세를 바로 연다(장애 설정 → Adapter 상세, 의견서 UI-14). */
-  route: (id: string, keep?: boolean, conditions?: readonly {label: string; value: string}[], openId?: string) => void;
+  route: (id: string, conditions?: readonly {label: string; value: string}[], openId?: string) => void;
 }
 interface State {
   targets: readonly Row[];
@@ -51,7 +51,8 @@ interface State {
   /** 'Adapter 서비스 상태' 표 보기 기준(역할 = 통신 설정 단위, Adapter = Adapter 단위 요약). */
   view: StatusView;
 }
-const colors = ['#245eb0', '#168066', '#bb6420', '#78469d', '#287e99', '#aa4568'];
+/** 계열 색은 공통 차트 토큰(theme.css --chart-1~6)을 순서대로 쓴다. SVG 속성은 CSS 변수를 못 읽으므로 style로 넘긴다. */
+const colors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
 const fmt = (n: number) => n.toLocaleString('ko-KR', {maximumFractionDigits: 1});
 const time = (s: string) =>
   new Date(s).toLocaleTimeString('ko-KR', {
@@ -92,13 +93,13 @@ function TrendChart({
             {series.map((s, i) =>
               // 인스턴스 조회 권한이 없으면 범례는 글자로만 보인다(누를 수 없는 버튼을 두지 않는다, 04 U88).
               onOpen ? (
-                <button key={s.id} title={s.id + ' · ' + s.name} style={{color: colors[i]}} onClick={() => onOpen(s.id)}>
+                <button key={s.id} title={s.id + ' · ' + s.name} onClick={() => onOpen(s.id)}>
                   <i style={{background: colors[i]}} />
                   {s.id}
                   {s.values.every(v => v === null) ? ' · N/A' : ''}
                 </button>
               ) : (
-                <span key={s.id} className="mon-legend-item" title={s.id + ' · ' + s.name} style={{color: colors[i]}}>
+                <span key={s.id} className="mon-legend-item" title={s.id + ' · ' + s.name}>
                   <i style={{background: colors[i]}} />
                   {s.id}
                   {s.values.every(v => v === null) ? ' · N/A' : ''}
@@ -144,8 +145,8 @@ function TrendChart({
                 .join('');
               return (
                 <g key={s.id}>
-                  {lone && <path d={lone} stroke={colors[i]} strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
-                  <path d={path} fill="none" stroke={colors[i]} strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+                  {lone && <path d={lone} style={{stroke: colors[i]}} strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />}
+                  <path d={path} fill="none" style={{stroke: colors[i]}} strokeWidth="2" vectorEffect="non-scaling-stroke" />
                   {s.values.map((v, j) =>
                     v === null ? null : (
                       <circle key={j} cx={x(j)} cy={y(v)} r="3" fill="transparent">
@@ -591,7 +592,7 @@ export class DashboardPage extends React.Component<Props, State> {
                       onClick={() => {
                         const id = statusAdapterId(s.detail![0]);
                         this.close();
-                        this.props.route('adapters', false, undefined, id);
+                        this.props.route('adapters', undefined, id);
                       }}
                     >
                       {statusAdapterId(s.detail[0])} 상세로 이동

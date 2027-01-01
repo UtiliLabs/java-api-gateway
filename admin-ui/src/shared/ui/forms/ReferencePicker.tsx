@@ -154,12 +154,12 @@ export function ReferencePicker({
       </div>
       {pending && !disabled && (
         <span className="field-error" role="status">
-          후보 목록에서 고르지 않은 값입니다. 목록에서 선택해야 저장됩니다.
+          목록에 없는 값입니다. 목록에서 골라야 저장됩니다.
         </span>
       )}
       {open && !disabled && (
         <div className="ref-pop">
-          <ul id={listId} role="listbox" aria-label={label + ' 후보'}>
+          <ul id={listId} role="listbox" aria-label={label + ' 선택 목록'}>
             {shown.map((o, i) => (
               <li
                 key={o}

@@ -6,13 +6,15 @@ import {Screen} from './catalog';
 import {UiPort} from '../../shared/api/ui-port';
 import {ScreenPage} from './ScreenPage';
 import {TableViewState} from '../../shared/ui/tables/RecordsTable';
+import {Feedback} from '../../shared/ui/feedback/Feedback';
+import type {RouteTo} from '../../shared/ui/pages/detail-view';
 import {recipientScreen} from '../../features/notifications/model/recipient-screen';
 interface Props {
   preferences?: TablePreferenceContextValue;
   messages?: MessageMap;
   screen: Screen;
   port: UiPort;
-  route: (id: string) => void;
+  route: RouteTo;
   onGuard: (dirty: boolean, saving: boolean) => void;
   requestLeave: (action: () => void) => void;
   /** 등록·수정 입력 화면이 열린 동안 목록·상세를 숨긴다(검색·상세 상태는 보존). */
@@ -33,6 +35,7 @@ interface Props {
     createActions?: readonly {label: string; danger?: boolean; disabledReason?: string; run: () => void}[];
     onCreate?: () => void;
     detailOperations?: (row: readonly string[]) => React.ReactNode;
+    detailChange?: (row: readonly string[]) => React.ReactNode;
   };
 }
 /** 수신 대상과 발송 규칙은 독립 조회 상태를 갖고 하나의 메뉴에 속한다. 원천 인가와 발송 동작은 서버 경계에 둔다. */
@@ -48,17 +51,14 @@ export class NotificationPage extends React.Component<Props, {tab: 'recipients' 
     const h = hooks?.(screen.id) || {};
     return (
       <div hidden={hidden}>
-      {notice && (
-        <p className="rv-alert info form-notice" role="status">
-          {notice}
-        </p>
-      )}
+      {notice && <Feedback kind="success">{notice}</Feedback>}
       <ScreenPage
         key={tab}
         {...rest}
         createActions={h.createActions}
         onCreate={h.onCreate}
         detailOperations={h.detailOperations}
+        detailChange={h.detailChange}
         initialConditions={first ? initialConditions : undefined}
         openId={first ? openId : undefined}
         screen={screen}

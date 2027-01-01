@@ -1,12 +1,5 @@
 import type {
-  SettingsWorkbookPort,
-  WorkbookChange,
-  WorkbookFieldChange,
-  WorkbookIssue,
-  WorkbookKind,
-  WorkbookLayout,
-  WorkbookResult,
-  WorkbookValidation
+  SettingsWorkbookPort, WorkbookChange, WorkbookFieldChange, WorkbookKind, WorkbookLayout, WorkbookResult, WorkbookValidation
 } from '../src/shared/api/settings-workbook-port';
 import type {RecordPort} from '../src/shared/api/record-port';
 import type {CatalogPort, CatalogKind, Entry} from '../src/features/catalog-management/model/catalog-contract';
@@ -16,31 +9,19 @@ import {captures, logModes} from '../src/features/log-settings/model/db-policy';
 import {recordSpecs} from '../src/app/router/record-specs';
 import {optionsOf, validateValues, type FieldSpec, type Values} from '../src/shared/ui/forms/record-spec';
 import {codeNames, type CodeBook, type CodeGroupId} from '../src/shared/codes/code-book';
-import {adapterTypeCode, idError} from '../src/shared/config/id-standards';
+import {adapterTypeCode, idCompareKey, idError} from '../src/shared/config/id-standards';
 import {familyChannels, functionDirection, type ChannelFunction} from '../src/shared/config/adapter-channels';
 import {excelMode} from '../src/shared/config/excel-policy';
 import {screen as screenOf} from '../src/app/router/catalog';
 import {permKey} from '../src/app/router/permissions';
 import {reviewEvents} from './review-events';
 import {
-  adapterSeed,
-  apiSeed,
-  bindConflictWith,
-  channelIdFor,
-  channelPairError,
-  channelUsers,
-  createItems,
-  key,
-  normalNodes,
-  validateChannels,
-  type AdapterChannel,
-  type AdapterConfig,
-  type Item,
-  issuedSeq
+  adapterSeed, apiSeed, bindConflictWith, channelIdFor, channelPairError, channelUsers, createItems, key, normalNodes,
+  validateChannels, type AdapterChannel, type AdapterConfig, type Item, issuedSeq
 } from './design-model';
 import {isAdapterProtocol, validateRoute, type AdapterProtocol, type ApiRouteDraft} from './messaging-model';
 import {isPolicy, newPolicy, ruleDefaults, validatePolicy, type PolicyDraft, type PolicyRoute} from './policy-review-model';
-import {policySeed} from './detail-store';
+import {policySeed} from './policy-detail';
 import {fixtures} from './fixtures';
 import {apiReferenceTables} from './api-references';
 import {CHANNEL_SEQ_MAX} from './AdapterChannelEditor';
@@ -63,6 +44,8 @@ interface Col {
   required?: boolean;
   /** 허용 값(공통 코드 그룹 또는 고정 값 목록). */
   codeGroup?: CodeGroupId;
+  /** 저장 값이 코드 자체인 열(거래 설정처럼 엔진 값을 그대로 받는 열): 공통 코드 그룹의 코드 값을 허용한다. */
+  codeValues?: CodeGroupId;
   values?: readonly string[];
   note?: string;
 }
@@ -134,7 +117,19 @@ const dataCols = (s: Sheet, kind: WorkbookKind): Col[] =>
   kind === 'EDIT' ? [...s.cols, {key: 'revision', title: '기준 revision', note: '내려받을 때의 버전(보호 값). 바꾸지 마세요.'}] : s.cols;
 const allCols = (s: Sheet, kind: WorkbookKind) => (s.parent ? childCols(s) : dataCols(s, kind));
 const rowKeyOf = (s: Sheet, r: R) => (s.rowKey || []).map(k => r[k] || '').join(' · ');
-const isNewKey = (v: string) => !v || /^NEW-/i.test(v);
+/** 저장 때 ID를 발급받는 신규 행: 빈 칸·NEW-n, 또는 Adapter 추천 앞부분 + NEW(예: ADH-ACC-NEW, ADH-ACC-NEW-2 → ADH-ACC-다음 번호, 04 U97). */
+/** 검증과 저장에서 같은 ID 공간을 쓴다. 요청 거래와 처리 단계 거래는 번호를 공유한다. */
+function reservedIds(route: string, rows: readonly {id: string}[]) {
+  const ids = new Set(rows.map(r => idCompareKey(r.id)));
+  for (const entry of Object.values(reviewEvents.workbookItems?.() || {})) {
+    if (entry.route === route || (route === 'jobs' && entry.route === 'apis')) ids.add(idCompareKey(entry.id));
+  }
+  if (route === 'apis') for (const row of reviewEvents.listRows?.('jobs') || []) ids.add(idCompareKey(row[0]));
+  return ids;
+}
+
+const newPrefixOf = (v: string) => /^(AD[HTKRSLJ]-[A-Z]{2,4})-NEW(?:-\d+)?$/i.exec(v)?.[1].toUpperCase() ?? null;
+const isNewKey = (v: string) => !v || /^NEW-(?:row)?\d+$/i.test(v) || !!newPrefixOf(v);
 const flat = (o: unknown, prefix = '', out: R = {}): R => {
   if (o && typeof o === 'object' && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) flat(v, prefix ? prefix + '.' + k : k, out);
   else if (prefix) out[prefix] = Array.isArray(o) ? JSON.stringify(o) : o === undefined || o === null ? '' : String(o);
@@ -246,7 +241,7 @@ function recordFamily(route: string, d: WorkbookDeps): Family {
         // 서버 발급 ID는 저장 결과(목록 맨 앞 행)에서 읽는다.
         ids.push(creating && !idField ? d.rows()[route]?.[0]?.[0] || o.id : o.id);
       }
-      return {ids, message: spec.approval ? `변경 후보 ${ids.length}건을 저장했습니다. 승인·적용 후 운영에 반영됩니다.` : `${ids.length}건을 저장했습니다.`};
+      return {ids, message: spec.approval ? `변경 ${ids.length}건을 저장했습니다. 승인·적용 후 운영에 반영됩니다.` : `${ids.length}건을 저장했습니다.`};
     }
   };
   function toValues(o: Obj): Values {
@@ -263,7 +258,7 @@ function recordFamily(route: string, d: WorkbookDeps): Family {
 /** 시안 항목(Adapter·거래·정책)의 현재 값. 설정 시안이 아직 열리지 않았으면 표본으로 만든다. */
 const itemsOf = (): Record<string, Item> => reviewEvents.workbookItems?.() || createItems(normalNodes());
 const stage = (route: string, entries: Parameters<NonNullable<typeof reviewEvents.workbookStage>>[1]) => {
-  if (!reviewEvents.workbookStage) throw Error('설정 후보 저장소가 준비되지 않았습니다.');
+  if (!reviewEvents.workbookStage) throw Error('설정 저장소가 준비되지 않았습니다.');
   return reviewEvents.workbookStage(route, entries);
 };
 
@@ -356,7 +351,7 @@ function policyFamily(route: PolicyRoute): Family {
       const out: {sheet?: string; column: string; cause: string; fix?: string}[] = [];
       if (creating) {
         const e = idError(route, o.id);
-        if (e) out.push({column: 'ID', cause: e, fix: 'ID 표준(GUIDE 시트)에 맞게 고치세요.'});
+        if (e) out.push({column: 'ID', cause: e, fix: '영문·숫자·- _ . : 만, 2~64자로 고치세요(추천 형식은 GUIDE 시트, 다른 형식도 허용).'});
       }
       for (const m of validatePolicy(route, toDraft(o))) out.push({column: '정책 내용', cause: m, fix: '정책 편집 화면과 같은 규칙입니다.'});
       return out;
@@ -367,7 +362,7 @@ function policyFamily(route: PolicyRoute): Family {
     },
     async save(list, reason) {
       const message = stage(route, list.map(({o, creating}) => ({id: o.id, name: o.data.name || o.id, created: creating, enabled: o.data.enabled !== '미사용', reason, policy: toDraft(o, reason)})));
-      return {ids: list.map(x => x.o.id), message: message || `변경 후보 ${list.length}건을 저장했습니다. 승인·적용 후 운영에 반영됩니다.`};
+      return {ids: list.map(x => x.o.id), message: message || `변경 ${list.length}건을 저장했습니다. 승인·적용 후 운영에 반영됩니다.`};
     }
   };
 }
@@ -471,7 +466,7 @@ function adapterFamily(): Family {
         title: 'Adapter',
         purpose: 'Adapter 1개 = 1행',
         cols: [
-          {key: 'id', title: 'Adapter ID', required: true, note: '신규는 비우거나 NEW-1처럼 적으면 저장할 때 프로토콜별 접두어로 발급합니다.'},
+          {key: 'id', title: 'Adapter ID', required: true, note: '직접 ID를 적거나(추천 ADH-ACC-0001, 다른 형식 허용), ADH-ACC-NEW로 적으면 그 앞부분의 다음 번호를, 비우거나 NEW-1이면 프로토콜별 번호를 저장할 때 발급합니다.'},
           {key: 'name', title: 'Adapter 이름', required: true},
           {key: 'protocol', title: '프로토콜', required: true, values: Object.keys(familyChannels), note: '등록 후 바꿀 수 없습니다.'},
           {key: 'description', title: '설명'},
@@ -523,8 +518,8 @@ function adapterFamily(): Family {
       const base = items[key('adapters', o.id)]?.candidate?.adapter || items[key('adapters', o.id)]?.adapter;
       if (base && base.protocol !== p) out.push({column: '프로토콜', cause: '프로토콜은 등록 후 바꿀 수 없습니다.', fix: '새 Adapter로 등록하세요.'});
       if (creating && !isNewKey(o.id)) {
-        const e = idError('adapters', o.id, adapterTypeCode(p));
-        if (e) out.push({column: 'Adapter ID', cause: e, fix: '비우거나 NEW-1처럼 적으면 저장할 때 발급합니다.'});
+        const e = idError('adapters', o.id);
+        if (e) out.push({column: 'Adapter ID', cause: e, fix: '직접 ID를 적거나, ADH-ACC-NEW(추천 앞부분 + NEW)·NEW-1·빈 칸으로 두면 저장할 때 발급합니다.'});
       }
       const {config, issues} = toConfig(o, base, items);
       out.push(...issues);
@@ -551,14 +546,18 @@ function adapterFamily(): Family {
     },
     async save(list, reason) {
       const items = itemsOf();
-      const used = new Set(Object.values(items).filter(i => i.route === 'adapters').map(i => i.id));
+      const used = reservedIds('adapters', Object.values(items).filter(i => i.route === 'adapters'));
+      // 같은 파일의 직접 입력 ID부터 예약해야 자동 발급 결과가 행 순서에 따라 충돌하지 않는다.
+      for (const {o, creating} of list) if (creating && !isNewKey(o.id)) used.add(idCompareKey(o.id));
       const entries = list.map(({o, creating}) => {
         let id = o.id;
         if (creating && isNewKey(id)) {
-          // 서버 발급: 프로토콜 접두어별 다음 번호(0001~9999).
-          const prefix = adapterTypeCode(o.data.protocol);
-          let n = Math.max(0, ...[...used].filter(x => x.startsWith(prefix + '-')).map(x => Number(x.slice(4)) || 0)) + 1;
+          // 서버 발급: ADH-ACC-NEW면 그 추천 앞부분의 다음 번호, 빈 칸·NEW-n이면 프로토콜 접두어의 다음 번호(0001~9999, 04 U98).
+          const prefix = newPrefixOf(id) || adapterTypeCode(o.data.protocol);
+          const num = new RegExp(`^${prefix}-(\\d{4})$`);
+          let n = Math.max(0, ...[...used].map(x => Number(num.exec(x)?.[1] || 0))) + 1;
           while (used.has(`${prefix}-${String(n).padStart(4, '0')}`)) n++;
+          if (n > 9999) throw Error(`${prefix} 자동 번호가 소진되었습니다. 다른 ID를 직접 입력하세요.`);
           id = `${prefix}-${String(n).padStart(4, '0')}`;
           used.add(id);
         }
@@ -567,7 +566,7 @@ function adapterFamily(): Family {
         return {id, name: o.data.name, created: creating, enabled: true, reason, adapter: config};
       });
       const message = stage('adapters', entries);
-      return {ids: entries.map(e => e.id), message: message || `변경 후보 ${entries.length}건을 저장했습니다. 승인·적용 후 운영에 반영됩니다.`};
+      return {ids: entries.map(e => e.id), message: message || `변경 ${entries.length}건을 저장했습니다. 승인·적용 후 운영에 반영됩니다.`};
     }
   };
 }
@@ -634,11 +633,11 @@ function tradeFamily(): Family {
           {key: 'sourcePath', title: 'SRC Endpoint', required: true, note: 'HTTP: /경로 · TCP: 전문 코드 · Kafka·RabbitMQ: 등록된 토픽·큐'},
           {key: 'tgt', title: 'TGT 통신 설정 ID', required: true, note: '송신 계열 통신 설정 ID(예: ADH-0010-OUT01)'},
           {key: 'targetPath', title: 'TGT Endpoint', note: 'HTTP 송신의 상대 경로'},
-          {key: 'transferType', title: '전송 유형', values: ['GENERAL', 'FILE', 'STREAM', '']},
-          {key: 'processingMode', title: '처리 방식', values: ['SYNC', 'ASYNC', '']},
+          {key: 'transferType', title: '전송 유형', codeValues: 'API_TRANSFER'},
+          {key: 'processingMode', title: '처리 방식', codeValues: 'API_MODE'},
           {key: 'asyncPolicyRef', title: '비동기 정책 참조'},
           {key: 'principalRef', title: '업무 인가 참조'},
-          {key: 'matchKind', title: '경로 조건', values: ['NONE', 'HEADER', 'KEY', 'PROPERTY', '']},
+          {key: 'matchKind', title: '경로 조건', codeValues: 'ROUTE_MATCH'},
           {key: 'matchName', title: '조건 이름'},
           {key: 'matchValue', title: '조건 값'},
           {key: 'priority', title: '조건 순위'},
@@ -671,7 +670,7 @@ function tradeFamily(): Family {
       const out: {sheet?: string; rowKey?: string; column: string; cause: string; fix?: string}[] = [];
       if (creating) {
         const e = idError('apis', o.id);
-        if (e) out.push({column: '거래 코드', cause: e, fix: 'ID 표준(GUIDE 시트)에 맞게 고치세요.'});
+        if (e) out.push({column: '거래 코드', cause: e, fix: '영문·숫자·- _ . : 만, 2~64자로 고치세요(추천 형식은 GUIDE 시트, 다른 형식도 허용).'});
       }
       const s = resolve(items, o.data.src || ''),
         t = resolve(items, o.data.tgt || '');
@@ -704,7 +703,7 @@ function tradeFamily(): Family {
         'apis',
         list.map(({o, creating}) => ({id: o.id, name: o.data.name, created: creating, enabled: true, reason, api: toDraft(o, items, creating ? undefined : items[key('apis', o.id)]?.candidate?.api || apiSeed(items[key('apis', o.id)], items), reason)}))
       );
-      return {ids: list.map(x => x.o.id), message: message || `변경 후보 ${list.length}건을 저장했습니다. 승인 신청 후 운영에 반영됩니다.`};
+      return {ids: list.map(x => x.o.id), message: message || `변경 ${list.length}건을 저장했습니다. 운영 설정은 아직 바뀌지 않았습니다. [설정 적용 관리]에서 적용하면 반영됩니다.`};
     }
   };
 }
@@ -763,7 +762,7 @@ function catalogFamily(route: 'common-codes' | 'common-messages', d: WorkbookDep
         const base = snap.items.map(entryOf).find(e => e.id === o.id);
         await d.catalog.save({kind, entry: entryOfObj(o, base), version: snap.version, previousId: creating ? null : o.id});
       }
-      return {ids: list.map(x => x.o.id), message: `변경 후보 ${list.length}건을 저장했습니다. 상세 [적용]으로 운영에 반영합니다.`};
+      return {ids: list.map(x => x.o.id), message: `변경 ${list.length}건을 저장했습니다. 운영 설정은 아직 바뀌지 않았습니다. [설정 적용 관리]에서 적용하면 반영됩니다.`};
     }
   };
 }
@@ -876,7 +875,8 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const now = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 19).replace('T', ' ');
-  const allowedValues = (c: Col, codes: CodeBook) => (c.codeGroup ? codeNames(codes, c.codeGroup) : c.values);
+  const allowedValues = (c: Col, codes: CodeBook) =>
+    c.codeGroup ? codeNames(codes, c.codeGroup) : c.codeValues ? [...(codes[c.codeValues] || []).map(x => x.code), ''] : c.values;
 
   return {
     available: true,
@@ -928,7 +928,7 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
         ['3', '자식 시트(1:N)는 부모 ID로 묶습니다. 새 자식 행의 행 키는 NEW-1처럼 적거나 비웁니다. 파일에 없는 기존 자식 행은 그대로 두며, 지우려면 동작 칸에 삭제를 적습니다.'],
         ['4', '빈 칸은 값 없음입니다. 상속은 입력 방식 칸(상속/직접) 또는 INHERIT로 적습니다.'],
         ['5', '수식·매크로·외부 링크가 있으면 올릴 수 없습니다. 비밀번호·Secret·개인키는 넣지 않습니다(전용 화면에서 입력).'],
-        ['6', '올리면 전건 검증 후 변경 미리보기를 보입니다. 저장은 변경 후보이며 승인·적용 후 운영에 반영됩니다.'],
+        ['6', '올리면 전건 검증 후 변경 미리보기를 보입니다. 저장한 변경은 승인·적용 후 운영에 반영됩니다.'],
         [],
         ['양식에 넣지 않는 정보', f.excluded.join(' · ')]
       ];
@@ -1001,6 +1001,7 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
         if (issues.length) throw Object.assign(Error('structure'), {stop: true});
         const current = await f.snapshot();
         const byId = new Map(current.map(o => [o.id, o]));
+        const reserved = reservedIds(route, current);
         const rowsOf = (s: Sheet) => {
           const cols = allCols(s, kind);
           const grid = wb.sheets[s.name] || [];
@@ -1024,12 +1025,12 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
         for (const {line, r} of dataRows) {
           const id = r.id || '';
           if (!id && !f.autoId) {
-            issues.push({sheet: 'DATA', row: line, column: f.idTitle, cause: 'ID가 비어 있습니다.', fix: 'ID 표준에 맞는 ID를 적으세요.'});
+            issues.push({sheet: 'DATA', row: line, column: f.idTitle, cause: 'ID가 비어 있습니다.', fix: 'ID를 적으세요(추천 형식은 GUIDE 시트, 다른 형식도 허용).'});
             continue;
           }
           const k = id || 'NEW-row' + line;
-          if (seen.has(k)) issues.push({sheet: 'DATA', row: line, column: f.idTitle, cause: `같은 ID가 파일에 두 번 있습니다: ${id}`, fix: '한 행만 남기세요.'});
-          seen.add(k);
+          if (seen.has(idCompareKey(k))) issues.push({sheet: 'DATA', row: line, column: f.idTitle, cause: `같은 ID가 파일에 두 번 있습니다: ${id}`, fix: '한 행만 남기세요.'});
+          seen.add(idCompareKey(k));
           lineOf.set(k, line);
           const before = byId.get(id);
           if (kind === 'EDIT') {
@@ -1039,7 +1040,7 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
             }
             if (String(before.rev) !== r.revision)
               issues.push({sheet: 'DATA', row: line, column: '기준 revision', cause: `다른 사용자가 먼저 바꿨습니다(내려받을 때 ${r.revision || '없음'} → 현재 ${before.rev}).`, fix: '최신 설정을 다시 내려받아 고친 뒤 올리세요.'});
-          } else if (before) {
+          } else if (reserved.has(idCompareKey(id))) {
             issues.push({sheet: 'DATA', row: line, column: f.idTitle, cause: `이미 등록된 ID입니다: ${id}`, fix: '수정은 [설정 전체 내려받기] 양식으로 하세요.'});
             continue;
           }
@@ -1180,11 +1181,13 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
       if (!d.can(permKey(route, 'import')) || !d.can(permKey(route, 'edit')))
         return finish({state: 'REJECTED', reason: 'FORBIDDEN', error: '엑셀 업로드와 등록·수정 권한이 모두 필요합니다(전건 미저장). [권한 그룹 관리]에서 부여받으세요.'});
       const f = familyOf(route);
-      const current = await f.snapshot(v.objs.map(x => x.o.id));
+      // 신규 ID는 표기가 다른 동시 등록도 찾도록 전체 후보와 비교한다. 수정은 원래 ID와 revision을 유지한다.
+      const current = await f.snapshot(v.objs.some(x => x.creating) ? undefined : v.objs.map(x => x.o.id));
       // 저장 직전 권위 재확인: 검증 뒤 다른 사람이 바꿨으면 전건 미저장.
       const moved = v.objs.filter(x => !x.creating && current.find(c => c.id === x.o.id)?.rev !== v.revs[x.o.id]);
       if (moved.length) return finish({state: 'REJECTED', reason: 'CONFLICT', error: `${moved.map(x => x.o.id).slice(0, 3).join(', ')}${moved.length > 3 ? ` 외 ${moved.length - 3}건` : ''}이(가) 검증 뒤에 바뀌었습니다(전건 미저장). 최신 설정을 다시 내려받으세요.`});
-      const taken = v.objs.filter(x => x.creating && current.some(c => c.id === x.o.id));
+      const reserved = reservedIds(route, current);
+      const taken = v.objs.filter(x => x.creating && reserved.has(idCompareKey(x.o.id)));
       if (taken.length) return finish({state: 'REJECTED', reason: 'CONFLICT', error: `${taken[0].o.id}이(가) 검증 뒤에 다른 사용자에 의해 등록되었습니다(전건 미저장).`});
       // 검증 뒤 바뀐 항목은 위에서 충돌로 거절했으므로, 검증 때의 변경 판정을 그대로 쓴다(미리보기 = 저장 대상).
       const changed = v.objs.filter(x => v.changed.has(x.o.id));

@@ -1,13 +1,66 @@
 # JAG 설계·UI 통합 검수 결과서
 
-- 기준일: 2026-12-31 · 단계 A(설계·UI 완성) · 설계 문서 v7.2-r158 + 04 U54~U91 (이번 회차 변경은 '마감 회차(r158)', 같은 날 앞 회차는 '마감 회차(r157)'·'마감 회차(r156)'·§0·§0.0~§0.5, 직전 회차는 §0.6)
+- 기준일: 2027-01-01 · 단계 A(설계·UI 완성) · 설계 문서 v7.2-r159 + 04 U54~U102 (이번 회차 변경은 '마감 회차(r159)', 앞 회차는 '마감 회차(r158)', 같은 날 앞 회차는 '마감 회차(r157)'·'마감 회차(r156)'·§0·§0.0~§0.5, 직전 회차는 §0.6)
 - 범위: 설계 문서 검토·현행화(01~04, REQUIREMENTS, AGENTS, docs), 제품 React UI(`admin-ui/src`), 로컬 실행 HTML(`admin-ui/index.html`), 역할·권한별 업무 시뮬레이션, QA 원장 재고정
 - 제외(지시대로 착수하지 않음): Java·Backend·DB·Gateway 엔진, 실제 인증·외부 송신, ZIP 생성, Git 작업
 - 판정 원칙:
   - 브라우저 조작 결과는 모두 **Mock 통과**다. 실제 서버 저장·인가·승인 digest·동기화 ACK의 합격이 아니다.
   - 기술 PoC(P01~P07)는 모두 **실행 전**이다.
   - 원장 진행률은 이번 작업으로 올리지 않았다. PASS로 바꾼 항목은 0이다.
-- 사용자 결정 원천: 04 §16.8 U01~U91. 이 문서는 결정을 복제하지 않고 ID로만 가리킨다.
+- 사용자 결정 원천: 04 §16.8 U01~U102. 이 문서는 결정을 복제하지 않고 ID로만 가리킨다.
+
+## 마감 회차(r159) — 폐쇄망 캘린더(U101)·메뉴 사용 대상과 승인 단순화(U102)
+
+사용자 지시는 아래와 같다. 결정은 04 U101·U102에 남겼다.
+
+1. 「날짜 지정 버튼이 필요해?」, 「공휴일 자료 대조도? 어디 자료와 대조할 건데?」, 「인터넷이 안 되는 환경 … 엑셀 업로드 다운로드」, 「확정됨 글자 … 지워」, 「높이 좀 맞추고 달력도 그룹핑」 → U101. 외부 공휴일 연동·[공휴일 자료 대조]·[날짜 지정] 버튼·'확정됨'을 없애고, 연도 달력 엑셀 내려받기·올리기를 두었다. 달은 카드로 묶고 칸 높이를 고정했다.
+2. 「그냥 캘린더 관리로 하자 … 영업일이라는 표현은 쓰지 말자」 → 메뉴명 '캘린더 관리', 시스템 표기 '영업일' → '근무일'(코드 값은 그대로).
+3. 「달력 초안 확정 이런 기능은 없애 … 관리자만 관리할 수 있는 메뉴야 … 메뉴 위치」 → U102 ⑥. 초안·확정 단계를 없앴고, 메뉴를 시스템 관리 › 공통 설정 관리로 옮겼다(운영 관리는 지금 도는 것을 통제하는 곳이고, 캘린더는 관리자가 미리 정해 두는 기준 자료다).
+4. 「메뉴 자체를 일반 사용자는 접근도 못 하게 … 관리자인데 본인이 뭘 승인을 해」, 「일반 개발자는 거래 등록 신청 시 필히 승인 … 관리자가 등록 시는 자동 승인 등 버튼으로 대체」, 「시스템적인 걸 관리자가 할 때는 그냥 되는 거야」, 「권한에 따라 설정할 수 있게」 → U102 ①~⑤.
+
+상태 표기는 r157과 같다(UI 구현 완료 · Mock 검증 완료 · 서버 연동 대기 · 실서버 검증 완료). 이번 회차 실서버 검증은 0건이다.
+
+### 반영 항목
+
+| 항목 | 내용 | 위치 | 상태 |
+|---|---|---|---|
+| 메뉴 사용 대상 | 업무 메뉴 10개(대시보드·거래 로그 조회·거래 통계·거래 등록 관리·거래 신청 내역·실행 현황 조회·값 추출·검증·설정·응답 코드 관리)와 관리 메뉴 24개. [메뉴 관리] 목록 '사용 대상' 열, 공통 코드 `MENU_AUDIENCE` | `catalog.ts`(`userMenus`·`menuAudience`), `menu-contract.ts`, `code-book.ts` | UI 구현 완료 · Mock 검증 완료 |
+| 승인 대상 | 거래 등록 관리(처리 단계 거래 포함)·값 설정 4개 메뉴만. `approve` 권한이 없으면 항상 승인 신청, 있으면 [저장 후 즉시 승인](본인 변경 승인 금지·시스템 관리자 자격 조건 폐기) | `catalog.ts`(`approvalTarget`), `permissions.ts`, `App.tsx`·`SpecForm`, 검토 `DesignWorkspace`·`record-store`·`approval-store`·`work-store` | UI 구현 완료 · Mock 검증 완료 · 서버 연동 대기 |
+| 관리 메뉴 즉시 반영 | [저장] 하나 → 모든 인스턴스에 바로 반영(적용 이력 1건·인스턴스별 결과, 결정 주체 '시스템 승인(관리 메뉴)'). 저장 확인창에 반영 범위·수신 중단(TCP 수신 포트 변경 시)·실패 시 처리. 사용 중지·삭제 확인창 문구도 바로 반영으로. 서버군 가상 응답 허용·차단도 확인 한 번(허용 직전 재판정 유지) | 검토 `DesignWorkspace`(`applySystem`·`confirmSave`·`whenText`·가상 응답 섹션) | UI 구현 완료 · Mock 검증 완료 · 서버 연동 대기 |
+| 승인 정책 관리 폐기 | 메뉴·화면·도움말·공통 코드 `APPROVAL_MODE` 삭제. 메뉴 35 → 34 | `catalog.ts`, `permissions.ts`, 화면 도움말, `code-book.ts` | UI 구현 완료 · Mock 검증 완료 |
+| 기본 권한 그룹 | ADMIN 전체 · OPS 전체(인스턴스·권한 그룹 조회만) · DEV 업무 메뉴만 | 검토 `permission-store.ts` | UI 구현 완료 · Mock 검증 완료 |
+| 캘린더 | 초안·확정 없음, [연도 생성]·[엑셀 내려받기]·[엑셀 올리기], 날짜 눌러 고침, 목록 '등록 연도', 등록되지 않은 연도 회차는 실행하지 않고 스케줄 상세에 경고. XLSX만·수식·매크로·외부 링크 거절 | `record-specs.ts`, `DetailSections`(`YearMonths`), `execution-store.ts`·`execution-model.ts`·`execution-detail.ts`, `theme.css` | UI 구현 완료 · Mock 검증 완료 · 서버 연동 대기 |
+| 폐쇄망 원칙 | 관리 UI 단일 번들(외부 글꼴·CDN 없음), 공휴일은 계산값 + 엑셀, Slack은 선택(메일·사내 메신저 Webhook 대안 안내) | 04 U101, `record-specs.ts` 힌트 | 문서·UI 반영 |
+
+### 이번 회차에 찾아 고친 결함
+
+| 결함 | 원인 | 수정 · 재시험 |
+|---|---|---|
+| 관리 메뉴 저장 확인창이 "운영 반영은 승인·적용 후입니다"라고 안내 | 확인창 문구가 승인 흐름 하나만 가정 | 메뉴 종류별 문구 + 반영 범위·수신 중단·실패 시 처리 표 · r156-probe 10/10 |
+| 관리 메뉴의 사용 중지·삭제 확인창에 "승인·적용한 뒤" | 같은 원인 | `whenText` · lifecycle-flow 14/14 |
+| 가상 응답 허용에 저장→검증→적용 3단계가 남음 | U102 이전 흐름 | 확인 한 번으로 반영 · r159-flow 19/19 |
+| 본인 신청 승인 금지(selfApproval) 판정이 승인 관리·설정 변경 승인·롤백 승인·알림 종 작업 목록에 남음 | AP01 옛 규칙 | 세션 필드·판정·오류 코드 `SELF_APPROVAL` 삭제, 도움말 두 곳·관리 UI 아키텍처 두 곳 정정 · 전체 회귀 재실행 |
+| `proc.validate` 권한이 폐기된 `log-settings:request`를 가리켜 [검증] 버튼이 사라짐 | 관리 메뉴에서 request 행위 제거 | `log-settings:edit` · journal-flow 13/13 |
+| Adapter 관리가 승인 대상 목록에 들어감 | 분류 실수 | 제외 · tcp-flow 41/41 |
+| 회귀 중 소스를 고쳐 verify-select-codes가 거짓 실패 | 실행 중 편집 | 재실행 PASS, 실행 중 편집 금지 |
+
+### 문서 현행화
+
+- **04:** U101·U102 행, U52·U54·U64·U99·U101에 U102 개정 주석, 01 해시 재고정.
+- **01 Word:** 승인 문구 9종(자체 승인·메뉴 정책별 승인·DEV/OPS 권한)을 U102로 정정, '영업일 캘린더' → '캘린더'. validate PASS(문단 1,894 → 1,894).
+- **02(md):** 메뉴 표(캘린더 위치·승인 정책 관리 삭제·설정 적용 이력 탭), 메뉴 수·사용 대상 문단, 자체 승인 문구 13곳.
+- **docs:** `reference/operational-ui-contract.md` AP01 재작성·역할 표, `reference/admin-ui-architecture.md` 메뉴 사용 대상·승인 표·캘린더 행, `reference/development-standards.md` 코드 그룹 수(163 = 업무 15 + 보호 148, `MENU_AUDIENCE`), `reference/db-ui-mapping.md`, `reference/core-engine-design.md`, `reference/ui-coverage.md`, `guide/03-operations.md`(권한 그룹 표·업무/관리 메뉴 안내), `guide/00-development-start.md`, REQUIREMENTS 완료 조건.
+- **QA 원장:** 01 문단 5개(모두 PARTIAL/OPEN 단위)와 02 행위 줄 458개 위치 재고정. 판정 변경 0.
+
+### 이번 회차 시험 (최종 소스 기준 · 모두 Mock)
+
+| 구분 | 결과 |
+|---|---|
+| 전체 회귀 `run-par.sh` (selfApproval 삭제 후 최종 빌드 1598 KB) | 31개 묶음 모두 exit 0·실패 0. account 16 · admin-review 23 · batch-flow 98/98 · clients-shot 6 · execution-model 80 · guard 8 · help-align 210/210 · journal 13 · lifecycle 14 · protocol-16-model 85 · r156-model 8 · r156-probe 10 · r156-probe2 3 · r159-flow 19 · rbac 119 · record 74 · search-panel-shots 48 · stats 67 · tcp 41 · tls-virtual 20 · txlog-bell 37 · u79 50 · u89 30 · ui-business-flows 14 · ui-scenario-sim 34 · ui-search-sync-check 14 · align-scan·long-text-scan·search-column-scan·ui-walkthrough 문제 0 · verify-select-codes 그룹 163·문제 0 |
+| 화면 확인 | 관리자 메뉴 34개, 캘린더 관리 = 시스템 관리 › 공통 설정 관리(공통 메시지 관리 다음). 개발자(dev01) 메뉴 10개 = 업무 메뉴만. 메뉴 관리 '사용 대상' 열. 연간 달력 칸 높이 38px 일정, 휴일 목록 높이 = 달력 높이(913px). 콘솔 오류 0 |
+| 정적 검사 | tsc 0 · leak-scan hits 0 · verify-doc-links 문서 24·링크 548·문제 0 · verify-design-contract `--design-only` PASS · verify-qa-closure 구조 PASS(387단위 · PASS 14 · 잔여 373) |
+| 실행 못 함 | 실서버 저장·인가·적용(Java·DB 착수 전). verify-design-contract 등 3종의 Java 골격 검사(설계 단계라 `--design-only`만). Word 시각 검수(렌더러 없음, 구조 validate만) |
+
 
 ## 마감 회차(r158) — 운영 화면 톤·명암·Gateway 표기·목록 기본 20건·검색 줄 통일(U90)
 
@@ -150,7 +203,7 @@
 | UI-11 | 재현 | 검색으로 가려진 행의 선택이 남아 일괄 처리 대상이 됨 → 가려지면 선택 해제 | 목록 일괄 선택 화면 | 전체 회귀 통과 · 개별 시나리오 NOT RUN | — |
 | UI-12 | 재현 | 거래 상세 Client가 현재 Client 정보로 보임 → 처리 당시 기록값 | 거래 로그 상세 | txlog-bell-flow 37/37 · 개별 시나리오 NOT RUN | 서버 기록 필드(서버 연동 대기) |
 | UI-13 | 재현 | 무엇이 바뀌는지 모른 채 승인 → '변경 내용(전 → 후)' 열, 바뀌는 값 없는 후보 승인 차단 | 승인 관리 › 설정 변경 승인 | r156-probe2 PASS | — |
-| UI-14 | 재현 | 링크로 간 상세에서 원래 화면으로 돌아갈 길이 없음, 대시보드 장애는 목록부터 다시 찾아야 함 → [← 원래 화면으로 복귀](조건·스크롤 유지), 상태 팝업 [ADH-… 상세로 이동] | 전 화면 · `App.tsx`, `DashboardPage.tsx` | r156-probe PASS 3건 | — |
+| UI-14 | 재현 | 링크로 간 상세에서 원래 화면으로 돌아갈 길이 없음, 대시보드 장애는 목록부터 다시 찾아야 함 → [← 원래 화면으로 복귀] (조건·스크롤 유지), 상태 팝업 [ADH-… 상세로 이동] | 전 화면 · `App.tsx`, `DashboardPage.tsx` | r156-probe PASS 3건 | — |
 | UI-15 | 재현 | 거래 로그 열 순서가 업무 판단 순서와 다름 → 거래일자·요청시간·처리 결과·응답 코드·소요시간·거래 ID… | 거래 로그 조회 · `transaction-display.ts` | r156-probe PASS · txlog-bell-flow 37/37 | 개인 [컬럼 설정]은 이름 기준이라 유지 |
 | UI-16 | 재현 | 대기 건수와 현재 운영 상태가 한 숫자로 섞임 → 분리 표시 | 설정 적용 관리 | 개별 시나리오 NOT RUN | — |
 | UI-17 | 재현 | 같은 메뉴가 두 번 보이거나 내부 키가 드러남 → [메뉴 이름 · 하위 유형] | 승인 정책·승인 목록 | ui-business-flows F10 PASS | — |
@@ -433,7 +486,7 @@ r155 스티어링(U83)과 이어진 사용자 지적(로그 보존, 알림 수�
 | TCP 화면 | Adapter 관리의 TCP 통신 설정(`review/TcpFields.tsx`·`tcp-model.ts`), API 등록의 전문 코드, 거래 로그 상세의 연결 ID·16진수/문자 보기, 엑셀 열, 도움말. 조합 검증은 `validateCombination` 하나로 저장·적용에 공통 적용한다. |
 | 명령코드별 값 검증 (U67) | [값 검증 관리] 하나로 4개 프로토콜을 검증한다. 명령코드 항목(값 추출 항목) → 규칙마다 적용 명령코드, 검사 유형 8종(필수·허용값·데이터 타입·정확한 길이·길이 범위·정규식 RE2·복합 AND/OR·CEL 고급), 길이 단위 문자/byte, 적용 조건. CEL은 자동 생성되어 읽기 전용이다. [샘플 시험]은 같은 추출 정의로 규칙별 통과·실패·해당 없음과 첫 실패의 프로토콜별 처리를 보인다. 실패하면 TGT로 보내지 않는다: HTTP 400 · TCP 오류 응답 전문(`{CODE}`) · Kafka DLT · RabbitMQ DLQ. 계약은 [핵심 엔진 §2.6.1](../reference/core-engine-design.md#261-명령코드별-값-검증--4개-프로토콜-공통-04-u67), 저장은 03의 기존 `cel_script`·`cel_rule` 논리 문서다. |
 | 거래 로그 조회 | 소요시간은 단위 없는 초 값(예: 0.043)이다. 거래 구분은 기본 숨김이며 컬럼 설정에서 켠다. 열 이름이 바뀌어 열 설정 저장 키를 v3로 올렸다. 예전에 저장된 열 설정은 한 번 초기화된다. |
-| 프로토콜 공통 표시·연관 조회 (U68) | 거래 로그에 '프로토콜' 열을 기본으로 두고 다른 열 값에서 'TCP' 같은 접두를 뺐다. 응답 코드는 코드만 보인다(200·0000·무응답 —). 4xx·5xx 강조는 HTTP 거래에만 적용한다. 'Method / 수신 URI'는 '수신 경로'로 바꿨다. API를 찾는 값을 프로토콜 뜻대로 보인다: HTTP `POST /v1/orders` · TCP `전문 0101` · Kafka `토픽 x` · RabbitMQ `큐 x`. TCP 거래가 '미확인'으로 보이던 문제를 없앴다. API·Adapter 상세는 공통 상세 틀로 통일했고, 프로토콜별 구역(TCP 전문 코드 위치·CIDR·연결 상한·오류 응답 전문 등)과 후보 '달라지는 값' 표를 둔다. 상세 하단 '연관 조회'로 거래 → API·SRC/TGT 상세·같은 API 거래, API → 이 API 거래·SRC/TGT 상세, Adapter → 이 Adapter 거래·API 상세로 바로 이동한다. 대상 메뉴 조회 권한이 없으면 링크는 비활성이고 사유가 보인다. 계약은 [관리 UI §U68](../reference/admin-ui-architecture.md#프로토콜-공통-표시와-연관-조회-u68)에 있다. |
+| 프로토콜 공통 표시·연관 조회 (U68) | 거래 로그에 '프로토콜' 열을 기본으로 두고 다른 열 값에서 'TCP' 같은 접두를 뺐다. 응답 코드는 코드만 보인다(200·0000·무응답 —). 4xx·5xx 강조는 HTTP 거래에만 적용한다. 'Method / 수신 URI'는 '수신 경로'로 바꿨다. API를 찾는 값을 프로토콜 뜻대로 보인다: HTTP `POST /v1/orders` · TCP `전문 0101` · Kafka `토픽 x` · RabbitMQ `큐 x`. TCP 거래가 '미확인'으로 보이던 문제를 없앴다. API·Adapter 상세는 공통 상세 틀로 통일했고, 프로토콜별 구역(TCP 전문 코드 위치·CIDR·연결 상한·오류 응답 전문 등)과 후보 '달라지는 값' 표를 둔다. 상세 하단 '연관 조회'로 거래 → API·SRC/TGT 상세·같은 API 거래, API → 이 API 거래·SRC/TGT 상세, Adapter → 이 Adapter 거래·API 상세로 바로 이동한다. 대상 메뉴 조회 권한이 없으면 링크는 비활성이고 사유가 보인다. 계약은 [관리 UI §U68](../reference/admin-ui-architecture.md#프로토콜-공통-표시-u68)에 있다. |
 | 정본 | 04 U66·U67·U68 행, C257~C258 TCP 대체 주석, Word 해시 줄 갱신. REQUIREMENTS I4·I5·I6·최신 결정 위치. 01·02·03 docx 본문(검증 도구 `validate.py` 통과). core-engine·runtime·db-ui-mapping·adapter-capacity·development-standards·configuration·operational-ui-contract·guide 01/03/04·README. |
 | 원장 재고정 | 세 docx와 계약 문서가 바뀌어 원문·해시를 재고정했다. 문구가 바뀐 기능 조건 21개(VAL-002~005, OAU-001~010, SCP-006, MSG-01 등), 행위 4개. SCP-006·MSG-01 근거는 `r140-protocol-scope-result.json`으로 바꿨다. **판정 상태 변경 0건.** |
 

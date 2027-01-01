@@ -6,8 +6,8 @@
  * - 송신 계열(Client·Producer·파일 전송·데이터 반영)과 밖으로 연결하는 수신 계열(Consumer·파일 수집·데이터 조회)은
  *   [접속 테스트]로 **저장 전 입력값**의 접속 가능 여부를 대상 서버마다 먼저 확인한다(결과는 저장하지 않음).
  * - 거래가 쓰는 설정은 삭제·사용 중지할 수 없다(버튼 비활성 + 사유). 서버도 적용 직전에 다시 막는다.
- * - 수신 계열 묶음(Server…)을 항상 위에, 송신 계열 묶음(Client…)을 아래에 둔다. 묶음마다 [＋ 추가] 버튼이 있고 같은 묶음 안은 추가 순서다.
- * - 프로토콜별 세부 설정(필수 항목 포함)은 기본으로 펼쳐 둔다. 접은 설정만 기억한다(입력 중 접힘 방지).
+ * - 수신 계열 묶음(Server…)을 항상 위에, 송신 계열 묶음(Client…)을 아래에 둔다. 묶음 제목 오른쪽에 [＋ 추가]가 있고 같은 묶음 안은 추가 순서다.
+ * - 설정 하나는 상자 하나(FormBox)다. 머리줄에 ID·버튼, 그 아래 입력 표와 소제목 묶음을 둔다. 드물게 바꾸는 값만 [고급 설정]에 접는다.
  * 기존 필드 컴포넌트(TLS·HTTP·TCP·메시징·파일/DB)를 그대로 재사용한다(프로토콜별 화면 중복 없음).
  */
 import * as React from 'react';
@@ -24,6 +24,9 @@ import {defaultFile, defaultJdbc, isJobProtocol, normalizedFile, type FileFields
 import {channelIdFor, channelLimits, channelSeq, isInbound, issuedSeq, orderChannels, type AdapterChannel} from './design-model';
 import {connectionTest, testable, type ConnectionTestResult} from './connection-test';
 import {familyChannels, functionLabel, type ChannelFunction} from '../src/shared/config/adapter-channels';
+import {FormBox, FormGroup} from '../src/shared/ui/forms/FormParts';
+import {DetailTable} from '../src/shared/ui/pages/DetailTable';
+import {Section} from '../src/shared/ui/pages/Section';
 
 /** 편집 중인 통신 설정. 프로토콜별 값은 기본값을 채워 두고 저장할 때 해당 프로토콜 값만 남긴다. */
 export interface ChannelDraft extends AdapterChannel {
@@ -93,10 +96,10 @@ export function endpointLabel(p: AdapterProtocol, src: boolean): [string, string
   if (p === 'JDBC') return ['JDBC URL', 'jdbc:postgresql://db.example.invalid:5432/orders'];
   if (p === 'LOCAL_FILE') return ['기준 디렉터리', src ? '/data/jag/inbound/erp' : '/data/jag/outbound/erp'];
   if (p === 'SFTP') return ['서버 주소 (host:port)', 'files.example.invalid:22'];
-  if (p === 'TCP') return src ? ['수신 Bind 주소:포트', '0.0.0.0:9100'] : ['대상 서버 목록 (host:port, 쉼표 구분)', 'core-a.example.invalid:9100, core-b.example.invalid:9100'];
-  if (p === 'KAFKA') return ['Broker 주소 목록 (host:port, 쉼표 구분)', 'kafka.example.invalid:9093'];
-  if (p === 'RABBITMQ') return ['Broker 주소 목록 (host:port, 쉼표 구분)', 'rabbit.example.invalid:5671'];
-  return src ? ['수신 Connector', '업무 Connector 선택'] : ['대상 서버 목록 (URL, 쉼표 구분)', 'https://target-a.example.invalid:8443, https://target-b.example.invalid:8443'];
+  if (p === 'TCP') return src ? ['수신 주소:포트', '0.0.0.0:9100'] : ['대상 서버 (host:port)', 'core-a.example.invalid:9100, core-b.example.invalid:9100'];
+  if (p === 'KAFKA') return ['Broker 주소 (host:port)', 'kafka.example.invalid:9093'];
+  if (p === 'RABBITMQ') return ['Broker 주소 (host:port)', 'rabbit.example.invalid:5671'];
+  return src ? ['수신 Connector', '업무 Connector 선택'] : ['대상 서버 (URL)', 'https://target-a.example.invalid:8443, https://target-b.example.invalid:8443'];
 }
 
 interface Props {
@@ -128,11 +131,9 @@ interface Props {
 }
 interface State {
   results: Record<string, ConnectionTestResult>;
-  /** 세부 설정을 접은 통신 설정 키. 기본은 펼침이며 사용자가 접은 설정만 접힌 채로 둔다(입력 중 접힘 방지). */
-  closed: readonly string[];
 }
 export class AdapterChannelEditor extends React.Component<Props, State> {
-  state: State = {results: {}, closed: []};
+  state: State = {results: {}};
   /**
    * 이 편집에서 방향별로 이미 발급한 최대 순번. 저장된 설정의 순번에서 시작하고, 추가했다 지운 순번도 기억해
    * 다시 쓰지 않는다(서버는 방향별 최대값을 영구 보관한다).
@@ -171,14 +172,10 @@ export class AdapterChannelEditor extends React.Component<Props, State> {
       const [fn, label] = src ? fam.in : fam.out,
         list = channels.filter(c => isInbound(c) === src);
       return (
-        <div className={'adapter-channel-group ' + (src ? 'in' : 'out')} role="group" aria-label={`${label} 설정 (${src ? '수신' : '송신'})`}>
-          <div className="adapter-channel-group-head">
-            <div>
-              <b>
-                {label} 설정 <span className="adapter-channel-count">{list.length}개</span>
-              </b>
-              <small>{src ? `${label}: 요청·메시지·파일을 받는 쪽입니다. 거래의 SRC로 고릅니다.` : `${label}: 대상으로 보내는 쪽입니다. 거래의 TGT로 고릅니다.`}</small>
-            </div>
+        <Section
+          title={`${label} 설정 (${src ? '수신' : '송신'})`}
+          caption={src ? '요청·메시지·파일을 받는 쪽 · 거래의 SRC로 고릅니다.' : '대상으로 보내는 쪽 · 거래의 TGT로 고릅니다.'}
+          action={
             <button
               disabled={full || this.exhausted(src)}
               title={
@@ -192,30 +189,18 @@ export class AdapterChannelEditor extends React.Component<Props, State> {
             >
               ＋ {label} 추가
             </button>
-          </div>
-          {list.length ? list.map(c => this.card(c)) : <p className="adapter-channel-empty">{label} 설정이 없습니다. 이 Adapter로 {src ? '받지 않으면' : '보내지 않으면'} 비워 둡니다.</p>}
-        </div>
+          }
+        >
+          {list.length ? list.map(c => this.card(c)) : <p className="section-empty">{label} 설정이 없습니다. 이 Adapter로 {src ? '받지 않으면' : '보내지 않으면'} 비워 둡니다.</p>}
+        </Section>
       );
     };
     return (
-      <section className="rv-panel adapter-channels" aria-label="통신 설정">
-        <header className="rv-panel-head">
-          <div>
-            <h3>통신 설정</h3>
-            <p>
-              {fam.in[1]}(수신)·{fam.out[1]}(송신) 설정을 필요한 만큼 추가합니다. 쓰지 않는 기능은 비워 두면 자원을 만들지 않습니다. 거래는 이 설정을
-              통신 설정 ID로 골라 쓰며, 같은 Adapter의 수신 설정과 송신 설정을 한 거래에 함께 쓸 수도 있습니다.
-            </p>
-          </div>
-        </header>
-        {!channels.length && (
-          <div className="rv-alert" role="status">
-            통신 설정이 없습니다. 저장은 할 수 있지만 사용(활성화)하려면 사용 중인 설정이 1개 이상 있어야 합니다.
-          </div>
-        )}
+      <>
         {group(true)}
         {group(false)}
-      </section>
+        {!channels.length && <p className="section-note warning">통신 설정이 1개 이상 있어야 사용할 수 있습니다. 저장만 해 두고 나중에 추가할 수도 있습니다.</p>}
+      </>
     );
   }
   private card(c: ChannelDraft) {
@@ -226,45 +211,34 @@ export class AdapterChannelEditor extends React.Component<Props, State> {
       result = this.state.results[c.key],
       blocked = users.length ? `이 설정을 쓰는 거래가 있습니다: ${users.join(', ')}` : '';
     return (
-      <article key={c.key} className={'adapter-channel ' + (src ? 'in' : 'out') + (c.enabled ? '' : ' off')} aria-label={`통신 설정 ${c.name}`}>
-        <div className="adapter-channel-head">
-          <span className={'adapter-channel-kind ' + (src ? 'in' : 'out')}>
-            {functionLabel(c.fn)} · {src ? '수신' : '송신'}
-          </span>
-          <code className="adapter-channel-id" title="통신 설정 ID: 거래·로그·통계 목록에 이 ID로 표시됩니다. 한 번 정해지면 바뀌지 않습니다.">
-            {channelIdFor(this.props.adapterId || 'Adapter ID', this.props.channels, c)}
-          </code>
-          <label className="adapter-channel-name">
-            설정명
-            <input aria-label="설정명" aria-required="true" maxLength={channelLimits.nameLength} value={c.name} onChange={e => this.patch(c.key, {name: e.target.value})} />
-          </label>
-          <label className="rv-inline-check" title={!c.enabled || !blocked ? undefined : blocked}>
-            <input
-              type="checkbox"
-              aria-label="설정 사용"
-              checked={c.enabled}
-              disabled={c.enabled && !!blocked}
-              onChange={e => this.patch(c.key, {enabled: e.target.checked})}
-            />
-            사용
-          </label>
-          <div className="rv-actions">
+      <FormBox
+        key={c.key}
+        className={'adapter-channel ' + (src ? 'in' : 'out')}
+        label={`통신 설정 ${c.name}`}
+        title={<span title="통신 설정 ID: 거래·로그·통계 목록에 이 ID로 표시됩니다. 한 번 정해지면 바뀌지 않습니다.">{channelIdFor(this.props.adapterId || 'Adapter ID', this.props.channels, c)}</span>}
+        actions={
+          <>
             {testable(c) && this.props.canTest !== false && (
-              <button
-                className="primary-ghost"
-                title={'저장 전 입력값으로 대상 서버마다 주소 확인·연결·보안/인증·응답 지연을 확인합니다. 결과는 저장하지 않습니다.'}
-                onClick={() => this.test(c)}
-              >
+              <button title={'저장 전 입력값으로 대상 서버마다 주소 확인·연결·보안/인증·응답 지연을 확인합니다. 결과는 저장하지 않습니다.'} onClick={() => this.test(c)}>
                 접속 테스트
               </button>
             )}
             <button disabled={!!blocked} title={blocked || undefined} onClick={() => this.remove(c.key)}>
               설정 삭제
             </button>
-          </div>
-        </div>
-        <div className="rv-grid two">
+          </>
+        }
+      >
+        <div className="form-grid">
           <label>
+            설정명
+            <input aria-label="설정명" aria-required="true" maxLength={channelLimits.nameLength} value={c.name} onChange={e => this.patch(c.key, {name: e.target.value})} />
+          </label>
+          <label className="check-field" title={!c.enabled || !blocked ? undefined : blocked}>
+            사용
+            <input type="checkbox" aria-label="설정 사용" checked={c.enabled} disabled={c.enabled && !!blocked} onChange={e => this.patch(c.key, {enabled: e.target.checked})} />
+          </label>
+          <label className="wide">
             {epLabel}
             {src && p === 'HTTP' ? (
               // HTTP Server는 포트를 새로 열지 않는다. 설치 때 정한 업무 Connector를 고르고 TLS 방식·인증서 요청 정책은 Connector를 따른다(BE-05).
@@ -290,6 +264,8 @@ export class AdapterChannelEditor extends React.Component<Props, State> {
             ) : (
               <input aria-label="연결 주소" aria-required="true" value={c.endpoint} placeholder={epHint} onChange={e => this.patch(c.key, {endpoint: e.target.value})} />
             )}
+            {!src && (p === 'HTTP' || p === 'TCP') && <span className="id-hint">여러 대는 쉼표로 구분합니다(최대 {channelLimits.serversPerChannel}대). 요청을 나눠 보내고 장애 서버는 제외합니다.</span>}
+            {(p === 'KAFKA' || p === 'RABBITMQ') && <span className="id-hint">여러 대는 쉼표로 구분합니다.</span>}
           </label>
           {!src && p === 'HTTP' && (
             <label>
@@ -298,88 +274,47 @@ export class AdapterChannelEditor extends React.Component<Props, State> {
             </label>
           )}
         </div>
-        {!src && (p === 'HTTP' || p === 'TCP') && (
-          <p className="rv-caption">대상 서버를 여러 개 넣으면 분배·장애 제외 단위가 됩니다(최대 {channelLimits.serversPerChannel}개). 다른 서버군은 송신 설정을 따로 추가하세요.</p>
+        {p === 'HTTP' && (
+          <>
+            <TlsPolicyFields source={src} value={c.tls} connector={src ? connectorOf(c.endpoint) : undefined} certificatesFor={this.props.certificatesFor} onChange={tls => this.patch(c.key, {tls})} />
+            <HttpFields source={src} value={c.http} secrets={this.props.sendSecrets || []} extractions={this.props.extractions} onChange={patch => this.patch(c.key, {http: {...c.http, ...patch}})} />
+          </>
         )}
-        <details
-          className="rv-details"
-          open={!this.state.closed.includes(c.key)}
-          onToggle={e => {
-            const opened = e.currentTarget.open;
-            this.setState(s => ({closed: opened ? s.closed.filter(k => k !== c.key) : [...new Set([...s.closed, c.key])]}));
-          }}
-        >
-          <summary>{p === 'HTTP' ? 'HTTP 연결·보안' : p === 'TCP' ? 'TCP 전문·연결' : isJobProtocol(p) ? (p === 'JDBC' ? 'DB 연결' : '파일 연결') : p === 'KAFKA' ? 'Kafka 연결' : 'RabbitMQ 연결'} 세부 설정</summary>
-          {p === 'HTTP' && (
-            <>
-              <TlsPolicyFields source={src} value={c.tls} connector={src ? connectorOf(c.endpoint) : undefined} certificatesFor={this.props.certificatesFor} onChange={tls => this.patch(c.key, {tls})} />
-              <HttpFields
-                source={src}
-                value={c.http}
-                secrets={this.props.sendSecrets || []}
-                extractions={this.props.extractions}
-                onChange={patch => this.patch(c.key, {http: {...c.http, ...patch}})}
-              />
-            </>
-          )}
-          {p === 'TCP' && (
-            <TcpFields
-              source={src}
-              value={c.tcp}
-              certificates={this.props.certificates}
-              extractions={this.props.extractions}
-              onChange={patch => this.patch(c.key, {tcp: {...c.tcp, ...patch}})}
-            />
-          )}
-          {isJobProtocol(p) && (
-            <BatchAdapterFields
-              protocol={p}
-              jdbc={c.jdbc}
-              file={c.file}
-              credentials={this.props.credentials}
-              drivers={this.props.drivers(c.jdbc.dbKind)}
-              onJdbc={patch => this.patch(c.key, {jdbc: {...c.jdbc, ...patch}})}
-              onFile={patch => this.patch(c.key, {file: {...c.file, ...patch}})}
-            />
-          )}
-          {(p === 'KAFKA' || p === 'RABBITMQ') && (
-            <MessagingFields
-              protocol={p}
-              source={src}
-              value={c.messaging}
-              credentials={this.props.brokerCredentials || []}
-              certificates={this.props.certificatesFor?.('targetCa') || this.props.certificates}
-              onChange={patch => this.patch(c.key, {messaging: {...c.messaging, ...patch}})}
-            />
-          )}
-        </details>
+        {p === 'TCP' && (
+          <TcpFields source={src} value={c.tcp} certificates={this.props.certificates} extractions={this.props.extractions} onChange={patch => this.patch(c.key, {tcp: {...c.tcp, ...patch}})} />
+        )}
+        {isJobProtocol(p) && (
+          <BatchAdapterFields
+            protocol={p}
+            jdbc={c.jdbc}
+            file={c.file}
+            credentials={this.props.credentials}
+            drivers={this.props.drivers(c.jdbc.dbKind)}
+            onJdbc={patch => this.patch(c.key, {jdbc: {...c.jdbc, ...patch}})}
+            onFile={patch => this.patch(c.key, {file: {...c.file, ...patch}})}
+          />
+        )}
+        {(p === 'KAFKA' || p === 'RABBITMQ') && (
+          <MessagingFields
+            protocol={p}
+            source={src}
+            value={c.messaging}
+            credentials={this.props.brokerCredentials || []}
+            certificates={this.props.certificatesFor?.('targetCa') || this.props.certificates}
+            onChange={patch => this.patch(c.key, {messaging: {...c.messaging, ...patch}})}
+          />
+        )}
         {result && (
-          <div className={'connection-test ' + (result.ok ? 'ok' : 'fail')} role="status" aria-label="접속 테스트 결과">
-            <b>접속 테스트 {result.ok ? '성공' : '실패'}</b> · {result.summary}
-            {!!result.rows.length && (
-              <table className="rv-table compact">
-                <thead>
-                  <tr>
-                    {['대상', '주소 확인', '연결', '보안·인증', '응답 지연', '결과'].map(h => (
-                      <th key={h}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.rows.map(r => (
-                    <tr key={r[0]}>
-                      {r.map((v, n) => (
-                        <td key={n}>{v}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            <small>업무 전문은 보내지 않았으며 결과는 저장하지 않습니다(실행 사실만 감사 이력에 남음).</small>
-          </div>
+          <FormGroup title="접속 테스트 결과">
+            <div className="wide connection-test" role="status" aria-label="접속 테스트 결과">
+              <p className="section-note">
+                <b>{result.ok ? '성공' : '실패'}</b> {result.summary}
+              </p>
+              {!!result.rows.length && <DetailTable label="서버별 접속 결과" columns={['대상', '주소 확인', '연결', '보안·인증', '응답 지연', '결과']} rows={result.rows} />}
+            </div>
+          </FormGroup>
         )}
-      </article>
+      </FormBox>
     );
   }
 }

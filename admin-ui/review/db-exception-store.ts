@@ -8,6 +8,9 @@ import {
   validateException,
   effectiveException
 } from '../src/features/log-settings/model/db-exception';
+import {uiCodeRows} from './code-groups-seed';
+/** 적용 범위 코드의 표시 이름(목록 '범위' 열). */
+const scopeName = (kind: string) => uiCodeRows.find(r => r[0] === 'LOG_SCOPE' && r[1] === kind)?.[2] || kind;
 /** 검토용 후보 저장소. 실제 활성 예외나 운영 적용을 생성하지 않는다. */
 export function createDbExceptionStore(
   assertSession: () => void,
@@ -54,7 +57,7 @@ export function createDbExceptionStore(
       const s = await check(safe, false);
       /* await 이후 다른 저장·권한 변경을 재확인한다. */ permit(safe.previousId === null ? 'proc.create' : 'proc.edit');
       if (s.revision !== revision || safe.commonRevision !== common.currentRevision())
-        throw new DbLogError(409, '예외 후보가 변경되었습니다.');
+        throw new DbLogError(409, '예외 정책이 그 사이 바뀌었습니다. 다시 조회하세요.');
       const next = {revision: revision + 1, values: {...safe.values}};
       records =
         safe.previousId === null ? [...records, next] : records.map(r => (r.values.id === safe.previousId ? next : r));
@@ -71,11 +74,11 @@ export function createDbExceptionStore(
         const {request, response, resolved} = effectiveException(r.values, s.common);
         return [
           r.values.id,
-          `${r.values.kind} · ${r.values.targetId}`,
+          `${scopeName(r.values.kind)} · ${r.values.targetId}`,
           `${modeLabel[request]} / ${modeLabel[response]}`,
           `상세 ${resolved.retentionDays}일`,
           resolved.cleanupTime,
-          '후보 · 미적용'
+          '변경 저장'
         ];
       });
     }

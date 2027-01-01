@@ -1,5 +1,6 @@
 import type {MessageMap} from '../../messages/catalog';
 import * as React from 'react';
+import {createPortal} from 'react-dom';
 import {Message} from '../../messages/Message';
 interface Props {
   messages?: MessageMap;
@@ -28,12 +29,7 @@ export class ConfirmDialog extends React.Component<Props> {
       const parent: HTMLElement | null = branch.parentElement;
       if (!parent) break;
       for (const sibling of Array.from(parent.children)) {
-        if (
-          sibling !== branch &&
-          sibling instanceof HTMLElement &&
-          !sibling.inert &&
-          !['SCRIPT', 'STYLE', 'LINK'].includes(sibling.tagName)
-        ) {
+        if (sibling !== branch && sibling instanceof HTMLElement && !sibling.inert && !['SCRIPT', 'STYLE', 'LINK'].includes(sibling.tagName)) {
           sibling.inert = true;
           this.locked.push(sibling);
         }
@@ -81,7 +77,8 @@ export class ConfirmDialog extends React.Component<Props> {
     }
   };
   render() {
-    return (
+    // 팝업은 문서 맨 위(body)에 그려 사이드바·상단 줄까지 덮는다(화면 안 고정·쌓임 순서에 영향받지 않음).
+    return createPortal(
       <div className="modal-backdrop">
         <div
           className="modal confirm-modal"
@@ -103,22 +100,16 @@ export class ConfirmDialog extends React.Component<Props> {
           <footer className="modal-footer">
             <div className="grow" />
             <button disabled={this.props.busy} onClick={this.props.onCancel}>
-              {this.props.cancelLabel || <Message messages={this.props.messages} id="UI.CANCEL" />}
+              {/* 확인 버튼이 '변경 취소'·'신청 취소'면 [취소]가 두 개로 보이지 않게 [닫기]로 쓴다. */}
+              {this.props.cancelLabel || (this.props.confirmLabel.includes('취소') ? '닫기' : <Message messages={this.props.messages} id="UI.CANCEL" />)}
             </button>
-            <button
-              className="primary"
-              disabled={this.props.busy || this.props.confirmDisabled}
-              onClick={this.props.onConfirm}
-            >
-              {this.props.busy ? (
-                <Message messages={this.props.messages} id="UI.PROCESSING" />
-              ) : (
-                this.props.confirmLabel
-              )}
+            <button className="primary" disabled={this.props.busy || this.props.confirmDisabled} onClick={this.props.onConfirm}>
+              {this.props.busy ? <Message messages={this.props.messages} id="UI.PROCESSING" /> : this.props.confirmLabel}
             </button>
           </footer>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 }

@@ -73,9 +73,7 @@ export function createApprovalStore(
   rows: Rows,
   currentUser: () => string,
   /** 실효 권한 판정(04 U52). 서버처럼 결정 직전에 다시 확인한다. */
-  can: (key: string) => boolean = () => true,
-  /** 시스템 관리자 자격(AP01): 본인 신청 건 자체 승인 허용. */
-  selfApproval: () => boolean = () => false
+  can: (key: string) => boolean = () => true
 ): ApprovalPort {
   const decided = new Map<string, ApprovalEvent>();
   const build = (id: string): ApprovalRequestView => {
@@ -197,7 +195,6 @@ export function createApprovalStore(
       const view = build(id);
       if (view.state !== '승인 대기') throw new ApprovalError('STATE_CHANGED');
       if (!can('api-requests:approve')) throw new ApprovalError('FORBIDDEN');
-      if (view.requesterId === currentUser() && !selfApproval()) throw new ApprovalError('SELF_APPROVAL');
       if (decision === '반려' && comment.trim().length < 5) throw new ApprovalError('INVALID');
       if (decision === '승인' && view.checks.some(c => c.level === '실패')) throw new ApprovalError('INVALID');
       const data = rows();

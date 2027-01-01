@@ -12,7 +12,7 @@ ROOT/
 ├── README.md                         제품 소개·사용 안내 (공개 가능)
 ├── REQUIREMENTS.md                    개발 실행·구조 표준 (로컬 전용)
 ├── JAG-01-Functional-Spec.docx         기능·기술 정본 (로컬 전용)
-├── JAG-02-Admin-UI-Manual.docx         관리 UI 정본·운영자 매뉴얼 (로컬 전용)
+├── JAG-02-Admin-UI-Contract.md        관리 UI 개발 계약 (로컬 전용, 운영자 안내는 화면 도움말)
 ├── JAG-03-Database-Design.docx         DB 정본 (로컬 전용)
 ├── JAG-04-Decisions.md                 사용자 결정·검수 원장 (로컬 전용)
 ├── .gitignore                        내부 문서·비밀·생성물 제외
@@ -66,7 +66,7 @@ ROOT/
 | `policy` | 등록 VALUE_ITEM 추출·CEL 검증·명시 값 설정·응답 코드/메시지·통신 정책; `extraction`, `validation`, `assignment`, `response`, `communication` | D04/D03/D08 |
 | `traffic` | 호출량·전역 동시성·대기/permit·UNKNOWN 격리; 실제 권위 카운터·점유 책임 | D07 |
 | `asyncjob` | 내구성 접수/작업·Polling/Callback·재전송·보존; 원업무 재실행 금지 | D08 |
-| `transaction` | 거래 기록·조회·추적·보호 저장·spool·직접 반환; 인증 사건과의 실제 UID 연결 | D09 |
+| `transaction` | 거래 기록·조회·추적·보호 저장·저널·직접 반환; 인증 사건과의 실제 UID 연결 | D09 |
 | `logconfig` | DB/파일 로그 정책·상속·보존·실효 레벨; `db`, `file` | D09/D10 |
 | `audit` | 관리자 작업/인증·운영 사건의 불변 저장, 안전 조회·권한·보존; `admin`, `event` (인증 원천 발행자는 oauth) | D02/D05/D09 |
 | `operations` | Dashboard/인스턴스·관측·서비스 통제; `monitoring`, `control`; 실제 ACK는 configuration 권위 사용 | D10 |

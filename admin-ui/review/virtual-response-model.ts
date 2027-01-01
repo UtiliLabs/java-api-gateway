@@ -1,4 +1,20 @@
-/** Stage A response configuration / safety model. No real transport or security authority. */
+/** 설계 검토용 가상 응답 설정과 판정표. 실제 송수신이나 인가는 수행하지 않는다. */
+// 검토 세션의 Client 행별 권한이다. 변경 후보와 승인·적용한 값을 분리한다.
+const grants = new WeakMap<readonly string[], {active: boolean; pending?: boolean}>();
+/** 표본 초기 권한과 적용된 변경만 거래 등록·Client 상세에 공유한다. */
+export function virtualClientAllowed(row: readonly string[]) {
+  return grants.get(row)?.active ?? ['CLI-SHOP-001', 'CLI-ERP-001'].includes(row[0]);
+}
+/** 행을 편집해도 기존 실효 권한을 유지한다. 신규 등록·복사등록은 기본 차단한다. */
+export function stageVirtualGrant(row: readonly string[], previous: readonly string[] | undefined, allow: boolean) {
+  grants.set(row, {active: !!previous && virtualClientAllowed(previous), pending: allow});
+}
+/** 실제 적용 이벤트가 온 행만 변경한다. */
+export function applyVirtualGrant(row: readonly string[]) {
+  const grant = grants.get(row);
+  if (grant?.pending !== undefined) grants.set(row, {active: grant.pending});
+}
+
 export type RuntimeMode = 'DEV' | 'TEST' | 'PROD';
 export type VirtualRule = {item: string; equals: string; response: VirtualBody};
 export type VirtualBody = {
@@ -104,6 +120,25 @@ export function validateBody(b: VirtualBody, method = 'POST'): string | null {
   }
   return null;
 }
+/** 실제 거래의 수신 방식 제약을 가상 응답에서도 유지한다(VR-03). */
+export function virtualFlow(source: string, transfer: string, processing: string) {
+  if (source === 'HTTP') {
+    if (transfer === 'GENERAL' && processing === 'ASYNC')
+      return {kind: 'async', help: '저장 후 202 접수 · 아래 설정은 최종 결과입니다. 결과 조회 또는 등록된 비운영 Callback으로 전달합니다.'};
+    if (processing === 'SYNC' && ['GENERAL', 'UPLOAD', 'DOWNLOAD'].includes(transfer))
+      return {kind: 'http', help: transfer === 'GENERAL' ? '동기 응답을 바로 반환합니다.' :
+        transfer === 'UPLOAD' ? '파일은 스트림 검사 후 폐기하고 설정한 응답을 반환합니다.' : '실제 파일에 접근하지 않고 설정한 표본 본문을 반환합니다.'};
+  }
+  if (transfer !== 'GENERAL' || processing !== 'SYNC') return null;
+  if (source === 'TCP') return {kind: 'tcp', help: '같은 TCP 연결에 응답 전문을 반환합니다. 메시징 대상의 접수 확인은 지정된 확인 전문을 사용합니다.'};
+  if (source === 'KAFKA' || source === 'RABBITMQ')
+    return {kind: 'message', help: '모의 성공을 기록한 뒤에만 ' +
+      (source === 'KAFKA' ? '연속 완료 offset을 commit합니다.' : '수신 채널에 ACK를 보냅니다.') +
+      ' 실패는 재시도·격리 정책을 따릅니다. 본문은 별도로 발행하지 않습니다.'};
+  return null;
+}
+
+/** 서버군·Client 권위와 수신 방식, 기본 응답 및 조건별 응답을 함께 검증한다. */
 export function validateVirtual(
   v: VirtualConfig | undefined,
   a: VirtualAuthority,
@@ -125,7 +160,7 @@ export function validateVirtual(
   if (v.enabled) {
     const e = virtualGate(a);
     if (e) return e;
-    if (source !== 'HTTP' || transfer !== 'GENERAL' || processing !== 'SYNC')
+    if (!virtualFlow(source, transfer, processing))
       return '이 전송 유형의 가상 응답 계약을 확인할 수 없습니다.';
     if (
       !v.clients.length ||
@@ -135,16 +170,19 @@ export function validateVirtual(
       return '허용된 개발·테스트 Client를 선택하세요.';
   }
   if (v.rules.length > 32) return '조건별 응답은 최대 32개입니다.';
+  const check = (b: VirtualBody) =>
+    validateBody(b, source === 'HTTP' ? method : '') ||
+    (v.enabled && source !== 'HTTP' && b.headers ? 'HTTP 이외 수신 거래는 응답 Header를 비워 주세요.' : null);
   const seen = new Set<string>();
   for (const r of v.rules) {
     if (!r || typeof r.item !== 'string' || typeof r.equals !== 'string' || !r.response) return '응답 조건 형식 오류';
     const k = JSON.stringify([r.item, r.equals]);
     if (!safeId(r.item) || !r.equals || seen.has(k)) return '조건 항목·비교값·중복을 확인하세요.';
     seen.add(k);
-    const e = validateBody(r.response, method);
+    const e = check(r.response);
     if (e) return e;
   }
-  return validateBody(v.defaultResponse, method);
+  return check(v.defaultResponse);
 }
 /** Sample-only pure response generation, does not run Gateway or send a request. */
 export function previewVirtual(v: VirtualConfig, sample: Record<string, unknown>, method = 'POST') {
@@ -175,6 +213,20 @@ export function previewVirtual(v: VirtualConfig, sample: Record<string, unknown>
     delayMs: b.delayMs
   };
 }
+/** 접수·최종 결과·원천 완료를 분리해 표시한다. 미리보기는 저장, ACK, Callback을 실행하지 않는다. */
+export function previewFlow(v: VirtualConfig, sample: Record<string, unknown>, method: string,
+  source: string, transfer: string, processing: string) {
+  const flow = virtualFlow(source, transfer, processing);
+  if (!flow) throw Error('수신 설정과 처리 방식을 확인하세요.');
+  const result = previewVirtual(v, sample, source === 'HTTP' ? method : '');
+  if (flow.kind === 'http') return result;
+  if (flow.kind === 'async') return {접수: '202 · 접수 저장 후 작업 ID 반환', 최종결과: result};
+  const ok = /^2[0-9]{2}$/.test(result.status);
+  const completion = flow.kind === 'tcp' ? (ok ? '응답 전문 또는 접수 확인 전문' : '오류 전문 또는 연결 종료') :
+    ok ? (source === 'KAFKA' ? '성공 기록 후 연속 완료 offset commit' : '성공 기록 후 같은 채널 ACK') : '완료 보류 · 재시도 또는 격리';
+  return {모의결과: result.status, 지연ms: result.delayMs, 표본본문: result.body, 원천처리: completion};
+}
+
 /** Decision table only. It models checks; it is NOT the Gateway execution engine. */
 export function virtualBranch(
   enabled: unknown,

@@ -52,6 +52,33 @@
   --disabled-ink: color-mix(in srgb, var(--brand-nav) 55%, #fff);
   --primary-hover: color-mix(in srgb, var(--brand) 80%, #000);
   --focus-ring: color-mix(in srgb, var(--brand) 80%, #fff);
+  /* 차트 색(모든 차트 공통, 이곳에서만 정의한다). 계열 색은 1번부터 순서대로 쓰고 돌려 쓰지 않는다.
+     아래 고정값은 기본 브랜드(#2f5fe3)에서 계산한 값이며, 지원 브라우저는 바로 아래 @supports에서 브랜드 색상각으로 다시 계산한다.
+     검사 기준: OKLab 색각 이상(적·녹·청) 인접 색 ΔE×100 ≥ 8(최소 9.6), 패널 바탕 대비 ≥ 3:1(최소 3.15). 브랜드를 바꾸면 다시 검사한다. */
+  --chart-1: #5863d3;
+  --chart-2: #d0750a;
+  --chart-3: #067067;
+  --chart-4: #d2669d;
+  --chart-5: #3f7932;
+  --chart-6: #9a75c3;
+  /* 통계 추이: 거래 건수(남보라) · 실패 건수(산호). 옅은 색은 같은 계열의 그라데이션 끝·집계 중 빗금에만 쓴다. */
+  --chart-volume: var(--chart-1);
+  --chart-volume-soft: #aebaf2;
+  --chart-fail: #d9553f;
+  --chart-fail-soft: #f6c3b9;
+}
+@supports (color: oklch(from red l c h)) {
+  :root {
+    --chart-1: oklch(from var(--brand) 0.55 0.17 calc(h + 10));
+    --chart-2: oklch(from var(--brand) 0.65 0.15 calc(h + 155));
+    --chart-3: oklch(from var(--brand) 0.49 0.085 calc(h - 80));
+    --chart-4: oklch(from var(--brand) 0.655 0.15 calc(h + 85));
+    --chart-5: oklch(from var(--brand) 0.52 0.12 calc(h - 125));
+    --chart-6: oklch(from var(--brand) 0.63 0.12 calc(h + 40));
+    --chart-volume-soft: oklch(from var(--brand) 0.8 0.08 calc(h + 10));
+    --chart-fail: oklch(from var(--danger) 0.62 0.17 calc(h + 7));
+    --chart-fail-soft: oklch(from var(--danger) 0.86 0.06 calc(h + 7));
+  }
 }
 * {
   box-sizing: border-box;
@@ -61,7 +88,8 @@ body {
 }
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 button {
@@ -102,7 +130,8 @@ select:focus-visible,
   border-color: var(--primary-hover);
 }
 input:not([type='checkbox']),
-select {
+select,
+textarea {
   min-height: var(--control-height);
   border: 1px solid var(--control-border);
   border-radius: var(--control-radius);
@@ -140,15 +169,7 @@ p,
 .muted {
   color: var(--muted);
 }
-.eyebrow {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 1.4px;
-  color: var(--muted);
-}
-.blue {
-  color: var(--primary);
-}
+
 .fine {
   font-size: 12px;
   color: var(--muted);
@@ -653,8 +674,7 @@ p,
   place-items: center;
   padding: 8px;
 }
-.env-badge,
-.sample-tag {
+.env-badge{
   font-size: 11px;
   color: var(--muted);
   background: var(--surface-subtle);
@@ -700,13 +720,7 @@ p,
 .account-menu button {
   text-align: left;
 }
-.review-strip {
-  font-size: 12px;
-  padding: 8px 26px;
-  background: color-mix(in srgb, var(--brand) 10%, #fff);
-  color: color-mix(in srgb, var(--brand) 61%, #000);
-  border-bottom: 1px solid color-mix(in srgb, var(--brand) 24%, #fff);
-}
+
 .content {
   padding: 26px 28px 40px;
   flex: 1;
@@ -728,57 +742,20 @@ p,
   color: var(--muted);
   border-top: 1px solid var(--line);
 }
-.overview {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 14px;
-}
-.overview h2 {
-  font-size: 20px;
-  margin: 3px 0;
-}
-.overview p,
+
 .section-head p,
 .section-toolbar p {
   font-size: 12px;
   margin-top: 3px;
 }
-.metric-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 18px;
-}
-.metric,
+
 .panel {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
-.metric {
-  padding: 18px 20px;
-  display: grid;
-  gap: 7px;
-}
-.metric > span {
-  font-size: 13px;
-  color: var(--muted);
-  font-weight: 700;
-}
-.metric strong {
-  font-size: 33px;
-  line-height: 1.3;
-  letter-spacing: -1px;
-  font-variant-numeric: tabular-nums;
-}
-.metric strong small {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--muted);
-}
+
 .metric-detail {
   display: flex;
   align-items: center;
@@ -804,70 +781,12 @@ p,
 .neutral {
   color: var(--muted);
 }
-.dashboard-grid {
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 16px;
-  margin-bottom: 26px;
-}
+
 .section-head {
   padding: 17px 20px;
   border-bottom: 1px solid #e5ebf1;
 }
-.distribution {
-  padding: 17px 20px;
-  display: grid;
-  gap: 16px;
-}
-.distribution-row {
-  display: grid;
-  grid-template-columns: 36px 1fr 20px;
-  align-items: center;
-  gap: 13px;
-}
-.track {
-  height: 9px;
-  background: #e9eef4;
-  border-radius: 10px;
-  overflow: hidden;
-}
-.track > div {
-  height: 100%;
-  border-radius: 10px;
-}
-.bar-good {
-  background: #15765e;
-}
-.bar-warning {
-  background: #a36a20;
-}
-.bar-danger {
-  background: #b43d48;
-}
-.quick-links > button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  text-align: left;
-  border: 0;
-  border-top: 1px solid #edf1f5;
-  border-radius: 0;
-  padding: 10px 20px;
-}
-.quick-links > button:last-child {
-  border-radius: 0 0 12px 12px;
-}
-.quick-links small {
-  display: block;
-  color: var(--muted);
-  font-weight: 400;
-  font-size: 12px;
-}
-.quick-links button span {
-  font-size: 18px;
-  color: var(--primary);
-}
+
 .section-toolbar {
   display: flex;
   justify-content: space-between;
@@ -1129,15 +1048,9 @@ tr:hover td {
   .content {
     padding: 22px 18px;
   }
-  .metric {
-    padding: 14px;
-  }
-  .metric-grid {
-    gap: 10px;
-  }
-  .dashboard-grid {
-    gap: 12px;
-  }
+
+
+
   .topbar {
     padding: 0 15px;
   }
@@ -1153,12 +1066,8 @@ tr:hover td {
   .shell {
     grid-template-columns: 200px minmax(0, 1fr);
   }
-  .metric-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .dashboard-grid {
-    grid-template-columns: 1fr;
-  }
+
+
   .top-left > .breadcrumb {
     display: none;
   }
@@ -1187,19 +1096,10 @@ tr:hover td {
   .content {
     padding: 18px 12px;
   }
-  .metric-grid {
-    gap: 8px;
-  }
-  .metric strong {
-    font-size: 27px;
-  }
-  .overview {
-    align-items: start;
-    flex-wrap: wrap;
-  }
-  .review-strip {
-    padding: 8px 12px;
-  }
+
+
+
+
   .section-toolbar {
     flex-wrap: wrap;
   }
@@ -1245,9 +1145,7 @@ tr:hover td {
 .sidebar .nav-sub:focus-visible {
   outline-offset: -3px;
 }
-.overview .eyebrow {
-  letter-spacing: 1px;
-}
+
 /* 독립 상세·입력 화면과 공통 페이지 이동. 목록을 DOM에 보존하여 검색·정렬·페이지 상태를 복원한다. */
 .list-region {
   display: grid;
@@ -1286,10 +1184,7 @@ tr:hover td {
   border-bottom: 0;
   border-top: 1px solid var(--line);
 }
-.record-actions {
-  display: flex;
-  gap: 8px;
-}
+
 .confirm-modal {
   width: min(440px, 100%);
 }
@@ -1338,9 +1233,7 @@ tr:hover td {
   grid-template-columns: minmax(0, 1fr);
 }
 .content,
-.list-panel,
-.dashboard-grid > *,
-.metric-grid > * {
+.list-panel{
   min-width: 0;
 }
 .table-scroll {
@@ -1361,9 +1254,7 @@ tr:hover td {
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .record-actions {
-    flex-wrap: wrap;
-  }
+
 }
 /* 계정 전용 조작은 공통 패널·폼을 재사용하고 개인정보 및 세션의 경계를 표시한다. */
 .account-workspace {
@@ -1378,26 +1269,7 @@ tr:hover td {
 .account-workspace .record-head p {
   margin-top: 5px;
 }
-.account-editor {
-  max-width: 900px;
-}
-.account-context {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px 18px;
-  padding: 14px;
-  background: var(--surface-subtle);
-  border-radius: 8px;
-  color: var(--ink);
-}
-.optional-field {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-}
-.optional-field select {
-  width: 100%;
-}
+
 .field-error {
   display: block;
   color: var(--danger);
@@ -1408,14 +1280,7 @@ tr:hover td {
 input[aria-invalid='true'] {
   border-color: var(--danger);
 }
-.account-info {
-  margin-bottom: 14px;
-}
-.session-count {
-  font-size: 15px;
-  color: var(--primary);
-  padding-left: 5px;
-}
+
 .session-lock {
   display: grid;
   place-items: center;
@@ -1440,17 +1305,7 @@ input[aria-invalid='true'] {
   font-size: 13px;
   margin-bottom: 6px;
 }
-@media (max-width: 550px) {
-  .account-context {
-    grid-template-columns: 1fr;
-  }
-  .account-workspace .record-actions {
-    width: 100%;
-  }
-  .account-workspace .record-actions button {
-    flex: 1;
-  }
-}
+
 .account-workspace {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1474,7 +1329,6 @@ input[aria-invalid='true'] {
     display: none;
   }
 }
-/* 업무별 구조화 검색 입력은 좁은 화면에서 줄바꿈한다. */
 /* API 등록 참조 관계는 목록/저장 필드와 구분한 읽기 전용 영역이다. */
 .api-references {
   border-top: 1px solid var(--line);
@@ -1484,39 +1338,7 @@ input[aria-invalid='true'] {
 .api-references h3 {
   margin-bottom: 12px;
 }
-.reference-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-}
-.reference-grid > div {
-  padding: 12px 14px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  min-width: 0;
-}
-.reference-grid > div:last-child {
-  grid-column: 1/-1;
-}
-.reference-grid dt {
-  font-size: 12px;
-  color: var(--muted);
-  font-weight: 700;
-}
-.reference-grid dd {
-  margin: 5px 0 0;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 550px) {
-  .reference-grid {
-    grid-template-columns: 1fr;
-  }
-  .reference-grid > div:last-child {
-    grid-column: auto;
-  }
-}
+
 /* 메뉴 관리 전용: 공통 표/폼을 재사용하고 트리 후보와 권위 저장을 분리한다. */
 .menu-scope {
   display: flex;
@@ -1546,13 +1368,7 @@ input[aria-invalid='true'] {
   width: 100%;
   margin-top: 5px;
 }
-.menu-meta {
-  display: grid;
-  gap: 8px;
-  margin-top: 20px;
-  color: var(--muted);
-  font-size: 13px;
-}
+
 .menu-preview {
   padding: 18px;
   background: var(--surface-subtle);
@@ -1573,14 +1389,7 @@ input[aria-invalid='true'] {
   color: var(--muted);
   font-size: 11px;
 }
-.menu-confirm {
-  margin-top: 16px;
-  padding: 18px;
-  max-width: 1160px;
-}
-.menu-confirm p {
-  margin: 8px 0 14px;
-}
+
 @media (max-width: 550px) {
   .menu-scope select {
     min-width: 0;
@@ -1640,74 +1449,7 @@ input[aria-invalid='true'] {
   }
 }
 /* DB 공통 정책 활성/후보 비교: 기존 카드·폼 스타일을 재사용한다. */
-.db-policy-compare {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-.db-policy-summary {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 14px;
-  background: var(--surface-subtle);
-}
-.db-policy-summary h4,
-.db-policy-editor h4 {
-  margin: 0 0 12px;
-  font-size: 15px;
-}
-.db-policy-values {
-  margin: 0;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 8px;
-}
-.db-policy-values div {
-  display: grid;
-  grid-template-columns: minmax(100px, 1fr) minmax(0, 1fr);
-  gap: 8px;
-  align-items: center;
-}
-.db-policy-values dt {
-  color: var(--muted);
-}
-.db-policy-values dd {
-  margin: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.db-policy-editor {
-  padding: 16px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-}
-.db-policy-editor fieldset {
-  border: 0;
-  padding: 0;
-  margin: 0;
-  min-width: 0;
-}
-.db-policy-editor .record-actions {
-  margin-top: 16px;
-  flex-wrap: wrap;
-}
-.db-policy .record-actions {
-  flex-wrap: wrap;
-}
-.db-policy-editor .form-grid label {
-  min-width: 0;
-}
-.db-policy-editor .form-grid input,
-.db-policy-editor .form-grid select {
-  width: 100%;
-  min-width: 0;
-}
-@media (max-width: 850px) {
-  .db-policy-compare {
-    grid-template-columns: 1fr;
-  }
-}
+
 .db-exception fieldset {
   min-width: 0;
   border: 0;
@@ -1725,13 +1467,7 @@ input[aria-invalid='true'] {
   width: 100%;
   min-width: 0;
 }
-.db-exception .record-actions {
-  margin-top: 18px;
-  flex-wrap: wrap;
-}
-.db-exception .db-policy-summary {
-  margin-bottom: 18px;
-}
+
 .db-exception h3 {
   font-size: 16px;
   margin: 18px 0 12px;
@@ -1741,52 +1477,15 @@ input[aria-invalid='true'] {
   color: var(--muted);
 }
 /* 공통 상세 머리말과 목록 조작 영역: 화면별 복제 금지. */
-.record-title {
-  min-width: 0;
-  flex: 1 1 220px;
-}
-.record-title > p {
-  margin-top: var(--space-1);
-}
+
 .toolbar-action-group {
   display: flex;
   gap: var(--space-2);
   flex-wrap: wrap;
 }
-.candidate-recovery {
-  margin-top: var(--space-4);
-}
 
 /* 공통 설정의 읽기 전용 비교와 입력: 기존 토큰을 이용한다. */
-.catalog-comparison {
-  margin-top: var(--space-5);
-  padding: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-subtle);
-  overflow-wrap: anywhere;
-}
-.catalog-comparison h3 {
-  margin: 0 0 var(--space-3);
-  font-size: 15px;
-}
-.catalog-comparison p {
-  white-space: pre-wrap;
-  margin: var(--space-2) 0;
-}
-.catalog-wide {
-  grid-column: 1/-1;
-}
-.catalog-wide textarea {
-  width: 100%;
-  resize: vertical;
-  padding: var(--space-3);
-  border: 1px solid var(--control-border);
-  border-radius: var(--control-radius);
-  font: inherit;
-  color: var(--ink);
-  background: var(--surface);
-}
+
 .catalog-feature .record-body {
   min-width: 0;
 }
@@ -1796,252 +1495,8 @@ input[aria-invalid='true'] {
   overflow-wrap: anywhere;
 }
 
-/* 공통 동기화 상태: 업무 편집과 적용 상태는 별도 영역으로 표시한다. */
-.sync-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-3);
-  min-width: 0;
-}
-.sync-summary p {
-  margin: var(--space-1) 0;
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.sync-summary small {
-  color: var(--muted);
-}
-
-/* 카탈로그의 활성/후보 비교는 기존 상세 필드를 재사용하고 좁은 화면에서도 줄바꿈한다. */
-.catalog-comparison-side {
-  min-width: 0;
-  padding: var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.catalog-comparison-side h4 {
-  margin: 0 0 var(--space-2);
-  font-size: 14px;
-}
-.catalog-comparison-side .details {
-  grid-template-columns: minmax(0, 1fr);
-  margin: 0;
-}
-.catalog-comparison-side .details dd {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-/* r119: React 설계 시안. 기존 토큰·공통 버튼·표·확인창을 재사용하며 실제 API와 연결하지 않는다. */
-.rv-workspace,
-.rv-stack {
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-.rv-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding: 14px 18px;
-  background: #eef4fb;
-  border: 1px solid color-mix(in srgb, var(--brand) 24%, #fff);
-  border-radius: var(--radius);
-}
-.rv-banner b {
-  display: block;
-  color: var(--primary);
-  font-size: 15px;
-}
-.rv-banner span {
-  font-size: 12px;
-  color: var(--muted);
-}
-.rv-banner label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.rv-panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 20px;
-  display: grid;
-  gap: 16px;
-  min-width: 0;
-}
-.rv-panel-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.rv-panel-head h3 {
-  font-size: 17px;
-}
-.rv-panel-head p,
-.rv-caption {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.65;
-  overflow-wrap: anywhere;
-}
-.rv-grid {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.rv-grid.two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.rv-grid.three {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.rv-grid.four {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.rv-grid label,
-.rv-panel > label {
-  display: grid;
-  gap: 7px;
-  align-content: start;
-  font-size: 13px;
-  min-width: 0;
-}
-.rv-grid input:not([type='checkbox']),
-.rv-grid select {
-  width: 100%;
-  min-width: 0;
-}
-.rv-grid small {
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--muted);
-}
-.rv-grid .rv-wide {
-  grid-column: 1/-1;
-}
-.rv-metric {
-  background: var(--surface-subtle);
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  padding: 14px;
-  min-width: 0;
-  display: grid;
-  gap: 6px;
-}
-.rv-metric span,
-.rv-metric small {
-  font-size: 12px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.rv-metric strong {
-  font-size: clamp(17px, 2.2vw, 25px);
-  letter-spacing: -0.6px;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.rv-toolbar,
-.rv-actions,
-.rv-node-strip,
-.rv-switch {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-.rv-toolbar {
-  justify-content: flex-start;
-  align-items: end;
-}
-.rv-toolbar label {
-  display: grid;
-  gap: 5px;
-  font-size: 12px;
-  min-width: 0;
-}
-.rv-toolbar .rv-check,
-.rv-grid .rv-check,
-.rv-panel > .rv-check,
-.rv-stack > .rv-check {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-}
 /* 폼 묶음 밖의 단독 입력(변경 사유 등)도 레이블 위·입력 아래의 공통 폼 배치를 따른다. */
-.rv-stack > label:not(.rv-check) {
-  display: grid;
-  gap: 7px;
-  font-size: 13px;
-  min-width: 0;
-}
-.rv-stack > label:not(.rv-check) > input:not([type='checkbox']) {
-  width: 100%;
-}
-.rv-node-strip {
-  background: #eef4fb;
-  border-radius: 8px;
-  padding: 12px;
-  gap: 18px;
-}
-.rv-node-strip span {
-  font-size: 13px;
-}
-.rv-node-strip b {
-  font-size: 20px;
-  margin-right: 4px;
-  color: var(--primary);
-}
-.rv-node-strip button {
-  margin-left: auto;
-}
-.rv-switch button[aria-pressed='true'] {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: white;
-}
-.rv-status {
-  display: inline-block;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  padding: 3px 8px;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 600;
-  background: #f5f7fa;
-  color: var(--muted);
-}
-.rv-status.good {
-  background: #edf7f2;
-  border-color: #cce6d9;
-  color: var(--good);
-}
-.rv-status.pending {
-  background: #fff6e7;
-  border-color: #efdfc3;
-  color: var(--warn);
-}
-.rv-status.bad {
-  background: #fff0f1;
-  border-color: #f1d3d7;
-  color: var(--danger);
-}
+
 .rv-alert {
   padding: 11px 14px;
   border-radius: 8px;
@@ -2056,377 +1511,6 @@ input[aria-invalid='true'] {
   background: #f3f7ff;
   color: color-mix(in srgb, var(--brand) 58%, #000);
 }
-.rv-danger {
-  color: var(--danger);
-  border-color: #e0b2b8;
-}
-.rv-table {
-  width: 100%;
-  min-width: 570px;
-  border-collapse: collapse;
-}
-.rv-table td,
-.rv-table th {
-  text-align: left;
-  padding: 11px 12px;
-  vertical-align: middle;
-}
-.rv-table td small {
-  display: block;
-  color: var(--muted);
-  font-size: 12px;
-}
-.rv-table .rv-selected td {
-  background: #eef4fb;
-}
-.rv-table .text-link {
-  padding-left: 0;
-}
-.rv-table .rv-actions {
-  gap: 5px;
-}
-.rv-table .rv-actions button {
-  font-size: 12px;
-  padding: 5px 9px;
-}
-.rv-details {
-  padding: 11px 0 0;
-  border-top: 1px solid var(--line);
-}
-.rv-details summary {
-  cursor: pointer;
-  font-weight: 650;
-  color: var(--primary);
-  margin-bottom: 9px;
-}
-.rv-details[open] > * + * {
-  margin-top: 12px;
-}
-.rv-ack-list {
-  display: grid;
-  gap: 5px;
-}
-.rv-ack-list > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px;
-  background: var(--surface-subtle);
-  border-radius: 6px;
-}
-.rv-edit {
-  display: grid;
-  gap: 16px;
-  padding: 16px;
-  background: var(--surface-subtle);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-.rv-path {
-  display: grid;
-  gap: 6px;
-  background: color-mix(in srgb, var(--brand) 9%, #fff);
-  border-radius: 8px;
-  padding: 15px;
-  min-width: 0;
-}
-.rv-path small {
-  color: var(--muted);
-}
-.rv-path code {
-  font-size: 13px;
-  overflow-wrap: anywhere;
-  color: var(--primary);
-}
-.rv-panel :focus-visible,
-.rv-banner :focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-@media (max-width: 1050px) {
-  .rv-grid.four {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 650px) {
-  .rv-panel {
-    padding: 14px;
-    gap: 13px;
-  }
-  .rv-grid.two,
-  .rv-grid.three {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .rv-grid.four {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .rv-banner {
-    padding: 12px;
-  }
-  .rv-node-strip button {
-    margin-left: 0;
-  }
-  .rv-metric {
-    padding: 11px;
-  }
-  .rv-toolbar label {
-    width: 100%;
-  }
-  .rv-panel-head {
-    gap: 8px;
-  }
-}
-/* Stage-A policy form: reuse review tokens and form controls. */
-.rv-policy-values {
-  display: grid;
-  grid-template-columns: minmax(84px, auto) minmax(0, 1fr);
-  gap: 8px 12px;
-  margin: 0;
-  font-size: 13px;
-}
-.rv-policy-values dt {
-  color: var(--muted);
-  font-weight: 500;
-}
-.rv-policy-values dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
-.rv-workspace textarea {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
-  resize: vertical;
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  color: var(--text);
-  background: var(--surface);
-  font: inherit;
-  line-height: 1.5;
-}
-.rv-workspace pre {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-  max-width: 100%;
-}
-.rv-workspace .rv-panel ul {
-  margin: 0;
-  padding-left: 20px;
-}
-
-.rv-fragment {
-  display: contents;
-}
-
-/* C254: same navy/blue system, clearer configuration hierarchy */
-.rv-panel .msg-config {
-  gap: 16px;
-}
-.msg-summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid color-mix(in srgb, var(--brand) 17%, #fff);
-  border-radius: 10px;
-  background: var(--surface-subtle);
-}
-.msg-summary b {
-  display: block;
-  color: color-mix(in srgb, var(--brand) 50%, #000);
-  font-size: 15px;
-}
-.msg-summary small {
-  display: block;
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-.msg-safety {
-  border-left: 3px solid color-mix(in srgb, var(--brand) 93%, #fff);
-  background: var(--surface-subtle);
-  padding: 12px 15px;
-  border-radius: 6px;
-  color: color-mix(in srgb, var(--brand-nav) 87%, #fff);
-  line-height: 1.5;
-}
-.msg-safety p {
-  margin: 5px 0;
-  font-size: 13px;
-}
-.msg-safety small {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-}
-.msg-config .rv-grid {
-  gap: 14px 20px;
-}
-.msg-config input,
-.msg-config select {
-  width: 100%;
-  min-width: 0;
-}
-.rv-panel-head h3 {
-  letter-spacing: -0.025em;
-}
-.rv-panel-head p {
-  line-height: 1.55;
-}
-.rv-table tbody tr:hover {
-  background: var(--row-hover);
-}
-.rv-table td small {
-  line-height: 1.5;
-}
-.rv-metric strong {
-  font-variant-numeric: tabular-nums;
-}
-.rv-metric {
-  min-width: 0;
-}
-.rv-metric span {
-  overflow-wrap: anywhere;
-}
-.rv-details summary {
-  cursor: pointer;
-}
-.rv-workspace :focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--brand) 86%, #000);
-  outline-offset: 2px;
-}
-@media (max-width: 600px) {
-  .msg-summary {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .msg-config .rv-grid {
-    gap: 12px;
-  }
-  .msg-safety {
-    padding: 10px 12px;
-  }
-}
-.msg-route {
-  display: grid;
-  gap: 13px;
-  align-content: start;
-}
-.msg-route-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--brand) 17%, #fff);
-}
-.msg-route input,
-.msg-route select {
-  width: 100%;
-  min-width: 0;
-}
-.msg-route small {
-  font-size: 12px;
-  line-height: 1.55;
-  color: var(--muted);
-}
-
-/* Stage A: compact review context and persistent form actions, without changing product tokens. */
-.rv-banner {
-  padding: 8px 14px;
-  gap: 8px;
-}
-.rv-banner b {
-  font-size: 13px;
-}
-.rv-banner span {
-  font-size: 11px;
-}
-.msg-form-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  justify-content: flex-end;
-  background: var(--surface);
-  padding: 10px 12px;
-  border: 1px solid color-mix(in srgb, var(--brand) 17%, #fff);
-  border-radius: 8px;
-  box-shadow: 0 -3px 12px color-mix(in srgb, color-mix(in srgb, var(--brand) 50%, #000) 7%, transparent);
-}
-.msg-config label {
-  font-weight: 600;
-}
-.msg-route label {
-  font-weight: 600;
-}
-.msg-route .rv-caption {
-  font-weight: 400;
-}
-/* 거래 등록 SRC 선택 안내(04 U89): 라벨 굵기를 물려받지 않는 보조 문구. */
-.msg-route .id-hint {
-  display: block;
-  margin-top: 5px;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.5;
-  color: var(--muted);
-}
-/* Excel 검토는 기존 공통 테이블/입력 토큰을 사용하며 좁은 화면에서 표 내부만 스크롤한다. */
-.excel-type-contract {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.excel-type-scroll {
-  max-width: 100%;
-  overflow: auto;
-  max-height: 340px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-}
-.excel-type-scroll .rv-table {
-  min-width: 620px;
-  table-layout: fixed;
-}
-.excel-type-scroll thead th {
-  position: sticky;
-  top: 0;
-  background: color-mix(in srgb, var(--brand) 8%, #fff);
-  z-index: 1;
-}
-.excel-type-scroll th:first-child {
-  width: 40%;
-  text-align: left;
-}
-.excel-type-scroll th small {
-  display: block;
-  font-size: 11px;
-  color: var(--muted);
-  font-weight: 400;
-  margin-top: 4px;
-  overflow-wrap: anywhere;
-}
-.excel-type-scroll input {
-  width: 100%;
-  min-width: 0;
-}
-.excel-type-scroll input[aria-invalid='true'] {
-  border-color: #b42318;
-  background: #fff4f3;
-}
-.excel-type-contract .rv-alert ul {
-  padding-left: 20px;
-  margin: 8px 0;
-}
-.excel-type-contract .rv-panel-head p {
-  margin: 4px 0 0;
-}
 
 /* 업무 목록의 필터·상세를 조작 중 유지하며, 숨겨진 화면은 레이아웃/포커스에서 제외한다. */
 [hidden] {
@@ -2438,18 +1522,6 @@ input[aria-invalid='true'] {
 }
 .page-heading h1 {
   margin-block: 3px 0;
-}
-.rv-workspace .rv-banner {
-  background: var(--panel, #fff);
-  padding: 8px 12px;
-}
-.rv-workspace .rv-table td,
-.rv-workspace .rv-table th {
-  padding: 8px 10px;
-}
-.rv-workspace .rv-toolbar input {
-  min-width: 0;
-  width: clamp(130px, 17vw, 260px);
 }
 
 /* Compact heading: retain readable primary/secondary actions at notebook width. */
@@ -2473,57 +1545,12 @@ input[aria-invalid='true'] {
   border: 1px solid var(--line, #d8e1eb);
 }
 
-.rv-workspace .msg-form-actions {
-  flex-wrap: wrap;
-}
-.rv-action-error {
-  flex: 0 0 100%;
-  min-width: 0;
-}
-.rv-action-error .feedback {
-  margin: 0;
-}
-
-/* W03 단일 제품 목록: 중첩 카드·제목·검색 요약 중복을 줄이고 첫 화면에 업무 행을 확보한다. */
-.product-config .rv-stack {
-  gap: 10px;
-}
-.product-config .rv-panel {
-  padding: 14px;
-  gap: 10px;
-}
 /* 목록은 다른 업무 목록과 같은 공통 패널을 그대로 쓴다. 그리드 항목이 표 내용 폭으로 늘어나지 않게 한다. */
-.rv-stack > div {
-  min-width: 0;
-}
-.product-config .rv-toolbar label {
-  gap: 2px;
-}
-.product-config .rv-panel-head {
-  align-items: center;
-}
-.product-config .rv-panel-head h3 {
-  margin: 0;
-}
+
 .product-config .list-panel input[type='checkbox'] {
   min-height: 0;
   width: 16px;
   height: 16px;
-}
-.product-config .rv-toolbar select {
-  min-height: 34px;
-}
-.product-config .rv-toolbar .rv-caption {
-  padding-bottom: 5px;
-}
-@media (max-width: 650px) {
-  .product-config .rv-toolbar label {
-    width: auto;
-    max-width: 100%;
-  }
-  .product-config .rv-panel {
-    padding: 10px;
-  }
 }
 
 .product-config .list-panel table {
@@ -2633,23 +1660,7 @@ input[aria-invalid='true'] {
   color: #334155;
   white-space: nowrap;
 }
-.ps-open {
-  background: #fee2e2;
-  color: #991b1b;
-}
-.ps-limit,
-.ps-warn {
-  background: #fef3c7;
-  color: #92400e;
-}
-.ps-recovering {
-  background: color-mix(in srgb, var(--brand) 16%, #fff);
-  color: color-mix(in srgb, var(--brand) 75%, #000);
-}
-.ps-normal {
-  background: #dcfce7;
-  color: #166534;
-}
+
 .protection-detail {
   border: 1px solid #dbe3ed;
   border-radius: 8px;
@@ -2706,9 +1717,7 @@ input[aria-invalid='true'] {
 .dashboard-heading {
   margin: 0 0 6px !important;
 }
-.dashboard-heading .eyebrow {
-  display: none;
-}
+
 .dashboard-heading h1 {
   font-size: 23px;
   margin: 0 !important;
@@ -2719,20 +1728,7 @@ input[aria-invalid='true'] {
   gap: 10px;
   min-width: 0;
 }
-.dash-topline {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: var(--muted);
-  font-size: 12px;
-  gap: 8px;
-}
-.dash-topline button,
-.dash-section-head button {
-  min-height: 26px;
-  padding: 3px 9px;
-  font-size: 11px;
-}
+
 .dash-metrics {
   margin: 0;
   gap: 10px;
@@ -2754,144 +1750,18 @@ input[aria-invalid='true'] {
 .dash-metric .metric-detail {
   font-size: 11px;
 }
+/* 숫자는 오른쪽 정렬(모든 지표 카드 공통): 이름은 왼쪽 위, 값과 보조 수치는 오른쪽. */
+.dash-metric strong,
+.dash-metric .metric-detail {
+  align-self: stretch;
+  justify-self: stretch;
+  text-align: right;
+}
 .dash-metric:hover:not(:disabled) {
   border-color: color-mix(in srgb, var(--brand) 76%, #fff);
   background: #f8fbff;
 }
-.dash-section {
-  padding: 10px 12px;
-  min-width: 0;
-}
-.dash-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 5px;
-}
-.dash-section-head h2 {
-  font-size: 15px;
-  margin: 0;
-}
-.dash-section-head > div {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-.dash-trends {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.trend-card {
-  min-width: 0;
-  border: 1px solid #e0e8f0;
-  border-radius: 7px;
-  padding: 7px 9px;
-  display: grid;
-  gap: 3px;
-}
-.trend-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-}
-.trend-title h3 {
-  font-size: 12px;
-  margin: 0;
-}
-.trend-title strong {
-  font-size: 14px;
-  white-space: nowrap;
-}
-.trend-card svg {
-  width: 100%;
-  height: 116px;
-  display: block;
-}
-.trend-empty {
-  min-height: 116px;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  font-size: 12px;
-}
-.trend-legend {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 10px;
-  color: var(--muted);
-  flex-wrap: wrap;
-}
-.trend-legend span {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-}
-.trend-legend i {
-  width: 9px;
-  height: 3px;
-  display: inline-block;
-  border-radius: 2px;
-}
-.dash-bottom {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  min-width: 0;
-  align-items: start;
-}
-.dash-status-rows,
-.dash-links {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-.dash-status-rows button,
-.dash-links button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  text-align: left;
-  gap: 8px;
-  min-width: 0;
-  padding: 5px 8px;
-  min-height: 29px;
-  font-size: 11px;
-}
-.dash-status-rows button b,
-.dash-status-rows button > span:nth-child(2) {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  min-width: 0;
-}
-.dash-status-rows button > span:last-child {
-  flex: none;
-}
-.dash-status-rows p {
-  margin: 6px;
-  font-size: 12px;
-}
-.dash-links {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.dash-links button span:first-child {
-  min-width: 0;
-}
-.dash-links button b,
-.dash-links button small {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.dash-links button small {
-  font-size: 10px;
-  color: var(--muted);
-  margin-top: 2px;
-}
+
 .dashboard-dialog {
   width: min(1100px, 100%);
 }
@@ -2908,62 +1778,34 @@ input[aria-invalid='true'] {
   .product-dashboard {
     gap: 16px;
   }
-  .dash-section {
-    padding: 15px;
-  }
+
   .dash-metric {
     padding: 14px 18px;
   }
   .dash-metric strong {
     font-size: 33px;
   }
-  .trend-card svg,
-  .trend-empty {
-    height: 185px;
-  }
-  .dash-status-rows button,
-  .dash-links button {
-    min-height: 44px;
-    font-size: 13px;
-  }
-  .dash-links button small {
-    font-size: 11px;
-  }
+
+
+
 }
 @media (max-width: 1049px) {
-  .dash-trends {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .dash-bottom {
-    grid-template-columns: 1fr;
-  }
+
+
   .dashboard-shell .content {
     padding: 10px 12px;
   }
-  .trend-title {
-    flex-wrap: wrap;
-  }
+
 }
 @media (max-width: 700px) {
-  .dash-trends {
-    grid-template-columns: 1fr;
-  }
+
   .dash-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .dash-links {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .trend-card svg,
-  .trend-empty {
-    height: 145px;
-  }
-  .dash-section {
-    padding: 10px;
-  }
-  .dash-status-rows button {
-    flex-wrap: wrap;
-  }
+
+
+
+
   .dashboard-dialog .modal-body {
     padding: 10px;
   }
@@ -3008,10 +1850,7 @@ input[aria-invalid='true'] {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.pagination .page-ellipsis {
-  padding: 0 2px;
-  color: var(--muted);
-}
+
 @media (max-width: 700px) {
   .pagination {
     justify-content: center;
@@ -3033,29 +1872,7 @@ input[aria-invalid='true'] {
     text-align: center;
   }
 }
-.dash-section-trends .trend-card svg {
-  height: clamp(125px, 21vh, 205px);
-}
-.dash-section-trends .trend-empty {
-  min-height: clamp(125px, 21vh, 205px);
-}
-.dash-section-trends .trend-title h3 {
-  white-space: nowrap;
-}
-.dash-section-links .dash-links button {
-  min-height: 38px;
-}
-.dash-section-status .dash-status-rows button {
-  min-height: 34px;
-}
-@media (max-width: 700px) {
-  .dash-section-trends .trend-card svg {
-    height: 145px;
-  }
-  .dash-section-trends .trend-empty {
-    min-height: 145px;
-  }
-}
+
 /* Shared density and keyboard-visible pagination. The table may scroll; the page must never clip data. */
 @media (min-width: 851px) {
   .content {
@@ -3086,10 +1903,7 @@ input[aria-invalid='true'] {
   .list-panel th {
     padding: 8px 10px;
   }
-  .sync-summary {
-    margin-bottom: 10px !important;
-    padding-block: 9px !important;
-  }
+
   .protection-panel {
     margin-bottom: 10px;
   }
@@ -3168,16 +1982,7 @@ input[aria-invalid='true'] {
 .record-footer:not(:has(button, a)) {
   display: none;
 }
-.deployment-detail h3 {
-  font-size: 15px;
-  margin: 16px 0 10px;
-}
-.deployment-detail .table-scroll {
-  margin: 10px 0;
-}
-.deployment-detail .details {
-  margin: 0;
-}
+
 .section-toolbar:has(> .toolbar-actions:only-child) {
   justify-content: flex-end;
 }
@@ -3199,7 +2004,7 @@ input[aria-invalid='true'] {
 .list-panel [data-field='거래일자'],
 .list-panel [data-field='요청시간'],
 .list-panel [data-field='응답시간'],
-.list-panel [data-field='소요시간'] {
+.list-panel [data-field='처리시간'] {
   white-space: nowrap;
   overflow-wrap: normal;
   font-variant-numeric: tabular-nums;
@@ -3244,7 +2049,7 @@ input[aria-invalid='true'] {
 .transaction-table [data-field='응답시간'] {
   width: 104px;
 }
-.transaction-table [data-field='소요시간'] {
+.transaction-table [data-field='처리시간'] {
   width: 73px;
   text-align: right;
 }
@@ -3353,15 +2158,7 @@ input[aria-invalid='true'] {
 .transaction-table .pagination {
   padding: 6px 10px;
 }
-.record-audit {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-.record-audit h3 {
-  font-size: 14px;
-  margin: 0 0 8px;
-}
+
 .transaction-history,
 .event-history {
   gap: 10px;
@@ -3456,16 +2253,16 @@ input[aria-invalid='true'] {
   color: var(--muted);
   font-size: 11px;
 }
-.mon-sample {
-  font-size: 11px;
-  color: var(--muted);
-  white-space: nowrap;
-}
+
 .mon-charts {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 3fr) minmax(290px, 1fr);
   gap: 9px;
   min-width: 0;
+}
+.mon-tgt,
+.mon-resources {
+  min-height: 0;
 }
 .mon-tgt {
   display: grid;
@@ -3536,14 +2333,17 @@ input[aria-invalid='true'] {
   padding: 0;
   font-size: 11px;
   font-weight: 500;
+  color: var(--ink);
   white-space: nowrap;
   max-width: 100%;
 }
+/* 범례 글자는 글자색, 계열 색은 앞의 선 표식만 쓴다(색만으로 구분하지 않음). */
 .mon-legend button i,
 .mon-legend-item i {
   display: block;
   width: 15px;
-  height: 2px;
+  height: 3px;
+  border-radius: 2px;
   flex-shrink: 0;
 }
 .mon-plot {
@@ -3606,6 +2406,8 @@ input[aria-invalid='true'] {
   font-size: 12px;
 }
 .mon-resources .mon-legend {
+  min-width: 0;
+  overflow-x: auto;
   flex-wrap: nowrap;
   gap: 4px;
 }
@@ -3799,48 +2601,22 @@ input[aria-invalid='true'] {
 
 @media (min-width: 1050px) {
   .mon-charts {
-    height: clamp(278px, 42vh, 485px);
+    height: clamp(304px, 42vh, 485px);
   }
   .mon-state-scroll {
     max-height: clamp(90px, calc(50vh - 250px), 280px);
   }
 }
-/* 설정 적용 이력: 인스턴스별 결과가 요약 아래 바로 보이도록 밀도 개선. */
-.deployment-detail .details {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-.deployment-detail .details > div {
-  padding: 8px 12px;
-}
-.deployment-detail .details > div:nth-child(2) {
-  grid-column: span 2;
-}
-.deployment-detail h3 {
-  margin: 12px 0 8px;
-}
-@media (max-width: 1100px) {
-  .deployment-detail .details {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 600px) {
-  .deployment-detail .details {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .deployment-detail .details > div:nth-child(2) {
-    grid-column: auto;
-  }
-}
 
 /* r145: common search fields, not detail/edit forms. */
-.rv-toolbar,
+
 .protection-filters,
 .history-fields {
   align-items: center;
   gap: 8px 14px;
   flex-wrap: wrap;
 }
-.rv-toolbar label,
+
 .protection-filters label {
   display: flex;
   flex-direction: row;
@@ -3852,8 +2628,7 @@ input[aria-invalid='true'] {
   flex: 0 1 auto;
   width: auto;
 }
-.rv-toolbar label input,
-.rv-toolbar label select,
+
 .protection-filters label input,
 .protection-filters label select {
   width: auto;
@@ -3864,9 +2639,7 @@ input[aria-invalid='true'] {
 .history-fields {
   display: flex;
 }
-.rv-toolbar {
-  align-items: center;
-}
+
 .excel-inline-actions {
   display: flex;
   align-items: center;
@@ -3877,7 +2650,7 @@ input[aria-invalid='true'] {
   display: none;
 }
 /* r146: shared list search and table action hierarchy */
-.rv-toolbar,
+
 .history-fields,
 .protection-filters {
   padding: 12px 16px;
@@ -3888,7 +2661,7 @@ input[aria-invalid='true'] {
   align-items: center;
   flex-wrap: wrap;
 }
-.rv-toolbar label,
+
 .protection-filters label {
   display: flex;
   align-items: center;
@@ -3897,7 +2670,7 @@ input[aria-invalid='true'] {
   color: #334155;
   white-space: nowrap;
 }
-.rv-toolbar label::before,
+
 .protection-filters label::before {
   content: '';
   width: 5px;
@@ -3906,12 +2679,7 @@ input[aria-invalid='true'] {
   border-radius: 2px;
   background: #6486ad;
 }
-.rv-toolbar input,
-.rv-toolbar select {
-  min-height: 36px;
-  border-color: #cbd5e1;
-  background: #fff;
-}
+
 .list-panel .list-meta {
   display: flex;
   align-items: center;
@@ -3929,8 +2697,7 @@ input[aria-invalid='true'] {
   flex-wrap: wrap;
   margin-left: auto;
 }
-.table-actions .toolbar-action-group,
-.table-actions .rv-actions {
+.table-actions .toolbar-action-group{
   display: flex;
   gap: 8px;
   align-items: center;
@@ -3949,8 +2716,7 @@ input[aria-invalid='true'] {
   cursor: pointer;
 }
 .record-identity,
-.record-row .text-link,
-.rv-table .text-link {
+.record-row .text-link{
   appearance: none;
   background: none;
   border: 0;
@@ -3964,8 +2730,7 @@ input[aria-invalid='true'] {
   cursor: pointer;
 }
 .record-identity:hover:not(:disabled),
-.record-row .text-link:hover:not(:disabled),
-.rv-table .text-link:hover:not(:disabled) {
+.record-row .text-link:hover:not(:disabled){
   color: inherit;
   background: none;
   text-decoration: none;
@@ -3980,9 +2745,7 @@ input[aria-invalid='true'] {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.product-config .rv-toolbar:empty {
-  display: none;
-}
+
 @media (max-width: 650px) {
   .table-actions {
     justify-content: flex-start;
@@ -3994,7 +2757,7 @@ input[aria-invalid='true'] {
   --filter-surface: #f4f7fb;
   --filter-accent: color-mix(in srgb, var(--brand) 70%, #64758a);
 }
-.rv-toolbar,
+
 .history-fields,
 .protection-filters,
 .mon-controls {
@@ -4007,7 +2770,7 @@ input[aria-invalid='true'] {
   border: 1px solid color-mix(in srgb, var(--brand) 17%, #fff);
   border-radius: 9px;
 }
-.rv-toolbar label,
+
 .protection-filters label,
 .mon-controls label,
 .mon-select {
@@ -4019,7 +2782,7 @@ input[aria-invalid='true'] {
   color: #344c65;
   white-space: nowrap;
 }
-.rv-toolbar label::before,
+
 .protection-filters label::before,
 .mon-controls label::before,
 .mon-select::before {
@@ -4035,9 +2798,7 @@ input[aria-invalid='true'] {
 .history-fields input,
 .history-fields select,
 .mon-controls select,
-.mon-controls button,
-.rv-toolbar input,
-.rv-toolbar select {
+.mon-controls button{
   min-height: 36px;
   border-radius: 7px;
   font-size: 13px;
@@ -4053,14 +2814,12 @@ input[aria-invalid='true'] {
 .table-actions button {
   min-height: 36px;
 }
-.list-panel tbody td,
-.rv-table tbody td {
+.list-panel tbody td{
   font-weight: 400;
   color: var(--ink);
 }
 .list-panel tbody td.identity-cell button,
 .list-panel tbody td .record-identity,
-.rv-table tbody td .text-link,
 .list-panel tbody td .text-link {
   font-weight: 400 !important;
   color: inherit !important;
@@ -4071,8 +2830,7 @@ input[aria-invalid='true'] {
   border: 0;
   padding: 0;
 }
-.list-panel tbody tr:hover,
-.rv-table tbody tr:hover {
+.list-panel tbody tr:hover{
   background: color-mix(in srgb, var(--brand) 7%, #fff);
 }
 .history-search form {
@@ -4097,12 +2855,6 @@ input[aria-invalid='true'] {
   .mon-controls > button:last-child {
     margin-left: 0;
   }
-}
-.search-control-group {
-  display: flex;
-  align-items: center;
-  gap: 12px 20px;
-  flex-wrap: wrap;
 }
 
 /* 공통 상세/편집: 읽기 흐름, 긴 값, 좁은 화면 및 키보드 조작 */
@@ -4163,10 +2915,7 @@ input[aria-invalid='true'] {
   background: var(--surface-subtle);
   gap: 10px;
 }
-.record-actions {
-  flex-wrap: wrap;
-  gap: 8px;
-}
+
 .record-page button:focus-visible,
 .record-page input:focus-visible,
 .record-page select:focus-visible {
@@ -4460,146 +3209,6 @@ tbody tr:hover td {
   background: #f2f7ff;
 }
 
-/* API 신청 승인 상세: 요약 → 호출 경로 → 변경 내용 → 영향 → 사전 검증 → 이력 → 처리 */
-.approval-detail h3 {
-  margin: var(--space-6) 0 var(--space-3);
-  font-size: 15px;
-}
-.approval-detail h3 small {
-  font-weight: 600;
-  margin-left: var(--space-2);
-}
-.approval-summary {
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: var(--space-4) var(--space-5);
-  background: var(--surface-subtle);
-}
-.approval-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  font-size: 17px;
-}
-.approval-title small {
-  color: var(--muted);
-  font-weight: 600;
-  margin-left: var(--space-1);
-}
-.approval-title > .status:last-child {
-  margin-left: auto;
-}
-.approval-reason {
-  margin: var(--space-3) 0;
-  padding: var(--space-3) var(--space-4);
-  background: var(--surface);
-  border-left: 3px solid var(--primary);
-  border-radius: 6px;
-}
-.approval-reason span {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-  margin-bottom: 2px;
-}
-.route-flow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr) auto minmax(0, 1fr);
-  align-items: stretch;
-  gap: var(--space-3);
-}
-.route-node {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.route-node small {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-}
-.route-api {
-  border-color: color-mix(in srgb, var(--brand) 34%, #fff);
-  background: var(--surface-subtle);
-}
-.route-arrow {
-  align-self: center;
-  color: var(--primary);
-  font-size: 20px;
-  font-weight: 800;
-}
-.change-table tr.changed td:last-child b {
-  color: var(--primary);
-}
-.change-table td:first-child {
-  color: var(--muted);
-  font-weight: 700;
-  width: 22%;
-}
-.check-list,
-.timeline {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: var(--space-2);
-}
-.check-list li {
-  display: grid;
-  grid-template-columns: 56px minmax(140px, auto) 1fr;
-  gap: var(--space-3);
-  align-items: center;
-}
-.check-list .status {
-  text-align: center;
-}
-.timeline li {
-  display: grid;
-  grid-template-columns: 170px 150px 1fr;
-  gap: var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px dashed var(--line);
-}
-.timeline time {
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-}
-.timeline p {
-  grid-column: 2 / -1;
-  margin: 0;
-}
-.approval-action {
-  margin-top: var(--space-6);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid color-mix(in srgb, var(--brand) 34%, #fff);
-  border-radius: var(--radius);
-  background: var(--surface-subtle);
-}
-.approval-action textarea {
-  width: 100%;
-  margin-top: var(--space-2);
-}
-.approval-action .actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-@media (max-width: 1100px) {
-  .route-flow {
-    grid-template-columns: 1fr;
-  }
-  .route-arrow {
-    transform: rotate(90deg);
-    justify-self: center;
-  }
-}
 /* 목록 긴 문장 열: 한 줄 말줄임 + title로 전체 값 제공(모든 목록 공통) */
 .list-panel tbody td > span[title] {
   display: inline-block;
@@ -4616,55 +3225,7 @@ tbody tr:hover td {
   display: grid;
   gap: var(--space-4);
 }
-.detail-summary {
-  border: 1px solid var(--line);
-  border-left: 4px solid var(--primary);
-  border-radius: var(--radius);
-  background: linear-gradient(180deg, #f6f9fe 0%, #fff 100%);
-  padding: var(--space-4) var(--space-5);
-}
-.detail-title {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  flex-wrap: wrap;
-}
-.detail-title b {
-  font-size: 17px;
-}
-.detail-title small {
-  color: var(--muted);
-  font-weight: 600;
-}
-.detail-badges {
-  display: inline-flex;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-.detail-metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-3);
-  margin-top: var(--space-4);
-}
-.detail-metrics > div {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: var(--space-3) var(--space-4);
-}
-.detail-metrics span {
-  display: block;
-  font-size: 12px;
-  color: var(--muted);
-  font-weight: 700;
-}
-.detail-metrics strong {
-  display: block;
-  margin-top: 4px;
-  font-size: 18px;
-  font-variant-numeric: tabular-nums;
-}
+
 .detail-section {
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -4696,21 +3257,7 @@ tbody tr:hover td {
 .detail-section > .details dt {
   color: var(--muted);
 }
-.detail-section.accent-in > h3 {
-  background: color-mix(in srgb, var(--brand) 8%, #fff);
-  color: color-mix(in srgb, var(--brand) 66%, #000);
-  border-left: 4px solid color-mix(in srgb, var(--brand) 90%, #000);
-}
-.detail-section.accent-out > h3 {
-  background: #f3f0fb;
-  color: #4b3a8a;
-  border-left: 4px solid #6a55c2;
-}
-.detail-section.accent-result > h3 {
-  background: #edf7f2;
-  color: #145c46;
-  border-left: 4px solid #1f8a66;
-}
+
 .detail-table th {
   background: var(--surface-subtle);
 }
@@ -4735,18 +3282,29 @@ tbody tr:hover td {
   font-size: 12px;
   min-height: 0;
 }
-.detail-blocks pre {
+.detail-blocks pre,
+.form-result {
   margin: 0;
   max-height: 280px;
   overflow: auto;
   padding: var(--space-3) var(--space-4);
-  background: color-mix(in srgb, var(--brand-nav) 97%, #fff);
-  color: color-mix(in srgb, var(--brand) 17%, #fff);
+  background: var(--code-surface);
+  color: var(--code-ink);
   border-radius: 8px;
-  font: 12.5px/1.55 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font: 12.5px/1.6 ui-monospace, 'Cascadia Mono', Consolas, monospace;
   white-space: pre;
 }
-.detail-blocks pre:focus-visible {
+/* 공백 없는 JSON도 입력 화면의 너비를 늘리지 않는다. */
+.form-result {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  margin-top: var(--space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.detail-blocks pre:focus-visible,
+.form-result:focus-visible {
   outline: 2px solid var(--focus-ring);
 }
 /* 설정 적용 관리 '하려는 일' 줄(04 U88 C): 목적별 바로가기. 상세의 연관 조회 줄과 같은 결로 가볍게 둔다. */
@@ -4763,14 +3321,7 @@ tbody tr:hover td {
 .task-links .muted {
   font-weight: 600;
 }
-.detail-links {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-5);
-  border: 1px dashed var(--line);
-  border-radius: var(--radius);
-}
+
 .selection-info {
   margin-left: var(--space-3);
 }
@@ -4784,44 +3335,11 @@ tbody tr:hover td {
   gap: 6px;
   white-space: nowrap;
 }
-.multi-src {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: var(--space-3) var(--space-4);
-  background: var(--surface-subtle);
-  display: grid;
-  gap: var(--space-2);
-}
-.multi-src-head small {
-  display: block;
-  color: var(--muted);
-}
-.multi-src-table input,
-.multi-src-table select {
-  width: 100%;
-}
+
 @media (max-width: 1100px) {
   .detail-blocks {
     grid-template-columns: 1fr;
   }
-}
-/* 등록·수정 정보도 상세 섹션 카드와 같은 체계로 표시한다. */
-.record-audit {
-  margin-top: var(--space-4);
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-.record-audit h3 {
-  margin: 0;
-  padding: 11px var(--space-5);
-  background: var(--surface-subtle);
-  border-bottom: 1px solid var(--line);
-  font-size: 14px;
-}
-.record-audit .details {
-  margin: var(--space-4) var(--space-5);
 }
 
 /* ==========================================================================
@@ -4929,8 +3447,7 @@ textarea:focus {
 /* 카드 */
 .panel,
 .list-panel,
-.detail-section,
-.record-audit {
+.detail-section{
   border-color: var(--line);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
@@ -5011,111 +3528,7 @@ tbody tr:hover td {
 .work-tabs {
   margin: 4px 0 18px;
 }
-/* 입력 화면에서 원래 화면으로 복귀 */
-.back-link {
-  border: 0;
-  background: transparent;
-  color: var(--primary);
-  font-weight: 700;
-  padding: 4px 2px;
-  min-height: 0;
-  margin: 0 0 12px;
-  box-shadow: none;
-}
-.back-link:hover:not(:disabled) {
-  background: transparent;
-  text-decoration: underline;
-}
-/* 상세 하단 변경·적용 처리 영역 */
-.record-operations {
-  margin-top: 18px;
-  border-top: 1px dashed var(--line);
-  padding-top: 18px;
-}
-.record-operations .panel {
-  border-left: 4px solid var(--primary);
-}
-.embedded-ops .rv-grid.three {
-  gap: 12px;
-}
-/* 승인 정책 매트릭스 */
-.policy-matrix tbody tr {
-  cursor: pointer;
-}
-.policy-matrix th.current-env,
-.policy-matrix td.current-env {
-  background: var(--surface-subtle);
-}
-.policy-matrix tr.rv-selected td {
-  background: var(--primary-soft);
-}
-.policy-cell {
-  display: inline-flex;
-  flex-direction: column;
-  gap: 1px;
-  font-weight: 700;
-}
-.policy-cell small {
-  font-weight: 500;
-  color: var(--muted);
-  font-size: 11px;
-}
-.policy-cell.strict {
-  color: #9a3f12;
-}
-.policy-cell.relaxed {
-  color: var(--good);
-}
-/* 단계 표시 */
-.step-indicator {
-  display: flex;
-  gap: 8px;
-  list-style: none;
-  padding: 0;
-  margin: 0 0 16px;
-  flex-wrap: wrap;
-}
-.step-indicator li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 14px 7px 8px;
-  border-radius: 999px;
-  background: var(--neutral-soft);
-  color: var(--muted);
-  font-weight: 600;
-  font-size: 13px;
-}
-.step-indicator li span {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #fff;
-  font-size: 12px;
-  font-weight: 800;
-}
-.step-indicator li.current {
-  background: var(--primary-soft);
-  color: var(--primary);
-}
-.step-indicator li.current span {
-  background: var(--primary);
-  color: #fff;
-}
-.step-indicator li.done {
-  background: var(--good-soft);
-  color: var(--good);
-}
-.step-indicator li.done span {
-  background: var(--good);
-  color: #fff;
-}
-/* 상세 요약 카드 강조 */
-.detail-summary {
-  background: linear-gradient(135deg, #ffffff 0%, #f6f8ff 100%);
-}
+
 /* 사이드바 스크롤 경계: 잘린 메뉴 글자가 브랜드 영역과 겹쳐 보이지 않도록 구분선과 가장자리 흐림을 둔다. */
 .sidebar nav {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -5133,85 +3546,7 @@ button.danger:hover:not(:disabled) {
   background: #fff5f5;
   border-color: #e59a9a;
 }
-.account-action-groups {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
-  margin-top: 4px;
-}
-.account-action-group {
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px 14px;
-  background: var(--surface-subtle);
-}
-.account-action-group h4,
-.account-action-form h4 {
-  margin: 0 0 8px;
-  font-size: 13px;
-  color: var(--muted);
-  font-weight: 600;
-}
-.account-action-group .rv-actions {
-  flex-wrap: wrap;
-}
-.account-action-form {
-  margin-top: 14px;
-  border: 1px solid color-mix(in srgb, var(--brand) 25%, #fff);
-  border-radius: 10px;
-  padding: 14px 16px;
-  background: var(--surface-subtle);
-}
-.account-action-form h4 {
-  color: var(--ink, color-mix(in srgb, var(--brand-nav) 97%, #fff));
-  font-size: 15px;
-}
-.account-action-form .form-grid {
-  margin: 10px 0;
-}
-.account-action-form textarea,
-.account-action-form input {
-  width: 100%;
-}
-.account-action-form label.wide {
-  grid-column: 1 / -1;
-}
-.account-action-form label small,
-.record-page .form-section label small {
-  color: var(--muted);
-  font-weight: 400;
-  margin-left: 4px;
-}
-.account-revealed {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  border: 1px dashed #e0b25a;
-  border-radius: 10px;
-  padding: 10px 14px;
-  background: #fffaf0;
-  margin: 8px 0;
-}
-.record-page .form-section {
-  border: 0;
-  padding: 0;
-  margin: 0 0 20px;
-  min-width: 0;
-}
-.record-page .form-section legend {
-  font-size: 15px;
-  font-weight: 700;
-  margin-bottom: 10px;
-}
-.record-page .form-section .form-grid input,
-.record-page .form-section .form-grid select {
-  width: 100%;
-  min-width: 0;
-}
-.record-page .form-section label.invalid input,
-.record-page .form-section label.invalid select {
-  border-color: var(--danger);
-}
+
 /* 버튼 사용 가능 표시(공통). 누를 수 있는 버튼은 마우스·키보드 포커스에 반응하고,
    사용할 수 없는 버튼은 회색 평면으로 구분한다. 불가 사유는 title(마우스 올림)로 안내한다. */
 button {
@@ -5266,39 +3601,7 @@ button.danger:disabled {
     transform: none;
   }
 }
-.action-hints {
-  margin: 8px 0 0;
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.6;
-}
-.action-hints summary {
-  cursor: pointer;
-  width: fit-content;
-  color: var(--muted);
-}
-.action-hints ul {
-  list-style: none;
-  margin: 4px 0 0;
-  padding: 0;
-}
-.action-hints b {
-  font-weight: 600;
-  color: var(--muted);
-  margin-right: 4px;
-}
-.action-hints b::after {
-  content: ' ·';
-  color: #c3cad6;
-}
-.detail-section.accent-alert {
-  border-color: #f3c7a6;
-}
-.detail-section.accent-alert > h3 {
-  background: #fff4ec;
-  color: #9a3412;
-  border-left: 4px solid #ea580c;
-}
+
 /* 등록 ID 공통 입력(형식·예시·다음 번호). */
 .id-field .id-input {
   display: flex;
@@ -5337,17 +3640,15 @@ button.danger:disabled {
 /* ── 필수 입력 표시(공통): 입력 요소의 aria-required="true"(또는 required)로만 표시한다 ──
    라벨이 block·flex·grid 어느 배치든 * 가 이름 바로 앞 같은 줄에 붙도록 라벨 왼쪽 여백에 절대 위치로 둔다.
    로그인 양식은 두 칸 모두 당연히 필수이므로 표시하지 않는다. */
-:is(label:has(> [aria-required='true']), label:has(> .id-input > [aria-required='true']),
+:is(label:has(> [aria-required='true']), label:has(> .id-input > [aria-required='true']), label:has(> .ant-picker [aria-required='true']),
   label:has(> :is(input, select, textarea)[required]:not(:disabled, [readonly]))):not(.login-card label),
-.multi-field[aria-required='true'] > .multi-head,
-.ref-head[aria-required='true'],
+.form-name[aria-required='true'],
 .check-field:has([aria-required='true']) > span {
   position: relative;
 }
-:is(label:has(> [aria-required='true']), label:has(> .id-input > [aria-required='true']),
+:is(label:has(> [aria-required='true']), label:has(> .id-input > [aria-required='true']), label:has(> .ant-picker [aria-required='true']),
   label:has(> :is(input, select, textarea)[required]:not(:disabled, [readonly]))):not(.login-card label)::before,
-.multi-field[aria-required='true'] > .multi-head::before,
-.ref-head[aria-required='true']::before,
+.form-name[aria-required='true']::before,
 .check-field:has([aria-required='true']) > span::before {
   content: '*';
   position: absolute;
@@ -5366,85 +3667,16 @@ button.danger:disabled {
   font-weight: 700;
 }
 
-.rv-grid.five {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-@media (max-width: 1050px) {
-  .rv-grid.five {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 /* ── 명세 기반 등록 양식·상세 조치(SpecFields · RecordActions) ── */
-.spec-grid {
-  margin: 8px 0 4px;
-}
-.spec-grid .wide,
+
 .form-grid > .wide {
   grid-column: 1 / -1;
 }
-.spec-grid select,
-.spec-grid textarea {
-  display: block;
-  width: 100%;
-  margin-top: 5px;
-}
-.spec-grid small {
-  margin-left: 4px;
-  color: var(--muted);
-  font-weight: 400;
-}
-.spec-grid .id-hint,
-.spec-grid .field-error {
-  display: block;
-  margin-top: 5px;
-  font-size: 12px;
-  line-height: 1.5;
-}
-.spec-grid .id-hint {
-  color: var(--muted);
-  font-weight: 400;
-}
+
 .multi-field {
   font-size: 13px;
 }
-.multi-head {
-  display: block;
-  margin-bottom: 6px;
-  font-weight: 600;
-}
-.multi-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-height: 168px;
-  overflow: auto;
-  padding: 8px;
-  border: 1px solid var(--line, #dfe4ec);
-  border-radius: 8px;
-}
-.multi-options label {
-  flex: none;
-  white-space: nowrap;
-  overflow-wrap: normal;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid var(--line, #dfe4ec);
-  border-radius: 999px;
-  cursor: pointer;
-  font-size: 12.5px;
-  font-family: var(--mono, ui-monospace, monospace);
-}
-.multi-options label.on {
-  border-color: color-mix(in srgb, var(--brand) 93%, #fff);
-  background: color-mix(in srgb, var(--brand) 8%, #fff);
-  color: color-mix(in srgb, var(--brand) 90%, #000);
-}
-.multi-options input {
-  margin: 0;
-}
+
 .check-field > span {
   display: inline-flex;
   align-items: center;
@@ -5465,50 +3697,22 @@ button.danger:disabled {
   word-break: break-all;
   user-select: all;
 }
-.action-result {
-  margin: 0 0 14px;
-}
-.form-notice {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 0 0 12px;
-}
 
 /* ── 입력 라벨 한 줄 규칙(모든 등록·수정 화면 공통) ──
    "이름 (보조 설명)"을 한 줄에 두고 입력 칸은 그 아래 같은 높이에서 시작한다.
    보조 설명(small)이 별도 줄로 내려가 옆 칸과 입력 상자 높이가 어긋나는 것을 막는다. */
-.rv-grid label:not(.rv-check),
-.rv-panel > label:not(.rv-check) {
-  display: block;
-}
-:is(.rv-grid label:not(.rv-check), .rv-panel > label:not(.rv-check))
-  > :is(input:not([type='checkbox']):not([type='radio']), select, textarea, .id-input, .id-hint, .field-error, .rv-caption, div, p) {
-  margin-top: 7px;
-}
-:is(.rv-grid label:not(.rv-check), .rv-panel > label:not(.rv-check)) > :is(input:not([type='checkbox']):not([type='radio']), select, textarea) {
-  display: block;
-  width: 100%;
-}
-:is(.rv-grid, .form-grid, .record-page, .account-action-form, .rv-panel) label > small {
+
+:is( .form-grid, .record-page) label > small {
   margin-left: 4px;
   font-size: 12px;
   font-weight: 400;
   color: var(--muted);
 }
-:is(.rv-grid, .form-grid, .record-page, .account-action-form, .rv-panel) label > small::before {
+:is( .form-grid, .record-page) label > small:not(.fine)::before {
   content: '(';
 }
-:is(.rv-grid, .form-grid, .record-page, .account-action-form, .rv-panel) label > small::after {
+:is( .form-grid, .record-page) label > small:not(.fine)::after {
   content: ')';
-}
-
-.spec-grid textarea,
-.account-action-form textarea {
-  padding: 10px 12px;
-  line-height: 1.5;
-  border-radius: 8px;
 }
 
 /* 머리글 버튼이 블록으로 늘어나는 표(거래 내역 등)에서도 머리글 정렬이 값 정렬과 같게 한다. */
@@ -5767,7 +3971,7 @@ th.col-num .th-label {
   letter-spacing: 0.2px;
 }
 /* 메뉴·버튼 권한 표(04 U52). 행=메뉴, 열=행위. 메뉴에 없는 행위 칸은 비워 회색으로, 바뀐 칸은 강조색으로 표시한다. */
-.perm-panel .rv-panel-head { align-items: flex-start; }
+
 .perm-scroll { overflow: auto; max-height: 62vh; border: 1px solid var(--line, #dde3ea); border-radius: 10px; }
 .perm-matrix { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
 .perm-matrix th, .perm-matrix td { border-bottom: 1px solid var(--line, #e6ebf1); padding: 6px 8px; text-align: center; white-space: nowrap; }
@@ -5867,6 +4071,11 @@ th.col-num .th-label {
   background: color-mix(in srgb, var(--brand) 6%, #fff);
   outline: none;
 }
+/* 키보드로 행에 왔을 때는 배경만으로는 약하므로 안쪽 테두리로 위치를 분명히 보인다. */
+.stat-table tr.stat-link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
 .stat-table .stat-fail {
   color: var(--danger);
   font-weight: 600;
@@ -5906,6 +4115,7 @@ th.col-num .th-label {
 }
 .stat-class strong {
   grid-column: 1 / -1;
+  text-align: right;
   font-size: 22px;
   font-weight: 650;
   letter-spacing: -0.02em;
@@ -5934,15 +4144,15 @@ th.col-num .th-label {
 }
 .stat-class.ok,
 .stat-chip.ok {
-  --stat-tone: color-mix(in srgb, var(--brand) 78%, #fff);
+  --stat-tone: var(--good);
 }
 .stat-class.warn,
 .stat-chip.warn {
-  --stat-tone: color-mix(in srgb, var(--warn) 80%, #fff);
+  --stat-tone: var(--chart-2);
 }
 .stat-class.fail,
 .stat-chip.fail {
-  --stat-tone: color-mix(in srgb, var(--danger) 80%, #fff);
+  --stat-tone: var(--chart-fail);
 }
 .stat-chips {
   display: flex;
@@ -5994,17 +4204,13 @@ th.col-num .th-label {
   }
 }
 
-/* 로그 설정 관리 — 저널 적재 하위 묶음 (04 U59) */
-.db-policy-subtitle{margin:var(--space-4,16px) 0 4px;font-size:14px;color:var(--brand-nav)}
-.db-policy-hint{margin:0 0 8px;color:var(--text-muted,#5b6472);font-size:12.5px;line-height:1.5}
-
 /* API 사용 통계 — 기간 추이 차트(04 U55). 위 거래 건수·아래 실패 건수의 두 작은 차트가 같은 칸을 공유한다(이중 축 금지).
    색은 브랜드·위험 색에서만 파생한다: 막대는 옅은 브랜드 그라데이션, 올린 칸은 진한 브랜드, 나머지는 물러난다. */
 .stat-trend {
-  /* 범례(패널 머리)와 차트가 같은 색을 쓰도록 패널에 둔다. */
-  --trend-bar: color-mix(in srgb, var(--brand) 78%, #fff);
-  --trend-bar-soft: color-mix(in srgb, var(--brand) 26%, #fff);
-  --trend-fail-bar: color-mix(in srgb, var(--danger) 58%, #fff);
+  /* 범례(패널 머리)와 차트가 같은 색을 쓰도록 패널에 둔다. 색 원천은 :root 차트 토큰 하나다. */
+  --trend-bar: var(--chart-volume);
+  --trend-bar-soft: var(--chart-volume-soft);
+  --trend-fail-bar: var(--chart-fail);
   --trend-grid: color-mix(in srgb, var(--line) 70%, transparent);
 }
 .trend {
@@ -6086,7 +4292,7 @@ th.col-num .th-label {
   left: 0;
   right: 0;
   height: 0;
-  border-top: 1.5px dashed color-mix(in srgb, var(--brand) 55%, transparent);
+  border-top: 1.5px dashed color-mix(in srgb, var(--ink) 45%, transparent);
 }
 /* 평균선 층: 거래 건수 영역과 같은 위치·높이, 막대 위에 그린다. */
 .trend-grid.avg {
@@ -6099,7 +4305,7 @@ th.col-num .th-label {
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--brand) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
   font-size: 10.5px;
   font-weight: 600;
   color: color-mix(in srgb, var(--brand) 80%, var(--ink));
@@ -6158,13 +4364,13 @@ th.col-num .th-label {
   display: block;
   width: min(62%, 34px);
   min-height: 2px;
-  border-radius: 6px 6px 2px 2px;
-  background: linear-gradient(180deg, var(--trend-bar) 0%, color-mix(in srgb, var(--brand) 46%, #fff) 100%);
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, var(--trend-bar) 0%, color-mix(in oklab, var(--trend-bar) 62%, var(--trend-bar-soft)) 100%);
   transition: background 0.15s ease, opacity 0.15s ease, filter 0.15s ease;
 }
 .trend-fail .trend-bar {
   width: min(44%, 22px);
-  border-radius: 4px 4px 1px 1px;
+  border-radius: 4px 4px 0 0;
   background: var(--trend-fail-bar);
 }
 /* 한 칸을 올리면 나머지는 물러나 그 칸만 읽힌다. */
@@ -6173,19 +4379,19 @@ th.col-num .th-label {
 }
 .trend-col:hover .trend-vol .trend-bar,
 .trend-col:focus-visible .trend-vol .trend-bar {
-  background: linear-gradient(180deg, var(--brand) 0%, color-mix(in srgb, var(--brand) 72%, #fff) 100%);
+  background: color-mix(in oklab, var(--trend-bar) 84%, #000);
 }
 .trend-col:hover .trend-fail .trend-bar,
 .trend-col:focus-visible .trend-fail .trend-bar {
-  background: var(--danger);
+  background: color-mix(in oklab, var(--trend-fail-bar) 84%, #000);
 }
-/* 진행 중인 칸: 빗금(아직 다 쌓이지 않음). */
+/* 진행 중인 칸: 같은 계열 빗금(아직 다 쌓이지 않음). */
 .trend-col.is-live .trend-vol .trend-bar,
 .trend-key.live {
-  background: repeating-linear-gradient(135deg, var(--trend-bar-soft) 0 4px, color-mix(in srgb, var(--brand) 48%, #fff) 4px 6px);
+  background: repeating-linear-gradient(135deg, var(--chart-volume-soft) 0 4px, color-mix(in oklab, var(--chart-volume) 55%, var(--chart-volume-soft)) 4px 6px);
 }
 .trend-col.is-live .trend-fail .trend-bar {
-  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--danger) 22%, #fff) 0 4px, color-mix(in srgb, var(--danger) 45%, #fff) 4px 6px);
+  background: repeating-linear-gradient(135deg, var(--chart-fail-soft) 0 4px, color-mix(in oklab, var(--chart-fail) 55%, var(--chart-fail-soft)) 4px 6px);
 }
 .trend-tick {
   height: 14px;
@@ -6269,7 +4475,7 @@ th.col-num .th-label {
   background: var(--trend-fail-bar);
 }
 .trend-tip dt:nth-of-type(2)::before {
-  background: color-mix(in srgb, var(--brand) 40%, #fff);
+  background: var(--chart-volume-soft);
 }
 .trend-tip dd {
   margin: 0;
@@ -6303,7 +4509,7 @@ th.col-num .th-label {
 .trend-key.avg {
   height: 0;
   border-radius: 0;
-  border-top: 1.5px dashed color-mix(in srgb, var(--brand) 60%, transparent);
+  border-top: 1.5px dashed color-mix(in srgb, var(--ink) 50%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   .trend-bar,
@@ -6505,8 +4711,7 @@ th.col-num .th-label {
 /* 카드: 선 하나 + 아주 얇은 그림자(떠 있는 카드 느낌 제거). */
 .panel,
 .list-panel,
-.detail-section,
-.record-audit {
+.detail-section{
   box-shadow: var(--shadow);
 }
 /* 표: 머리는 옅은 바탕·보조 글자, 행은 올렸을 때만 옅은 브랜드 바탕. */
@@ -6522,20 +4727,20 @@ button.primary {
   box-shadow: 0 1px 2px color-mix(in srgb, var(--brand) 24%, transparent);
 }
 /* 조건 묶음 라벨 앞 마름모 점은 장식일 뿐이라 뺀다(라벨 글자만으로 충분). */
-.rv-toolbar label::before,
+
 .protection-filters label::before,
 .mon-controls label::before,
 .mon-select::before {
   content: none;
 }
-.rv-toolbar label,
+
 .protection-filters label,
 .mon-controls label,
 .mon-select {
   font-weight: 500;
   color: var(--muted);
 }
-.rv-toolbar,
+
 .protection-filters,
 .mon-controls {
   border-color: var(--line);
@@ -6574,10 +4779,10 @@ button.primary {
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--surface);
-  border: 1px solid color-mix(in srgb, var(--brand) 28%, transparent);
+  border: 1px solid color-mix(in oklab, var(--chart-volume) 35%, transparent);
   font-size: 10.5px;
   font-weight: 600;
-  color: color-mix(in srgb, var(--brand) 80%, var(--ink));
+  color: var(--ink);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   pointer-events: none;
@@ -6585,7 +4790,7 @@ button.primary {
 }
 /* 시간대별 분포(04 U60): 추이 차트와 같은 모양, 가장 바쁜 시각은 진한 브랜드, 가장 한가한 시각은 옅은 테두리. */
 .stat-hours {
-  --trend-bar: color-mix(in srgb, var(--brand) 78%, #fff);
+  --trend-bar: var(--chart-volume);
   --trend-grid: color-mix(in srgb, var(--line) 70%, transparent);
   padding: 12px 14px;
   min-width: 0;
@@ -6617,24 +4822,24 @@ button.primary {
   border-radius: 3px;
 }
 .hprof-dot.peak {
-  background: var(--brand);
+  background: var(--chart-volume);
 }
 .hprof-dot.quiet {
   background: var(--surface);
-  border: 1.5px solid color-mix(in srgb, var(--brand) 45%, #fff);
+  border: 1.5px solid var(--chart-volume);
 }
 .hprof .trend-bar {
-  background: color-mix(in srgb, var(--brand) 30%, #fff);
+  background: color-mix(in oklab, var(--chart-volume) 45%, var(--chart-volume-soft));
 }
 .hprof .trend-col.is-peak .trend-bar {
-  background: linear-gradient(180deg, var(--brand) 0%, color-mix(in srgb, var(--brand) 72%, #fff) 100%);
+  background: var(--chart-volume);
 }
 .hprof .trend-col.is-quiet .trend-bar {
   background: var(--surface);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--brand) 45%, #fff);
+  box-shadow: inset 0 0 0 1.5px var(--chart-volume);
 }
 .hprof .trend-col:hover .trend-vol .trend-bar {
-  background: var(--brand);
+  background: color-mix(in oklab, var(--chart-volume) 84%, #000);
 }
 .stat-hours-none {
   margin: 8px 0 4px;
@@ -6726,10 +4931,7 @@ button.primary {
   color: var(--brand);
   font-variant-numeric: tabular-nums;
 }
-.work-group.k-rejected h3 span,
-.work-group.k-apply h3 span {
-  color: var(--danger);
-}
+
 .work-group ul {
   margin: 0;
   padding: 0;
@@ -6813,37 +5015,12 @@ button.primary {
   list-style: none;
   counter-reset: flow;
 }
-.detail-flow .flow-step {
-  position: relative;
-  display: grid;
-  gap: 2px;
-  min-width: 128px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: var(--control-radius);
-  background: var(--surface-subtle);
-  counter-increment: flow;
-}
-.detail-flow .flow-step b::before {
-  content: counter(flow) '. ';
-  color: var(--muted);
-  font-weight: 500;
-}
-.detail-flow .flow-step + .flow-step::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: calc(-1 * var(--space-2));
-  width: var(--space-2);
-  border-top: 1px solid var(--line);
-}
-.detail-flow .flow-step.good { border-color: color-mix(in srgb, var(--good) 35%, var(--line)); }
-.detail-flow .flow-step.warning { border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
-.detail-flow .flow-step.danger { border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); background: color-mix(in srgb, var(--danger) 4%, var(--surface)); }
-.detail-flow .flow-step .status { justify-self: start; }
 
-/* 월 달력 격자(영업일 캘린더 관리). 휴일은 글자로도 구분한다(색만으로 구분 금지). */
+/* 월 달력 격자(캘린더 관리). 모든 날은 같은 흰 바탕이고, 토요일은 파랑·일요일과 휴일은 빨강 글자로 구분한다.
+   휴일은 이름도 칸 안에 글자로 보인다(색만으로 구분 금지). 직접 지정한 날은 점선 테두리. */
 .month-grid {
+  --cal-sat: color-mix(in srgb, var(--brand) 88%, var(--ink));
+  --cal-sun: var(--danger);
   width: 100%;
   max-width: none;
   border-collapse: separate;
@@ -6852,25 +5029,32 @@ button.primary {
 }
 .month-grid th {
   padding: 2px 0;
-  color: var(--muted);
-  font-weight: 500;
+  font-weight: 600;
   font-size: 12px;
 }
+.month-grid th:first-child { color: var(--cal-sun); }
+.month-grid th:last-child { color: var(--cal-sat); }
 .month-grid td {
   height: 44px;
   padding: 4px 6px;
+  border: 1px solid var(--row-line);
   border-radius: 6px;
   vertical-align: top;
-  background: var(--surface-subtle);
+  background: #fff;
+  color: var(--ink);
   font-size: 12px;
 }
-.month-grid td b { display: block; font-weight: 600; color: var(--ink); }
+.month-grid td b { display: block; font-weight: 600; color: inherit; }
 .month-grid td small { display: block; overflow: hidden; color: inherit; font-size: 11px; white-space: nowrap; text-overflow: ellipsis; }
-.month-grid td.weekend { color: var(--muted); background: transparent; }
-.month-grid td.holiday { color: var(--danger); background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
-.month-grid td.holiday b { color: var(--danger); }
-.month-grid td.extra { color: var(--warn); background: color-mix(in srgb, var(--warn) 9%, var(--surface)); }
-.month-grid td.empty { background: transparent; }
+.month-grid td.sat { color: var(--cal-sat); }
+.month-grid td.sun,
+.month-grid td.holiday { color: var(--cal-sun); }
+.month-grid td.extra { color: var(--ink); outline: 1px dashed color-mix(in srgb, var(--warn) 70%, var(--line)); outline-offset: -3px; }
+.month-grid td.empty { border-color: transparent; background: transparent; }
+/* 일반 표의 짝수 줄 무늬·마우스 올림 색을 달력에는 쓰지 않는다(모든 날 같은 흰 바탕). 일반 표 규칙보다 우선하도록 이름을 두 번 쓴다. */
+.month-grid.month-grid td,
+.month-grid.month-grid tr:hover td { background: #fff; box-shadow: none; }
+.month-grid.month-grid td.empty { background: transparent; }
 .month-grids {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -6878,11 +5062,17 @@ button.primary {
 }
 .month-grids figure { margin: 0; }
 .month-grids figcaption { display: flex; gap: var(--space-2); align-items: baseline; margin-bottom: var(--space-1); }
-.month-grid td.extra, .month-grid td[title*="직접 지정"] { outline: 1px dashed color-mix(in srgb, var(--warn) 60%, var(--line)); outline-offset: -2px; }
+.month-legend { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; font-size: 12px; color: var(--muted); }
+.month-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.month-legend span::before { content: ''; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--row-line); background: #fff; }
+.month-legend .sat::before { border-color: var(--cal-sat); background: color-mix(in srgb, var(--cal-sat) 14%, #fff); }
+.month-legend .sun::before { border-color: var(--cal-sun); background: color-mix(in srgb, var(--cal-sun) 14%, #fff); }
+.month-legend .extra::before { border: 1px dashed color-mix(in srgb, var(--warn) 70%, var(--line)); }
+.month-legend { --cal-sat: color-mix(in srgb, var(--brand) 88%, var(--ink)); --cal-sun: var(--danger); }
 
 /* ── 통합 Adapter 통신 설정(04 U79) ─────────────────────────────── */
 /* 카드 하나 = 통신 설정 하나. 수신/송신 구분은 상세 화면 섹션 강조색(accent-in/out)과 같은 파생색을 쓴다. */
-.adapter-channels .rv-panel-head .rv-actions { flex-wrap: wrap; justify-content: flex-end; }
+
 .adapter-channel {
   border: 1px solid var(--line);
   border-left: 3px solid var(--channel-accent, var(--line));
@@ -6896,23 +5086,7 @@ button.primary {
 .adapter-channel.in { --channel-accent: color-mix(in srgb, var(--brand) 62%, #fff); }
 .adapter-channel.out { --channel-accent: color-mix(in srgb, #6a55c2 62%, #fff); }
 .adapter-channel.off { background: var(--surface-subtle); }
-.adapter-channel-head { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
-.adapter-channel-head .rv-actions { margin-left: auto; }
-.adapter-channel-name { flex: 1 1 220px; max-width: 360px; }
-.adapter-channel-kind {
-  align-self: center;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 999px;
-  white-space: nowrap;
-  color: var(--ink);
-  background: color-mix(in srgb, var(--channel-accent) 22%, #fff);
-}
-.rv-inline-check { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; align-self: center; }
-.rv-inline-check input { width: 16px; height: 16px; accent-color: var(--brand); }
-button.primary-ghost { color: var(--brand); border-color: color-mix(in srgb, var(--brand) 45%, #fff); background: var(--surface); }
-button.primary-ghost:not(:disabled):hover { background: color-mix(in srgb, var(--brand) 8%, #fff); }
+
 .connection-test {
   border-radius: var(--control-radius);
   padding: 10px 12px;
@@ -6924,9 +5098,7 @@ button.primary-ghost:not(:disabled):hover { background: color-mix(in srgb, var(-
 }
 .connection-test.fail { background: color-mix(in srgb, var(--danger) 6%, #fff); border-color: color-mix(in srgb, var(--danger) 26%, #fff); }
 .connection-test small { color: var(--muted); }
-.rv-table.compact td, .rv-table.compact th { padding: 6px 8px; font-size: 12.5px; }
-.channel-ops td:last-child { white-space: nowrap; }
-.channel-ops td:last-child button + button { margin-left: 6px; }
+
 /* 보기 기준 전환(대시보드 상태 표 역할/Adapter 기준 등, 04 U79). 한 묶음의 붙은 버튼으로 보인다. */
 .seg-toggle {
   display: inline-flex;
@@ -6949,31 +5121,6 @@ button.primary-ghost:not(:disabled):hover { background: color-mix(in srgb, var(-
   background: color-mix(in srgb, var(--brand) 12%, #fff);
   color: var(--brand);
   font-weight: 600;
-}
-/* 통신 설정 묶음(04 U79): 수신 계열 묶음이 항상 위, 송신 계열 묶음이 아래. 묶음마다 제목·개수·[＋ 추가]를 둔다. */
-.adapter-channel-group { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.adapter-channel-group:first-of-type { border-top: 0; padding-top: 0; }
-.adapter-channel-group.in { --channel-accent: color-mix(in srgb, var(--brand) 62%, #fff); }
-.adapter-channel-group.out { --channel-accent: color-mix(in srgb, #6a55c2 62%, #fff); }
-.adapter-channel-group-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.adapter-channel-group-head b { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); }
-.adapter-channel-group-head b::before { content: ''; width: 3px; height: 14px; border-radius: 2px; background: var(--channel-accent); }
-.adapter-channel-group-head small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; }
-.adapter-channel-count { font-weight: 500; font-size: 12px; color: var(--muted); }
-.adapter-channel-empty { margin: 8px 0 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: var(--control-radius); color: var(--muted); font-size: 13px; }
-/* HTTP 요청 허용 조건 표(항목 · 허용값 · 삭제). */
-.http-allow { display: grid; gap: 6px; }
-.http-allow-head { display: flex; align-items: center; justify-content: space-between; font-size: 13px; font-weight: 600; color: var(--ink); }
-.http-allow-row { display: grid; grid-template-columns: minmax(160px, 220px) 1fr auto; gap: 8px; align-items: center; }
-/* 통신 설정 ID 배지(04 U80): 목록에 표시되는 짧은 ID를 편집 카드에서도 같은 모양으로 보인다. */
-.adapter-channel-id {
-  font: 600 12px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace;
-  color: var(--ink);
-  background: color-mix(in srgb, var(--brand) 6%, transparent);
-  border: 1px solid color-mix(in srgb, var(--brand) 16%, transparent);
-  border-radius: 6px;
-  padding: 0 6px;
-  white-space: nowrap;
 }
 
 /* 상태 배지 옆 위험 표시(04 U83): 열을 바꾸지 않고 가상 응답·부분 적용·적용 실패를 늘 보인다. */
@@ -7028,7 +5175,7 @@ button.primary-ghost:not(:disabled):hover { background: color-mix(in srgb, var(-
 
 /* 등록 대상 검색 선택(04 U83): 수천 건에서도 ID·이름 검색으로 고른다. */
 .ref-field, .multi-field.ref { display: flex; flex-direction: column; gap: 6px; }
-.ref-head { font-weight: 600; display: inline-flex; gap: 6px; align-items: baseline; }
+
 .ref-picker { position: relative; }
 .ref-input { position: relative; display: flex; align-items: center; }
 .ref-input input { width: 100%; }
@@ -7087,26 +5234,7 @@ button.primary-ghost:not(:disabled):hover { background: color-mix(in srgb, var(-
   display: grid;
   gap: 14px;
 }
-.workbook-step {
-  display: grid;
-  gap: 10px;
-  padding: 14px 16px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-}
-.workbook-step > h3 {
-  margin: 0;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.workbook-step > p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-}
+
 .workbook-actions {
   display: flex;
   flex-wrap: wrap;
@@ -7118,12 +5246,7 @@ button.primary-ghost:not(:disabled):hover { background: color-mix(in srgb, var(-
   color: var(--ink);
   overflow-wrap: anywhere;
 }
-.workbook-summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
+
 .workbook-layout {
   font-size: 13px;
 }
@@ -7133,11 +5256,10 @@ button.primary-ghost:not(:disabled):hover { background: color-mix(in srgb, var(-
   width: fit-content;
 }
 .workbook-layout table,
-.workbook-issues table,
 .workbook-changes table {
   width: 100%;
 }
-.workbook-issues td,
+
 .workbook-changes td {
   vertical-align: top;
 }
@@ -7169,13 +5291,6 @@ button.primary-ghost:not(:disabled):hover { background: color-mix(in srgb, var(-
   color: var(--muted);
 }
 
-.workbook-reason {
-  display: grid;
-  gap: 4px;
-  max-width: 720px;
-  font-size: 13px;
-}
-
 /* 변경 처리 흐름 띠(04 U85): 작게, 현재 단계만 강조 */
 .change-flow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
 .change-flow ol { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
@@ -7194,16 +5309,10 @@ button.primary-ghost:not(:disabled):hover { background: color-mix(in srgb, var(-
 .change-flow .step-count { font-size: 11px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--brand) 16%, #fff); color: var(--brand); }
 .change-flow .step-count.danger { background: color-mix(in srgb, var(--danger) 14%, #fff); color: var(--danger); }
 .list-summary { margin: 0 0 8px; }
-.retention-field { display: flex; flex-direction: column; gap: 4px; }
-.retention-field .retention-label { font-weight: 600; font-size: 13px; }
-.retention-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.retention-row input[type='number'] { width: 110px; }
-.retention-presets { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+
 .chip { padding: 2px 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line, #e3e7ef); background: var(--surface, #fff); }
 .chip[aria-pressed='true'] { border-color: var(--brand); color: var(--brand); background: color-mix(in srgb, var(--brand) 8%, #fff); }
-.retention-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
-.retention-impact table { width: 100%; margin: 8px 0; }
-.db-policy-links { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0 0; }
+
 .tabs .tab-count { margin-left: 6px; font-size: 11px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--brand) 14%, #fff); color: var(--brand); }
 
 /* 04 U86 적용 계획: 버전 변화·대상 인스턴스(순차 순서)·서비스 영향·재기동 규칙을 적용 전에 한눈에 */
@@ -7233,29 +5342,7 @@ button.primary-ghost:not(:disabled):hover { background: color-mix(in srgb, var(-
   margin: 0;
   padding-left: 18px;
 }
-.apply-order {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  margin: 0;
-  padding-left: 18px;
-}
-.rollback-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.rollback-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 0;
-  border-top: 1px solid var(--line);
-}
-.rollback-list li:first-child {
-  border-top: 0;
-}
+
 @media (max-width: 900px) {
   .apply-plan {
     grid-template-columns: 1fr;
@@ -7308,8 +5395,6 @@ main {
 thead,
 thead th,
 .detail-table th,
-.rv-table th,
-.excel-type-scroll thead th,
 .perm-matrix thead th,
 .perm-matrix thead .perm-menu,
 .protection-table th,
@@ -7323,9 +5408,7 @@ thead th,
 th,
 th button,
 .detail-table th,
-.rv-table th,
 .stat-table th,
-.month-grid th,
 .mon-state-scroll thead th {
   color: var(--ink);
 }
@@ -7349,7 +5432,6 @@ tr:hover td,
 .record-row:focus-within td,
 .transaction-table tbody tr:hover td,
 .mon-state-scroll tbody tr:hover td,
-.rv-table tbody tr:hover,
 .stat-table tr.stat-link:focus-visible {
   background: var(--row-hover);
 }
@@ -7362,10 +5444,7 @@ tbody tr:hover > td:first-child,
 .detail-section {
   border-color: var(--line);
 }
-.detail-section > h3,
-.detail-section.accent-in > h3,
-.detail-section.accent-out > h3,
-.detail-section.accent-result > h3 {
+.detail-section > h3{
   background: var(--section-head);
   border-bottom: 1px solid var(--section-line);
   font-size: 14.5px;
@@ -7377,13 +5456,11 @@ tbody tr:hover > td:first-child,
 /* 작은 항목 이름(상세 dt·요약 카드 제목)은 굵기로도 또렷하게 */
 .detail-section > .details dt,
 dl.details dt,
-.rv-metric > span,
-.reference-grid dt,
 .help-pairs dt {
   color: var(--muted);
   font-weight: 600;
 }
-.detail-title small,
+
 .detail-section h3 small,
 .search-default,
 .trend-caption {
@@ -7397,8 +5474,7 @@ dl.details dt,
 .panel,
 .modal,
 .record-head,
-.record-footer,
-.metric {
+.record-footer{
   border-color: var(--line);
 }
 /* 선택·현재 상태: 패널(5~8%)보다 확실히 진하게 + 브랜드 글자 */
@@ -7419,7 +5495,6 @@ dl.details dt,
   border-color: var(--control-border);
 }
 .chip[aria-pressed='true'],
-.multi-options label.on,
 .change-flow li.current > span,
 .change-flow li.current > button {
   background: color-mix(in srgb, var(--brand) 16%, #fff);
@@ -7428,7 +5503,6 @@ dl.details dt,
 .ref-chips li,
 .work-group li:hover,
 .export-menu-pop button:focus-visible,
-button.primary-ghost:not(:disabled):hover,
 .bell-button[aria-expanded='true'] {
   background: color-mix(in srgb, var(--brand) 14%, #fff);
 }
@@ -7505,3 +5579,1559 @@ button:disabled {
   padding-top: 0;
   border-top: 0;
 }
+
+/*
+ * 목록 패널 좌우 여백 통일: 검색 조건·결과 줄·표·페이지 번호의 좌우 끝을 같은 선에 맞춘다.
+ * 표가 카드 끝에 붙지 않고 검색 칸과 같은 안쪽 선에서 시작·끝난다. 값은 --list-inset 하나로 바꾼다.
+ */
+:root {
+  --list-inset: 16px;
+}
+.list-panel > .list-search,
+.list-panel > .list-meta,
+.list-panel.transaction-table > .list-meta,
+.list-panel > .pagination,
+.list-panel.transaction-table > .pagination {
+  padding-left: var(--list-inset);
+  padding-right: var(--list-inset);
+}
+.list-panel > .table-scroll,
+.list-panel > .empty,
+.list-panel > .error,
+.list-panel > [role='alert'] {
+  margin-left: var(--list-inset);
+  margin-right: var(--list-inset);
+}
+@media (max-width: 550px) {
+  :root {
+    --list-inset: 10px;
+  }
+}
+
+/*
+ * 상세 화면 공통(모든 메뉴): '칸 속 칸'과 장식을 없앤다.
+ * - 섹션 제목(거래 정보·호출 정보·송신 정보 등)은 하단 '업무 조치'와 같은 단계의 글자 제목(17px·굵게)으로만 둔다. 색 띠·색 막대 없음.
+ * - 상세 항목은 바깥 테두리·세로 선 없이 '항목 이름 | 값'을 한 줄로 두고, 행 사이에 옅은 선 하나만 긋는다.
+ * - 항목 이름은 진한 남색 계열·굵게, 값은 본문 글자·보통 굵기로 두어 한눈에 구분한다.
+ * 항목 이름 폭은 --detail-label, 섹션 안쪽 여백은 --detail-inset 하나로 바꾼다.
+ */
+:root {
+  --detail-label: 9.5em;
+  --detail-inset: 24px;
+  --detail-row-line: color-mix(in srgb, var(--line) 60%, #fff);
+  --detail-label-ink: color-mix(in srgb, var(--brand-nav) 78%, var(--brand));
+}
+.detail-section > h3{
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 20px var(--detail-inset) 4px;
+  background: transparent;
+  border: 0;
+  border-left: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.detail-section > h3 small {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.detail-section > .details{
+  margin: 8px var(--detail-inset) 16px;
+}
+.detail-section > .table-scroll,
+.detail-section > .detail-blocks,
+.detail-section > p {
+  margin-left: var(--detail-inset);
+  margin-right: var(--detail-inset);
+}
+.detail-section > .detail-flow,
+.detail-section > .month-grids {
+  margin: 12px var(--detail-inset) 20px;
+}
+dl.details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+}
+dl.details > div,
+.record-body dl.details > div,
+.dashboard-dialog dl.details > div{
+  display: grid;
+  grid-template-columns: var(--detail-label) minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 16px;
+  padding: 11px 0;
+  border: 0;
+  border-bottom: 1px solid var(--detail-row-line);
+}
+dl.details > div:last-child,
+dl.details > div:nth-last-child(2):nth-child(odd) {
+  border-bottom: 0;
+}
+dl.details dt,
+.detail-section > .details dt,
+.record-body dl.details dt {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--detail-label-ink);
+}
+.record-body dl.details dt::before {
+  content: none;
+}
+dl.details dd,
+.record-body dl.details dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--ink);
+}
+@media (max-width: 850px) {
+  dl.details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  dl.details > div:nth-last-child(2):nth-child(odd) {
+    border-bottom: 1px solid var(--detail-row-line);
+  }
+}
+@media (max-width: 550px) {
+  :root {
+    --detail-label: 7.5em;
+    --detail-inset: 16px;
+  }
+}
+
+/*
+ * 상세 화면 공통 기준(모든 메뉴): 상세 카드 하나 안에는 또 다른 상자를 두지 않는다.
+ *  1) 요약: 테두리·색 막대·숫자 상자 없이 제목 줄 + 숫자를 세로 구분선으로 나란히.
+ *  2) 섹션(거래 정보·호출 정보·업무 조치·기록 저장 정보 등): 같은 단계의 17px 제목, 섹션 사이는 가로선 하나.
+ *  3) 연관 조회: 점선 상자 대신 가로선 아래 한 줄.
+ *  4) 업무 조치 묶음: 상자 대신 작은 묶음 이름 + 버튼, 묶음 사이는 세로 구분선.
+ * 표·전문(Header/Body)·처리 흐름 단계처럼 내용 자체가 표 모양인 요소는 그대로 둔다.
+ */
+.detail-view {
+  gap: 0;
+}
+
+.detail-view > .detail-section{
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  margin: 0;
+}
+.detail-view > .detail-section:first-child {
+  border-top: 0;
+}
+.detail-view > .detail-section{
+  --detail-inset: 0px;
+}
+.detail-view > .detail-section > h3{
+  padding-top: 22px;
+}
+
+/*
+ * 장식 표식 제거(모든 화면): 제목·항목 이름 앞의 세로 막대·마름모와 상자 왼쪽 색 막대를 없애고 글자만으로 구분한다.
+ * 남기는 표식: 상태 점(정상·차단 등 뜻을 가진 표시), 필수 입력 '*', 왼쪽 메뉴 묶음 제목 표식(사용자 결정), 차트 요소.
+ */
+
+.protection-filters label::before,
+.mon-controls label::before,
+.mon-select::before {
+  content: none;
+  display: none;
+}
+
+.adapter-channel {
+  border-left: 1px solid var(--line);
+}
+
+/*
+ * 등록·수정 입력 공통(모든 화면): '항목 이름 위 / 입력 아래' 대신 '항목 이름 | 입력'을 한 줄로 둔다(상세 화면과 같은 기준).
+ * 항목 이름 아래 보조 문구(예: 등록 후 변경 불가)는 이름 칸에, 입력 뒤 안내·형식 문구는 입력 칸 아래에 둔다.
+ * 예외(세로 유지): 검색 조건·도구 막대·로그인·체크박스·표 안 입력, 그리고 좁은 화면(850px 이하).
+ * 항목 이름 폭은 --form-label 하나로 바꾼다.
+ */
+:root {
+  /* 글자 크기가 다른 칸(label 13px, 묶음 칸 14px)에서도 폭이 같도록 em이 아닌 고정 값으로 둔다(항목 이름 13px × 9.5). */
+  --form-label: 124px;
+}
+@media (min-width: 851px) {
+  :is(.form-grid)
+    > label:has(> :is(input:not([type='checkbox'], [type='radio']), select, textarea, .id-input, .ant-picker)):not(.login-card label) {
+    display: grid;
+    grid-template-columns: var(--form-label) minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 4px;
+    align-items: baseline;
+  }
+  :is(.form-grid)
+    > label > :is(input:not([type='checkbox'], [type='radio']), select, textarea, .id-input, .ant-picker) {
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    min-width: 0;
+  }
+  :is(.form-grid) > label > small {
+    grid-column: 1;
+    margin: 0;
+  }
+  /* 체크 칸도 '항목 이름 | 체크 상자' 두 칸에 맞춘다. 상자는 값 칸 시작선에, 안내·오류는 그 아래에 둔다. */
+  .form-grid > label.check-field {
+    display: grid;
+    grid-template-columns: var(--form-label) minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 4px;
+    align-items: center;
+    min-height: var(--control-height);
+  }
+  .form-grid > label.check-field > input[type='checkbox'] {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+    width: auto;
+    margin: 0;
+  }
+  .form-grid > label.check-field > :not(input) {
+    grid-column: 2;
+  }
+  :is(.form-grid)
+    > label > :is(input, select, textarea, .id-input, .ant-picker) ~ :is(small, .id-hint, span:not(.id-input)) {
+    grid-column: 2;
+    margin-top: 0;
+  }
+
+}
+
+/*
+ * 상세 화면 묶음·단락(모든 메뉴): 섹션 = [글자 제목] + [흰 바탕·선명한 테두리의 묶음 상자 하나]. 섹션 사이는 간격으로 단락을 나눈다.
+ * 묶음 상자는 한 겹만 쓴다(상자 안에 상자 없음). 표·처리 흐름은 자체가 묶음이므로 상자를 씌우지 않는다.
+ */
+:root {
+  --group-surface: #fff;
+  --group-line: color-mix(in srgb, var(--line) 85%, #fff);
+  --section-gap: 28px;
+}
+.detail-view {
+  gap: var(--section-gap);
+}
+
+.detail-view > .detail-section{
+  border-top: 0;
+}
+.detail-view > .detail-section > h3{
+  padding: 0 0 10px;
+}
+.detail-view > .detail-section > dl.details{
+  margin: 0;
+  padding: 2px 20px;
+  background: var(--group-surface);
+  border: 1px solid var(--group-line);
+  border-radius: 10px;
+}
+
+.detail-view > .detail-section > :is(.table-scroll, .detail-flow, .detail-blocks, .month-grids, .message-flow) {
+  margin: 0;
+}
+.detail-view > .detail-section > p {
+  margin: 8px 0 0;
+}
+
+@media (min-width: 851px) {
+  /* 참조 선택·다중 선택 항목도 '항목 이름 | 입력' 한 줄 기준에 맞춘다. */
+  :is(.form-grid) > div:has(> .ref-head, > .multi-head) {
+    display: grid;
+    grid-template-columns: var(--form-label) minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 4px;
+    align-items: baseline;
+  }
+  :is(.form-grid) > div:has(> .ref-head, > .multi-head) > :not(.ref-head, .multi-head) {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  /* 필수 표시 '*'를 항목 이름 줄 높이에 맞춘다(가로 배치에서는 이름이 입력칸 가운데 줄에 있다). */
+  :is(.form-grid)
+    > label:has(> :is(input:not([type='checkbox'], [type='radio']), select, textarea, .id-input, .ant-picker)):not(.login-card label)::before {
+    top: calc(var(--control-height) / 2 - 0.75em);
+  }
+}
+/* 등록·수정 화면 묶음(공통 입력 양식): 상세 화면과 같은 [글자 제목] + [묶음 상자 하나], 묶음 사이는 간격. */
+
+@media (min-width: 851px) {
+  :is(.form-grid)
+    > label:has(> :is(input:not([type='checkbox'], [type='radio']), select, textarea, .id-input, .ant-picker)):not(.login-card label)::before {
+    top: calc(var(--control-height) / 2 - 0.6em);
+  }
+}
+
+/*
+ * 글자 크기 단계(상세·등록 화면 공통). 단계를 건너뛴 큰 글자가 갑자기 나오지 않게 아래 여섯 단계만 쓴다.
+ *   상세·등록 제목 18 > 카드·섹션 제목 15 > 본문 값 14 > 항목 이름 13 > 보조 문구 12.5,  요약 숫자 18(제목과 같은 단계)
+ */
+:root {
+  --fs-title: 18px;
+  --fs-section: 15px;
+  --fs-body: 14px;
+  --fs-label: 13px;
+  --fs-caption: 12.5px;
+  --fs-metric: 18px;
+}
+.record-head h2,
+.record-page .record-head h2{
+  font-size: var(--fs-title);
+  font-weight: 700;
+}
+.detail-view > .detail-section > h3{
+  font-size: var(--fs-section);
+  font-weight: 700;
+}
+dl.details dd,
+.record-body dl.details dd {
+  font-size: var(--fs-body);
+}
+dl.details dt,
+.detail-section > .details dt,
+.record-body dl.details dt{
+  font-size: var(--fs-label);
+}
+
+.detail-section > h3 small{
+  font-size: var(--fs-caption);
+}
+
+/* 섹션 내용은 종류와 관계없이 같은 묶음 상자에 담는다(표·전문·처리 흐름 포함). 연관 조회도 한 줄 상자. */
+.detail-view > .detail-section > .table-scroll {
+  margin: 0;
+  background: var(--group-surface);
+  border: 1px solid var(--group-line);
+  border-radius: 10px;
+  overflow-x: auto;
+}
+.detail-view > .detail-section > .table-scroll table {
+  margin: 0;
+}
+.detail-view > .detail-section > .table-scroll tbody tr:last-child td {
+  border-bottom: 0;
+}
+.detail-view > .detail-section > :is(.detail-flow, .detail-blocks, .month-grids, .message-flow) {
+  margin: 0;
+  padding: 16px 20px;
+  background: var(--group-surface);
+  border: 1px solid var(--group-line);
+  border-radius: 10px;
+}
+
+/* ── 공통 날짜 칸(shared/ui/forms/DateField · antd DatePicker): 다른 입력 칸과 같은 높이·테두리·글자 ──
+   달력 아래 버튼은 [지금/오늘] … [적용] [닫기] 한 줄이다. 전역 button·input 규칙이 달력 내부에 번지지 않게 여기서 되돌린다. */
+.ant-picker.date-field {
+  height: var(--control-height);
+  padding: 0 10px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
+  background: #fff;
+  box-shadow: none;
+}
+.ant-picker.date-field.ant-picker-focused {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent);
+}
+.ant-picker.date-field:has(input[aria-invalid='true']) {
+  border-color: var(--danger);
+}
+.ant-picker.date-field .ant-picker-input > input,
+.ant-picker.date-field .ant-picker-input > input:focus {
+  display: block;
+  min-height: 0;
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.form-grid .ant-picker.date-field {
+  width: 100%;
+}
+/* 검색 칸 안: 칸 테두리는 검색 칸이 그린다. */
+.search-slot .ant-picker.date-field {
+  height: calc(var(--control-height) - 2px);
+  border: 0;
+  border-radius: 0;
+}
+.search-slot .ant-picker.date-field.ant-picker-focused {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+.search-range .ant-picker.date-field {
+  flex: 0 0 auto;
+  width: 10.5em;
+}
+.search-range .ant-picker.date-field.is-datetime {
+  width: 14em;
+}
+.search-range .ant-picker.date-field.is-datetime.has-seconds {
+  width: 15.5em;
+}
+.search-range .ant-picker.date-field.is-month {
+  width: 9em;
+}
+.date-popup button {
+  min-height: 0;
+  transform: none;
+  box-shadow: none;
+}
+.date-popup .ant-picker-header button,
+.date-popup .ant-picker-header button:hover:not(:disabled) {
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.date-popup .ant-picker-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  line-height: normal;
+}
+.date-popup .ant-picker-footer-extra {
+  order: 2;
+  padding: 0;
+  border: 0;
+  line-height: normal;
+}
+.date-popup .ant-picker-ranges {
+  order: 1;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  line-height: normal;
+}
+.date-popup .ant-picker-ranges .ant-picker-ok {
+  margin-inline-start: auto;
+}
+.date-popup .ant-picker-ok,
+.date-popup .ant-picker-ok > button,
+.date-popup .date-close {
+  height: 30px;
+  padding: 0 14px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+/* 날짜 선택 팝업의 달력 판: 목록 표의 머리 배경·줄무늬·행 선·올림 막대를 물려받지 않는다(달력은 목록 표가 아니다). */
+.date-popup .ant-picker-content :is(thead, th, td),
+.date-popup .ant-picker-content tbody tr:nth-child(even) td,
+.date-popup .ant-picker-content tr:hover td {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.date-popup .ant-picker-content th {
+  padding: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-align: center;
+}
+.date-popup .ant-picker-content td {
+  max-width: none;
+}
+
+/* ==========================================================================
+   상세·등록 화면 표준(모든 메뉴 공통) — 공통 부품 Section·DetailFields·DetailTable·ActionTable·FormSection·FormField·FormBox의 모양.
+   섹션 = [글자 제목 줄(제목 · 보조 설명 · 섹션 버튼)] + [흰 바탕·선명한 테두리의 묶음 상자 하나]. 섹션 사이는 간격으로만 나눈다.
+   상자 안에 상자를 넣지 않고, 제목 앞 표식·색 띠를 두지 않는다. 글자 크기는 위 --fs-* 단계만 쓴다.
+   ========================================================================== */
+.detail-section,
+.record-body .detail-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+  min-width: 0;
+}
+.detail-section + .detail-section,
+.record-body > :not(.detail-section) + .detail-section,
+.record-body form > :not(.detail-section) + .detail-section {
+  margin-top: var(--section-gap);
+}
+.section-title {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 32px;
+  margin: 0 0 10px;
+}
+.section-title > h3 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-size: var(--fs-section);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+}
+.section-title > small {
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--muted);
+}
+.section-title > small::before,
+.section-title > small::after {
+  content: none;
+}
+.section-title-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  align-self: center;
+}
+.detail-section.alert > .section-title > h3 {
+  color: var(--danger);
+}
+.detail-section > p,
+.detail-section > .section-note,
+.section-note {
+  margin: 8px 0 0;
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+  color: var(--muted);
+}
+/* 경고 안내(예: 캘린더 미확정·일시 중지): 색과 굵기로 일반 안내와 구분한다. */
+.section-note.warning {
+  color: var(--warn);
+  font-weight: 600;
+}
+.detail-section > :is(.notice, .error, .feedback, [role='alert'], [role='status']) {
+  margin: 0 0 10px;
+}
+
+/* 항목 표(DetailFields): 두 칸 '항목 이름 | 값'. 긴 값은 한 줄 전체(.wide)를 쓴다. */
+.detail-section > dl.details {
+  margin: 0;
+  padding: 2px 22px;
+  background: var(--group-surface);
+  border: 1px solid var(--group-line);
+  border-radius: 10px;
+}
+dl.details > div.wide {
+  grid-column: 1 / -1;
+}
+
+/* 목록 표(DetailTable): 상자 하나 안의 표. 글자는 왼쪽, 숫자는 오른쪽. 상세 표는 누르는 목록이 아니므로 줄무늬·올림 표시를 두지 않는다. */
+.detail-table-box {
+  min-width: 0;
+  background: var(--group-surface);
+  border: 1px solid var(--group-line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.detail-table-box > .table-scroll {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+.detail-table-box table.detail-table {
+  margin: 0;
+  font-size: var(--fs-body);
+}
+.detail-table-box .detail-table :is(th, td),
+.detail-table-box .detail-table :is(th, td).col-center {
+  padding: 10px 16px;
+  text-align: left;
+  vertical-align: middle;
+}
+.detail-table-box .detail-table :is(th, td).col-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.detail-table-box .detail-table thead th {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--detail-label-ink);
+  background: var(--head);
+  border-bottom: 1px solid var(--head-line);
+}
+.detail-table-box .detail-table tbody td {
+  border-bottom: 1px solid var(--detail-row-line);
+}
+.detail-table-box .detail-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.detail-table-box .detail-table tbody tr:nth-child(even) td,
+.detail-table-box .detail-table tbody tr:hover td,
+.detail-table-box .detail-table tr:hover td {
+  background: transparent;
+  box-shadow: none;
+}
+.detail-table-box .detail-table td.empty-row {
+  padding: 18px 16px;
+  text-align: center;
+  color: var(--muted);
+}
+.detail-more {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-top: 1px solid var(--detail-row-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  color: var(--primary);
+}
+.detail-more:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--brand) 5%, #fff);
+  transform: none;
+}
+
+/* 조치 표(ActionTable·ActionRow): 줄마다 '조치 이름 | 버튼 + 못 쓰는 이유'. */
+.action-table {
+  min-width: 0;
+  background: var(--group-surface);
+  border: 1px solid var(--group-line);
+  border-radius: 10px;
+}
+.action-row {
+  display: grid;
+  grid-template-columns: var(--detail-label) minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: start;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--detail-row-line);
+}
+.action-row:last-child {
+  border-bottom: 0;
+}
+.action-name {
+  padding-top: calc((var(--control-height) - 1.5em) / 2);
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--detail-label-ink);
+}
+.action-cell {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.action-cell > p {
+  margin: 0;
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+  color: var(--muted);
+}
+.action-cell > p > b {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 등록·수정 양식(FormSection·FormField·FormBox): 상세와 같은 섹션 + 상자 하나, 칸은 '항목 이름 | 입력'. */
+.record-body fieldset:not(.form-section) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.required-note {
+  margin: 0 0 14px;
+  font-size: var(--fs-caption);
+  color: var(--muted);
+}
+.detail-section > .form-grid,
+.form-group > .form-grid {
+  margin: 0;
+  row-gap: 16px;
+  column-gap: 40px;
+}
+.detail-section > .form-grid {
+  padding: 18px 22px;
+  background: var(--group-surface);
+  border: 1px solid var(--group-line);
+  border-radius: 10px;
+}
+:is(.detail-section, .form-group) > .form-grid > label,
+.form-name {
+  min-width: 0;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--detail-label-ink);
+}
+:is(.detail-section, .form-group) > .form-grid > label > :is(input, select, textarea),
+.form-control :is(input, select, textarea) {
+  margin-top: 0;
+  font-size: var(--fs-body);
+  font-weight: 400;
+  color: var(--ink);
+}
+/* 입력 칸 아래 안내·오류는 어느 상자 안에서도 보통 굵기다(항목 이름의 굵기를 물려받지 않는다).
+   검색 선택 칸(.form-control) 아래 안내도 일반 입력 칸과 같은 크기로 맞춘다. */
+.form-control > :is(.id-hint, .field-error) {
+  font-size: var(--fs-label);
+}
+.form-grid > label > :is(small, .id-hint, .field-error),
+.form-control > :is(.id-hint, .field-error) {
+  font-weight: 400;
+  line-height: 1.55;
+}
+.form-grid > label > small.fine,
+.form-control > small.fine {
+  margin: 0;
+  font-size: var(--fs-caption);
+  color: var(--muted);
+}
+.fine.warning {
+  color: var(--warn);
+  font-weight: 600;
+}
+.form-field {
+  display: grid;
+  grid-template-columns: var(--form-label) minmax(0, 1fr);
+  column-gap: 14px;
+  align-items: start;
+  min-width: 0;
+}
+.form-field > .form-name {
+  padding-top: calc((var(--control-height) - 1.5em) / 2);
+}
+.form-field > .form-name[aria-required='true']::before {
+  top: calc((var(--control-height) - 1.5em) / 2);
+}
+.form-control {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.form-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.form-line > :is(input, select) {
+  flex: 1 1 10em;
+  min-width: 0;
+  width: auto;
+}
+.form-line > select {
+  flex: 0 0 auto;
+}
+.form-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  min-height: var(--control-height);
+}
+/* 선택지 하나는 [체크박스 글자] 한 줄이다. 양식 label의 세로 배치 규칙이 선택지에 번지지 않게 막는다. */
+.form-field .form-checks > label {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: 500;
+  color: var(--ink);
+}
+.form-checks > label > input {
+  margin: 0;
+}
+.form-box {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 16px 22px;
+  background: var(--group-surface);
+  border: 1px solid var(--group-line);
+  border-radius: 10px;
+}
+.form-box + .form-box {
+  margin-top: 12px;
+}
+.form-box > header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.form-box > header > b {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--ink);
+}
+.form-box-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.form-group + .form-group {
+  padding-top: 14px;
+  border-top: 1px solid var(--detail-row-line);
+}
+.form-group > h4,
+.form-group > summary {
+  margin: 0 0 12px;
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--ink);
+}
+.form-group > summary {
+  cursor: pointer;
+}
+@media (max-width: 850px) {
+  .form-field,
+  .action-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 6px;
+  }
+  .form-field > .form-name,
+  .action-name {
+    padding-top: 0;
+  }
+  .detail-section > :is(dl.details, .form-grid),
+  .action-row {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+/* 머리줄 버튼([목록으로][복사등록][수정])과 섹션 안 묶음 사이 간격. */
+.record-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.record-head-slot {
+  display: contents;
+}
+.detail-section > :not(.section-title) + :not(.section-title, p, .section-note) {
+  margin-top: 10px;
+}
+/* 처리 흐름(단계 목록): 줄마다 '번호·단계 | 결과 | 내용'. 한 줄로 이어 붙이지 않는다. */
+.detail-section > ol.detail-flow {
+  display: block;
+  margin: 0;
+  padding: 4px 22px;
+  list-style: none;
+  counter-reset: flow;
+  background: var(--group-surface);
+  border: 1px solid var(--group-line);
+  border-radius: 10px;
+}
+.detail-section > ol.detail-flow > li {
+  display: grid;
+  grid-template-columns: var(--detail-label) 6.5em minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: center;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--detail-row-line);
+  background: transparent;
+  counter-increment: flow;
+}
+.detail-section > ol.detail-flow > li:last-child {
+  border-bottom: 0;
+}
+.detail-section > ol.detail-flow > li > b {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--detail-label-ink);
+}
+.detail-section > ol.detail-flow > li > b::before {
+  content: counter(flow) '. ';
+  color: var(--muted);
+  font-weight: 600;
+}
+.detail-section > ol.detail-flow > li > .status {
+  justify-self: start;
+}
+.detail-section > ol.detail-flow > li > small {
+  font-size: var(--fs-body);
+  color: var(--ink);
+}
+.detail-section > ol.detail-flow > li > small::before,
+.detail-section > ol.detail-flow > li > small::after {
+  content: none;
+}
+/* 근무일 달력 요일 머리: 목록 표의 머리 배경·밑줄을 쓰지 않고 가운데 글자만 둔다(일 빨강·토 파랑). */
+.month-grid.month-grid thead th {
+  padding: 2px 0 6px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.month-grid.month-grid thead th:first-child {
+  color: var(--cal-sun);
+}
+.month-grid.month-grid thead th:last-child {
+  color: var(--cal-sat);
+}
+/* 입력 칸 글자(모든 양식): 항목 이름은 굵게, 입력값은 보통 굵기·본문 글꼴. 여러 줄 칸도 브라우저 고정폭 대신 본문 글꼴을 쓴다
+   (전문·Body처럼 자리 맞춤이 필요한 칸만 .code로 고정폭). */
+.form-grid > label > :is(input, select, textarea),
+.form-grid > div > :is(input, select, textarea),
+.form-box :is(input, select, textarea) {
+  font-weight: 400;
+  color: var(--ink);
+}
+.form-grid textarea:not(.code),
+.form-box textarea:not(.code) {
+  font-family: inherit;
+  font-size: var(--fs-body);
+  line-height: 1.6;
+}
+.form-box > .form-grid > label {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--detail-label-ink);
+}
+/* 조치 입력(업무 조치 버튼을 누르면 조치 표 아래에 열림): 지금 하고 있는 조치임을 브랜드 테두리로 구분한 상자 하나. */
+.action-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 18px 22px;
+  background: var(--group-surface);
+  border: 1px solid color-mix(in srgb, var(--brand) 45%, var(--group-line));
+  border-radius: 10px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 8%, transparent);
+}
+.action-form > h4 {
+  margin: 0;
+  font-size: var(--fs-section);
+  font-weight: 700;
+  color: var(--ink);
+}
+.action-form > p {
+  margin: 0;
+  font-size: var(--fs-caption);
+  line-height: 1.6;
+  color: var(--muted);
+}
+.action-form > p > b {
+  color: var(--ink);
+}
+.action-form form {
+  display: grid;
+  gap: 14px;
+}
+.action-form .form-grid {
+  margin: 0;
+  row-gap: 14px;
+  column-gap: 40px;
+}
+.action-form .form-grid > label {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--detail-label-ink);
+}
+.action-buttons.end {
+  justify-content: flex-end;
+}
+.one-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 10px;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, var(--warn) 40%, var(--group-line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--warn) 6%, #fff);
+}
+.one-time code {
+  font: 600 13px/1.5 ui-monospace, Consolas, monospace;
+  word-break: break-all;
+}
+/* 날짜 칸의 지우기(×)·달력 아이콘: 아이콘은 작게 두되 누르는 영역은 24px 이상(작은 표적 방지). */
+.ant-picker.date-field .ant-picker-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  min-height: 24px;
+  inset-inline-end: 0;
+  border-radius: 6px;
+}
+/* 달력 아이콘 자리도 지우기 단추와 같은 24px로 잡아, 입력 글자가 지우기 단추 밑으로 들어가지 않게 한다. */
+.ant-picker.date-field .ant-picker-suffix {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 24px;
+  width: 24px;
+  margin-inline-start: 4px;
+}
+.ant-picker.date-field .ant-picker-clear:hover {
+  background: color-mix(in srgb, var(--brand) 8%, #fff);
+}
+
+/* ==========================================================================
+   원문 보기(전문·16진수 등): 코드 창과 같은 어두운 바탕에 밝은 글자. 이름(헤더 이름·JSON 키)은 옅은 파랑으로 구분한다.
+   전문 로그는 처리 흐름과 같은 한 겹 묶음(흰 바탕·테두리) 안에 네 구간을 순서대로 두고 구간 사이를 얇은 선으로 나눈다.
+   ========================================================================== */
+:root {
+  --code-surface: color-mix(in srgb, var(--brand-nav) 97%, #fff);
+  --code-ink: color-mix(in srgb, var(--brand) 8%, #fff);
+  --code-name: color-mix(in srgb, var(--brand) 38%, #fff);
+  --code-muted: color-mix(in srgb, var(--brand) 20%, #8a98ad);
+}
+.detail-section > .message-flow {
+  margin: 0;
+  padding: 2px 20px;
+  background: var(--group-surface);
+  border: 1px solid var(--group-line);
+  border-radius: 10px;
+}
+.message-stage {
+  padding: 14px 0 16px;
+}
+.message-stage + .message-stage {
+  border-top: 1px solid var(--group-line);
+}
+.message-stage > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 10px;
+  min-width: 0;
+}
+.message-stage > header > b {
+  font-size: var(--fs-body);
+  font-weight: 700;
+  color: var(--ink);
+}
+.message-route {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--brand) 9%, #fff);
+  color: color-mix(in srgb, var(--brand) 70%, var(--brand-nav));
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.message-stage > header > code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font: 600 12.5px/1.5 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  color: var(--ink);
+}
+.message-note {
+  font-size: var(--fs-caption);
+  color: var(--muted);
+}
+.message-size {
+  margin-left: auto;
+  font-size: var(--fs-caption);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.message-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 12px;
+  align-items: start;
+}
+.message-panes figure {
+  margin: 0;
+  min-width: 0;
+}
+.message-panes figcaption {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: var(--fs-caption);
+}
+.message-panes figcaption b {
+  font-weight: 700;
+  color: var(--ink);
+}
+.message-panes figcaption .text-link {
+  margin-left: auto;
+  min-height: 0;
+  font-size: var(--fs-caption);
+}
+.message-panes pre {
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px 16px;
+  background: var(--code-surface);
+  color: var(--code-ink);
+  border-radius: 8px;
+  font: 12.5px/1.6 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  white-space: pre;
+}
+.message-panes pre i {
+  font-style: normal;
+  color: var(--code-name);
+}
+.message-panes pre:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.message-panes pre.message-empty {
+  color: var(--code-muted);
+}
+@media (max-width: 1100px) {
+  .message-panes {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   섹션 = 제목 + 한 묶음 (04 U95, 모든 상세·등록·수정 화면 공통)
+   - 제목은 묶음 바로 위에 붙여 소속을 보이고(8px), 섹션 사이는 넓혀(40px) 묶음 단위로 구분한다.
+   - 한 섹션에 항목 표와 목록 표처럼 상자가 둘 이상이면 이어 붙여 한 상자로 보인다(사이는 얇은 선 하나).
+   - 상세 안의 목록 표 머리글은 색 띠를 빼고 옅게 둔다. 위의 핵심 항목보다 눈에 띄지 않게 한다(목록 화면 머리글은 그대로).
+   ========================================================================== */
+:root {
+  --section-gap: 40px;
+}
+.section-title {
+  min-height: 0;
+  margin: 0 0 8px;
+}
+.section-title:has(.section-title-actions) {
+  min-height: 32px;
+  align-items: center;
+}
+.detail-section
+  > :is(dl.details, .detail-table-box, .action-table, .form-grid, .form-box, ol.detail-flow, .message-flow, .detail-blocks, .perm-scroll)
+  + :is(dl.details, .detail-table-box, .action-table, .form-grid, .form-box, ol.detail-flow, .message-flow, .detail-blocks, .perm-scroll) {
+  margin-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.detail-section
+  > :is(dl.details, .detail-table-box, .action-table, .form-grid, .form-box, ol.detail-flow, .message-flow, .detail-blocks, .perm-scroll):has(
+    + :is(dl.details, .detail-table-box, .action-table, .form-grid, .form-box, ol.detail-flow, .message-flow, .detail-blocks, .perm-scroll)
+  ) {
+  border-bottom-width: 0;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.detail-table-box .detail-table thead th {
+  background: color-mix(in srgb, var(--brand) 3%, #fff);
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--detail-row-line);
+}
+/* 상세 목록 표의 첫·끝 칸 여백을 항목 표(좌우 22px)와 맞춰 한 상자 안에서 글자 시작선이 같게 한다. */
+.detail-table-box .detail-table :is(th, td):first-child {
+  padding-left: 22px;
+}
+.detail-table-box .detail-table :is(th, td):last-child {
+  padding-right: 22px;
+}
+/* 화면 큰 제목은 숨긴다(상단 경로에 메뉴 이름이 있다, 04 U95). 낭독기용 제목은 남기고, 복귀 링크가 있을 때만 그 줄을 보인다. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.page-heading:not(:has(.return-link)) {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+}
+
+/* ==========================================================================
+   상세·등록·수정 머리 띠 고정 + 섹션 제목 표식 (04 U95, 모든 화면 공통)
+   - 머리 띠(이름·ID와 [목록으로]·[수정] 등)는 세로로 내려도 상단 경로 바로 아래에 붙어 있다.
+     패널의 overflow: hidden은 sticky를 막으므로 clip(모서리만 자르고 스크롤 상자를 만들지 않음)으로 바꾼다.
+   - 섹션 제목 앞에 작은 브랜드색 네모 하나만 둔다(색 띠·굵은 선·배경색 없이 제목임을 알아보게).
+   ========================================================================== */
+:root {
+  --topbar-h: 60px;
+}
+.record-page {
+  overflow: clip;
+}
+.record-page > .record-head {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 4;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.detail-section > .section-title > h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.detail-section > .section-title > h3::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--brand);
+}
+/* 아래 버튼 줄([취소]·[저장]·[저장 후 검증] 등)도 화면 아래쪽에 붙여 둔다. 내용 위에 떠 있으므로 불투명 바탕 + 위쪽 옅은 그림자로 경계를 보인다. */
+.record-page > .record-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  background: color-mix(in srgb, var(--brand) 6%, #fff);
+  box-shadow: 0 -6px 16px color-mix(in srgb, var(--brand-nav) 7%, transparent);
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+.record-page > .record-head {
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--brand-nav) 5%, transparent);
+}
+/* 목록 '검색 결과 N건'은 표에 딸린 수치이므로 표 바로 위에 붙인다(오른쪽 버튼과 아래줄 맞춤, 표와 6px). */
+.list-panel > .list-meta,
+.stat-group-panel > .list-meta {
+  align-items: flex-end;
+  padding-bottom: 6px;
+}
+/* 로그인 영문 소개 한 줄: 두 줄로 끊기지 않게 폭을 넉넉히 둔다. */
+.brand-copy p {
+  max-width: 560px;
+}
+/* 기간 입력 폭은 글자 길이에 맞춘다(글자와 달력 아이콘 사이 약 8px). 값은 실제 표시 글자 폭 + 좌우 여백 20px + 아이콘 칸 28px로 잰 값이다. */
+.search-range .ant-picker.date-field {
+  width: 9.3em;
+}
+.search-range .ant-picker.date-field.is-datetime {
+  width: 12em;
+}
+.search-range .ant-picker.date-field.is-datetime.has-seconds {
+  width: 13.3em;
+}
+.search-range .ant-picker.date-field.is-month {
+  width: 7.8em;
+}
+
+/* 전문 로그 묶음: 흰 바탕은 코드 창과 대비가 커서 눈부시므로 페이지 바탕보다 한 단계 옅은 회청색으로 가라앉힌다(04 U95). */
+.detail-section > .message-flow {
+  background: color-mix(in srgb, var(--brand-nav) 5%, color-mix(in srgb, var(--brand) 3%, #fff));
+}
+
+/* 대시보드(넓은 화면): 차트 행이 남는 세로 공간을 모두 나눠 가진다. 제어 줄·상태 표는 제 높이만 쓰고,
+   차트는 세로 스크롤이 생기기 직전까지 커진다. 낮은 화면은 최소 높이(304px)를 지키고 페이지가 스크롤된다(04 U95). */
+@media (min-width: 1050px) {
+  .dashboard-shell .content {
+    display: flex;
+    flex-direction: column;
+  }
+  .dashboard-shell .content > div:has(> .mon-dashboard) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .dashboard-shell .mon-dashboard {
+    flex: 1;
+    grid-template-rows: auto minmax(304px, 1fr) auto;
+  }
+  .dashboard-shell .mon-charts {
+    height: auto;
+    min-height: 0;
+  }
+}
+.detail-section > .message-flow .message-route {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand) 14%, transparent);
+}
+
+/* 검색 조건 고정(모든 목록·통계, 04 U95): 세로로 스크롤해도 검색 조건이 상단 바 바로 아래에 남는다.
+   목록은 패널 안 검색 줄(.list-search)이, 통계는 검색 패널이 붙는다. 위로 지나가는 행이 비치지 않게 바탕을 채운다. */
+.list-panel > .list-search,
+.stat-page > .history-search {
+  position: sticky;
+  top: var(--topbar-h);
+  z-index: 3;
+}
+.stat-page > .history-search {
+  box-shadow: 0 6px 12px -10px color-mix(in srgb, var(--brand-nav) 30%, transparent);
+}
+
+/* 거래 통계(넓은 화면): 시간대별 분포와 응답 코드 분포를 한 줄에 나란히 두어 기본 설정(목록 5건)에서 한 화면에 들어오게 한다.
+   둘 중 하나만 있으면(월별·연별 등) 전체 폭을 쓴다. */
+@media (min-width: 1700px) {
+  .stat-page:has(> .stat-hours):has(> .stat-codes-panel) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .stat-page:has(> .stat-hours):has(> .stat-codes-panel) > * {
+    grid-column: 1 / -1;
+  }
+  .stat-page:has(> .stat-hours):has(> .stat-codes-panel) > :is(.stat-hours, .stat-codes-panel) {
+    grid-column: auto;
+  }
+}
+
+/* 제품 표기(04 U95): 본문 맨 아래 오른쪽 한 줄. 선·여백을 줄여 세로 공간을 거의 쓰지 않는다. */
+.page-footer,
+.dashboard-shell .page-footer {
+  padding: 4px 24px 6px;
+  border-top: 0;
+  text-align: right;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* 묶음 상자 명암(04 U95): 순백은 눈부시므로 한 단계만 낮춘다(주변 바탕보다는 밝게 유지해 상자가 구분된다).
+   상세 안 표의 머리 줄은 상자·주변 바탕보다 한 단계 진한 회청색 띠로 두어 표의 시작이 보이게 하되, 위 핵심 항목보다 튀지 않게 한다. */
+:root {
+  --group-surface: color-mix(in srgb, var(--brand-nav) 2%, color-mix(in srgb, var(--brand) 2%, #fff));
+}
+.detail-section .detail-table-box .detail-table thead th {
+  background: color-mix(in srgb, var(--brand-nav) 6%, color-mix(in srgb, var(--brand) 5%, #fff));
+  color: color-mix(in srgb, var(--ink) 82%, #fff);
+  border-bottom: 1px solid var(--group-line);
+}
+
+/* 고정 영역 모양 유지(04 U95): 상세 머리 띠·하단 버튼 줄·목록 검색 줄·통계 검색 패널은 고정돼도 원래 간격(18px)과 둥근 테두리를 그대로 보인다.
+   첫 그림자 = 1px 테두리(둥근 모서리 따라), 둘째 = 페이지 바탕색 가림막(위·아래 틈으로 지나가는 내용과 모서리 바깥을 가린다), 셋째 = 옅은 떠 있음 그림자. */
+:root {
+  --stick-gap: 18px;
+}
+.record-page {
+  overflow: visible;
+}
+.record-page > .record-head {
+  top: calc(var(--topbar-h) + var(--stick-gap));
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 calc(-1 * var(--stick-gap) - 1px) 0 2px var(--bg),
+    0 6px 16px color-mix(in srgb, var(--brand-nav) 5%, transparent);
+}
+.record-page > .record-footer {
+  bottom: var(--stick-gap);
+  border-radius: 0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 calc(var(--stick-gap) + 1px) 0 2px var(--bg),
+    0 -6px 16px color-mix(in srgb, var(--brand-nav) 7%, transparent);
+}
+.list-panel > .list-search {
+  top: calc(var(--topbar-h) + var(--stick-gap));
+  border-radius: calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 calc(-1 * var(--stick-gap) - 1px) 0 2px var(--bg);
+}
+.stat-page > .history-search {
+  top: calc(var(--topbar-h) + var(--stick-gap));
+  box-shadow:
+    0 calc(-1 * var(--stick-gap) - 1px) 0 2px var(--bg),
+    0 6px 12px -10px color-mix(in srgb, var(--brand-nav) 30%, transparent);
+}
+
+/* 묶음 안 위계(04 U95): 한 섹션에서 항목(레이블·값) 아래 표가 이어지면 위 항목이 주 정보다.
+   표 머리는 색 띠(면)를 쓰지 않고 작은 보조색 글자 + 아래 또렷한 선으로만 머리임을 보인다. 면이 없으니 위 항목이 먼저 읽힌다.
+   표만 있는 섹션(처리 단계 등)은 옅은 띠를 그대로 둔다. */
+.detail-section > dl.details + .detail-table-box .detail-table thead th {
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-caption);
+  font-weight: 600;
+  padding-top: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 85%, var(--ink));
+}
+
+/* 상세 안 목록 표(04 U95): 5행 높이(머리 41px + 행 45px × 5)로 고정하고 넘치면 표 안에서 스크롤한다. 머리는 스크롤해도 남는다.
+   행이 조금 낮은 표는 6행째가 살짝 보여 스크롤이 있다는 신호가 된다. 100건을 넘는 목록은 표 아래 안내로 그 메뉴 목록을 연다. */
+.detail-table-box > .table-scroll {
+  max-height: calc(41px + 45px * 5);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.detail-table-box .detail-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+/* 항목 아래 이어지는 표: 머리 줄·칸 모두 면 없이(위 규칙), 고정될 때 비치지 않게 상자 바탕만 채운다. */
+.detail-section > dl.details + .detail-table-box .detail-table thead,
+.detail-section > dl.details + .detail-table-box .detail-table thead tr {
+  background: transparent;
+}
+.detail-section > dl.details + .detail-table-box .detail-table thead th {
+  background: var(--group-surface);
+}
+.detail-more-note {
+  margin: 0;
+  padding: 10px 22px;
+  border-top: 1px solid var(--detail-row-line);
+  font-size: var(--fs-caption);
+  color: var(--muted);
+}
+
+/* 연간 달력(04 U99): 연도 선택 상자로 고르고 그 해 12개월을 한 화면에. 넓은 화면은 4열(3줄), 좁아지면 3·2·1열로 줄어든다.
+   연간 보기의 칸은 조금 낮게 해 12개월이 한눈에 들어오게 한다. 색은 기존 달력 변수만 쓴다. */
+.year-months { display: grid; gap: var(--space-3); margin: 12px var(--detail-inset) 20px; }
+.detail-view > .detail-section > .year-months { margin: 0; padding: 14px 20px 18px; background: var(--group-surface); border: 1px solid var(--group-line); border-radius: 10px; }
+.year-months > .month-grids { margin: 0; padding: 0; background: none; border: 0; }
+.month-grids.year { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--space-3) var(--space-4); }
+@media (min-width: 1500px) { .month-grids.year { grid-template-columns: repeat(4, 1fr); } }
+.month-grids.year .month-grid td { height: 34px; padding: 2px 5px; }
+.month-grids.year .month-grid td small { font-size: 10.5px; }
+/* 연간 달력 진행 줄(04 U99): [연도 버튼] | 생성 → 휴일 확인·수정 → 확정 | [YYYY년 확정]. 본문은 12개월 | 휴일 목록. */
+.year-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.year-steps { display: flex; gap: 0; margin: 0 0 0 auto; padding: 0; list-style: none; font-size: var(--fs-caption); color: var(--muted); }
+.year-steps li { display: inline-flex; align-items: center; }
+.year-steps li + li::before { content: ''; width: 22px; height: 1px; margin: 0 8px; background: var(--line); }
+.year-steps li.done { color: var(--ink); }
+.year-steps li.now { color: var(--brand); font-weight: 700; }
+.year-body { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: var(--space-4); align-items: start; }
+@media (max-width: 1100px) { .year-body { grid-template-columns: 1fr; } }
+.year-holidays { position: sticky; top: calc(var(--topbar-h) + 96px); border: 1px solid var(--group-line); border-radius: 10px; background: var(--surface); padding: 12px 14px; }
+.year-holidays h4 { margin: 0 0 8px; font-size: var(--fs-body); }
+.year-holidays h4 small { margin-left: 6px; color: var(--muted); font-weight: 500; font-size: var(--fs-caption); }
+.year-holidays ul { margin: 0; padding: 0; list-style: none; max-height: 520px; overflow: auto; }
+.year-holidays li { display: grid; grid-template-columns: 78px 1fr auto; gap: 6px; align-items: baseline; padding: 5px 4px; border-bottom: 1px solid var(--row-line); font-size: 12.5px; border-radius: 4px; }
+.year-holidays li[role=button] { cursor: pointer; }
+.year-holidays li[role=button]:hover { background: color-mix(in srgb, var(--brand) 6%, #fff); }
+.year-holidays li .d { color: var(--cal-sun, var(--danger)); font-variant-numeric: tabular-nums; }
+.year-holidays li small { color: var(--muted); font-size: 11px; }
+.year-holidays .fine { margin: 8px 0 0; font-size: 11.5px; color: var(--muted); }
+.month-grid td[data-pick] { cursor: pointer; }
+.month-grid.month-grid td[data-pick]:hover { background: color-mix(in srgb, var(--brand) 8%, #fff); }
+.month-grid td[data-pick]:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+/* 처리시간 단위: 숫자는 본문 색·고정 폭 숫자, '초'는 작은 회색(느린 건의 강조색은 숫자만 따른다). */
+.num-unit { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.num-unit small { margin-left: 2px; font-size: 11px; font-weight: 500; color: var(--muted); }
+
+/* ── 상세 이너 표(04 U95 개정): 묶음 상자 안의 표는 안쪽으로 들인 작은 카드(자체 테두리·둥근 모서리)로 둔다. ──
+   항목(레이블·값)과 표가 선 하나로 붙어 어지럽지 않게, '묶음에 포함된 표'임이 한눈에 보인다.
+   머리 줄은 일반 목록 머리보다 한 단계 옅은 띠 + 보통 굵기 진회색 글자(이너 표임을 살리고 튀지 않게). 표 글자는 본문보다 한 단계 작게(13px) 두어 위 항목이 주 정보로 남는다.
+   표만 있는 섹션도 같은 모양(묶음 상자 안의 이너 표)이다. 5행 높이 고정·넘치면 표 안 스크롤·머리 고정은 그대로다. */
+:root {
+  /* 이너 표 머리는 일반 목록 머리(--head)보다 한 단계 옅게: 띠는 아주 옅게, 글자는 보통 굵기의 진회색. */
+  --inner-head: color-mix(in srgb, var(--brand) 4%, color-mix(in srgb, var(--brand-nav) 2%, #fff));
+  --inner-head-ink: color-mix(in srgb, var(--ink) 72%, #fff);
+  --inner-line: color-mix(in srgb, var(--group-line) 70%, var(--ink) 8%);
+}
+.detail-section > .detail-table-box {
+  padding: 16px 22px 18px;
+}
+.detail-section > dl.details + .detail-table-box {
+  padding-top: 6px;
+  border-top: 0;
+}
+.detail-section > .detail-table-box > .table-scroll {
+  max-height: calc(38px + 38px * 5);
+  background: var(--surface);
+  border: 1px solid var(--inner-line);
+  border-radius: 8px;
+}
+.detail-section .detail-table-box table.detail-table {
+  font-size: 13px;
+}
+.detail-section .detail-table-box .detail-table :is(th, td),
+.detail-section .detail-table-box .detail-table :is(th, td).col-center,
+.detail-section .detail-table-box .detail-table :is(th, td).col-num {
+  padding: 8px 14px;
+}
+.detail-section .detail-table-box .detail-table :is(th, td):first-child { padding-left: 16px; }
+.detail-section .detail-table-box .detail-table :is(th, td):last-child { padding-right: 16px; }
+.detail-section .detail-table-box .detail-table thead,
+.detail-section .detail-table-box .detail-table thead tr,
+.detail-section > dl.details + .detail-table-box .detail-table thead,
+.detail-section > dl.details + .detail-table-box .detail-table thead tr {
+  background: var(--inner-head);
+}
+.detail-section .detail-table-box .detail-table thead th,
+.detail-section > dl.details + .detail-table-box .detail-table thead th {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  background: var(--inner-head);
+  color: var(--inner-head-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--inner-line);
+}
+.detail-section .detail-table-box .detail-table tbody td {
+  border-bottom: 1px solid color-mix(in srgb, var(--detail-row-line) 80%, transparent);
+}
+.detail-section > .detail-table-box > .detail-more-note {
+  padding: 8px 2px 0;
+  border-top: 0;
+}
+
+/* 팝업 안 조치 입력(04 U99): 팝업 자체가 상자이므로 입력 묶음의 테두리·바탕·강조 그림자를 두지 않는다(상자 안 상자 금지). */
+.modal .action-form { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; }
+.modal .action-form > p { margin: 0 0 6px; color: var(--muted); font-size: var(--fs-caption); line-height: 1.6; }
+.year-holidays ul { max-height: 760px; }
+
+/* 연간 달력 도구 줄(04 U99): [연도 선택] 진행 단계 | 오른쪽 끝에 달력 조치 버튼. 폭이 좁으면 줄바꿈한다. */
+.year-select { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: var(--fs-label); }
+.year-select select { min-width: 150px; height: var(--control-height); }
+.year-empty { color: var(--muted); font-size: var(--fs-body); }
+.year-bar .year-steps { margin: 0; }
+.year-actions { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+
+/* 연간 달력 정리(04 U99·U101): 달마다 작은 카드로 묶고, 칸 높이를 고정해 이름이 있는 날과 없는 날의 높이를 같게 한다.
+   휴일 목록은 달력 영역과 같은 높이로 늘리고 넘치는 부분만 목록 안에서 스크롤한다. */
+.month-grids.year figure { padding: 10px 10px 6px; background: var(--surface); border: 1px solid var(--group-line); border-radius: 10px; }
+.month-grids.year figcaption { margin: 0 0 4px 4px; }
+.month-grids.year .month-grid { border-spacing: 2px; }
+.month-grids.year .month-grid td { height: 38px; padding: 3px 5px; line-height: 1.25; overflow: hidden; }
+.month-grids.year .month-grid td b { font-size: 12px; line-height: 16px; }
+.month-grids.year .month-grid td small { font-size: 10.5px; line-height: 14px; }
+.month-grids.year .month-legend { grid-column: 1 / -1; margin: 0; }
+.year-body { align-items: stretch; }
+.year-holidays { position: static; display: flex; flex-direction: column; min-height: 0; }
+.year-holidays ul { flex: 1 1 auto; height: 0; max-height: none; }
+@media (max-width: 1100px) { .year-holidays ul { height: auto; max-height: 360px; } }

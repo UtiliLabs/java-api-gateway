@@ -27,7 +27,9 @@ export function formatTimestamp(
 }
 export function displayTimestamp(value: string, field: string): string {
   if (/^(등록일시|수정일시)$/.test(field)) return auditTimestamp(value);
-  if (/^(거래일자|소요시간)$/.test(field)) return value;
+  if (/^(거래일자|처리시간)$/.test(field)) return value;
+  // 예정 시각은 운영자가 분 단위로 정한 값이라 정밀도 경고('초 미확인')를 붙이지 않는다.
+  if (/예정/.test(field)) return value;
   if (/^(거래일시|요청시간|응답시간|송신시간|수신시간)$/.test(field)) return formatTimestamp(value, 'milliseconds');
   if (/일시$|^발생시간$|^적용시간$|^(?:발급|만료)시간$/.test(field)) return formatTimestamp(value);
   return value;
@@ -38,7 +40,7 @@ export function compareDisplayValues(a: string, b: string, field: string, asc: b
   const missing = (v: string) => !v || /^(?:—|-|미확인|상태 미확인)$/.test(v);
   if (missing(a) || missing(b)) return Number(missing(a)) - Number(missing(b));
   let n: number | undefined;
-  if (field === '소요시간') {
+  if (field === '처리시간') {
     const x = /^(\d+(?:\.\d+)?)초?$/.exec(a),
       y = /^(\d+(?:\.\d+)?)초?$/.exec(b);
     if (x && y) n = Number(x[1]) - Number(y[1]);

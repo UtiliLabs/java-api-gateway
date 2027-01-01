@@ -1,4 +1,5 @@
 import * as React from 'react';
+import {DateField} from '../forms/DateField';
 import {maxDefaultConditions, type SearchDefaults} from '../tables/table-preferences';
 import {CodeBookContext, codeNames, missingCodeReason, type CodeBook} from '../../codes/code-book';
 import type {Row} from '../../api/ui-port';
@@ -188,23 +189,31 @@ export class SearchConditions extends React.Component<Props, State> {
       );
     }
     const range = slot.value as RangeValue;
-    const type = f.kind === 'dateRange' ? 'date' : f.kind === 'datetimeRange' ? 'datetime-local' : 'number';
+    // 날짜·일시는 공통 달력 칸([적용]·[닫기])을 쓰고, 숫자 범위만 숫자 칸을 쓴다.
+    if (f.kind === 'dateRange' || f.kind === 'datetimeRange') {
+      const kind = f.kind === 'dateRange' ? 'date' : 'datetime';
+      return (
+        <span className="search-range">
+          <DateField className="search-value" kind={kind} seconds label={label + ' 시작'} value={range.from} onChange={v => set({...range, from: v})} />
+          <span aria-hidden="true">~</span>
+          <DateField className="search-value" kind={kind} seconds label={label + ' 종료'} value={range.to} onChange={v => set({...range, to: v})} />
+        </span>
+      );
+    }
     return (
       <span className="search-range">
         <input
           className="search-value"
-          type={type}
-          step={type === 'datetime-local' ? 1 : undefined}
-          aria-label={label + (f.kind === 'numberRange' ? ' 최소' : ' 시작')}
+          type="number"
+          aria-label={label + ' 최소'}
           value={range.from}
           onChange={e => set({...range, from: e.target.value})}
         />
         <span aria-hidden="true">~</span>
         <input
           className="search-value"
-          type={type}
-          step={type === 'datetime-local' ? 1 : undefined}
-          aria-label={label + (f.kind === 'numberRange' ? ' 최대' : ' 종료')}
+          type="number"
+          aria-label={label + ' 최대'}
           value={range.to}
           onChange={e => set({...range, to: e.target.value})}
         />

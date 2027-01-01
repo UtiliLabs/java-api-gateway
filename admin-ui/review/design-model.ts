@@ -1,24 +1,21 @@
 import {adapterSamples, type AdapterSample} from './adapter-catalog';
-import {defaultTcp, validateTcp, type TcpFields, tcpSampleApi} from './tcp-model';
+import {validateTcp, type TcpFields, tcpSampleApi} from './tcp-model';
 import {defaultFile, defaultJdbc, isJobProtocol, validateFile, validateJdbc, type FileFields, type JdbcFields} from './batch-adapter-model';
-import {TlsPolicy, validateTls, validateApiSecurity, validateConnector, businessConnectors, adminConnectorPort, connectorOf} from './tls-policy';
+import {
+  TlsPolicy, validateTls, validateApiSecurity, validateConnector, businessConnectors, adminConnectorPort, connectorOf
+} from './tls-policy';
 import {validateHttp, type HttpFields} from './http-model';
-import {channelIdOf, channelRef, familyChannels, functionDirection, functionLabel, parseChannelRef, type ChannelFunction} from '../src/shared/config/adapter-channels';
+import {
+  channelIdOf, channelRef, familyChannels, functionDirection, functionLabel, parseChannelRef, type ChannelFunction
+} from '../src/shared/config/adapter-channels';
 import {RuntimeMode, VirtualAuthority, validateVirtual} from './virtual-response-model';
 import {apiReferenceTables} from './api-references';
-import {policySeed} from './detail-store';
+import {policySeed, samplePolicy} from './policy-detail';
 /** 단계 A UI 설계 대역. 실제 DTO/권위/성능 구현이 아니다. */
 import {
-  Protocol,
-  isProtocol,
-  isAdapterProtocol,
-  type AdapterProtocol,
-  MessagingFields,
-  ApiRouteDraft,
-  validateRoute,
-  routeConflict,
-  topicNames,
-  validateMessaging, apiSourceIds, defaultMessaging, isMessaging, validateCombination} from './messaging-model';
+  Protocol, isProtocol, isAdapterProtocol, type AdapterProtocol, MessagingFields, ApiRouteDraft, validateRoute, routeConflict,
+  topicNames, validateMessaging, apiSourceIds, defaultMessaging, isMessaging, validateCombination
+} from './messaging-model';
 import {fixtures} from './fixtures';
 import {PolicyDraft, isPolicy, validatePolicy} from './policy-review-model';
 export const releaseRoutes = [
@@ -39,10 +36,10 @@ export const releaseRoutes = [
   'common-messages',
   'log-settings',
   'log-settings-file',
-  // 04 U69 거래 실행 관리: 처리 단계 거래·스케줄·캘린더도 같은 후보 → 승인 → 동기화 흐름을 쓴다.
+  // 04 U69 거래 실행 관리: 처리 단계 거래·스케줄도 같은 후보 → 동기화 흐름을 쓴다(승인은 승인 대상 메뉴만, 04 U102).
+  // 캘린더는 관리자 전용 기준 정보라 저장하면 바로 쓰인다(변경 후보 없음).
   'jobs',
-  'schedules',
-  'calendars'
+  'schedules'
 ] as const;
 export type Mode = '상속' | '승인 필수' | '승인 생략';
 export type Env = '개발' | '검증' | '운영';
@@ -605,16 +602,22 @@ export function requireLegacyClosure(items: Record<string, Item>, ids: string[])
 }
 export const referenceCount = (items: Record<string, Item>, target: Item) =>
   target.refs + referrers(items, target).length;
-export const deleteReasons = (i: Item, nodes: NodeSample[], items: Record<string, Item> = {}) =>
-  [
-    i.enabled ? '현재 사용 중' : null,
-    i.candidate ? '미적용 후보 존재' : null,
-    syncState(i, nodes) !== '적용 완료' ? '인스턴스 적용 미완료' : null,
-    referenceCount(items, i) ? '참조 항목 존재' : null,
-    i.hold ? '처리 중 거래 존재' : null,
-    i.protected ? '보호 설정' : null,
-    i.retired ? '이미 폐기' : null
+/**
+ * 지금 삭제할 수 없는 이유(없으면 빈 목록). 상세의 [삭제] 옆에 공백으로 이어 보이므로 각 이유는 할 일을 담은 완결된 문장이다.
+ * 적용 직전에도 같은 조건으로 다시 확인한다(화면 표시만 믿지 않는다).
+ */
+export const deleteReasons = (i: Item, nodes: NodeSample[], items: Record<string, Item> = {}) => {
+  const refs = referenceCount(items, i);
+  return [
+    i.enabled ? '사용 중지한 뒤 삭제할 수 있습니다.' : null,
+    i.candidate ? '진행 중인 변경이 있습니다. 먼저 적용하거나 취소하세요.' : null,
+    syncState(i, nodes) !== '적용 완료' ? '아직 모든 인스턴스에 적용되지 않았습니다.' : null,
+    refs ? '이 설정을 사용하는 곳이 있습니다. 위 사용처를 먼저 다른 설정으로 바꾸세요.' : null,
+    i.hold ? '이 설정으로 처리 중인 거래가 있습니다. 끝난 뒤 삭제하세요.' : null,
+    i.protected ? '시스템이 관리하는 보호 항목입니다.' : null,
+    i.retired ? '이미 삭제된 설정입니다.' : null
   ].filter(Boolean) as string[];
+};
 export const createItems = (nodes: NodeSample[]) => {
   const out: Record<string, Item> = {};
   for (const route of releaseRoutes) {
@@ -646,7 +649,7 @@ export const createItems = (nodes: NodeSample[]) => {
   return out;
 };
 /**
- * 검토 대역의 진행 중인 변경 표본(04 U85). 승인·적용 관리 화면이 비어 보이지 않고 단계별 상태(저장 → 승인 대기 → 승인 완료/승인 생략 →
+ * 검토 대역의 진행 중인 변경 표본(04 U85·U102). 승인·적용 관리 화면이 비어 보이지 않고 단계별 상태(저장 → 승인 대기 → 승인 완료/관리 메뉴 시스템 승인 →
  * 적용)를 바로 이해하도록 메뉴별로 몇 건을 둔다. 실제 제품은 서버의 config_version 후보가 이 역할을 한다.
  */
 function seedChanges(out: Record<string, Item>) {
@@ -654,19 +657,23 @@ function seedChanges(out: Record<string, Item>) {
   // [메뉴, 설정 ID, 단계, 변경 사유(신청자 입력), 신청자, 승인자, 실제 변경 [항목, 현재, 변경 후]]. 현재 값은 목록 표본과 같다(의견서 UI-13).
   type Seed = [string, string | undefined, Candidate['stage'], string, string, string | undefined, (readonly [string, string, string])[]];
   const seeds: Seed[] = [
-    ['apis', 'TRX-ORD-0002', '승인 대기', '장애 때 빨리 실패하도록 응답 제한 시간 단축', 'dev02', undefined, [['응답 제한 시간', '8초', '5초']]],
-    ['traffic-control', first('traffic-control'), '승인 대기', '연말 이벤트 호출 증가 대비', 'dev01', undefined, [['초당 한도(TPS)', '1000', '1500']]],
-    ['adapters', 'ADH-0012', '승인 완료', '결제 승인 처리량 증설', 'dev01', 'ops01', []],
+    ['apis', 'TRX-ORD-0002', '승인 대기', '주문 시스템 조회 주소 변경(v2)', 'dev02', undefined, [['대상 URI', '/orders/detail/{id}', '/orders/v2/detail/{id}']]],
+    // 관리 메뉴(호출량·Adapter·Client·통신)는 승인이 없다(04 U102). 아래는 저장 때 인스턴스 점검으로 바로 반영하지 못해 적용을 기다리는 표본이다.
+    ['traffic-control', first('traffic-control'), '시스템 승인', '연말 이벤트 호출 증가 대비', 'ops01', undefined, [['초당 한도(TPS)', '1000', '1500']]],
+    ['adapters', 'ADH-0012', '시스템 승인', '결제 승인 처리량 증설', 'ops01', undefined, []],
     ['response-mapping', first('response-mapping'), '승인 완료', '고객 안내 문구 정비', 'dev03', 'ops02', [['안내 문구', '정상 처리', '정상 처리되었습니다']]],
-    ['clients', first('clients'), '시스템 승인', '쇼핑몰 서버 증설(승인 생략 메뉴)', 'ops03', undefined, [['허용 IP', '10.10.30.21', '10.10.30.21, 10.10.30.22']]],
-    ['communication-policies', first('communication-policies'), '저장', '중복 처리 방지', 'ops02', undefined, [['재시도', '2회', '1회']]]
+    // 아래 두 건은 명세 기반 메뉴라 [수정] 양식 값이 record-store의 pendingSeeds에 있다(값을 같이 고친다).
+    ['clients', 'CLI-SHOP-001', '시스템 승인', '쇼핑몰 서버 증설', 'ops03', undefined, [['허용 IP/CIDR', '10.10.30.21', '10.10.30.21, 10.10.30.22']]],
+    ['communication-policies', 'TMO-COM-001', '시스템 승인', '대상 응답 지연 때 빨리 실패하도록 단축', 'ops02', undefined, [['응답 제한 시간', '30초', '20초']]]
   ];
   for (const [route, id, stage, reason, by, approver, changes] of seeds) {
     const k = id && key(route, id);
     const i = k && out[k];
     if (!i) continue;
-    // ADH-0012는 실제 후보 설정(송신 설정 대상 서버 1대 추가)을 만들어 상세의 '달라지는 값'이 계산으로 나오게 한다.
+    // ADH-0012는 실제 변경 설정(송신 설정 대상 서버 1대 추가)을 만들어 상세의 '변경 중인 내용'이 계산으로 나오게 한다.
+    // 거래·정책도 실제 변경 내용을 넣어 [수정] 양식이 그 값을 이어서 고치고, 적용하면 그 값으로 바뀐다.
     const adapter = i.adapter && route === 'adapters' ? withExtraServer(i.adapter, '10.10.20.13:8443') : i.adapter;
+    const content = contentOf(route, i);
     const computed = adapter && i.adapter && adapter !== i.adapter ? serverChange(i.adapter, adapter) : [];
     out[k] = {
       ...i,
@@ -678,9 +685,28 @@ function seedChanges(out: Record<string, Item>) {
         requestedBy: by,
         changes: computed.length ? computed : changes,
         ...(approver ? {approvedBy: approver} : {}),
-        ...(adapter ? {adapter} : {})
+        ...(adapter ? {adapter} : {}),
+        ...content
       }
     };
+  }
+  /** 표본 변경의 실제 내용(목록 표본 값에서 한 항목만 바꾼다). */
+  function contentOf(route: string, i: Item): Partial<Candidate> {
+    const row = i.displaySource;
+    if (route === 'apis') {
+      const api = apiSeed(i, out);
+      return api ? {api: {...api, targetPath: api.targetPath.replace('/orders/', '/orders/v2/')}} : {};
+    }
+    if (!row) return {};
+    if (route === 'traffic-control') {
+      const p = samplePolicy('traffic-control', row);
+      return {policy: {...p, fields: {...p.fields, rate: '1500', minute: '90000', burst: '1500'}}};
+    }
+    if (route === 'response-mapping') {
+      const p = samplePolicy('response-mapping', row);
+      return {policy: {...p, rules: p.rules.map((r, j) => (j ? r : {...r, message: '정상 처리되었습니다'}))}};
+    }
+    return {};
   }
 }
 /** 첫 송신 설정에 대상 서버 하나를 더한 후보 설정(원본은 바꾸지 않음). 송신 설정이 없거나 상한이면 원본 그대로. */
@@ -788,7 +814,7 @@ export const applyItems = (
   const next = {...items};
   for (const id of ids) {
     const i = items[id];
-    if (!i || !candidatesReady(i.candidate)) throw Error('미승인 후보 포함');
+    if (!i || !candidatesReady(i.candidate)) throw Error('승인되지 않은 변경이 포함되어 있습니다.');
     const c = i.candidate!;
     if (
       key(i.route, i.id) !== id ||
@@ -801,7 +827,7 @@ export const applyItems = (
       (c.adapter && (i.route !== 'adapters' || c.adapter.id !== i.id)) ||
       (c.policy && (!isPolicy(i.route) || c.policy.id !== i.id))
     )
-      throw Error('후보 유형 또는 객체 ID 불일치');
+      throw Error('변경 유형 또는 대상 ID가 맞지 않습니다.');
     if (
       c.target &&
       i.rev === 0 &&
@@ -1001,7 +1027,7 @@ export function apiSeed(i: Item | undefined, items: Record<string, Item> = {}): 
 
 /** 이력·승인 표에 보일 결정 문구(04 U54: 즉시 승인·본인 승인·시스템 승인 구분). */
 export function decisionText(c: Candidate): string {
-  if (c.stage.includes('시스템')) return '시스템 승인(승인 생략 메뉴)';
+  if (c.stage.includes('시스템')) return '시스템 승인(관리 메뉴)';
   if (c.instant) return `즉시 승인 · ${c.approvedBy || '시스템 관리자'}`;
   if (c.stage.includes('완료')) return `승인 · ${c.approvedBy || '승인 권한자'}${c.approvedBy && c.approvedBy === c.requestedBy ? '(본인 신청)' : ''}`;
   return c.stage;

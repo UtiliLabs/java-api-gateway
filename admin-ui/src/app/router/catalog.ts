@@ -408,7 +408,7 @@ export const screens: Screen[] = [
     title: '거래 로그 조회',
     group: '거래 로그',
     section: '',
-    columns: ['거래 ID', '거래 코드', '거래일자', '요청시간', '응답시간', '소요시간', '최종 코드 / 상태'],
+    columns: ['거래 ID', '거래 코드', '거래일자', '요청시간', '응답시간', '처리시간', '최종 코드 / 상태'],
     editable: false
   },
   {
@@ -959,7 +959,7 @@ export const screens: Screen[] = [
     title: '메뉴 관리',
     group: '시스템 관리',
     section: '권한 관리',
-    columns: ['메뉴 ID', '메뉴 이름', '유형', '상위 메뉴', '단계', '표시 여부'],
+    columns: ['메뉴 ID', '메뉴 이름', '유형', '상위 메뉴', '단계', '표시 여부', '사용 대상'],
     editable: false
   },
   {
@@ -1017,14 +1017,6 @@ export const screens: Screen[] = [
         kind: 'datetimeRange'
       }
     ]
-  },
-  {
-    id: 'approval-policies',
-    title: '승인 정책 관리',
-    group: '시스템 관리',
-    section: '승인·적용 관리',
-    columns: ['메뉴', '개발', '검증', '운영'],
-    editable: false
   },
   {
     id: 'deployment-history',
@@ -1187,23 +1179,22 @@ export const screens: Screen[] = [
       {column: 7, label: '적용 상태', kind: 'select', codeGroup: 'APPLY_STATE'}
     ]
   },
-  // 04 U69: 연도별 초안 생성 → 확정. 확정된 연도는 자동으로 바뀌지 않는다(공휴일 자료 차이는 변경 제안).
+  // 04 U102: 관리자 전용 기준 정보. 연도를 만들거나 올리면 바로 쓰인다(초안·확정·승인 없음). 공통 코드·메시지와 같은 공통 설정 관리에 둔다.
   {
     id: 'calendars',
-    title: '영업일 캘린더 관리',
-    group: '거래 연계 관리',
-    section: '거래 실행 관리',
-    columns: ['캘린더 ID', '캘린더 이름', '용도', '확정 연도', '다음 연도', '사용 스케줄', '사용 여부', '적용 상태'],
+    title: '캘린더 관리',
+    group: '시스템 관리',
+    section: '공통 설정 관리',
+    columns: ['캘린더 ID', '캘린더 이름', '용도', '등록 연도', '사용 스케줄', '사용 여부', '적용 상태'],
     editable: false,
     filters: [
       {column: 0, label: '캘린더 ID', kind: 'text', primary: true},
       {column: 1, label: '캘린더 이름', kind: 'text', primary: true},
       {column: 2, label: '용도', kind: 'select', codeGroup: 'CALENDAR_PURPOSE', primary: true},
-      {column: 3, label: '확정 연도', kind: 'text'},
-      {column: 4, label: '다음 연도', kind: 'text'},
-      {column: 5, label: '사용 스케줄', kind: 'numberRange'},
-      {column: 6, label: '사용 여부', kind: 'select', codeGroup: 'USE_YN'},
-      {column: 7, label: '적용 상태', kind: 'select', codeGroup: 'APPLY_STATE'}
+      {column: 3, label: '등록 연도', kind: 'text'},
+      {column: 4, label: '사용 스케줄', kind: 'numberRange'},
+      {column: 5, label: '사용 여부', kind: 'select', codeGroup: 'USE_YN'},
+      {column: 6, label: '적용 상태', kind: 'select', codeGroup: 'APPLY_STATE'}
     ]
   },
   // 04 U69: 스케줄·수동·On-Demand·Polling·선행 거래·재처리 실행 건의 단일 이력(job_run). 조회 기간 상한은 거래 로그와 같은 24시간.
@@ -1212,7 +1203,7 @@ export const screens: Screen[] = [
     title: '실행 현황 조회',
     group: '거래 연계 관리',
     section: '거래 실행 관리',
-    columns: ['실행 ID', '거래 코드', '거래 이름', '실행 계기', '업무일자', '시작일시', '소요 시간', '처리 건수', '실패·미확인 건수', '실행 상태', '실행 인스턴스'],
+    columns: ['실행 ID', '거래 코드', '거래 이름', '실행 계기', '업무일자', '시작일시', '처리시간', '처리 건수', '실패·미확인 건수', '실행 상태', '실행 인스턴스'],
     editable: false,
     filters: [
       {column: 2, label: '거래 이름', kind: 'text', primary: true},
@@ -1223,7 +1214,7 @@ export const screens: Screen[] = [
       {column: 1, label: '거래 코드', kind: 'text'},
       {column: 3, label: '실행 계기', kind: 'select', codeGroup: 'TRIGGER_TYPE'},
       {column: 4, label: '업무일자', kind: 'dateRange'},
-      {column: 6, label: '소요 시간', kind: 'text'},
+      {column: 6, label: '처리시간', kind: 'text'},
       {column: 7, label: '처리 건수', kind: 'numberRange'},
       {column: 8, label: '실패·미확인 건수', kind: 'numberRange'},
       {column: 10, label: '실행 인스턴스', kind: 'text'}
@@ -1238,8 +1229,26 @@ export const screens: Screen[] = [
  * 메뉴 표시 순서(04 U33). 원칙: ① 매일 보는 화면을 위에(대시보드 → 거래 로그 조회), ② 설정 그룹은 실제 등록 순서
  * (Adapter → 거래 → 거래 정책 → 인증·보안), ③ 거래 정책은 거래 처리 순서(수신 제어 → 값 추출 → 검증 → 설정 → 송신 통신 → 응답 변환),
  * ④ 인증·보안은 참조 순서(키 → 인증 정책 → Scope → Client → 토큰 → 이력), ⑤ 시스템 관리는 사용 빈도(운영 → 승인·적용 → 권한 → 공통 설정),
- * ⑥ 같은 그룹 안에서 이력·조회 화면은 맨 뒤, ⑦ 거래 실행 관리(04 U69·U76)는 거래 관리 다음(스케줄 → 실행 현황 조회 → 영업일 캘린더). 처리 단계 거래도 [거래 등록 관리] 한 목록에서 등록한다. 메뉴 이름은 등록·설정 화면 'OO 관리', 기록 화면 'OO 이력/내역', 조회 화면 'OO 조회'로 끝낸다.
+ * ⑥ 같은 그룹 안에서 이력·조회 화면은 맨 뒤, ⑦ 거래 실행 관리(04 U69·U76)는 거래 관리 다음(스케줄 → 실행 현황 조회 → 캘린더). 처리 단계 거래도 [거래 등록 관리] 한 목록에서 등록한다. 메뉴 이름은 등록·설정 화면 'OO 관리', 기록 화면 'OO 이력/내역', 조회 화면 'OO 조회'로 끝낸다.
  */
+/**
+ * 메뉴 사용 대상(04 U102). 단일 원천이며 권한 그룹 시작값·승인 판정·메뉴 관리 표시가 이 표를 쓴다.
+ * - 업무 메뉴(`userMenus`): 일반 개발자·사용자가 쓰는 메뉴. 거래 등록·거래 값 설정·조회·실행 현황.
+ * - 관리 메뉴(나머지): 관리자·운영자가 쓰는 메뉴. 일반 사용자 그룹에는 시작값으로 주지 않아 메뉴 자체가 보이지 않는다.
+ * 실제 접근은 [권한 그룹 관리]의 권한 키로 정한다(이 표는 시작값과 승인 규칙의 기준이다).
+ */
+export const userMenus: ReadonlySet<string> = new Set([
+  'dashboard', 'transaction-logs', 'statistics', 'apis', 'api-requests', 'value-extraction', 'value-validation', 'value-assignment', 'response-mapping', 'executions'
+]);
+/**
+ * 승인 대상 메뉴(04 U102): 일반 개발자가 올리는 거래와 거래에 딸린 값 설정. 이 메뉴에서 그 메뉴의 '승인' 권한이 없는 사람이 저장하면
+ * 반드시 승인을 신청하고, 승인 권한이 있는 사람(관리자·운영자)은 [저장 후 즉시 승인]으로 바로 승인한다.
+ * 그 밖의 관리 메뉴는 승인이 없고 저장하면 바로 반영된다. 처리 단계 거래(jobs)는 거래 등록 관리와 같은 규칙이다.
+ */
+const approvalMenus: ReadonlySet<string> = new Set(['apis', 'jobs', 'value-extraction', 'value-validation', 'value-assignment', 'response-mapping']);
+export const approvalTarget = (route: string): boolean => approvalMenus.has(route.split(':')[0]);
+/** 메뉴 사용 대상 이름(메뉴 관리·권한 그룹 화면 표시용). 탭 하위 화면은 상위 메뉴를 따른다. */
+export const menuAudience = (id: string): '업무 메뉴' | '관리 메뉴' => (userMenus.has(tabParent[id] ?? id) ? '업무 메뉴' : '관리 메뉴');
 const menuOrder = [
   'dashboard',
   'transaction-logs',
@@ -1249,7 +1258,6 @@ const menuOrder = [
   'api-requests',
   'schedules',
   'executions',
-  'calendars',
   'traffic-control',
   'value-extraction',
   'value-validation',
@@ -1269,13 +1277,13 @@ const menuOrder = [
   'approvals',
   'sync-management',
     'config-transfer',
-  'approval-policies',
   'admin-accounts',
   'role-groups',
   'menu-management',
   'admin-audit',
   'common-codes',
-  'common-messages'
+  'common-messages',
+  'calendars'
 ];
 /**
  * 한 메뉴 화면 안의 탭 묶음(04 U76). 탭 하위 화면(`tabParent`)은 탐색 메뉴·메뉴 관리·권한 표에 따로 나오지 않고
@@ -1322,7 +1330,7 @@ export const menuAliases: Readonly<Record<string, readonly string[]>> = {
   'api-requests': ['신청', '사용 신청'],
   schedules: ['배치 실행', 'cron', '크론', '예약 실행'],
   executions: ['배치 결과', '실행 결과', '배치 재처리'],
-  calendars: ['휴일', '영업일'],
+  calendars: ['휴일', '근무일'],
   'traffic-control': ['호출량', 'Rate Limit', '부하', '쿼터', '동시 처리'],
   'value-extraction': ['추출'],
   'value-validation': ['검증'],
@@ -1345,7 +1353,6 @@ export const menuAliases: Readonly<Record<string, readonly string[]>> = {
   'sync-management': ['동기화', '배포', '반영', '적용', '전체 적용', '순차 적용'],
   'deployment-history': ['배포 이력', '동기화 이력', '롤백', '되돌리기', '재적용', '적용 실패'],
   'config-transfer': ['이관', '내보내기', '가져오기', '마이그레이션'],
-  'approval-policies': ['승인 생략', '승인 필수'],
   'admin-accounts': ['계정', '사용자', '비밀번호', 'MFA', '잠금'],
   'role-groups': ['권한', '버튼 권한', '메뉴 권한', '역할', 'Role'],
   'menu-management': ['메뉴 순서', '메뉴 숨김'],

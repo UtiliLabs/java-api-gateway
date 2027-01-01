@@ -1,7 +1,8 @@
 import * as React from 'react';
+import {approvalTarget} from '../../../app/router/catalog';
 import {ConfirmDialog} from '../dialogs/ConfirmDialog';
 import {Feedback} from '../feedback/Feedback';
-import {RecordHeader} from '../pages/RecordHeader';
+import {RecordFrame} from '../pages/RecordFrame';
 import type {RecordPort, SaveFollowUp} from '../../api/record-port';
 import {RecordPortError} from '../../api/record-port';
 import {RequiredNote} from './RequiredNote';
@@ -18,7 +19,8 @@ interface Props {
   source?: string;
   /** 유형별 등록(점검 등록·긴급 차단 등)의 고정 기본값과 제목. */
   variant?: {label: string; preset?: Values; title?: string; danger?: boolean};
-  onExit: (changed: boolean, notice?: string) => void;
+  /** 양식을 닫는다. 저장했으면 changed=true와 안내 문구, 저장한 항목 ID(새로 연 상세에 쓴다)를 준다. */
+  onExit: (changed: boolean, notice?: string, savedId?: string) => void;
   onGuard: (dirty: boolean, saving: boolean) => void;
   requestLeave: (action: () => void) => void;
   /**
@@ -26,9 +28,11 @@ interface Props {
    * 권한 판정은 화면 조립부가 하고 서버가 저장 시 다시 확인한다.
    */
   followUp?: {mode: SaveFollowUp; label: string};
+  /** 이미 진행 중인 변경을 이어서 고치는가. 저장하면 승인부터 다시 받는다고 알린다. */
+  continuing?: boolean;
 }
 interface State {
-  /** 이번 저장에 이어 처리할 단계(없으면 후보 저장만). */
+  /** 이번 저장에 이어 처리할 단계(없으면 저장만). */
   follow?: SaveFollowUp;
   values: Values | null;
   lists: Lists;
@@ -44,7 +48,7 @@ interface State {
 /**
  * 명세 기반 공통 등록·수정·복사등록 화면. 메뉴마다 입력 칸만 명세로 다르고
  * [입력 → 저장 → 확인 → 결과 → 원래 화면 복귀] 흐름·문구·검증 방식은 모든 메뉴가 같다.
- * 승인 대상 메뉴는 "변경 후보 저장"이며 승인·동기화 전에는 운영에 반영되지 않음을 명시한다.
+ * 승인 대상 메뉴는 저장한 뒤 승인·적용해야 운영에 반영됨을 맨 위 한 줄로 알린다.
  */
 export class SpecForm extends React.Component<Props, State> {
   static contextType = CodeBookContext;
@@ -73,7 +77,8 @@ export class SpecForm extends React.Component<Props, State> {
       const values: Values = {};
       for (const f of fields) {
         const init = typeof f.initial === 'function' ? f.initial(lists) : f.initial;
-        values[f.key] = current?.values[f.key] ?? init ?? '';
+        const saved = intent === 'copy' && f.resetOnCopy ? undefined : current?.values[f.key];
+        values[f.key] = saved ?? init ?? '';
       }
       if (intent === 'copy') {
         // 복사등록: ID·비밀·파일은 비우고 일반 설정만 복사한다.
@@ -112,7 +117,7 @@ export class SpecForm extends React.Component<Props, State> {
       if (!this.isReference(f) || !(v[f.key] || '').trim()) continue;
       const opts = optionsOf(f, this.state.lists, this.context, v);
       const bad = (f.kind === 'multi' ? v[f.key].split(', ') : [v[f.key]]).filter(x => x && !opts.includes(x));
-      if (bad.length) e[f.key] = `'${bad[0]}'은(는) 고를 수 있는 등록 항목이 아닙니다. 후보 목록에서 선택하세요.`;
+      if (bad.length) e[f.key] = `'${bad[0]}'은(는) 고를 수 있는 등록 항목이 아닙니다. 목록에서 선택하세요.`;
     }
     return e;
   };
@@ -136,7 +141,7 @@ export class SpecForm extends React.Component<Props, State> {
       const r = await this.props.port.save(this.props.screen, this.props.intent === 'edit' ? this.props.source! : null, shown, this.state.revision, this.state.follow);
       if (!this.alive) return;
       this.props.onGuard(false, false);
-      this.props.onExit(true, r.message);
+      this.props.onExit(true, r.message, String(shown.id || this.props.source || ''));
     } catch (e) {
       if (!this.alive) return;
       this.props.onGuard(true, false);
@@ -152,81 +157,85 @@ export class SpecForm extends React.Component<Props, State> {
     const mode = intent === 'edit' ? '수정' : intent === 'copy' ? '복사등록' : '등록';
     // 'Client 관리 등록'이 아니라 'Client 등록'처럼 대상 이름 + 동작으로 쓴다.
     const heading = variant?.title || `${title.replace(/ 관리$/, '')} ${mode}`;
-    const saveLabel = spec.approval ? '변경 후보 저장' : variant?.label || '저장';
+    const saveLabel = spec.approval ? '저장' : variant?.label || '저장';
     const follow = spec.approval ? this.props.followUp : undefined;
     const confirmLabel = this.state.follow && follow ? follow.label : saveLabel;
+    // 반영 절차는 한 줄로만 알리고 자세한 설명은 [도움말]에 둔다(04 U49).
+    const note = [
+      this.props.continuing ? (approvalTarget(this.props.screen) ? '진행 중인 변경을 이어서 고칩니다. 저장하면 승인부터 다시 받습니다.' : '진행 중인 변경을 이어서 고칩니다.') : '',
+      spec.description,
+      // 04 U102: 승인 대상 메뉴만 승인 후 반영. 관리 메뉴는 저장하면 바로 반영된다.
+      spec.approval && !this.props.continuing ? (approvalTarget(this.props.screen) ? '저장한 뒤 승인·적용해야 운영에 반영됩니다.' : '저장하면 모든 인스턴스에 바로 반영됩니다.') : ''
+    ]
+      .filter(Boolean)
+      .join(' ');
     return (
-      <section className="panel record-page" aria-label={heading}>
-        <RecordHeader
-          eyebrow={title}
-          title={heading}
-          description={
-            // 반영 절차는 한 줄로만 알리고 자세한 설명은 [도움말]에 둔다(04 U49).
-            (spec.description ? spec.description + ' ' : '') + (spec.approval ? '· 승인·적용 후 반영' : '')
-          }
-          headingRef={n => {
-            this.heading = n;
-          }}
-          actions={
-            <button disabled={busy} onClick={() => this.props.requestLeave(() => this.props.onExit(false))}>
-              취소
-            </button>
-          }
-        />
-        <div className="record-body">
-          {!values ? (
-            this.state.error ? <Feedback kind="error">{this.state.error}</Feedback> : <p className="rv-caption">불러오는 중…</p>
-          ) : (
-            <form
-              id="spec-form"
-              noValidate
-              onSubmit={e => {
-                e.preventDefault();
-                this.review();
-              }}
-            >
-              <RequiredNote />
-              <SpecFields
-                screen={this.props.screen}
-                fields={spec.form || []}
-                values={values}
-                errors={this.state.errors}
-                lists={this.state.lists}
-                editing={intent === 'edit'}
-                disabled={busy}
-                existingIds={this.state.existing}
-                onChange={this.change}
-              />
-            </form>
-          )}
-          {values && this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
-        </div>
-        <footer className="record-footer">
+      <RecordFrame
+        label={heading}
+        title={heading}
+        headingRef={n => {
+          this.heading = n;
+        }}
+        actions={
           <button disabled={busy} onClick={() => this.props.requestLeave(() => this.props.onExit(false))}>
             취소
           </button>
-          <div className="grow" />
-          <button
-            className={variant?.danger ? 'danger' : follow ? undefined : 'primary'}
-            type="submit"
-            form="spec-form"
-            onClick={() => this.setState({follow: undefined})}
-            disabled={!values || busy || (intent === 'edit' && !this.state.dirty)}
-            title={intent === 'edit' && !this.state.dirty ? '변경한 내용이 없습니다.' : undefined}
-          >
-            {saveLabel}
-          </button>
-          {follow && (
-            <button
-              className="primary"
-              disabled={!values || busy || (intent === 'edit' && !this.state.dirty)}
-              title={follow.mode === 'instant' ? '저장과 동시에 승인합니다. 이력에 즉시 승인으로 남고 운영 반영은 [적용]입니다.' : '저장과 동시에 승인을 신청합니다.'}
-              onClick={() => this.setState({follow: follow.mode}, this.review)}
-            >
-              {follow.label}
+        }
+        footer={
+          <>
+            <button disabled={busy} onClick={() => this.props.requestLeave(() => this.props.onExit(false))}>
+              취소
             </button>
-          )}
-        </footer>
+            <div className="grow" />
+            <button
+              className={variant?.danger ? 'danger' : follow ? undefined : 'primary'}
+              type="submit"
+              form="spec-form"
+              onClick={() => this.setState({follow: undefined})}
+              disabled={!values || busy || (intent === 'edit' && !this.state.dirty)}
+              title={intent === 'edit' && !this.state.dirty ? '변경한 내용이 없습니다.' : undefined}
+            >
+              {saveLabel}
+            </button>
+            {follow && (
+              <button
+                className="primary"
+                disabled={!values || busy || (intent === 'edit' && !this.state.dirty)}
+                title={follow.mode === 'instant' ? '저장과 동시에 승인합니다. 이력에 즉시 승인으로 남고 운영 반영은 [적용]입니다.' : '저장과 동시에 승인을 신청합니다.'}
+                onClick={() => this.setState({follow: follow.mode}, this.review)}
+              >
+                {follow.label}
+              </button>
+            )}
+          </>
+        }
+      >
+        {!values ? (
+          this.state.error ? <Feedback kind="error">{this.state.error}</Feedback> : <p className="section-note">불러오는 중…</p>
+        ) : (
+          <form
+            id="spec-form"
+            noValidate
+            onSubmit={e => {
+              e.preventDefault();
+              this.review();
+            }}
+          >
+            <RequiredNote text={note} />
+            <SpecFields
+              screen={this.props.screen}
+              fields={spec.form || []}
+              values={values}
+              errors={this.state.errors}
+              lists={this.state.lists}
+              editing={intent === 'edit'}
+              disabled={busy}
+              existingIds={this.state.existing}
+              onChange={this.change}
+            />
+          </form>
+        )}
+        {values && this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
         {this.state.confirm && values && (
           <ConfirmDialog
             title={`${heading} 확인`}
@@ -237,7 +246,7 @@ export class SpecForm extends React.Component<Props, State> {
                 .filter(f => f.kind === 'select' && this.isReference(f) && values[f.key])
                 .map(f => `${f.label}: ${values[f.key]}${describeReference(this.state.lists, values[f.key]) ? ' · ' + describeReference(this.state.lists, values[f.key]) : ''}. `)
                 .join('') +
-              (spec.approval ? '운영 반영은 승인·적용 후입니다.' : '저장 즉시 반영됩니다.')
+              (spec.approval && approvalTarget(this.props.screen) ? '운영 반영은 승인·적용 후입니다.' : '저장 즉시 반영됩니다.')
             }
             confirmLabel={confirmLabel}
             busy={busy}
@@ -245,7 +254,7 @@ export class SpecForm extends React.Component<Props, State> {
             onConfirm={() => void this.save()}
           />
         )}
-      </section>
+      </RecordFrame>
     );
   }
 }

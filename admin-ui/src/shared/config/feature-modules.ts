@@ -27,28 +27,32 @@ interface ModuleSpec {
 }
 export const featureModules: Readonly<Record<FeatureModule, ModuleSpec>> = {
   GATEWAY: {label: 'API Gateway (HTTP/HTTPS)', stage: 1, protocols: ['HTTP', 'HTTPS']},
-  TCP: {label: 'TCP 전문 중계', stage: 2, protocols: ['TCP'], codes: {JOB_TYPE: ['TCP_POLLING'], ALERT_EVENT: ['TCP_POLL_FAIL']}},
+  TCP: {label: 'TCP 전문 중계', stage: 2, protocols: ['TCP'], codes: {TRIGGER_TYPE: ['POLLING'], JOB_TYPE: ['TCP_POLLING'], ALERT_EVENT: ['TCP_POLL_FAIL']}},
   KAFKA: {label: 'Kafka 연계', stage: 2, protocols: ['KAFKA']},
   RABBITMQ: {label: 'RabbitMQ 연계', stage: 2, protocols: ['RABBITMQ']},
   JOB: {
     label: '업무 실행·스케줄',
     stage: 3,
     menus: ['jobs', 'schedules', 'calendars', 'executions'],
-    codes: {LOG_TARGET_KIND: ['JOB'], LOG_SOURCE: ['JOB'], ALERT_EVENT: ['SCHEDULE_MISSED', 'RUN_OVERTIME', 'PREDECESSOR_DELAY', 'RECORD_ERRORS']}
+    codes: {
+      LOG_TARGET_KIND: ['JOB'], LOG_SOURCE: ['JOB'], TRADE_KIND: ['STAGED'], JOB_TYPE: ['TCP_POLLING'],
+      TRIGGER_TYPE: ['SCHEDULE', 'MANUAL', 'ON_DEMAND', 'POLLING', 'CHAIN', 'RETRY'],
+      ALERT_EVENT: ['TCP_POLL_FAIL', 'SCHEDULE_MISSED', 'RUN_OVERTIME', 'PREDECESSOR_DELAY', 'RECORD_ERRORS']
+    }
   },
   FILE: {
     label: 'SFTP·로컬 파일 연계',
     stage: 4,
     requires: ['JOB'],
     protocols: ['SFTP', 'LOCAL_FILE'],
-    codes: {JOB_TYPE: ['DB_TO_FILE', 'FILE_TO_DB', 'FILE_TO_FILE'], ALERT_EVENT: ['FILE_MISSING', 'FILE_SEND_FAIL'], KEY_USAGE: ['SSH_KEY', 'FILE_CREDENTIAL']}
+    codes: {RETRY_SCOPE: ['FAILED_FILES', 'CHK_ONLY'], JOB_TYPE: ['DB_TO_FILE', 'FILE_TO_DB', 'FILE_TO_FILE'], ALERT_EVENT: ['FILE_MISSING', 'FILE_SEND_FAIL'], KEY_USAGE: ['SSH_KEY', 'FILE_CREDENTIAL']}
   },
   JDBC: {
     label: 'DB(JDBC) 연계',
     stage: 5,
     requires: ['JOB'],
     protocols: ['JDBC'],
-    codes: {JOB_TYPE: ['DB_TO_DB', 'DB_TO_SEND', 'DB_TO_FILE', 'FILE_TO_DB'], ALERT_EVENT: ['DB_FAIL', 'SRC_UPDATE_FAIL'], KEY_USAGE: ['DB_CREDENTIAL']}
+    codes: {RETRY_SCOPE: ['FAILED_RECORDS', 'SRC_UPDATE_ONLY'], JOB_TYPE: ['DB_TO_DB', 'DB_TO_SEND', 'DB_TO_FILE', 'FILE_TO_DB'], ALERT_EVENT: ['DB_FAIL', 'SRC_UPDATE_FAIL'], KEY_USAGE: ['DB_CREDENTIAL']}
   },
   // EDI는 파일 연계의 전문 형식이라 FILE(→ JOB)이 켜져 있어야 한다(FILE 없이 EDI만 켜지는 조합 금지).
   EDI: {label: 'EDI 전문 형식', stage: 6, requires: ['FILE'], codes: {FILE_FORMAT: ['EDI'], EDI_STANDARD: ['EDIFACT', 'X12']}}
@@ -60,7 +64,7 @@ export const allModules = Object.keys(featureModules) as FeatureModule[];
  * (확인되지 않은 기능을 열지 않는다, 의견서 06). 서버는 로그인 세션에 항상 목록을 명시해 내려준다.
  */
 export function effectiveModules(given?: readonly string[]): ReadonlySet<FeatureModule> {
-  const on = new Set<FeatureModule>(given ? (given.filter(m => m in featureModules) as FeatureModule[]) : []);
+  const on = new Set<FeatureModule>(given ? (given.filter(m => Object.prototype.hasOwnProperty.call(featureModules, m)) as FeatureModule[]) : []);
   on.add('GATEWAY');
   // 선행 모듈이 빠진 모듈을 더 바뀌지 않을 때까지 뺀다(예: JOB이 꺼지면 FILE, 그다음 EDI).
   for (let changed = true; changed; ) {
@@ -81,14 +85,13 @@ export function menuEnabled(route: string, on: ReadonlySet<FeatureModule>): bool
 /** 프로토콜 코드가 켜진 모듈에 속하는가. */
 export function protocolEnabled(code: string, on: ReadonlySet<FeatureModule>): boolean {
   const owner = allModules.find(m => featureModules[m].protocols?.includes(code));
-  return !owner || on.has(owner);
+  return !!owner && on.has(owner);
 }
 /**
  * 꺼진 모듈의 선택 값을 공통 코드에서 뺀다. 프로토콜 그룹은 프로토콜 소유 모듈로, 그 밖은 모듈의 codes 표로 판단한다.
  * 한 코드가 여러 모듈에 걸치면(예: DB → 파일은 JDBC·FILE) 모두 켜져 있어야 남는다.
  */
 export function codesForModules(codes: CodeBook, on: ReadonlySet<FeatureModule>): CodeBook {
-  if (on.size === allModules.length) return codes;
   const hide = new Map<string, Set<string>>();
   for (const m of allModules) {
     if (on.has(m)) continue;
@@ -97,6 +100,11 @@ export function codesForModules(codes: CodeBook, on: ReadonlySet<FeatureModule>)
       list.forEach(c => s.add(c));
       hide.set(g, s);
     }
+  }
+  // 메시지 수신은 두 브로커 중 하나만 있어도 가능하다.
+  if (!on.has('KAFKA') && !on.has('RABBITMQ')) {
+    for (const group of ['TRIGGER_TYPE', 'TRADE_KIND'])
+      hide.set(group, new Set([...(hide.get(group) || []), 'MESSAGE']));
   }
   const out: Record<string, CodeBook[string]> = {};
   for (const [g, items] of Object.entries(codes))

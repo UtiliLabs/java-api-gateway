@@ -1,9 +1,15 @@
 /**
- * 등록 ID 명명 표준(02 §3.7 · 04 U31). 메뉴(대상 유형)별로 형식·예시·검증을 한곳에서 정의하고
- * 모든 등록 화면(단건·복사등록·엑셀)이 같은 규칙을 사용한다. 서버는 같은 규칙으로 다시 검증한다.
+ * 등록 ID 명명 표준(02 §3.7 · 04 U31 · U97). 메뉴(대상 유형)별 **추천 형식**·예시·다음 번호 제안을 한곳에서 정의하고
+ * 모든 등록 화면(단건·복사등록·엑셀)이 같은 규칙을 사용한다.
  *
- * 원칙
- * - 영문 대문자·숫자·하이픈(-)만 사용하고 공백·한글·소문자를 쓰지 않는다(Scope·로그인 ID는 예외: 소문자 관례).
+ * 추천과 강제의 경계(04 U97)
+ * - 형식(유형 코드-시스템 코드-번호 등)은 **추천**이다. 현장마다 기존 체계가 있으므로 다른 형식도 저장한다(화면은 '추천 형식과 다름' 안내만).
+ * - 강제는 안전 최소한만: 허용 문자(영문·숫자·- _ . :)·길이 2~64자·공백/제어문자 금지(ID가 URL·로그·토큰·파일명에 그대로 쓰이므로),
+ *   대소문자 무시 중복 금지, 등록 후 변경 불가. 서버도 이 최소 규칙만 다시 검증한다.
+ * - 시스템이 만드는 ID(신청·적용·실행·감사·이관·통제·메뉴)는 자동 부여이며 입력 대상이 아니다.
+ *
+ * 추천 형식의 원칙
+ * - 영문 대문자·숫자·하이픈(-)을 권장한다(Scope·로그인 ID는 소문자 관례).
  * - 업무 대상은 "시스템 코드"(공통 코드 SYSTEM_CODE, 영문 대문자 2~4자)를 포함해 어느 시스템 것인지 ID만 보고 알 수 있게 한다.
  * - 일련번호는 자릿수를 고정(001, 0001)해 정렬·검색이 어긋나지 않게 한다.
  * - 이력·신청·토큰처럼 시스템이 만드는 ID는 자동 부여하며 사용자가 입력하지 않는다.
@@ -85,21 +91,23 @@ export const protocolLetter: Readonly<Record<string, string>> = {HTTP: 'H', HTTP
  * @param protocol 프로토콜 계열 코드(HTTP·HTTPS·TCP·KAFKA·RABBITMQ·SFTP·LOCAL_FILE·JDBC)
  */
 export const adapterTypeCode = (protocol: string) => (protocolLetter[protocol.toUpperCase()] ? 'AD' + protocolLetter[protocol.toUpperCase()] : '');
-/** 'AD?-번호 4자리' 풀이(예: ADH-0001 → Adapter · HTTP/HTTPS · 1번). 이전 형식(SAH-ORD-001 등)은 '이전 형식 ID'로 읽는다. */
+/** Adapter ID 풀이(예: ADH-ACC-0001 → Adapter · HTTP/HTTPS · 시스템 ACC · 1번, ADH-0001 → Adapter · HTTP/HTTPS · 1번). 이전 형식(SAH-ORD-001 등)은 '이전 형식 ID'로 읽는다. */
 const explainAdapter = (v: string) => {
+  const r = /^(AD[HTKRSLJ])-([A-Z]{2,4})-(\d{4})$/.exec(v);
+  if (r) return `${typeNames[r[1]]} · ${sysName(r[2])} · ${Number(r[3])}번`;
   const m = /^(AD[HTKRSLJ])-(\d{4})$/.exec(v);
   if (m) return `${typeNames[m[1]]} · ${Number(m[2])}번`;
-  return /^[ST]A[HKRTDSL]-[A-Z]{2,4}-\d{3}$/.test(v) ? '이전 형식 ID(U79 전 등록) · 그대로 유효하며 참조는 내부 키로 유지' : '';
+  return /^[ST]A[HKRTDSL]-[A-Z]{2,4}-\d{3}$/.test(v) ? '이전 형식 ID · 그대로 유효하며 참조는 내부 키로 유지' : '';
 };
 
 export const idStandards: Readonly<Record<string, IdStandard>> = {
   adapters: {
     label: 'Adapter ID',
-    format: 'AD+프로토콜-번호 4자리',
-    pattern: /^AD[HTKRSLJ]-\d{4}$/,
-    example: 'ADH-0001',
-    rule: 'AD(Adapter) + 프로토콜 한 글자(H=HTTP/HTTPS, T=TCP, K=Kafka, R=RabbitMQ, S=SFTP, L=로컬 디렉터리, J=JDBC) + 번호 4자리. 프로토콜을 고르면 앞 세 글자가 자동으로 붙고 다음 번호를 제안합니다. 수신·송신 구분은 ID에 넣지 않습니다(통신 설정이 정함). 무슨 시스템인지는 Adapter 이름으로 알립니다. U79 이전에 등록된 SAH·TAH 형식 ID는 읽기·수정·참조에만 그대로 쓰고, 새 등록·복사·엑셀 신규 행에는 새 AD 번호를 받습니다(이관은 원본 ID 유지). 번호는 프로토콜별 0001~9999이며 동시에 등록해도 서버가 겹치지 않게 다시 부여합니다.',
-    sequence: seq(/^(AD[HTKRSLJ])(?:-|$)/, 4),
+    format: 'AD+프로토콜-시스템 코드-번호 4자리',
+    pattern: /^AD[HTKRSLJ]-[A-Z]{2,4}-\d{4}$/,
+    example: 'ADH-ACC-0001',
+    rule: '추천 형식: AD(Adapter) + 프로토콜 한 글자(H=HTTP/HTTPS, T=TCP, K=Kafka, R=RabbitMQ, S=SFTP, L=로컬 디렉터리, J=JDBC) + 상대 시스템 코드(예: ACC 계좌 서버) + 번호 4자리. 예: 계좌 서버와 HTTP로 통신하는 Adapter → ADH-ACC-0001. 앞부분(ADH-ACC)까지 입력하면 다음 번호를 제안합니다. 수신·송신 구분은 ID에 넣지 않습니다(통신 설정이 정함). 추천 형식은 강제가 아니며, 회사 체계에 맞는 다른 ID(예: ADH-0001, ERP_GW_01)도 허용 문자·길이만 지키면 저장됩니다. 엑셀 신규 행은 ID를 ADH-ACC처럼 앞부분까지 적으면 그 다음 번호를, 비우거나 NEW-1로 적으면 AD+프로토콜-번호 4자리를 저장할 때 발급합니다.',
+    sequence: seq(/^(AD[HTKRSLJ]-[A-Z]{2,4})(?:-|$)/, 4),
     explain: v => explainAdapter(v)
   },
   apis: {
@@ -149,11 +157,11 @@ export const idStandards: Readonly<Record<string, IdStandard>> = {
     format: 'CAL-용도 코드-번호 4자리',
     pattern: /^CAL-[A-Z]{2,4}-\d{4}$/,
     example: 'CAL-COM-0001',
-    rule: 'CAL(영업일 캘린더) + 용도 코드(COM 회사 공통, FIN 금융기관, 기관 코드 등) + 번호. 해마다 새로 만들지 않고 같은 캘린더에 연도를 더합니다.',
+    rule: 'CAL(캘린더) + 용도 코드(COM 회사 공통, FIN 금융기관, 기관 코드 등) + 번호. 해마다 새로 만들지 않고 같은 캘린더에 연도를 더합니다.',
     sequence: seq(/^(CAL-[A-Z]{2,4})(?:-|$)/, 4),
     explain: v => {
       const m = /^CAL-([A-Z]{2,4})-(\d{4})$/.exec(v);
-      return m ? `영업일 캘린더 · ${m[1] === 'COM' ? '회사 공통' : '용도 ' + m[1]} · ${Number(m[2])}번` : '';
+      return m ? `캘린더 · ${m[1] === 'COM' ? '회사 공통' : '용도 ' + m[1]} · ${Number(m[2])}번` : '';
     }
   },
   clients: typed('Client ID', ['CLI'], 'CLI-SHOP-001', 'CLI + 호출하는 시스템 코드(목록의 \'시스템\') + 번호. 같은 시스템이 용도별로 Client를 여러 개 쓰면 번호로 구분합니다. 토큰·로그에 그대로 남습니다.'),
@@ -227,20 +235,62 @@ export const idStandards: Readonly<Record<string, IdStandard>> = {
 };
 
 /**
- * 형식 오류 문구. 표준이 없는 대상은 빈 문자열(서버 기본 검증만 적용).
- * @param typeCode 유형 코드가 다른 입력값으로 정해지는 대상(Adapter: 방향+프로토콜)이면 그 코드. ID 앞부분과 다르면 오류다.
+ * 등록 ID → 그 항목을 여는 메뉴(route id). 상세 화면의 ID 링크와 감사 대상 이동이 같은 표를 쓴다.
+ * 유형 코드만으로 메뉴가 정해지는 ID만 다룬다. 알 수 없는 형식은 빈 문자열(링크를 만들지 않는다).
+ * 거래 코드(TRX-)는 거래 등록 관리로 보내며, 처리 단계 거래면 그 화면이 알아서 해당 상세를 연다(04 U89).
  */
-export function idError(screen: string, value: string, typeCode?: string): string {
+const menuByType: Readonly<Record<string, string>> = {
+  TRX: 'apis', VAL: 'value-validation', FWD: 'value-assignment', RSP: 'response-mapping', TRF: 'traffic-control',
+  TMO: 'communication-policies', HLC: 'communication-policies', ASY: 'communication-policies',
+  ATH: 'auth-policies', TKN: 'auth-policies', IDP: 'auth-policies', KEY: 'keys-certificates', CRT: 'keys-certificates', SEC: 'keys-certificates',
+  CLI: 'clients', ALT: 'notifications', NTF: 'notification-recipients', CTL: 'service-controls', REQ: 'api-requests',
+  DEP: 'deployment-history', PKG: 'config-transfer', SCH: 'schedules', CAL: 'calendars', RUN: 'executions', JAG: 'instances'
+};
+/** ID가 가리키는 [메뉴, 열 항목 ID]. 통신 설정 ID(ADH-0001-S01)는 그 설정을 가진 Adapter 상세를 연다. 알 수 없으면 null. */
+export function recordOfId(id: string): {readonly route: string; readonly openId: string} | null {
+  // 추천 형식(ADH-ACC-0001)과 짧은 형식(ADH-0001) 모두 읽는다. 그 밖의 자유 형식 ID는 접두어로 메뉴를 알 수 없어 링크를 만들지 않는다(실서버는 참조 유형을 함께 준다, 04 U97).
+  const adapter = /^AD[HTKRSLJ]-(?:[A-Z]{2,4}-)?\d{4}/.exec(id)?.[0];
+  if (adapter) return {route: 'adapters', openId: adapter};
+  const type = id.slice(0, id.indexOf('-'));
+  return Object.hasOwn(menuByType, type) ? {route: menuByType[type], openId: id} : null;
+}
+
+/** 강제하는 최소 규칙(04 U97): 영문·숫자로 시작, 영문·숫자·- _ . : 만, 2~64자. Scope(ord.write)·코드(SYSTEM_CODE.ORD)·로그인 ID(ops.kim)도 이 안에 든다. */
+export const ID_ALLOWED = /^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$/;
+
+/**
+ * 저장을 막는 오류 문구(강제 최소 규칙만). 추천 형식과 다른 것은 오류가 아니다(`idAdvice`). 자동 부여 대상은 빈 문자열.
+ * 중복(대소문자 무시)은 기존 목록을 아는 호출부·서버가 따로 확인한다.
+ */
+export function idError(screen: string, value: string): string {
   const s = idStandards[screen];
-  if (!s || s.auto) return '';
-  if (!value.trim() || (typeCode && value === typeCode + '-')) return `${s.label}를 입력하세요. 예: ${typeCode ? typeCode + s.example.slice(3) : s.example}`;
-  if (/\s/.test(value)) return `${s.label}에는 공백을 쓸 수 없습니다.`;
-  if (typeCode && !value.startsWith(typeCode + '-')) return `${s.label} 앞 세 글자는 선택한 프로토콜에 맞게 ${typeCode}여야 합니다.`;
-  if (!s.pattern.test(value)) return `${s.label} 형식이 맞지 않습니다. 형식: ${s.format} · 예: ${s.example}`;
-  // 일련번호는 1부터다(0000·000은 발급하지 않음). 입력·복사·엑셀·서버 검증이 같은 규칙을 쓴다.
-  if (s.sequence && /-0+$/.test(value)) return `${s.label} 번호는 1부터 시작합니다. 예: ${s.example}`;
+  if (s?.auto) return '';
+  const label = s?.label || 'ID';
+  if (!value.trim()) return `${label}를 입력하세요.${s ? ` 추천 형식 예: ${s.example}` : ''}`;
+  if (/[\s\x00-\x1f\x7f]/.test(value)) return `${label}에는 공백·제어 문자를 쓸 수 없습니다.`;
+  if (value.length < 2 || value.length > 64) return `${label}는 2~64자로 입력하세요.`;
+  if (!ID_ALLOWED.test(value)) return `${label}는 영문·숫자로 시작하고 영문·숫자·- _ . : 만 쓸 수 있습니다.`;
   return '';
 }
+
+/**
+ * 추천 형식과 다를 때의 안내(저장은 막지 않는다, 04 U97). 같으면 빈 문자열.
+ * @param typeCode 다른 입력값으로 정해지는 추천 앞부분(Adapter: 프로토콜 → ADH 등). 앞부분이 다르면 그것도 안내한다.
+ */
+export function idAdvice(screen: string, value: string, typeCode?: string): string {
+  const s = idStandards[screen];
+  if (!s || s.auto || !value || idError(screen, value)) return '';
+  const example = typeCode ? typeCode + s.example.slice(3) : s.example;
+  if (typeCode && !value.startsWith(typeCode + '-')) return `추천 형식과 다릅니다(그대로 저장할 수 있습니다). 추천 예: ${example}`;
+  if (!s.pattern.test(value) || (s.sequence && /-0+$/.test(value))) return `추천 형식과 다릅니다(그대로 저장할 수 있습니다). 추천 예: ${example}`;
+  return '';
+}
+
+/** 대소문자를 무시한 중복 여부(ADH-ACC-0001과 adh-acc-0001은 같은 ID로 본다, 04 U97). */
+export const idTaken = (value: string, existing: readonly string[]) => !!value && existing.some(x => idCompareKey(x) === idCompareKey(value));
+
+/** 등록 ID의 중복 검사에만 사용한다. 원래 표기와 저장된 참조는 대소문자를 보존한다(04 U98). */
+export const idCompareKey = (value: string) => value.toUpperCase();
 
 /** 다음 일련번호 제안. 입력값(또는 예시)의 접두어로 기존 ID 중 최대 번호 + 1을 만든다. */
 export function nextId(screen: string, value: string, existing: readonly string[]): string | null {
@@ -249,9 +299,9 @@ export function nextId(screen: string, value: string, existing: readonly string[
   // 입력에서 접두어를 못 찾으면 고정 접두어(ALT- 등)일 때만 예시 접두어를 쓴다(ORD 같은 예시 값을 임의 제안하지 않는다).
   const prefix = s.sequence.prefix(value) ?? (s.sequence.fixed ? s.sequence.prefix(s.example) : null);
   if (!prefix) return null;
-  const re = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-(\\d{${s.sequence.digits}})$`);
+  const re = new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-(\\d{${s.sequence.digits}})$`, 'i');
   const max = existing.reduce((m, id) => Math.max(m, Number(re.exec(id)?.[1] || 0)), 0);
-  // 번호 소진(예: ADH-9999 다음): 제안하지 않는다. 서버도 자릿수를 늘리지 않고 등록을 거절한다(04 U81 `ADAPTER_ID_EXHAUSTED`).
+  // 번호 소진(예: ADH-9999 다음): 제안하지 않는다. 직접 입력한 다른 ID의 등록은 허용한다(04 U98).
   if (max + 1 >= 10 ** s.sequence.digits) return null;
   return `${prefix}-${String(max + 1).padStart(s.sequence.digits, '0')}`;
 }

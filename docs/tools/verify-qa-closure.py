@@ -57,6 +57,9 @@ def validate(q,f,a,pins):
  def doc(p):
   if p not in docs:docs[p]=Document(path(p))
   return docs[p]
+ def mdlines(p):
+  if p not in docs:docs[p]=path(p).read_text(encoding='utf-8').replace('\r\n','\n').split('\n')
+  return docs[p]
  for u in q['other_gate_units']['G07']:
   r=fm[u['id']];req(r['state']==u['state'] and r['conditions'] and r['workstream']==u['workstream'],'기능 색인 상태 불일치 '+u['id']);req(u['acceptance_ref']=='docs/artifacts/qa-feature-conditions.json#'+u['id'],'기능 원천 링크 불일치');req(digest(path(r['source_file']))==f['source_sha256'],'기능 원문 해시 불일치')
   for source in r['related_contracts']:path(source)
@@ -66,13 +69,17 @@ def validate(q,f,a,pins):
    if u.get('evidence_kind')=='current':
     pin=next((z for z in records if z['gate']=='G07' and z['id']==u['id']),None)
     req(u['state']=='PASS' and pin and pin.get('evidence_kind')=='current' and c.get('evidence_ref')==pin.get('evidence_file')==u.get('evidence_ref') and c.get('condition_ref')==c['id'],'현행 합격 증거 연결 누락')
-    e=json.loads(path(c['evidence_ref']).read_text())['conditions'][c['id']];req(e['judgment']=='PASS_A_SCOPE' and e['source_sha256']==c['sha256'] and e['paragraph']==c['paragraph_1based'] and bool(e['basis']),'현행 조건 증거 불일치')
+    e=json.loads(path(c['evidence_ref']).read_text(encoding='utf-8'))['conditions'][c['id']];req(e['judgment']=='PASS_A_SCOPE' and e['source_sha256']==c['sha256'] and e['paragraph']==c['paragraph_1based'] and bool(e['basis']),'현행 조건 증거 불일치')
    req(c['state']==(('CURRENT_UNIT_PASS' if u.get('evidence_kind')=='current' else 'PRESERVED_UNIT_PASS') if u['state']=='PASS' else 'UNVERIFIED'),'조건 판정 불일치')
  for p,h in a['source_sha256'].items():req(digest(path(p))==h,'업무 원문 해시 불일치')
  am={r['id']:r for r in a['areas']};req(len(am)==len(a['areas'])==32,'업무 색인 중복/누락')
  for x in areas:
   r=am[x['id']];req(x['acceptance_ref']=='docs/artifacts/qa-area-conditions.json#'+x['id'],'업무 원천 링크 불일치');req(all(v['acceptance_ref']==x['acceptance_ref'] for v in x['gates'].values()),'업무 관문 링크 불일치');req(r['workstream']==x['workstream'] and set(c['id'] for c in r['actions'])==set(x['source_action_ids']+x['additional_qa_ids']) and len(r['actions'])==len(x['source_action_ids']+x['additional_qa_ids']),'행위 색인 불일치 '+x['id'])
   for c in r['actions']:
+   # 02는 04 U96으로 md(줄 단위)로 옮겼다. 줄 고정 행위는 그 줄의 텍스트 해시를 본다.
+   if 'line_1based' in c:
+    lines=mdlines(c['source_file']);req(0<c['line_1based']<=len(lines) and text_digest(lines[c['line_1based']-1])==c['sha256'],'행위 원문 줄 불일치 '+c['id'])
+    req(c['state']=='UNVERIFIED','새 행위 합격에는 별도 실제 증거 검토 필요');continue
    d=doc(c['source_file']);
    if 'table' in c:
     cells=[v.text for v in d.tables[c['table']-1].rows[c['row']-1].cells];req(text_digest('\n'.join(cells))==c['cells_sha256'],'행위 원문 표 불일치 '+c['id'])
@@ -90,7 +97,7 @@ def validate(q,f,a,pins):
  for code,prefix,n in [('C259','VR',8),('C260','TLS',10)]:
   v=ext[code];req(v.get('approval') and digest(path(v['contract']))==v['contract_sha256'],'추가 승인/소유 계약 불일치');extra=v['units'];req(len(extra)==n and {u['id'] for u in extra}=={f'{prefix}-{i:02}' for i in range(1,n+1)},'추가 단위 중복/누락')
   for u in extra:
-   req(u['state'] in {'OPEN','PARTIAL'} and u['gate']=='G07' and u['workstream'] in ws,'미완전 근거 PASS 또는 연결 오류');req(u['source']==v['contract'] and u['source_section']==u['id'] and u['id'] in path(u['source']).read_text(),'추가 원문 누락');req(all(u.get(k) for k in ['remaining','method','exit','reuse','related_gates']),'잔여 조건 누락')
+   req(u['state'] in {'OPEN','PARTIAL'} and u['gate']=='G07' and u['workstream'] in ws,'미완전 근거 PASS 또는 연결 오류');req(u['source']==v['contract'] and u['source_section']==u['id'] and u['id'] in path(u['source']).read_text(encoding='utf-8'),'추가 원문 누락');req(all(u.get(k) for k in ['remaining','method','exit','reuse','related_gates']),'잔여 조건 누락')
    for e in u.get('evidence_partial',[]):path(e)
   req(v['summary']=={'total':n,'passed':0,'remaining':n},'추가 집계 불일치');extension_count+=n
  c=q['reinforcements']['C261'];req(c['new_units']==0 and c['state']=='PARTIAL' and c['approval'],'C261 분모/판정 오류');req(digest(path(c['contract']))==c['contract_sha256'],'C261 계약 원천 변조');req(set(c['existing_units'])=={'MTR-003','MTR-004','HA-006','OPS-004','OPS-007','ERR-004'} and all(fm[i]['state']=='PARTIAL' for i in c['existing_units']),'C261 기존 기능 추적 누락/허위 승격');req(set(c['areas'])=={'U01','U02','U13','U21'},'C261 UI 추적 누락');[path(e) for e in c['evidence']]

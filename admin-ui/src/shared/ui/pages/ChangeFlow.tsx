@@ -14,8 +14,8 @@ export interface ChangeFlowCounts {
   failed?: number;
 }
 const steps: readonly {id: ChangeStep; label: string; route?: string; count: keyof ChangeFlowCounts; hint: string}[] = [
-  {id: 'save', label: '변경 후보 저장', count: 'save', hint: '각 설정 메뉴에서 저장합니다. 저장만으로는 운영에 반영되지 않습니다.'},
-  {id: 'approve', label: '승인', route: 'approvals', count: 'approve', hint: '승인 관리에서 승인·반려합니다. 승인 생략 메뉴는 이 단계를 건너뜁니다.'},
+  {id: 'save', label: '변경 저장', count: 'save', hint: '각 설정 메뉴에서 저장합니다. 저장만으로는 운영에 반영되지 않습니다.'},
+  {id: 'approve', label: '승인', route: 'approvals', count: 'approve', hint: '승인 관리에서 승인·반려합니다. 관리 메뉴와 승인 권한자의 즉시 승인은 이 단계를 건너뜁니다.'},
   {id: 'apply', label: '설정 적용', route: 'sync-management', count: 'apply', hint: '설정 적용 관리 [적용 대기]에서 인스턴스에 적용합니다(재시작 없음).'},
   {id: 'result', label: '적용 결과', route: 'deployment-history', count: 'failed', hint: '[적용 이력]에서 인스턴스별 결과를 보고 실패한 인스턴스만 재적용합니다.'}
 ];
@@ -62,7 +62,6 @@ export function ChangeFlow(props: {
           );
         })}
       </ol>
-      <small className="muted">파일 로그 레벨·서비스 통제·계정·권한은 저장 즉시 반영되어 이 흐름을 거치지 않습니다.</small>
     </nav>
   );
 }

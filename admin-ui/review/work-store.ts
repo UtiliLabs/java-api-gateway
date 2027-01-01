@@ -16,7 +16,6 @@ export function createWorkStore(
   user: () => string,
   has: (key: string) => boolean,
   canSync: () => boolean,
-  selfApproval: () => boolean,
   deployments: () => readonly DeploymentEvidence[]
 ): WorkPort {
   return {
@@ -34,7 +33,7 @@ export function createWorkStore(
       };
       const approve: WorkItem[] = has('api-requests:approve')
         ? requests
-            .filter(r => r[8] === '승인 대기' && (idOf(r[6]) !== me || selfApproval()))
+            .filter(r => r[8] === '승인 대기')
             .map(r => ({
               id: 'approve:' + r[0],
               kind: 'approve',

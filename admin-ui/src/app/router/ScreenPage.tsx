@@ -14,7 +14,7 @@ import {SettingsWorkbook} from '../../features/configuration-management/componen
 import type {WorkbookKind} from '../../shared/api/settings-workbook-port';
 import {MessageMap, messageText} from '../../shared/messages/catalog';
 import {ScreenTabs} from '../../shared/ui/pages/ScreenTabs';
-import {screenTabs} from './catalog';
+import {screenTabs, standaloneTabs, tabParent} from './catalog';
 import {DbLogException} from '../../features/log-settings/components/DbLogException';
 import {DbLogPolicy} from '../../features/log-settings/components/DbLogPolicy';
 import {ChangeFlow, ChangeFlowCounts} from '../../shared/ui/pages/ChangeFlow';
@@ -53,6 +53,7 @@ import {DeploymentDetail} from '../../features/deployment-history/components/Dep
 import {deploymentSearchFields} from '../../features/deployment-history/model/deployment-search';
 import {DetailFields} from '../../shared/ui/pages/DetailFields';
 import {DetailSections} from '../../shared/ui/pages/DetailSections';
+import {Section} from '../../shared/ui/pages/Section';
 import type {DetailView, RouteTo} from '../../shared/ui/pages/detail-view';
 import {ApprovalRequestDetail} from '../../features/api-approval/components/ApprovalRequestDetail';
 import {RecordPage} from '../../shared/ui/pages/RecordPage';
@@ -76,8 +77,6 @@ interface Props {
   permissions?: Permissions;
   /** 로그인 ID(본인 신청 승인 금지 판정). */
   user?: string;
-  /** 시스템 관리자 자격(AP01): 본인 신청 건 자체 승인 가능. */
-  selfApproval?: boolean;
   /**
    * 다른 화면에서 넘어올 때 미리 채울 이력 추가 조건(예: 거래 통계 → 거래 로그 조회, 04 U55).
    * 조건 이름은 검색 항목 표시 이름이며, 없는 항목은 무시한다. 기간은 기본(최대 24시간) 그대로 둔다.
@@ -85,7 +84,11 @@ interface Props {
   initialConditions?: readonly {label: string; value: string}[];
   /** 첫 조회 뒤 바로 열 상세 키(알림 종의 처리할 일). 없으면(이미 처리·삭제) 목록에 안내한다. */
   openId?: string;
-  /** 상세 하단 '변경·적용 처리' 영역 렌더러(설정형 메뉴, 권한자). */
+  /** 업무 상세 섹션 뒤에 이어 붙일 전용 섹션(권한 그룹의 메뉴·버튼 권한 표). */
+  detailContent?: (row: Row) => React.ReactNode;
+  /** 상세 맨 위 '변경 중인 내용' 렌더러(저장 → 승인 → 적용을 거치는 메뉴). */
+  detailChange?: (row: Row) => React.ReactNode;
+  /** 상세 맨 아래 '업무 조치' 섹션 렌더러. */
   detailOperations?: (row: Row) => React.ReactNode;
   /** 상세 조치·입력 저장 후 증가. 변경되면 목록과 열린 상세를 다시 조회한다(검색·페이지 상태는 유지). */
   revision?: number;
@@ -131,7 +134,7 @@ interface State {
   historyRevision: number;
   /** 이력 검색 패널에서 적용한 추가 조건. */
   historyExtra: SearchSlot[];
-  /** 연관 이동이 넘긴 원래 기간이 24시간을 넘을 때 그 기간(구간 선택 표시용, 04 U83). */
+  /** 다른 화면이 넘긴 원래 기간이 24시간을 넘을 때 그 기간(구간 선택 표시용, 04 U83). */
   linkedRange?: {from: string; to: string} | null;
   references: readonly ApiReference[];
   rows: readonly Row[];
@@ -204,7 +207,7 @@ export class ScreenPage extends React.Component<Props, State> {
   /** 상세 요청 순번. 마지막 요청의 응답만 반영한다(화면 상태가 아직 반영되지 않았어도 순번으로 판정). */
   private detailSeq = 0;
   /**
-   * 상세를 읽는 단일 경로. 목록 클릭·알림·연관 링크(openId)·재조회가 모두 이 함수를 쓴다.
+   * 상세를 읽는 단일 경로. 목록 클릭·알림·ID 링크(openId)·재조회가 모두 이 함수를 쓴다.
    * 같은 화면·같은 ID면 진입점과 응답 속도에 관계없이 같은 상세가 뜬다.
    */
   private loadDetail = (id: string) => {
@@ -282,7 +285,10 @@ export class ScreenPage extends React.Component<Props, State> {
       if (ask && !this.opened && this.alive && g === this.generation) {
         this.opened = true;
         const row = records.find(r => this.detailKey(r.row) === ask)?.row;
+        // 같은 메뉴의 하위 화면(예: 거래 등록 관리 → 처리 단계 거래)은 같은 ID 체계를 쓰므로 거기서 한 번 더 찾는다(04 U89).
+        const child = Object.keys(tabParent).find(c => tabParent[c] === this.props.screen.id && !standaloneTabs.has(c));
         if (row) this.open({mode: 'detail', row});
+        else if (child) this.props.route(child, undefined, ask);
         else this.setState({message: `${ask} 항목을 찾지 못했습니다. 이미 처리되었거나 삭제되었을 수 있습니다.`});
       }
     } catch (e) {
@@ -338,6 +344,23 @@ export class ScreenPage extends React.Component<Props, State> {
     this.close();
     void this.load();
   };
+  /** 상세 아래 '등록 및 수정 정보'(기록 메뉴는 '기록 저장 정보'). 감사 값을 주는 메뉴만 둔다. */
+  private metadataOf = (row: Row) => {
+    const id = this.props.screen.id;
+    if (!managedAuditScreens.has(id) && !logRegistrationScreens.has(id)) return undefined;
+    const log = logRegistrationScreens.has(id);
+    return (
+      <Section title={log ? '기록 저장 정보' : '등록 및 수정 정보'}>
+        <DetailFields
+          fields={
+            log
+              ? [['등록일시', storedValue(this.state.audit.get(row))]]
+              : auditColumns.map((c, i) => [c, auditValues(this.state.audit.get(row))[i]] as const)
+          }
+        />
+      </Section>
+    );
+  };
   private deploymentFor = (r: Row) => {
     const rows = this.state.deployment?.records.filter(e => e.id === r[0]);
     return rows?.length === 1 && (!rows[0].sample || this.props.port.review) ? rows[0] : undefined;
@@ -351,31 +374,23 @@ export class ScreenPage extends React.Component<Props, State> {
   private renderReferences = (row: Row) => {
     const r = this.referenceFor(row);
     return (
-      <section className="api-references" aria-label="거래 참조 관계">
-        <h3>등록 참조 관계</h3>
-        {r ? (
-          <dl className="reference-grid">
-            {[
+      r && (
+        <Section title="참조 설정">
+          <DetailFields
+            fields={[
               ['Client / 시스템·채널', r.client],
               ['Scope', r.scope],
               ['값 추출 항목', r.extraction],
               ['요청 / 응답', r.format],
               ['참조 정책', r.policies]
-            ].map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value || '—'}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : (
-          <p>조회된 등록 참조 관계가 없습니다.</p>
-        )}
-      </section>
+            ]}
+          />
+        </Section>
+      )
     );
   };
   /**
-   * 일반 목록의 연관 조회 조건(표시 이름 → 이 화면 검색 칸 키). 검색 항목 이름은 목록 열 이름과 같으므로(04 U61)
+   * 다른 화면에서 넘어온 조회 조건(표시 이름 → 이 화면 검색 칸 키). 검색 항목 이름은 목록 열 이름과 같으므로(04 U61)
    * 다른 화면이 열 이름으로 조건을 넘기면 그대로 채워 조회한다. 이 화면에 없는 조건은 버린다.
    */
   private listConditions(): SearchSlot[] {
@@ -404,7 +419,7 @@ export class ScreenPage extends React.Component<Props, State> {
     return asks.filter(a => !labels.includes(a.label)).map(a => `${a.label}=${a.value}`);
   }
   /**
-   * 연관 이동이 넘긴 기간('기간' = 'yyyy-MM-ddTHH:mm:ss~yyyy-MM-ddTHH:mm:ss'). 조회 상한(24시간, 04 U56)을 넘으면
+   * 다른 화면이 넘긴 기간('기간' = 'yyyy-MM-ddTHH:mm:ss~yyyy-MM-ddTHH:mm:ss'). 조회 상한(24시간, 04 U56)을 넘으면
    * 원래 기간을 range로 함께 돌려주고 마지막 24시간을 기본 제안 구간으로 연다. 화면은 구간 선택(LinkedRangePicker)으로
    * 원래 기간과 지금 구간을 보이고 사용자가 다른 24시간을 고른다(04 U83: 자동 축소 금지).
    */
@@ -435,9 +450,9 @@ export class ScreenPage extends React.Component<Props, State> {
     this.setState(s => ({historyQuery: query, historyExtra, historyRevision: s.historyRevision + 1}));
     void this.load();
   };
-  /** 엑셀 다운로드(02 UI-48): 사유가 필요한 메뉴는 사유를 먼저 받는다. 서버가 식별자로 다시 조회해 파일을 만든다. */
   /** 마지막으로 누른 내려받기의 목록 열·표시 행(파일 열 = 목록 열, 파일 행 = 검색 결과 전체). */
   private exportTable?: {columns: readonly string[]; values: readonly (readonly string[])[]};
+  /** 엑셀 다운로드(02 UI-48): 사유가 필요한 메뉴는 사유를 먼저 받는다. 서버가 식별자로 다시 조회해 파일을 만든다. */
   private exportIds = (ids: readonly string[], table?: {columns: readonly string[]; values: readonly (readonly string[])[]}) => {
     this.exportTable = table;
     if (excelNeedsReason(this.props.screen.id)) this.setState({exportAsk: ids, exportReason: '', exportError: ''});
@@ -502,7 +517,8 @@ export class ScreenPage extends React.Component<Props, State> {
     const edit = screen.editable;
     const isDb = screen.id === 'log-settings';
     const exceptionDetail = isDb && d?.row && d.row[0] !== 'LOG-DEFAULT';
-    const logs = screen.id === 'log-settings' || screen.id === 'log-settings-file';
+    // 환경 공통 정책(LOG-DEFAULT)은 저장 방식·보존·적재 설정을 가진 전용 상세·수정 화면이다.
+    const defaultPolicy = isDb && d?.mode === 'detail' && d.row?.[0] === 'LOG-DEFAULT';
     return (
       <div
         className={
@@ -528,24 +544,7 @@ export class ScreenPage extends React.Component<Props, State> {
             counts={{'sync-management': this.state.flow?.apply}}
           />
           <SectionToolbar title={null} />
-          {screen.id === 'log-settings' && (
-            <p className="muted">보존: 최소 거래 이력과 상세 로그를 따로 정합니다(LOG-DEFAULT 상세). 공통 정책과 실제 등록된 예외만 표시합니다. 미등록 대상은 공통 정책을 상속합니다. 최소 거래 이력(거래 ID·결과·SRC·TGT·실행 ID 등)은 항상 기록되며, 여기서는 Header·Body 등 상세 로그 저장 방식만 정합니다(04 U81).</p>
-          )}
-          {(screen.id === 'role-groups' || screen.id === 'admin-accounts') && (
-            <p className="muted list-summary">
-              권한 설정 순서: ① [권한 그룹 관리] 그룹 상세의 <b>메뉴·버튼 권한</b> 표에서 메뉴별 버튼(조회·등록·승인·적용 등)을 허용 → ② [관리자 계정
-              관리]에서 계정마다 권한 그룹을 지정. 계정별 개별 권한은 없습니다.{' '}
-              {screen.id === 'admin-accounts' ? (
-                <button type="button" className="link" onClick={() => this.props.route('role-groups')}>
-                  권한 그룹 관리로
-                </button>
-              ) : (
-                <button type="button" className="link" onClick={() => this.props.route('admin-accounts')}>
-                  관리자 계정 관리로
-                </button>
-              )}
-            </p>
-          )}
+          {/* 로그 정책 상속·권한 설정 순서 같은 설명은 화면 도움말이 안내한다(화면은 항목만, 04 U95). */}
           {screen.id === 'log-settings-file' && this.state.fileRetention && (
             <p className="muted list-summary">
               {this.state.fileRetention} — 환경 공통(JAG-GATEWAY) 상세의 [수정]에서 바꿉니다. 레벨은 대상별로, 보존은 모든 인스턴스 공통입니다.{' '}
@@ -699,37 +698,40 @@ export class ScreenPage extends React.Component<Props, State> {
         </div>
         {this.state.exportAsk && (
           <form
-            className="rv-panel export-reason"
+            className="panel export-reason"
             noValidate
             onSubmit={e => {
               e.preventDefault();
               void this.runExport(this.state.exportAsk!, this.state.exportReason || '');
             }}
           >
-            <h3>엑셀 다운로드 사유</h3>
-            <p className="rv-caption">
-              {this.state.exportAsk.length}건을 내려받습니다. 개인정보·업무 기록이 포함될 수 있어 사유를 관리자 작업 이력에 남깁니다. 민감 원문과 비밀값은 파일에 넣지 않습니다.
-            </p>
-            <label>
-              내려받기 사유
-              <textarea
-                autoFocus
-                aria-required="true"
-                maxLength={500}
-                value={this.state.exportReason || ''}
-                placeholder="예: 12-13 결제 지연 장애 원인 분석 보고"
-                onChange={e => this.setState({exportReason: e.target.value})}
-              />
-            </label>
-            {this.state.exportError && <Feedback kind="error">{this.state.exportError}</Feedback>}
-            <div className="rv-actions">
-              <button type="button" onClick={() => this.setState({exportAsk: undefined})}>
-                취소
-              </button>
-              <button className="primary" disabled={this.state.exportBusy}>
-                내려받기
-              </button>
-            </div>
+            <Section title="엑셀 다운로드 사유" caption={`${this.state.exportAsk.length}건`}>
+              <div className="form-grid">
+                <label className="wide">
+                  내려받기 사유
+                  <textarea
+                    autoFocus
+                    aria-required="true"
+                    maxLength={500}
+                    value={this.state.exportReason || ''}
+                    placeholder="예: 12-13 결제 지연 장애 원인 분석 보고"
+                    onChange={e => this.setState({exportReason: e.target.value})}
+                  />
+                </label>
+              </div>
+              <p className="section-note">
+                개인정보·업무 기록이 포함될 수 있어 사유를 관리자 작업 이력에 남깁니다. 민감 원문과 비밀값은 파일에 넣지 않습니다.
+              </p>
+              {this.state.exportError && <Feedback kind="error">{this.state.exportError}</Feedback>}
+              <div className="action-buttons end">
+                <button type="button" onClick={() => this.setState({exportAsk: undefined})}>
+                  취소
+                </button>
+                <button className="primary" disabled={this.state.exportBusy}>
+                  내려받기
+                </button>
+              </div>
+            </Section>
           </form>
         )}
         {this.state.excelOpen && workbook ? (
@@ -763,30 +765,25 @@ export class ScreenPage extends React.Component<Props, State> {
           <DbLogException
             port={port.dbException}
             id={d!.row![0]}
+            metadata={this.metadataOf(d!.row!)}
             onGuard={this.props.onGuard}
             requestLeave={this.props.requestLeave}
             onClose={this.close}
             onSaved={this.exceptionSaved}
           />
+        ) : defaultPolicy ? (
+          <DbLogPolicy
+            port={port.dbLog}
+            onCopy={this.state.exceptionCanCreate ? () => this.startException(true) : undefined}
+            onClose={() => this.props.requestLeave(this.close)}
+            metadata={this.metadataOf(d!.row!)}
+            onGuard={this.props.onGuard}
+            requestLeave={this.props.requestLeave}
+          />
         ) : (
           d && (
             <RecordPage
-              readOnlyMetadata={
-                d.mode === 'detail' &&
-                d.row &&
-                (managedAuditScreens.has(screen.id) || logRegistrationScreens.has(screen.id)) ? (
-                  <section className="record-audit">
-                    <h3>{logRegistrationScreens.has(screen.id) ? '기록 저장 정보' : '등록 및 수정 정보'}</h3>
-                    <DetailFields
-                      fields={
-                        logRegistrationScreens.has(screen.id)
-                          ? [['등록일시', storedValue(this.state.audit.get(d.row))]]
-                          : auditColumns.map((c, i) => [c, auditValues(this.state.audit.get(d.row!))[i]] as const)
-                      }
-                    />
-                  </section>
-                ) : undefined
-              }
+              readOnlyMetadata={d.mode === 'detail' && d.row ? this.metadataOf(d.row) : undefined}
               customDetail={
                 d.mode === 'detail' && d.row ? (
                   (screen.id === 'approvals' || screen.id === 'api-requests') && port.approvals ? (
@@ -796,7 +793,6 @@ export class ScreenPage extends React.Component<Props, State> {
                       decidable={screen.id === 'approvals'}
                       canApprove={!!this.props.permissions?.can('api-requests', 'approve')}
                       user={this.props.user}
-                      selfApproval={this.props.selfApproval}
                       onDecided={() => void this.load()}
                     />
                   ) : deployment ? (
@@ -804,10 +800,11 @@ export class ScreenPage extends React.Component<Props, State> {
                       row={d.row}
                       evidence={this.deploymentFor(d.row)}
                       environment={this.props.environment}
-                      rows={this.state.rows}
                     />
                   ) : this.state.detailStatus === 'loading' && !this.state.detailView ? (
-                    <p className="rv-caption" role="status">상세를 읽는 중입니다…</p>
+                    <p className="section-note" role="status">
+                      상세를 읽는 중입니다…
+                    </p>
                   ) : this.state.detailStatus === 'error' ? (
                     <div className="notice warning-notice" role="alert">
                       상세를 읽지 못했습니다: {this.state.detailError}{' '}
@@ -816,33 +813,29 @@ export class ScreenPage extends React.Component<Props, State> {
                       </button>
                     </div>
                   ) : this.state.detailView ? (
-                    <DetailSections view={this.state.detailView} route={this.props.route} linkDenied={r => this.props.permissions?.why(r, 'view') ?? ''} hideTitle />
+                    <DetailSections view={this.state.detailView} />
                   ) : trade ? (
-                    <div>
-                      <h3>거래 요약</h3>
+                    <Section title="기본 정보">
                       <DetailFields
                         fields={transactionColumns.map((c, i) => [c, transactionDisplay(d.row!, history)[i]] as const)}
                       />
-                    </div>
+                    </Section>
                   ) : history ? (
-                    <DetailFields
-                      fields={screen.columns.map((c, i) => [c, eventDisplay(d.row!, history)[i]] as const)}
-                    />
+                    <Section title="기본 정보">
+                      <DetailFields
+                        fields={screen.columns.map((c, i) => [c, eventDisplay(d.row!, history)[i]] as const)}
+                      />
+                    </Section>
                   ) : undefined
                 ) : undefined
               }
               messages={this.props.messages}
+              change={d.mode === 'detail' && d.row ? this.props.detailChange?.(d.row) : undefined}
               reference={
                 screen.id === 'apis' && d.row ? (
                   this.renderReferences(d.row)
-                ) : screen.id === 'log-settings' && d.row?.[0] === 'LOG-DEFAULT' ? (
-                  <DbLogPolicy
-                    onCopy={this.state.exceptionCanCreate ? () => this.startException(true) : undefined}
-                    port={port.dbLog}
-                    route={this.props.route}
-                    onGuard={this.props.onGuard}
-                    requestLeave={this.props.requestLeave}
-                  />
+                ) : d.mode === 'detail' && d.row ? (
+                  this.props.detailContent?.(d.row)
                 ) : undefined
               }
               operations={

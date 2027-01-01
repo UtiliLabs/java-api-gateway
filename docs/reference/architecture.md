@@ -71,7 +71,7 @@ DB 저장이 끝난 뒤에만 메모리에 반영합니다. 각 인스턴스는 
 | `policy` | 등록 VALUE_ITEM 추출·CEL 검증·명시 값 설정·응답 코드/메시지·통신 정책; `extraction`, `validation`, `assignment`, `response`, `communication` | D04/D03/D08 |
 | `traffic` | 호출량·전역 동시성·대기/permit·UNKNOWN 격리; 실제 권위 카운터·점유 책임 | D07 |
 | `asyncjob` | 내구성 접수/작업·Polling/Callback·재전송·보존; 원업무 재실행 금지 | D08 |
-| `transaction` | 거래 기록·조회·추적·보호 저장·spool·직접 반환; 인증 사건과의 실제 UID 연결 | D09 |
+| `transaction` | 거래 기록·조회·추적·보호 저장·저널·직접 반환; 인증 사건과의 실제 UID 연결 | D09 |
 | `logconfig` | DB/파일 로그 정책·상속·보존·실효 레벨; `db`, `file` | D09/D10 |
 | `audit` | 관리자 작업/인증·운영 사건의 불변 저장, 안전 조회·권한·보존; `admin`, `event` (인증 원천 발행자는 oauth) | D02/D05/D09 |
 | `operations` | Dashboard/인스턴스·관측·서비스 통제; `monitoring`, `control`; 실제 ACK는 configuration 권위 사용 | D10 |

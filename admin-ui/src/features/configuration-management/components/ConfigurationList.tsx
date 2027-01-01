@@ -8,7 +8,7 @@ import {fieldKey} from '../../../shared/ui/search/search-conditions';
 const stateGroups: Readonly<Record<string, CodeGroupId>> = {
   프로토콜: 'PROTOCOL',
   '사용 상태': 'USE_STATE',
-  '변경 후보': 'CANDIDATE_STAGE',
+  '진행 단계': 'CANDIDATE_STAGE',
   '노드 적용': 'INSTANCE_APPLY',
   '처리 방식': 'TRADE_KIND',
   '가상 응답': 'VIRTUAL_STATE'
@@ -18,7 +18,7 @@ const stateColumns = (virtual: boolean) => [
   ...(virtual ? ['처리 방식'] : []),
   '프로토콜',
   '사용 상태',
-  '변경 후보',
+  '진행 단계',
   '노드 적용',
   ...(virtual ? ['가상 응답'] : [])
 ];
@@ -82,7 +82,7 @@ export function ConfigurationList({
   // 위험 상태는 조회 결과에 따라 열을 켜고 끄지 않는다(배치가 흔들림, 04 U83). 사용 상태 배지 옆에 고정 표시로 늘 보이고,
   // 인스턴스 적용·가상 응답 열은 [컬럼 설정]과 검색 조건으로 언제든 쓸 수 있다.
   const flags = (r: ConfigurationListRow) => [
-    ...(/^사용|후보 사용/.test(r.virtualStatus || '')
+    ...(/^사용|변경 후 사용/.test(r.virtualStatus || '')
       ? [{label: '가상 응답', tone: 'warning' as const, title: '가상 응답 ' + r.virtualStatus + ' · 실제 TGT를 호출하지 않는 응답이 있습니다'}]
       : []),
     ...(r.syncStatus === '적용 실패'
@@ -125,7 +125,7 @@ export function ConfigurationList({
       // 흐름 열이 많은 거래 목록은 한 화면에 들어오도록 수정자를 기본 숨김으로 둔다(수정일시는 보인다).
       // 변경 후보·실효 제한·인스턴스 적용·가상 응답·등록자·수정자는 확인용이라 [컬럼 설정]에서 켜고 상세에서 늘 확인한다.
       // 등록일시·수정일시는 기본 표시(04 U82). 등록자·수정자는 상세 '등록 및 수정 정보'에서 보고 목록에서는 숨긴다(04 U83, 목록 단순화).
-      defaultHidden={['노드', '응답 제한 시간', '변경 후보', '노드 적용', '가상 응답', '등록자', '수정자']}
+      defaultHidden={['노드', '응답 제한 시간', '진행 단계', '노드 적용', '가상 응답', '등록자', '수정자']}
       cellFlags={(column, r) => {
         const row = column === '사용 상태' ? byId.get(r[0]) : undefined;
         return row ? flags(row) : [];

@@ -37,7 +37,7 @@ const definitions: Record<HistoryScreen, readonly Omit<SearchField, 'column'>[]>
     // 실행 방식별 조회(04 U89): 요청 수신·메시지 수신·스케줄·수동·On-Demand·Polling·선행 거래 연계·재처리.
     {label: '실행 계기', kind: 'select', codeGroup: 'TRIGGER_TYPE'},
     {label: '실행 주체', kind: 'text'},
-    {label: '소요시간', kind: 'numberRange'},
+    {label: '처리시간', kind: 'numberRange'},
     {label: '등록일시', kind: 'datetimeRange'}
   ],
   'admin-audit': [

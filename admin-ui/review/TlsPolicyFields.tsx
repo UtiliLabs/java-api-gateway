@@ -1,5 +1,7 @@
 import * as React from 'react';
 import {CodeOptions} from '../src/shared/codes/CodeOptions';
+import {Feedback} from '../src/shared/ui/feedback/Feedback';
+import {FormGroup, FormSection} from '../src/shared/ui/forms/FormParts';
 import {
   TlsPolicy,
   ApiSecurity,
@@ -10,6 +12,7 @@ import {
   ListenerMode,
   type BusinessConnector
 } from './tls-policy';
+/** 통신 설정의 전송 보안 입력(C260). 업무 인증(OAuth 등)과 별개이며, 인증서는 [키·인증서 관리]의 등록 항목에서만 고른다. */
 export function TlsPolicyFields({
   value,
   source,
@@ -43,13 +46,14 @@ export function TlsPolicyFields({
   );
 
   return (
-    <section className="rv-panel tls-policy">
-      <header className="rv-panel-head">
-        <div>
-          <h3>{source ? '수신' : '송신'} 전송 보안</h3>
-          <p>전송 구간과 업무 인증 정책을 독립적으로 설정합니다.</p>
-        </div>
-      </header>
+    <FormGroup
+      title="전송 보안"
+      note={
+        connector
+          ? '전송 방식과 인증서 요청 정책은 수신 Connector가 정합니다. 같은 Connector를 쓰는 설정끼리는 인증서가 같아야 합니다.'
+          : undefined
+      }
+    >
       <label>
         전송 보안 방식
         <select
@@ -72,47 +76,35 @@ export function TlsPolicyFields({
           <CodeOptions group="TLS_MODE" disabled={connector ? ['HTTP', 'HTTPS', 'MTLS'].filter(x => x !== connector.mode) : []} />
         </select>
       </label>
-      {connector && (
-        <p className="rv-caption">
-          전송 방식과 인증서 요청 정책은 수신 Connector({connector.label})가 정합니다. 여기서는 이 설정만의 수신 서버 인증서·신뢰 CA를 고를 수 있으며, 같은 Connector를 쓰는 설정끼리는 같아야 합니다.
-        </p>
+      {value && source && v.mode !== 'HTTP' && (
+        <label>
+          인증서 요청 정책
+          <select
+            aria-label="인증서 요청 정책"
+            value={v.listener}
+            disabled={v.mode === 'MTLS' || !!connector}
+            onChange={e => change({listener: e.target.value as ListenerMode, trustCa: ''})}
+          >
+            <CodeOptions group="CLIENT_CERT" disabled={v.mode === 'MTLS' ? [] : ['REQUIRED']} />
+          </select>
+        </label>
       )}
+      {value && source && v.mode !== 'HTTP' && certSelect('수신 서버 인증서', '수신 서버 인증서 자산 ID', v.serverKey, 'server', x => change({serverKey: x}))}
+      {value &&
+        v.mode !== 'HTTP' &&
+        (!source || v.listener !== 'NONE') &&
+        certSelect(source ? 'Client 신뢰 CA' : '대상 서버 신뢰 CA', '신뢰 CA 자산 ID', v.trustCa, source ? 'callerCa' : 'targetCa', x => change({trustCa: x}))}
+      {value && !source && v.mode === 'MTLS' && certSelect('송신 Client 인증서', '송신 Client 인증서 자산 ID', v.clientKey, 'client', x => change({clientKey: x}))}
       {value && (
-        <div className="rv-grid two">
-          {source && v.mode !== 'HTTP' && (
-            <div className="rv-grid two rv-wide">
-              <label>
-                인증서 요청 정책
-                <select
-                  aria-label="인증서 요청 정책"
-                  value={v.listener}
-                  disabled={v.mode === 'MTLS' || !!connector}
-                  onChange={e => change({listener: e.target.value as ListenerMode, trustCa: ''})}
-                >
-                  <CodeOptions group="CLIENT_CERT" disabled={v.mode === 'MTLS' ? [] : ['REQUIRED']} />
-                </select>
-              </label>
-              {certSelect('수신 서버 인증서', '수신 서버 인증서 자산 ID', v.serverKey, 'server', x => change({serverKey: x}))}
-            </div>
-          )}
-          {v.mode !== 'HTTP' && (!source || v.listener !== 'NONE') && (
-            certSelect(source ? 'Client 검증용 신뢰 CA' : '대상 서버 검증용 신뢰 CA', '신뢰 CA 자산 ID', v.trustCa, source ? 'callerCa' : 'targetCa', x => change({trustCa: x}))
-          )}
-          {!source && v.mode === 'MTLS' && (
-            certSelect('송신 Client 인증서', '송신 Client 인증서 자산 ID', v.clientKey, 'client', x => change({clientKey: x}))
-          )}
-          <label className="rv-check">
-            <input type="checkbox" checked={v.oauth} onChange={e => change({oauth: e.target.checked})} /> OAuth 추가
-            필수
-          </label>
-        </div>
+        <label className="check-field">
+          OAuth 추가 필수
+          <input type="checkbox" checked={v.oauth} onChange={e => change({oauth: e.target.checked})} />
+        </label>
       )}
-      {value && v.mode !== 'HTTP' && (
-        <p className="rv-caption">폐기 확인: HARD_FAIL · 인증서 자산의 용도·유효기간·참조 권한은 적용 시 확인됩니다.</p>
-      )}
-    </section>
+    </FormGroup>
   );
 }
+/** 거래 등록의 수신 인증 정책. Adapter가 요구하는 조건은 거래에서 풀 수 없으므로 그 칸은 잠근다. */
 export function ApiSecurityFields({
   value,
   tls,
@@ -128,44 +120,35 @@ export function ApiSecurityFields({
     x = effectiveSecurity(tls, v),
     error = validateApiSecurity(v, tls, protocol);
   return (
-    <section className="rv-panel api-security">
-      <header className="rv-panel-head">
-        <div>
-          <h3>수신 인증 정책</h3>
-          <p>Adapter 필수 조건은 거래에서 완화할 수 없습니다.</p>
-        </div>
-      </header>
-      <div className="rv-grid two">
-        <label className="rv-check">
+    <>
+      <FormSection
+        title="수신 인증 정책"
+        note={`적용되는 추가 요구: ${[x.mtls && 'mTLS', x.oauth && 'OAuth'].filter(Boolean).join(' + ') || '없음'} · Adapter가 요구하는 조건은 거래에서 풀 수 없습니다.`}
+      >
+        <label className="check-field">
+          mTLS 필수
           <input
             type="checkbox"
             aria-label="거래 mTLS 추가 필수"
             disabled={tls?.mode === 'MTLS' || protocol !== 'HTTP'}
+            title={tls?.mode === 'MTLS' ? 'SRC 통신 설정이 이미 mTLS를 요구합니다.' : protocol !== 'HTTP' ? 'HTTP·HTTPS SRC에서만 쓸 수 있습니다.' : undefined}
             checked={v.mtls || tls?.mode === 'MTLS'}
             onChange={e => onChange({...v, mtls: e.target.checked})}
-          />{' '}
-          mTLS 필수
+          />
         </label>
-        <label className="rv-check">
+        <label className="check-field">
+          OAuth 필수
           <input
             type="checkbox"
             aria-label="거래 OAuth 추가 필수"
             checked={v.oauth || tls?.oauth === true}
             disabled={tls?.oauth === true}
+            title={tls?.oauth === true ? 'SRC 통신 설정이 이미 OAuth를 요구합니다.' : undefined}
             onChange={e => onChange({...v, oauth: e.target.checked})}
-          />{' '}
-          OAuth 필수
+          />
         </label>
-      </div>
-      <p>
-        적용되는 추가 요구: {x.mtls ? 'mTLS' : '기존 전송 정책'}
-        {x.oauth ? ' + OAuth' : ''} · 기존 인증 정책 유지
-      </p>
-      {error && (
-        <div role="alert" className="rv-alert">
-          {error}
-        </div>
-      )}
-    </section>
+      </FormSection>
+      {error && <Feedback kind="error">{error}</Feedback>}
+    </>
   );
 }

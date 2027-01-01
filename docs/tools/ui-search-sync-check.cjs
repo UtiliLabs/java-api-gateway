@@ -100,9 +100,14 @@ const slots = page => page.$$eval('main .list-search .search-slot', s => s.lengt
   let rangeError = '';
   if (dateIdx >= 0) {
     await last.locator('.search-field').selectOption({index: dateIdx});
+    // 날짜 칸(DatePicker)은 눌러 열고 화면 형식(YYYY-MM-DD HH:mm:ss)으로 넣은 뒤 Enter로 확정한다.
     const inputs = last.locator('input');
-    await inputs.nth(0).fill('2026-12-10T10:00:00');
-    await inputs.nth(1).fill('2026-12-01T10:00:00');
+    for (const [i, v] of [[0, '2026-12-10 10:00:00'], [1, '2026-12-01 10:00:00']]) {
+      await inputs.nth(i).click();
+      await inputs.nth(i).fill(v);
+      await inputs.nth(i).press('Enter');
+      await page.waitForTimeout(150);
+    }
     await page.click('main .list-search button[type="submit"]');
     rangeError = (await page.textContent('main .search-error').catch(() => '')) || '';
   }
@@ -139,7 +144,7 @@ const slots = page => page.$$eval('main .list-search .search-slot', s => s.lengt
   );
   check('S10 설정 목록 동기화 버튼 없음(상세·설정 동기화 관리 전용)', listSync.length === 0, listSync);
 
-  // 10. 신규 등록 → 후보 저장 → 승인 신청 → 자체 승인 → 상세 단건 동기화
+  // 10. 신규 등록 → [저장] → 바로 반영(관리 메뉴, 04 U102)
   await page.click('main button:text-is("＋ 신규 등록")');
   await page.fill('input[aria-label="Adapter ID"]', 'ADH-0890');
   await page.fill('input[aria-label="Adapter 이름"]', '검수 수신');
@@ -156,26 +161,15 @@ const slots = page => page.$$eval('main .list-search .search-slot', s => s.lengt
     flow.push(label);
     return true;
   };
-  await press('후보 저장'); // 등록 화면 저장
-  await press('후보 저장'); // 확인 대화상자
+  // 04 U102: Adapter 관리는 관리 메뉴 → [저장] → 확인 → 모든 인스턴스에 바로 반영(상세 [적용] 없음).
+  await press('저장'); // 등록 화면 저장
+  const saveDialog = (await page.textContent('[role="alertdialog"]').catch(() => '')) || '';
+  await press('저장'); // 확인 대화상자
   const err1 = await page.$$eval('main .error, main .warning-notice, main .success-notice', f => f.map(x => x.textContent.trim()));
   flow.push(...err1.map(e => '메시지: ' + e.slice(0, 60)));
-  await press('검증 · 승인 신청');
-  await press('신청');
-  await press('관리자 자체 승인');
-  await press('승인');
-  const syncButton = await page.$('main button:text-is("적용")');
-  check('S11 상세 단건 동기화 버튼(관리자)', !!syncButton, flow);
-  if (syncButton) {
-    await syncButton.click();
-    await page.waitForTimeout(200);
-    const dialog = await page.textContent('[role="alertdialog"]').catch(() => '');
-    const confirm = page.locator('[role="alertdialog"] button.primary');
-    if (await confirm.count()) await confirm.click();
-    await page.waitForTimeout(300);
-    const msg = await page.$$eval('main .error, main .warning-notice, main .success-notice', f => f.map(x => x.textContent.trim()));
-    check('S12 단건 동기화 확인·결과', /선택 레코드 · 1개 후보/.test(dialog || '') && msg.length > 0, {dialog: (dialog || '').slice(0, 120), msg});
-  }
+  check('S11 관리 메뉴 저장 확인창에 반영 범위·실패 시 처리', /반영 범위/.test(saveDialog) && /실패하면/.test(saveDialog), {dialog: saveDialog.slice(0, 160), flow});
+  const main10 = (await page.textContent('main')) || '';
+  check('S12 저장 즉시 모든 인스턴스 반영 · 상세 [적용] 없음', /모든 인스턴스에 바로 반영했습니다/.test(main10) && !(await page.$('main button:text-is("적용")')), {msg: err1});
 
   // 11. 설정 동기화 관리: 범위·메뉴 선택·후보 목록
   await open(page, '설정 적용 관리');
@@ -184,7 +178,8 @@ const slots = page => page.$$eval('main .list-search .search-slot', s => s.lengt
   const menus = await page.$$eval('main select[aria-label="대상 메뉴"] option', o => o.length);
   const syncState = await page.$eval('main button:text-is("적용")', b => b.disabled).catch(() => 'missing');
   // 적용 버튼은 승인된 대상이 0건이면 비활성, 있으면 활성(검토 표본 후보가 있을 수 있다, 04 U85).
-  const targets = Number(((await page.textContent('main [aria-label="적용 범위"] .rv-caption').catch(() => '')) || '').match(/적용 대상 (\d+)건/)?.[1] ?? -1);
+  // 적용 계획의 '적용 대상 N건'(항목 이름과 값이 나란히 있어 글자 사이 공백이 없을 수 있다).
+  const targets = Number(((await page.textContent('main').catch(() => '')) || '').match(/적용 대상\s*(\d+)건/)?.[1] ?? -1);
   check('S13 설정 적용 관리 범위·메뉴 선택', scopes.length === 3 && menus >= 10 && targets >= 0 && syncState === (targets === 0), {scopes, menus, targets, syncDisabled: syncState});
 
   check('S14 콘솔 오류 없음', errors.length === 0, errors.slice(0, 5));

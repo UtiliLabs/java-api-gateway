@@ -1,4 +1,5 @@
 import * as React from 'react';
+import {DateField} from '../../../shared/ui/forms/DateField';
 import {parseKst} from '../model/history-query';
 
 /** 이력 조회 한 번의 기간 상한(04 U56). */
@@ -63,6 +64,7 @@ export function LinkedRangePicker({
     hi = Math.min(count, (index < 0 ? 0 : index) + NEAR + 1);
   const near = Array.from({length: hi - lo}, (_, k) => lo + k);
   const [jump, setJump] = React.useState('');
+  const [jumpError, setJumpError] = React.useState('');
   const days = Math.round(((parseKst(range.to) - parseKst(range.from)) / HISTORY_WINDOW_MS) * 10) / 10;
   return (
     <section className="linked-range notice warning-notice" aria-label="넘겨받은 기간 구간 선택">
@@ -101,18 +103,26 @@ export function LinkedRangePicker({
         {count > near.length && (
           <label className="inline-field">
             날짜로 이동
-            <input
-              type="date"
-              aria-label="구간 날짜로 이동"
-              min={range.from.slice(0, 10)}
-              max={range.to.slice(0, 10)}
+            <DateField
+              kind="date"
+              label="구간 날짜로 이동"
               value={jump}
-              onChange={e => {
-                setJump(e.target.value);
-                const i = rangeWindowOf(range.from, range.to, e.target.value + 'T12:00:00');
-                if (i >= 0) onPick(at(i));
+              invalid={!!jumpError}
+              onChange={v => {
+                // 달력은 어느 날짜든 고르고 옮길 수 있다. 넘겨받은 기간 밖이면 고른 뒤 안내하고 조회 구간은 그대로 둔다.
+                setJump(v);
+                if (!v) return setJumpError('');
+                const i = rangeWindowOf(range.from, range.to, v + 'T12:00:00');
+                if (i < 0) return setJumpError(`넘겨받은 기간(${show(range.from)} ~ ${show(range.to)}) 안의 날짜를 고르세요.`);
+                setJumpError('');
+                onPick(at(i));
               }}
             />
+            {jumpError && (
+              <span className="field-error" role="alert">
+                {jumpError}
+              </span>
+            )}
           </label>
         )}
         <button

@@ -67,6 +67,12 @@ export function createReviewPort(): UiPort {
     );
   let rows = fresh();
   reviewEvents.listRows = screen => rows[screen] ?? [];
+  reviewEvents.virtualNodes = (enabled, acknowledged) => {
+    for (const row of rows.instances) {
+      if (row[6] === '관리 전용') continue;
+      row[8] = enabled && row[7] !== '운영' && acknowledged.includes(row[0]) ? '허용' : '차단';
+    }
+  };
   // 변경 처리 흐름 띠(04 U85): 설정 후보 단계 + 거래 신청 승인 대기 + 최근 적용 실패를 한 원천에서 센다.
   reviewEvents.flowCounts = () => {
     const cands = Object.values(reviewEvents.workbookItems?.() || {}).map(i => i.candidate).filter(Boolean);
@@ -135,6 +141,7 @@ export function createReviewPort(): UiPort {
   // 계정의 그룹 목록(대역 데이터는 계정당 1개). 실효 권한은 그룹 허용의 합 − 거부.
   const keys = () => (authenticated ? perms.keysOf([groupOf(current)]) : []);
   const has = (k: string) => keys().includes(k);
+  reviewEvents.verifyControl = value => has('instances:operate') && !!value && value === password;
   const menus = createMenuStore(assertSession, () => [
     'menu.read',
     ...(has('menu-management:edit') ? ['menu.create', 'menu.edit', 'menu.delete'] : [])
@@ -146,7 +153,6 @@ export function createReviewPort(): UiPort {
     p => p === password,
     has,
     g => perms.grants(g),
-    () => authenticated && groupOf(current) === 'ADMIN',
     () => catalog.activeCodes()
   );
   bindAppliedStatus(() => rows);
@@ -256,11 +262,11 @@ export function createReviewPort(): UiPort {
     write: has('common-codes:edit') || has('common-messages:edit'),
     apply: has('common-codes:sync') || has('common-messages:sync')
   }));
-  const dbLog = createDbLogStore(assertSession, () => ['proc.read', ...(has('log-settings:edit') ? ['proc.edit'] : []), ...(has('log-settings:request') ? ['proc.validate'] : [])]);
+  const dbLog = createDbLogStore(assertSession, () => ['proc.read', ...(has('log-settings:edit') ? ['proc.edit'] : []), ...(has('log-settings:edit') ? ['proc.validate'] : [])]);
   const dbException = createDbExceptionStore(assertSession, dbLog, () => [
-    ...rows.adapters.map(r => ({kind: 'Adapter' as const, id: r[0], label: r[0]})),
+    ...rows.adapters.map(r => ({kind: 'ADAPTER' as const, id: r[0], label: r[0]})),
     ...rows.apis.map(r => ({kind: 'API' as const, id: r[0], label: r[0]}))
-    ], () => ['proc.read', ...(has('log-settings:edit') ? ['proc.create', 'proc.edit'] : []), ...(has('log-settings:request') ? ['proc.validate'] : [])]);
+    ], () => ['proc.read', ...(has('log-settings:edit') ? ['proc.create', 'proc.edit'] : []), ...(has('log-settings:edit') ? ['proc.validate'] : [])]);
   return {
     review: true,
     // 검토 전용: ?purpose=MCI 로 서버 설정값 주입을 대신해 용도 표기를 확인한다.
@@ -272,16 +278,16 @@ export function createReviewPort(): UiPort {
     dbException,
     readDetail: createDetailReader(
       () => rows,
+      (screen, id) => records.current(screen, id),
       id => accounts.security(id),
-      (screen, id) => records.read(screen, id).then(r => r.values).catch(() => null),
       group => perms.grants(group)
     ),
     adminAccounts: accounts,
     records,
     excel: createExcelStore(() => ({...rows, 'notification-recipients': recipientRows}), who),
     workbook: createSettingsWorkbookStore({rows: () => rows, user: who, can: has, records, catalog, dbException, codes: () => catalog.activeCodes()}),
-    approvals: createApprovalStore(() => rows, who, has, () => authenticated && groupOf(current) === 'ADMIN'),
-    work: createWorkStore(() => rows, who, has, () => keys().some(k => k.endsWith(':sync')), () => authenticated && groupOf(current) === 'ADMIN', () => allEvidence()),
+    approvals: createApprovalStore(() => rows, who, has),
+    work: createWorkStore(() => rows, who, has, () => keys().some(k => k.endsWith(':sync')), () => allEvidence()),
     roleGrants: perms,
     statistics: createStatsStore(() => rows, true, a => has('statistics:' + a)),
     tablePreferences: createTablePreferenceStore(),
@@ -305,8 +311,6 @@ export function createReviewPort(): UiPort {
         environment: '개발',
         displayName: maskName(account[0] === 'admin' ? name : account[1]),
         permissions: keys(),
-        // 시스템 관리자 자격(AP01). 대역은 보호 그룹 ADMIN 소속으로 판단한다(실제는 서버의 관리자 자격 값).
-        selfApproval: account[2] === 'ADMIN',
         // 기능 모듈(04 U71). 대역은 전체 모듈을 켜고, 주소에 ?modules=GATEWAY,TCP 처럼 주면 그 설치를 흉내 낸다.
         modules: reviewModules()
       };
@@ -396,7 +400,7 @@ export function createReviewPort(): UiPort {
     },
     async historyContext(screen) {
       assertSession();
-      return historyContext(screen);
+      return historyContext(screen, rows);
     },
     async changeFlow() {
       assertSession();

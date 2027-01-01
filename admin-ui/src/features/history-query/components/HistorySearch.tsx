@@ -1,10 +1,11 @@
 import * as React from 'react';
+import {DateField} from '../../../shared/ui/forms/DateField';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import type {SearchDefaults} from '../../../shared/ui/tables/table-preferences';
 import {Row} from '../../../shared/api/ui-port';
 import {SearchConditions} from '../../../shared/ui/search/SearchConditions';
 import {SearchField, SearchSlot, validateSlots} from '../../../shared/ui/search/search-conditions';
-import {HISTORY_MAX_SPAN_MS, HISTORY_PRESET_HOURS, HistoryContext, HistoryQuery, defaultHistory, presetLabel, presetOf, recentHistory, shiftKst, validateHistory, withSeconds} from '../model/history-query';
+import {HISTORY_PRESET_HOURS, HistoryContext, HistoryQuery, defaultHistory, presetLabel, presetOf, recentHistory, validateHistory, withSeconds} from '../model/history-query';
 
 interface Props {
   context: HistoryContext;
@@ -74,7 +75,8 @@ export class HistorySearch extends React.Component<Props, State> {
     const step = 1;
     const extraFields = this.props.extraFields || [];
     // 기간 오류는 입력 즉시 알리고 [조회]를 비활성화한다(24시간 초과 조회는 DB 부하로 장애가 될 수 있다).
-    // 날짜 선택기에도 상·하한을 주어 24시간 밖을 고르기 어렵게 한다. 서버는 같은 규칙을 다시 검증한다(04 U56).
+    // 날짜 선택기에는 상·하한을 두지 않는다: 어느 날짜든 자유롭게 고르고 옮길 수 있어야 하며, 범위 규칙은 고른 뒤 검사해 [조회]를 막는다.
+    // 서버는 같은 규칙을 다시 검증한다(04 U56).
     const periodProblem = q.from && q.to ? validateHistory(q) : '시작과 종료 일시를 입력하세요.';
     return (
       // 목록 패널의 검색 줄(.list-search) 안에 그린다. 일반 목록의 검색 칸과 같은 구조이며 별도 패널·제목을 두지 않는다(04 U90).
@@ -94,28 +96,24 @@ export class HistorySearch extends React.Component<Props, State> {
                 {auth || audit ? '발생일시' : '요청 일시'}
               </span>
               <span className="search-range">
-                <input
+                <DateField
                   className="search-value"
-                  aria-label="시작 일시"
-                  type="datetime-local"
-                  step={step}
+                  kind="datetime"
+                  seconds={step === 1}
+                  label="시작 일시"
                   value={q.from}
-                  min={shiftKst(q.to, -HISTORY_MAX_SPAN_MS) || undefined}
-                  max={q.to || undefined}
-                  aria-invalid={!!periodProblem}
-                  onChange={e => this.change('from', e.target.value)}
+                  invalid={!!periodProblem}
+                  onChange={v => this.change('from', v)}
                 />
                 <span aria-hidden="true">~</span>
-                <input
+                <DateField
                   className="search-value"
-                  aria-label="종료 일시"
-                  type="datetime-local"
-                  step={step}
+                  kind="datetime"
+                  seconds={step === 1}
+                  label="종료 일시"
                   value={q.to}
-                  min={q.from || undefined}
-                  max={shiftKst(q.from, HISTORY_MAX_SPAN_MS) || undefined}
-                  aria-invalid={!!periodProblem}
-                  onChange={e => this.change('to', e.target.value)}
+                  invalid={!!periodProblem}
+                  onChange={v => this.change('to', v)}
                 />
               </span>
               {/* 기본은 최근 1시간. 자주 쓰는 길이는 골라서 바로 조회하고, 그 밖의 기간은 날짜 칸에서 직접 고른다. */}
@@ -163,9 +161,7 @@ export class HistorySearch extends React.Component<Props, State> {
           </div>
         </form>
         {(error || periodProblem) && <Feedback kind="error">{error || periodProblem} 이전 조회 결과를 유지합니다.</Feedback>}
-        <div className="fine history-confirmed">
-          {auth || audit ? '발생일시' : '요청 일시(거래일자·요청시간)'} {withSeconds(confirmed.from).replace('T', ' ')} ~ {withSeconds(confirmed.to).replace('T', ' ')} · 종료 시각의 그 초까지 포함 · Asia/Seoul (KST) · 최대 24시간
-        </div>
+        {/* 적용 기간·포함 기준·시간대 안내 줄은 두지 않는다(화면 도움말에 있음, 04 U95). 조회한 기간은 위 입력 칸 값이다. */}
       </div>
     );
   }

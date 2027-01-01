@@ -45,6 +45,7 @@ function recordedProtocol(id: string, src: string): string {
 }
 import {HistoryContext, TransactionHistoryMetadata, isHistory} from '../src/features/history-query/model/history-query';
 import {fixtures} from './fixtures';
+import {recordedRun} from './execution-store';
 import {adapterSample} from './adapter-catalog';
 import {familyChannels} from '../src/shared/config/adapter-channels';
 import {batchRunOfTx, batchTransactionMeta, jobSamples} from './execution-fixture';
@@ -66,10 +67,10 @@ export function recordedClient(id: string): string {
   return ids[h % ids.length];
 }
 /** 02 B 원천표 387/428/429 (0-based) 및 I166 확장 기간의 표본 날짜를 명시한다. */
-export function historyContext(screen: string): HistoryContext | null {
+export function historyContext(screen: string, rows = fixtures): HistoryContext | null {
   if (!isHistory(screen)) return null;
   const timestamps: Record<string, string> = {};
-  for (const r of fixtures[screen]) {
+  for (const r of rows[screen]) {
     let time: string;
     if (screen === 'transaction-logs') time = `${r[2]}T${r[3]}`;
     else if (screen === 'auth-history') time = `2026-12-13T${r[1]}`;
@@ -84,7 +85,7 @@ export function historyContext(screen: string): HistoryContext | null {
       ? {
           // SRC Endpoint는 공통 표시 규칙(routeKeyLabel)으로 만든다. HTTP는 Method를 포함해 거래 등록 관리 목록과 같은 값이다.
           ...Object.fromEntries(
-            fixtures.apis.map(r => {
+            rows.apis.map(r => {
               const [method, ...path] = r[2].split(' ');
               return [r[0], {name: r[1], url: routeKeyLabel('HTTP', method, path.join(' '))}];
             })
@@ -118,5 +119,15 @@ export function historyContext(screen: string): HistoryContext | null {
           ])
         )
       : undefined;
-  return {screen, anchor: '2026-12-13T00:31', timestamps, apiRefs, transactionMetadata};
+  if (transactionMetadata) for (const row of rows[screen]) {
+    const run = recordedRun(row);
+    if (!run) continue;
+    transactionMetadata[run.tx] = {
+      nodeId: run.node, apiName: run.name, srcAdapter: run.src, tgtAdapter: run.tgt || null,
+      trigger: run.trigger, actor: run.actor, clientId: '—', protocol: run.protocol, origin: '실제'
+    };
+  }
+  // 이력은 [시작, 종료)라 기준 초에 생긴 실행을 보려면 조회 상한은 그 다음 초여야 한다.
+  const anchor = screen === 'transaction-logs' && rows[screen].some(row => recordedRun(row)) ? '2026-12-13T00:31:01' : '2026-12-13T00:31';
+  return {screen, anchor, timestamps, apiRefs, transactionMetadata};
 }

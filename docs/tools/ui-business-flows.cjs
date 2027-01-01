@@ -5,16 +5,16 @@
  * Mock 결과이며 실제 서버 저장·인가·적용 합격이 아니다.
  * 실행: node docs/tools/ui-business-flows.cjs [출력 JSON]
  *
- * F01 다건: SRC 2건 등록→승인 → 목록에 동기화 버튼 없음 → 설정 동기화 관리에서 2건 선택(전체 선택) → 확인창 2개 후보 → 적용
+ * F01 관리 메뉴 다건: Adapter 2건 [저장] → 건마다 모든 인스턴스에 바로 반영 → 목록에 적용 버튼 없음 → 적용 이력에 2건(04 U102)
  * F02 다중 SRC 거래 등록: 대표 SRC + 추가 SRC(허용 조건) 저장 → 상세에 SRC 전체·허용 조건 표시
  * F03 오류: 추가 SRC 미선택 저장 거절
  * F04 오류: 같은 Method·경로·SRC가 겹치는 거래 거절
  * F05 인스턴스 재적재: 권한자 버튼·최신 인스턴스 비활성
- * F06 승인 관리: 반려 사유 미입력 거절 → 사유 입력 반려 → 상태 반려
- * F07 거래 로그 상세: 요청/응답 4구간 Header·Body 표시
+ * F06 승인 관리: 반려 사유 없으면 확인 비활성 → 사유 입력 반려 → 상태 반려
+ * F07 거래 로그 상세: 전문 로그 섹션의 요청/응답 구간별 Header·Body 표시
  * F08 메뉴: TGT Adapter 독립 메뉴·거래 정책 관리 그룹
- * F09 정책 상세→수정: 상세 추출 위치와 수정 양식 규칙 일치 → 후보 저장 → 상세 복귀 → 승인 신청·자체 승인 → 상세 동기화
- * F10 승인 정책 관리: 메뉴×환경 표에서 메뉴 선택 → 후보 저장 → 검증·승인 → 적용(단계 표시)
+ * F09 정책 상세→수정(승인 대상 메뉴): 상세 추출 위치와 수정 양식 규칙 일치 → 관리자 [저장 후 즉시 승인] → 상세 '변경 중인 내용' → [적용](영향 거래 표시)
+ * F10 메뉴 사용 대상(04 U102): 승인 정책 관리 메뉴 없음, 메뉴 관리 '사용 대상' 열에 업무 메뉴·관리 메뉴
  * F11 업무 탭: 승인 관리(거래 신청 승인/설정 변경 승인)(권한 그룹 관리는 상세의 메뉴·버튼 권한 표로 통합, 04 U52) 전환, 화면 제목 옆 모드 버튼 없음
  * F12 목록 신규 등록: 정책 목록 ＋ 신규 등록 → 양식 → 취소 시 목록 복귀
  */
@@ -87,7 +87,7 @@ const check = (id, ok, evidence) => {
     policy: crumb2.slice(0, 80)
   });
 
-  // F01 다건 등록 → 승인 → 목록 기능별 동기화
+  // F01 관리 메뉴 다건 등록: 저장 즉시 반영(04 U102)
   await open('Adapter 관리');
   const flow = [];
   for (const [id, port] of [
@@ -102,28 +102,20 @@ const check = (id, ok, evidence) => {
     await page.waitForTimeout(150);
     await page.fill('main article.adapter-channel.in input[aria-label="설정명"]', '검수 수신');
     await page.selectOption('main article.adapter-channel.in select[aria-label="연결 주소"]', '0.0.0.0:' + port);
-    flow.push(id, await press('후보 저장'), await press('후보 저장'), await press('검증 · 승인 신청'), await press('신청'));
-    flow.push(await press('관리자 자체 승인'), await press('승인'), await press('목록으로'));
+    // 04 U102: Adapter 관리는 관리 메뉴 → [저장] → 확인 → 모든 인스턴스에 바로 반영.
+    await press('저장');
+    await confirmDialog();
+    flow.push(id, /모든 인스턴스에 바로 반영했습니다/.test((await page.textContent('main')) || ''), await press('목록으로'));
   }
   const listSync = await page.$$eval('main button', b => b.filter(x => /^적용$|동기화/.test(x.textContent || '')).length);
   await open('설정 적용 관리');
-  await page.selectOption('main select[aria-label="적용 범위"]', 'OBJECT');
-  await page.waitForTimeout(150);
-  // 검토 표본 후보(04 U85)가 함께 있으므로 이번에 만든 ADH-0891·0892 행만 고른다.
-  for (const box of await page.locator('main tbody tr:has-text("ADH-089") input[type="checkbox"]').all()) await box.check();
-  await page.waitForTimeout(150);
-  const selected = (await page.textContent('main .selection-info').catch(() => '')) || '';
-  let dialog = '';
-  const sync = page.locator('main button:text-is("적용")');
-  if ((await sync.count()) && !(await sync.isDisabled())) {
-    await sync.click();
-    await page.waitForTimeout(200);
-    dialog = await confirmDialog();
-  }
+  await page.click('main [role="tab"]:has-text("적용 이력")');
+  await page.waitForTimeout(500);
+  const hist = (await page.textContent('main')) || '';
   check(
-    'F01 다건 승인 → 목록 동기화 버튼 없음 → 설정 동기화 관리 전체 선택 2건 동기화',
-    listSync === 0 && /2개 후보/.test(dialog),
-    {flow, listSync, selected, dialog: dialog.slice(0, 160), notices: (await notices()).slice(0, 2)}
+    'F01 관리 메뉴 다건 저장 → 건마다 바로 반영 → 목록 적용 버튼 없음 → 적용 이력 2건',
+    flow.filter(x => x === true).length === 4 && listSync === 0 && /ADH-0891/.test(hist) && /ADH-0892/.test(hist),
+    {flow, listSync, notices: (await notices()).slice(0, 2)}
   );
 
   // F02 다중 SRC 거래 등록
@@ -141,20 +133,20 @@ const check = (id, ok, evidence) => {
   await page.fill('input[aria-label="수신 URI"]', '/v1/qa/multi');
   await page.fill('input[aria-label="대상 URI"]', '/qa/multi');
   await page.fill('input[aria-label="변경 사유"]', '다중 수신 검수');
-  await page.locator('main button', {hasText: /후보 저장/}).last().click();
+  await page.locator('main button:text-is("저장")').last().click();
   await page.waitForTimeout(250);
   const f3 = await notices();
   check('F03 추가 SRC 미선택 저장 거절', f3.some(t => /수신 Adapter|SRC/.test(t)), f3.slice(0, 3));
   await page.selectOption('select[aria-label="추가 수신 Adapter 1"]', 'ADH-0005#' + (await page.$$eval('select[aria-label="추가 수신 Adapter 1"] option', o => (o.find(x => x.value.startsWith('ADH-0005#')) || {value: '#'}).value.split('#')[1])));
   await page.fill('input[aria-label="추가 수신 Adapter 1 허용 호출 조건"]', '시스템=PAY, 채널=거래');
-  await page.locator('main button', {hasText: /후보 저장/}).last().click();
+  await page.locator('main button:text-is("저장")').last().click();
   await page.waitForTimeout(250);
   await confirmDialog();
   const body = (await page.textContent('main')) || '';
   check(
     'F02 다중 SRC 거래 저장·상세 표시(대표·추가 SRC와 허용 조건)',
-    /ADH-0001 · 내부 업무 수신 \(대표\)/.test(body) && /ADH-0005 · 금융 기관 수신/.test(body) && /시스템=PAY, 채널=거래/.test(body),
-    {sample: (body.match(/수신 Adapter \(SRC\)[^]{0,160}/) || [''])[0], notices: (await notices()).slice(0, 2)}
+    /ADH-0001(-IN\d+)? · 내부 업무 수신 \(대표\)/.test(body) && /ADH-0005(-IN\d+)? · 금융 기관 수신/.test(body) && /시스템=PAY, 채널=거래/.test(body),
+    {sample: (body.match(/수신 \(SRC\)[^]{0,300}/) || [''])[0], notices: (await notices()).slice(0, 2)}
   );
 
   // F04 경로 충돌: 방금 등록한 TRX-QA-0001(POST /v1/qa/multi, ADH-0001 · 내부 업무 수신)과 같은 Method·경로·SRC 통신 설정
@@ -172,7 +164,7 @@ const check = (id, ok, evidence) => {
   await page.selectOption('select[aria-label="송신 통신 설정"]', {label: '운영 서버군 · Client'});
   await page.fill('input[aria-label="대상 URI"]', '/qa/dup');
   await page.fill('input[aria-label="변경 사유"]', '충돌 검수');
-  await page.locator('main button', {hasText: /후보 저장/}).last().click();
+  await page.locator('main button:text-is("저장")').last().click();
   await page.waitForTimeout(250);
   const f4 = await notices();
   check('F04 같은 Method·경로·SRC 중복 거래 거절', f4.some(t => /충돌|중복|이미/.test(t)), f4.slice(0, 3));
@@ -180,29 +172,36 @@ const check = (id, ok, evidence) => {
 
   // F05 인스턴스 재적재
   await open('인스턴스 관리');
-  await page.click('[role="tab"]:text-is("운영 조치")');
+  // 단건 재적재는 인스턴스 상세의 [업무 조치]에서 한다(여러 대·전체는 설정 적용 관리). 이미 최신이면 비활성 + 사유 문구.
+  await page.click('main tbody tr:has-text("JAG-01") .record-identity');
   await page.waitForTimeout(300);
-  const resync = await page.$$eval('main button', b =>
-    b.filter(x => x.textContent.trim() === '재적재').map(x => ({disabled: x.disabled, title: x.title}))
+  const resync = await page.$$eval('main section[aria-label="업무 조치"] .action-row', rows =>
+    rows
+      .filter(r => [...r.querySelectorAll('button')].some(b => b.textContent.trim() === '재적재'))
+      .map(r => ({disabled: [...r.querySelectorAll('button')].find(b => b.textContent.trim() === '재적재').disabled, reason: r.querySelector('.action-cell p')?.textContent.trim() || ''}))
   );
-  check('F05 인스턴스별 재적재(권한자, 최신 인스턴스 비활성)', resync.length >= 1 && resync.every(r => r.title), resync);
+  check('F05 인스턴스 상세 재적재(권한자, 최신 인스턴스는 비활성 + 사유)', resync.length === 1 && (!resync[0].disabled || /재적재/.test(resync[0].reason)), resync);
+  await press('목록으로');
 
   // F06 승인 관리 반려
   await open('승인 관리');
   await page.click('main tbody tr:has-text("승인 대기") .record-identity');
   await page.waitForTimeout(300);
   const opened = (await page.textContent('main h1, main h2, main .record-title').catch(() => '')) || '';
-  if (!(await page.$('main textarea'))) {
+  if (!(await page.$('main section[aria-label="업무 조치"] button:text-is("반려")'))) {
     check('F06 승인 상세 처리 영역', false, {opened, buttons: await page.$$eval('main button', b => b.map(x => x.textContent.trim()).slice(0, 30))});
   }
+  // 반려 사유는 확인창에서 받는다(설정 변경 승인의 선택 반려와 같은 방식). 사유가 없으면 [반려] 확인 버튼이 비활성이다.
   await press('반려');
-  const reject1 = await notices();
-  await page.fill('main textarea', '변경 사유와 영향 범위 보완 필요', {timeout: 3000});
-  await press('반려');
+  const reasonRequired = await page
+    .locator('[role="alertdialog"] button.primary')
+    .isDisabled()
+    .catch(() => false);
+  await page.fill('[role="alertdialog"] textarea[aria-label="반려 사유"]', '변경 사유와 영향 범위 보완 필요', {timeout: 3000});
   const d6 = await confirmDialog();
   const status = (await page.textContent('main')) || '';
-  check('F06 반려 사유 필수 → 반려 처리', reject1.length > 0 && /반려/.test(status), {
-    first: reject1.slice(0, 2),
+  check('F06 반려 사유 필수 → 반려 처리', reasonRequired && /반려 처리했습니다/.test(status), {
+    reasonRequired,
     dialog: d6.slice(0, 80)
   });
 
@@ -212,10 +211,12 @@ const check = (id, ok, evidence) => {
   await page.click('main tbody tr:has-text("HTTPS") .record-identity');
   await page.waitForTimeout(400);
   const legs = await page.$$eval('main .detail-section h3', h => h.map(x => x.textContent.trim()));
-  const blocks = await page.$$eval('main .detail-blocks pre', p => p.length);
-  check('F07 거래 로그 요청/응답 Header·Body', legs.filter(t => /^\d\./.test(t)).length >= 2 && blocks >= 4, {legs, blocks});
+  // 전문은 '전문 로그' 섹션 한 묶음 안의 구간(수신 요청 → 송신 요청 → 원본 응답 → 최종 응답)마다 Header·Body 두 칸이다(04 U95).
+  const stages = await page.$$eval('main section[aria-label="전문 로그"] .message-stage', s => s.map(x => x.getAttribute('aria-label') + ' ' + (x.querySelector('.message-route')?.textContent || '')));
+  const blocks = await page.$$eval('main section[aria-label="전문 로그"] .message-panes pre', p => p.length);
+  check('F07 거래 로그 요청/응답 Header·Body', stages.filter(t => /(요청|응답) .+→.+/.test(t)).length >= 2 && blocks >= 4, {legs, stages, blocks});
 
-  // F09 정책 상세 → 수정 → 후보 저장 → 상세 복귀 → 승인 → 상세 동기화
+  // F09 정책 상세 → 수정 → 저장 후 즉시 승인(승인 대상 메뉴, 관리자) → 상세 복귀 → 상세 [적용]
   await open('값 추출 관리');
   await page.click('main tbody tr:has-text("CHANNEL_CODE") .record-identity');
   await page.waitForTimeout(300);
@@ -223,7 +224,7 @@ const check = (id, ok, evidence) => {
     const s = secs.find(x => /추출 위치/.test(x.querySelector('h3')?.textContent || ''));
     return s ? [...s.querySelectorAll('tbody tr')].map(r => r.children[2]?.textContent.trim()) : [];
   });
-  const edit = page.locator('main .record-operations button:text-is("수정")');
+  const edit = page.locator('main .record-head button:text-is("수정")');
   const canEdit = (await edit.count()) > 0;
   if (canEdit) await edit.click();
   await page.waitForTimeout(300);
@@ -234,16 +235,14 @@ const check = (id, ok, evidence) => {
     detailSelectors,
     formSelectors
   });
-  const reason = page.locator('main label:has-text("변경 사유") textarea').last();
-  if (await reason.count()) await reason.fill('채널 코드 추출 순서 검토');
-  await press('입력 검증');
-  // 04 U54: 저장 버튼은 [후보 저장](확인창 제목 '정책 후보 저장 확인')과 역할별 [저장 후 …] 묶음이다.
-  await press('후보 저장');
+  await page.fill('main input[aria-label="변경 사유"]', '채널 코드 추출 순서 검토');
+  // 04 U102: 값 추출 관리는 승인 대상 메뉴. 승인 권한이 있는 관리자는 [저장 후 즉시 승인] → 상세 '변경 중인 내용'의 [적용].
+  await press('저장 후 즉시 승인');
   const d9 = await confirmDialog();
   await page.waitForTimeout(300);
-  const backToDetail = (await page.locator('main .record-operations').count()) > 0;
-  const f9 = [await press('검증 · 승인 신청'), await confirmDialog(), await press('관리자 자체 승인'), await confirmDialog()];
-  const syncBtn = page.locator('main .record-operations button:text-is("적용")');
+  const pending = page.locator('main section[aria-label="변경 중인 내용"]');
+  const backToDetail = (await pending.count()) > 0;
+  const syncBtn = pending.locator('button:text-is("적용")');
   const syncShown = (await syncBtn.count()) > 0;
   let d9s = '';
   if (syncShown) {
@@ -251,26 +250,20 @@ const check = (id, ok, evidence) => {
     await page.waitForTimeout(200);
     d9s = await confirmDialog();
   }
-  const after = (await page.textContent('main .record-operations').catch(() => '')) || '';
-  check('F09b 수정 후보 저장 → 상세 복귀 → 영향 거래 일괄 재승인 신청 → 상세 동기화(묶음)', canEdit && /후보 저장/.test(d9) && backToDetail && /영향 거래 \d+건/.test(String(f9[1])) && syncShown && /CHANNEL_CODE/.test(d9s) && /TRX-ORD-0001/.test(d9s), {
+  check('F09b 수정 → 저장 후 즉시 승인 → 상세 변경 중인 내용 → [적용] 확인창에 영향 거래', canEdit && /수정 확인/.test(d9) && backToDetail && syncShown && /적용합니다/.test(d9s) && /TRX-ORD-0001/.test(d9s), {
     dialog: d9.slice(0, 80),
     backToDetail,
-    f9: f9.map(x => String(x).slice(0, 40)),
-    sync: d9s.slice(0, 120),
-    after: after.slice(0, 160),
+    sync: d9s.slice(0, 160),
     notices: (await notices()).slice(0, 2)
   });
 
-  // F10 승인 정책 관리
-  await open('승인 정책 관리');
-  await page.click('main .policy-matrix tbody tr:has-text("거래 등록 관리")');
-  await page.waitForTimeout(200);
-  const title10 = (await page.textContent('main').catch(() => '')) || '';
-  await page.selectOption('select[aria-label="승인 정책 후보"]', '승인 필수');
-  const s10 = [await press('변경 후보 저장'), await press('검증 · 승인'), (await confirmDialog()).slice(0, 30), await press('적용'), (await confirmDialog()).slice(0, 30)];
-  const cell = (await page.textContent('main .policy-matrix tbody tr:has-text("거래 등록 관리") td.current-env').catch(() => '')) || '';
-  const done = await page.$$eval('main .step-indicator li.done', l => l.length);
-  check('F10 승인 정책: 메뉴 선택 → 후보 저장 → 검증·승인 → 적용', /거래 등록 관리 · (요청·메시지|처리 단계) 거래 · \S+ 환경 정책 변경/.test(title10) /* 의견서 UI-17 하위 유형 */ && /승인 필수/.test(cell) && /메뉴 지정/.test(cell), {s10, cell, done});
+  // F10 메뉴 사용 대상(04 U102): 승인 방식 설정 메뉴는 없고, 메뉴 관리 목록에 사용 대상이 보인다.
+  const nav10 = (await page.textContent('nav[aria-label="주 메뉴"]')) || '';
+  await open('메뉴 관리');
+  const m10 = (await page.textContent('main')) || '';
+  check('F10 승인 정책 관리 없음 · 메뉴 관리 사용 대상(업무 메뉴·관리 메뉴)', !/승인 정책 관리/.test(nav10) && /사용 대상/.test(m10) && /업무 메뉴/.test(m10) && /관리 메뉴/.test(m10), {
+    audience: (m10.match(/(업무|관리) 메뉴/g) || []).length
+  });
 
   // F11 업무 탭
   const tabs = {};
@@ -293,7 +286,7 @@ const check = (id, ok, evidence) => {
   const hasAdd = (await add.count()) > 0;
   if (hasAdd) await add.click();
   await page.waitForTimeout(300);
-  const formOpen = (await page.locator('main [aria-label="정책 편집 시안"]').count()) > 0;
+  const formOpen = /등록/.test((await page.textContent('main .record-head h2').catch(() => '')) || '') && (await page.locator('main .record-footer button:text-is("저장")').count()) > 0;
   await press('취소');
   await confirmDialog();
   await page.waitForTimeout(300);

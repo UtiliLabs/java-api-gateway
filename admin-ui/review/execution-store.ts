@@ -7,9 +7,10 @@ import type {Row} from '../src/shared/api/ui-port';
 import {RecordPortError} from '../src/shared/api/record-port';
 import type {Values} from '../src/shared/ui/forms/record-spec';
 import {sqlStageLabel} from '../src/shared/config/job-sql';
-import {calendarYears, executionAnchor, jobOf, runOf, scheduleSamples, upcoming, bizCount} from './execution-fixture';
-import {generateCalendar, nextRuns, type ScheduleSpec} from './execution-model';
+import {calendarYears, executionAnchor, jobOf, runOf, scheduleSamples, bizCount, startProtocol, type RunSample} from './execution-fixture';
+import {createTxIdGenerator, generateCalendar, hasHolidayData, nextRuns, type BusinessCalendar, type ScheduleSpec} from './execution-model';
 import {internalRunBlock, secretLiteral, targetSource} from '../src/app/router/record-specs';
+import {buildSheets} from './xlsx-writer';
 
 export const executionScreens = new Set(['jobs', 'schedules', 'calendars', 'executions']);
 type Result = {message: string; tone?: 'success' | 'warning'; result?: [string, string][]};
@@ -31,6 +32,7 @@ export function executionValues(screen: string, r: Row): Values | undefined {
       v.recordKey = j.recordKey || '';
     }
     if (j.predecessors) {
+      v.chain = 'Y';
       v.predecessors = j.predecessors.join(', ');
       v.chainCondition = '모두 성공';
     }
@@ -56,11 +58,14 @@ export function executionValues(screen: string, r: Row): Values | undefined {
   if (screen === 'schedules') {
     const s = scheduleSamples.find(x => x.id === r[0]);
     if (!s) return undefined;
-    const kindName: Record<string, string> = {DAILY: '매일', INTERVAL: '일정 간격', FIRST_BIZ: '첫 영업일', MONTH_END: '매월 말일', WEEKLY: '매주'};
+    const kindName: Record<string, string> = {DAILY: '매일', INTERVAL: '일정 간격', FIRST_BIZ: '첫 근무일', MONTH_END: '매월 말일', WEEKLY: '매주'};
     return {
       kind: kindName[s.spec.kind] || '매일',
       times: (s.spec.times || []).join(', '),
       interval: String(s.spec.intervalSec || ''),
+      dayOfMonth: String(s.spec.dayOfMonth || ''),
+      minute: String(s.spec.minute ?? 0),
+      nth: String(s.spec.nth || ''),
       weekdays: (s.spec.weekdays || []).map(d => '일월화수목금토'[d]).join(', '),
       window: s.spec.window ? s.spec.window.join('-') : '',
       zone: 'Asia/Seoul',
@@ -73,31 +78,30 @@ export function executionValues(screen: string, r: Row): Values | undefined {
     };
   }
   if (screen === 'calendars')
-    return {weekend: '토, 일', holidaySource: '제품 포함 공휴일 자료', zone: 'Asia/Seoul', extra: r[0] === 'CAL-FIN-0001' ? '12-31 금융기관 연말 휴무' : ''};
+    return {weekend: '토, 일', zone: 'Asia/Seoul', extra: r[0] === 'CAL-FIN-0001' ? '12-31 금융기관 연말 휴무' : ''};
   return undefined;
 }
 
 /** 저장 값 → 목록 요약 열. */
-export function executionRow(screen: string, v: Values, r: string[]): void {
+export function executionRow(screen: string, v: Values, r: string[], rows: Rows): void {
   if (screen === 'jobs') r[6] = v.enabled;
   if (screen === 'schedules') {
     r[3] = scheduleCondition(v);
-    r[4] = v.calendar ? `${v.calendar} · ${v.policy || '영업일 기준'}` : '사용 안 함';
-    r[5] = v.enabled === '사용' ? previewOf(v)[0] || '—' : '—';
+    r[4] = v.calendar ? `${v.calendar} · ${v.policy || '근무일 기준'}` : '사용 안 함';
+    r[5] = v.enabled === '사용' ? previewOf(v, 1, rows)[0] || '—' : '—';
     r[6] = v.enabled;
   }
   if (screen === 'calendars') {
     r[3] = r[3] || '—';
-    r[4] = r[4] || '미생성';
-    r[5] = r[5] || '0';
-    r[6] = v.enabled;
+    r[4] = r[4] || '0';
+    r[5] = v.enabled;
   }
 }
 const kindCode: Record<string, ScheduleSpec['kind']> = {
   '특정 일시': 'ONCE', 매시간: 'HOURLY', 매일: 'DAILY', 매주: 'WEEKLY', 매월: 'MONTHLY', '일정 간격': 'INTERVAL', Cron: 'CRON',
-  '매월 말일': 'MONTH_END', '첫 영업일': 'FIRST_BIZ', '마지막 영업일': 'LAST_BIZ', 'N번째 영업일': 'NTH_BIZ'
+  '매월 말일': 'MONTH_END', '첫 근무일': 'FIRST_BIZ', '마지막 근무일': 'LAST_BIZ', 'N번째 근무일': 'NTH_BIZ'
 };
-const policyCode: Record<string, ScheduleSpec['policy']> = {영업일만: 'BIZ_ONLY', 휴일만: 'HOLIDAY_ONLY', '직전 영업일로': 'PREV_BIZ', '다음 영업일로': 'NEXT_BIZ', '휴일 관계없이': 'ANY', '그 회차 건너뜀': 'SKIP'};
+const policyCode: Record<string, ScheduleSpec['policy']> = {근무일만: 'BIZ_ONLY', 휴일만: 'HOLIDAY_ONLY', '직전 근무일로': 'PREV_BIZ', '다음 근무일로': 'NEXT_BIZ', '휴일 관계없이': 'ANY', '그 회차 건너뜀': 'SKIP'};
 function scheduleCondition(v: Values): string {
   switch (v.kind) {
     case '일정 간격':
@@ -108,8 +112,8 @@ function scheduleCondition(v: Values): string {
       return `매주 ${v.weekdays} ${v.times}`;
     case '매월':
       return `매월 ${v.dayOfMonth}일 ${v.times}`;
-    case 'N번째 영업일':
-      return `${v.nth}번째 영업일 ${v.times}`;
+    case 'N번째 근무일':
+      return `${v.nth}번째 근무일 ${v.times}`;
     case 'Cron':
       return `Cron ${v.cron}`;
     case '특정 일시':
@@ -118,8 +122,114 @@ function scheduleCondition(v: Values): string {
       return `${v.kind} ${v.times || ''}`.trim();
   }
 }
-/** 양식 값으로 다음 실행 10회 계산(캘린더는 확정 연도만). */
-export function previewOf(v: Values, n = 10): string[] {
+// 캘린더 표본은 불변으로 두고, 로그인한 검토 세션의 캘린더 목록에만 변경을 연결한다.
+const yearChanges = new WeakMap<string[][], Map<string, Record<number, BusinessCalendar>>>();
+// 방금 만든(또는 고친) 연도. 상세의 연간 달력이 그 연도를 먼저 연다(만든 결과를 바로 확인, 04 U99).
+const lastYear = new WeakMap<string[][], Map<string, number>>();
+/** 상세 연간 달력이 처음 열 연도: 방금 만들거나 고친 연도 → 없으면 undefined(상세가 기준 연도로 정한다). */
+export function focusYear(rows: Rows, id: string): number | undefined {
+  return lastYear.get(rows.calendars)?.get(id);
+}
+function markYear(rows: Rows, id: string, year: number) {
+  const m = lastYear.get(rows.calendars) ?? new Map<string, number>();
+  m.set(id, year);
+  lastYear.set(rows.calendars, m);
+}
+
+/** 연도별 달력의 단일 원천. 달력과 다음 회차 계산에 같은 값을 준다. */
+export function yearsFor(rows: Rows, id: string): Readonly<Record<number, BusinessCalendar>> {
+  return yearChanges.get(rows.calendars)?.get(id) ?? calendarYears[id] ?? {};
+}
+
+/** 연도 범위 입력(시작·종료, 종료를 비우면 한 해). 서버 재검증: 최대 5년, 종료 ≥ 시작. */
+function yearSpan(input: Values): number[] {
+  const from = Number(input.from);
+  const to = input.to ? Number(input.to) : from;
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 2000 || to > 2100 || to < from || to - from > 4)
+    throw new RecordPortError(422, '연도 범위를 확인하세요(한 번에 최대 5년).');
+  return Array.from({length: to - from + 1}, (_, i) => from + i);
+}
+/** 목록의 등록 연도 열을 연도 원천에서 다시 만든다. */
+function syncYears(rows: Rows, r: string[]) {
+  r[3] = Object.values(yearsFor(rows, r[0])).map(c => c.year).sort((a, b) => a - b).join(' · ') || '—';
+}
+
+/* ── 캘린더 엑셀(04 U101): 인터넷이 없는 곳에서 연도 달력을 파일로 주고받는다. ── */
+const dayName = {BIZ: '근무일', HOLIDAY: '휴일', WEEKEND: '주말'} as const;
+const dayCode: Record<string, 'BIZ' | 'HOLIDAY' | 'WEEKEND'> = {근무일: 'BIZ', 휴일: 'HOLIDAY', 주말: 'WEEKEND'};
+const calendarHead = ['날짜', '요일', '날짜 구분', '이름'];
+/** 검토 브라우저에서 파일을 내려준다(실서버는 응답 본문으로 준다). */
+function saveFile(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+/**
+ * 엑셀로 올린 달력 시트를 연도별로 저장한다(있던 연도는 파일 내용으로 바꾼다). 행 검증(날짜 형식·날짜 구분 코드·이름 길이)을 모두 통과해야 저장한다.
+ * 파일에 없는 날짜는 기본값(주말·법정 공휴일·추가 휴무)으로 채운다. 저장하면 바로 사용 스케줄의 회차를 다시 계산한다.
+ */
+export function importCalendar(rows: Rows, r: string[], sheet: readonly (readonly string[])[], readSchedule: (row: string[]) => Values) {
+  const body = sheet.filter((x, i) => i > 0 && x.some(c => String(c ?? '').trim()));
+  if (String(sheet[0]?.[0] ?? '').trim() !== '날짜') throw new RecordPortError(422, "첫 행이 '날짜 | 요일 | 날짜 구분 | 이름'인 달력 시트가 아닙니다. [엑셀 내려받기]로 받은 양식을 쓰세요.");
+  if (body.length > 366 * 5) throw new RecordPortError(422, '한 번에 최대 5년(1,830행)까지 올릴 수 있습니다.');
+  const problems: string[] = [];
+  const byYear = new Map<number, Map<string, {kind: 'BIZ' | 'HOLIDAY' | 'WEEKEND'; reason: string}>>();
+  body.forEach((x, i) => {
+    const [date, , kind, name] = x.map(c => String(c ?? '').trim());
+    const line = i + 2;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + 'T00:00:00Z')) || new Date(date + 'T00:00:00Z').toISOString().slice(0, 10) !== date) return void problems.push(`${line}행 날짜 '${date}'는 YYYY-MM-DD 형식이 아닙니다.`);
+    if (!dayCode[kind]) return void problems.push(`${line}행 날짜 구분 '${kind}'는 근무일·휴일·주말 중 하나여야 합니다.`);
+    if (name.length > 40) return void problems.push(`${line}행 이름은 40자 이내입니다.`);
+    const y = Number(date.slice(0, 4));
+    if (!byYear.has(y)) byYear.set(y, new Map());
+    byYear.get(y)!.set(date, {kind: dayCode[kind], reason: name});
+  });
+  if (problems.length) throw new RecordPortError(422, `${problems.length}건을 고쳐 다시 올리세요: ${problems.slice(0, 3).join(' ')}${problems.length > 3 ? ' …' : ''}`);
+  if (!byYear.size) throw new RecordPortError(422, '올릴 날짜 행이 없습니다.');
+  const saved: number[] = [];
+  const replaced = new Set(Object.keys(yearsFor(rows, r[0])).map(Number));
+  for (const [y, days] of [...byYear.entries()].sort(([a], [b]) => a - b)) {
+    const base = generateCalendar(r[0], y, r[0] === 'CAL-FIN-0001' ? [[`${y}-12-31`, '금융기관 연말 휴무']] : []);
+    const merged = new Map(base.days);
+    for (const [d, v] of days) {
+      const cur = merged.get(d)!;
+      // 기본값과 다른 날만 직접 지정으로 남긴다(달력의 점선 표시·직접 지정 목록과 같은 기준).
+      const changed = cur.kind !== v.kind || (v.reason && v.reason !== cur.reason);
+      merged.set(d, changed ? {date: d, kind: v.kind, reason: v.reason || dayName[v.kind], source: 'MANUAL'} : cur);
+    }
+    saveCalendar(rows, {id: r[0], year: y, days: merged}, readSchedule);
+    saved.push(y);
+  }
+  syncYears(rows, r);
+  markYear(rows, r[0], saved[0]);
+  return {
+    message: `${r[0]} ${saved.join('·')}년 달력을 올려 저장했습니다. 사용 스케줄의 다음 회차를 다시 계산했습니다. 아래 [연간 달력]에 ${saved[0]}년을 열었습니다.`,
+    result: saved.map(y => {
+      const c = yearsFor(rows, r[0])[y];
+      const v = [...c.days.values()];
+      return [`${y}년`, `${replaced.has(y) ? '바꿈' : '새로 등록'} · 근무일 ${bizCount(c)}일 · 휴일 ${v.filter(x => x.kind === 'HOLIDAY').length}일 · 기본값과 다른 날 ${v.filter(x => x.source === 'MANUAL').length}일`] as [string, string];
+    })
+  };
+}
+
+/** 연도 달력을 저장하고 이 캘린더를 쓰는 스케줄의 다음 회차를 바로 다시 계산한다(등록 = 사용, 04 U102). */
+function saveCalendar(rows: Rows, cal: BusinessCalendar, readSchedule: (row: string[]) => Values) {
+  const changes = yearChanges.get(rows.calendars) ?? new Map<string, Record<number, BusinessCalendar>>();
+  changes.set(cal.id, {...yearsFor(rows, cal.id), [cal.year]: cal});
+  yearChanges.set(rows.calendars, changes);
+  for (const row of rows.schedules || []) {
+    if (row[4].split(' · ')[0] !== cal.id || row[6] !== '사용' || row[5] === '일시 중지') continue;
+    row[5] = previewOf(readSchedule(row), 1, rows)[0] || '—';
+  }
+}
+
+/** 양식 값으로 다음 실행 10회 계산(캘린더는 등록된 연도만, 없는 연도의 회차는 없음). */
+export function previewOf(v: Values, n = 10, rows?: Rows): string[] {
   const days = '일월화수목금토';
   const spec: ScheduleSpec = {
     kind: kindCode[v.kind] || 'DAILY',
@@ -137,36 +247,81 @@ export function previewOf(v: Values, n = 10): string[] {
     exclude: (v.exclude || '').split('\n').map(x => x.trim()).filter(Boolean),
     policy: v.calendar ? policyCode[v.policy] || 'BIZ_ONLY' : undefined
   };
-  const years = v.calendar ? calendarYears[v.calendar] : undefined;
+  const years = v.calendar ? (rows ? yearsFor(rows, v.calendar) : calendarYears[v.calendar] || {}) : undefined;
   if (years) {
     const daysMap = new Map();
-    for (const c of Object.values(years)) if (c.state === 'CONFIRMED') for (const [k, d] of c.days) daysMap.set(k, d);
-    spec.calendar = {id: v.calendar, year: 0, state: 'CONFIRMED', days: daysMap};
+    for (const c of Object.values(years)) for (const [k, d] of c.days) daysMap.set(k, d);
+    spec.calendar = {id: v.calendar, year: 0, days: daysMap};
   }
-  return nextRuns(spec, executionAnchor, n);
+  const from = v.zone === 'UTC' ? new Date(now).toISOString().slice(0, 16).replace('T', ' ') : executionAnchor;
+  return nextRuns(spec, from, n);
 }
 
-const stamp = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 19).replace('T', ' ');
+// 이력 표본의 기준 시각과 같은 시계를 써야 새 실행이 기본 조회 기간에 들어간다.
+const now = Date.parse(executionAnchor.replace(' ', 'T') + ':00+09:00');
+const txIds = createTxIdGenerator({instanceId: 'JAG-01', now: () => now});
 let runSeq = 20;
-/** 새 실행 건 ID(검토 대역). 서버는 인스턴스 ID + 그날 순번으로 만든다. */
-const newRunId = (node = 'JAG-01') => `RUN-20261213-${node}-${String(++runSeq).padStart(4, '0')}`;
-const runRow = (id: string, job: Row | undefined, trigger: string, bizDate: string, state: string) => [
-  id, job?.[0] || '', job?.[1] || '', trigger, bizDate, stamp(), '—', '0', '0', state, 'JAG-01'
-];
+type Rows = Record<string, string[][]>;
+type RecordedRun = RunSample & {name: string; src: string; tgt: string; protocol: string; process: boolean};
+// 새로고침·세션 초기화 때 검토용 목록과 함께 폐기한다. 권한이나 요청 원문은 담지 않는다.
+const recorded = new WeakMap<readonly string[], RecordedRun>();
+
+/** 상세와 이력은 같은 실행·거래 행에 연결된 기록을 읽는다. */
+export const recordedRun = (row: readonly string[]) => recorded.get(row);
+/** 기존 표본과 사용자가 만든 실행을 같은 방법으로 읽는다. */
+export const executionOf = (row: readonly string[]) => recordedRun(row) ?? runOf(row[0]);
+
+/** 검토 대역의 실행 원장. 시작된 실행만 거래 로그를 한 번 만들고 대기·건너뜀은 실행 이력만 남긴다. */
+function recordRun(rows: Rows, target: Row, trigger: string, bizDate: string, state: string, actor: string,
+                   refs: Pick<RunSample, 'origin' | 'scheduleId' | 'blockedBy'> = {}) {
+  const id = `RUN-${executionAnchor.slice(0, 10).replace(/-/g, '')}-JAG-01-${String(++runSeq).padStart(4, '0')}`;
+  const started = state !== '대기' && state !== '건너뜀';
+  const tx = started ? txIds.next() : '';
+  const process = targetSource(rows, target[0]) === 'PROCESS';
+  const src = process ? target[3] : target[4]?.split(' / ')[0];
+  const tgt = process ? target[4] : target[3]?.split(' /')[0];
+  const start = executionAnchor + ':00';
+  const done = state === '성공';
+  const run: RecordedRun = {
+    id, tx, job: target[0], name: target[1], trigger, bizDate, start, state, actor, node: 'JAG-01', ...refs,
+    process, src: src || '', tgt: tgt || '', protocol: startProtocol(src || ''),
+    version: '—', params: '—', fence: started ? 1 : 0, total: done ? 1 : 0, failed: 0, unknown: 0,
+    duration: '—', steps: [{label: '실행 상태', state, caption: trigger}]
+  };
+  const row = [id, run.job, run.name, trigger, bizDate, start, run.duration, String(run.total), '0', state, run.node];
+  recorded.set(row, run);
+  rows.executions.unshift(row);
+  if (started) {
+    const [date, time] = start.split(' ');
+    const log = [tx, run.job, date, time + '.000', done ? time + '.000' : '—', '—', done ? '— / 정상' : '— / 처리 중'];
+    recorded.set(log, run);
+    (rows['transaction-logs'] ??= []).unshift(log);
+  }
+  return run;
+}
+
+/** 상세·미리보기·일시 중지 해제에서 저장한 조건과 동일한 다음 회차를 사용한다. */
+export const scheduledTimes = (row: Row, values: Values, rows: Rows) =>
+  row[6] === '사용' && row[5] !== '일시 중지' ? previewOf(values, 10, rows) : [];
 
 /**
  * 스케줄 요청 값 계획(04 U89): 대상 거래 확인 → 내부 실행 가능 여부 → 변수 채우기 → 필수값·비밀 검증.
  * 서버는 실행 직전 적용된 거래 정의·사용 여부·실행 주체 권한으로 같은 판정을 다시 한다(화면 판정은 안내).
  */
-function requestPlan(r: string[], v: Values, rows: Record<string, string[][]>) {
+function requestPlan(r: string[], v: Values, rows: Rows, preview = false) {
   const source = targetSource(rows, r[2]);
   const def = (rows.apis || []).find(x => x[0] === r[2]);
   const job = (rows.jobs || []).find(x => x[0] === r[2]);
-  const next = (r[5] && /^\d{4}-/.test(r[5]) ? r[5] : '2026-12-14 07:00').replace(' ', 'T') + ':00Z';
-  const ctx = {bizDate: next.slice(0, 10), runAt: next, runId: 'RUN-(실행 때 발급)', scheduleId: r[0]};
+  // 예약 시각은 스케줄 시간대의 벽시계이고 runAt만 UTC다. 즉시 실행에는 다음 회차 날짜를 쓰지 않는다.
+  const utc = v.zone === 'UTC';
+  const local = new Date(now + (utc ? 0 : 9 * 3600000)).toISOString().slice(0, 19);
+  const next = preview ? previewOf(v, 1, rows)[0]?.replace(' ', 'T') : undefined;
+  const at = next || local;
+  const runAt = new Date(at + (utc ? 'Z' : '+09:00')).toISOString().replace('.000Z', 'Z');
+  const ctx = {bizDate: at.slice(0, 10), runAt, runId: 'RUN-(실행 때 발급)', scheduleId: r[0]};
   // 비밀 참조는 값을 보이지 않는다(실행 때 비밀 저장소에서 읽어 메모리에서만 쓴다).
   const fill = (t: string) =>
-    t.replace(/\{(bizDate|runAt|runId|scheduleId)\}/g, (_, k: keyof typeof ctx) => ctx[k]).replace(/\{secret:([A-Z0-9-]+)\}/g, '●●●● ($1 참조)');
+    secretLiteral(t) ? '민감 항목 가림' : t.replace(/\{(bizDate|runAt|runId|scheduleId)\}/g, (_, k: keyof typeof ctx) => ctx[k]).replace(/\{secret:([A-Z0-9-]+)\}/g, '●●●● ($1 참조)');
   const problems: string[] = [];
   let block = '';
   if (!source) block = `대상 거래 ${r[2]}이(가) 등록돼 있지 않습니다. [거래 등록 관리]에서 확인하세요.`;
@@ -202,7 +357,7 @@ function requestPlan(r: string[], v: Values, rows: Record<string, string[][]>) {
       : []),
     ['업무일자 · 실행 시각', `${ctx.bizDate} · ${ctx.runAt}`]
   ];
-  return {block, source, ctx, result};
+  return {block, source, ctx, result, next, target: job || def};
 }
 
 /**
@@ -210,15 +365,15 @@ function requestPlan(r: string[], v: Values, rows: Record<string, string[][]>) {
  * 실행 방식(수동·스케줄 즉시 실행·재처리)과 무관하게 같은 규칙이며 화면에서 건너뛸 방법이 없다.
  * 막히면 '건너뜀' 실행 건을 남기고 409를 던진다. '대기 1건'은 대기 행이 없을 때만 대기로 만든다.
  */
-function admit(executions: string[][], job: Row | undefined, trigger: string, bizDate: string): string {
+function admit(rows: Rows, job: Row, trigger: string, bizDate: string, actor: string, scheduleId?: string): string {
+  const executions = rows.executions;
   const jobId = job?.[0] || '';
   const def = jobOf(jobId);
   const live = executions.filter(x => x[1] === jobId && (x[9] === '실행 중' || x[9] === '중지 요청'));
   const slots = def?.overlap === '병렬' ? 2 : 1;
   if (live.length < slots) return '실행 중';
   if (def?.overlap === '대기 1건' && !executions.some(x => x[1] === jobId && x[9] === '대기')) return '대기';
-  const id = newRunId();
-  executions.unshift(runRow(id, job, trigger, bizDate, '건너뜀'));
+  const {id} = recordRun(rows, job, trigger, bizDate, '건너뜀', actor, {blockedBy: live[0][0], scheduleId});
   throw new RecordPortError(409, `${jobId}은(는) 이미 실행 중입니다(실행 ID ${live[0][0]} · 인스턴스 ${live[0][10]}). 동시 실행 금지 업무라 새 실행을 만들지 않고 ${id}로 '건너뜀'을 기록했습니다. 실행 중인 건이 끝난 뒤 다시 실행하세요.`);
 }
 
@@ -233,7 +388,8 @@ export function executionAct(
   input: Values,
   rows: Record<string, string[][]>,
   user: string,
-  stored: () => Values = () => ({})
+  stored: () => Values = () => ({}),
+  readSchedule: (row: string[]) => Values = row => executionValues('schedules', row) || {}
 ): Result | undefined {
   if (!executionScreens.has(screen)) return undefined;
   const executions = rows.executions || (rows.executions = []);
@@ -248,15 +404,14 @@ export function executionAct(
           ['설정 검증', `통과 · 사용 단계 ${j ? j.stages.map(s => sqlStageLabel[s.stage]).join(', ') || '파일 단계' : '—'}`],
           ['대상 건수', target],
           ['겹치는 실행', running ? '있음 — 이전 실행 미완료 시 정책에 따라 처리' : '없음'],
-          ['업무일자', `${input.bizDate} · ${['2026-12-12', '2026-12-13'].includes(input.bizDate) ? '주말(캘린더 CAL-COM-0001)' : '영업일'}`],
+          ['업무일자', `${input.bizDate} · ${['2026-12-12', '2026-12-13'].includes(input.bizDate) ? '주말(캘린더 CAL-COM-0001)' : '근무일'}`],
           ['연결 확인', `${r[3]} 정상 · ${r[4]} 정상`]
         ]
       };
     }
     case 'jobs:run-manual': {
-      const state = admit(executions, r, '수동', input.bizDate);
-      const id = newRunId();
-      executions.unshift(runRow(id, r, '수동', input.bizDate, state));
+      const state = admit(rows, r, '수동', input.bizDate, user);
+      const {id} = recordRun(rows, r, '수동', input.bizDate, state, user);
       return state === '대기'
         ? {message: `${r[0]}이(가) 실행 중이라 ${id}을(를) 대기 1건으로 등록했습니다. 앞 실행이 끝나면 바로 시작합니다.`, tone: 'warning'}
         : {message: `${r[0]} 수동 실행을 시작했습니다. 실행 ID ${id} · 실행자 ${user}. [실행 현황 조회]에서 진행을 확인하세요.`};
@@ -264,74 +419,85 @@ export function executionAct(
     case 'jobs:diagnose':
       return {message: `${r[0]} 진단 로그(DEBUG)를 ${input.until.replace('T', ' ')}까지 적용했습니다. 종료 시각이 지나면 각 인스턴스가 스스로 원래 수준으로 돌아갑니다.`, tone: 'warning'};
     case 'schedules:preview': {
-      const s = scheduleSamples.find(x => x.id === r[0]);
-      const list = s ? upcoming(s, 10) : [];
+      const list = scheduledTimes(r, stored(), rows);
       return {message: list.length ? `${r[0]} 다음 실행 ${list.length}회입니다(${executionAnchor} 기준, 확정 캘린더 적용).` : '실행 예정 회차가 없습니다(미사용·일시 중지·종료일 경과).', result: list.map((t, i) => [`${i + 1}회`, t])};
     }
     case 'schedules:request-preview': {
-      const plan = requestPlan(r, stored(), rows);
+      const plan = requestPlan(r, stored(), rows, true);
       return {
         message: plan.block
           ? `${r[2]}은(는) 지금 설정으로 실행할 수 없습니다. 사유를 확인하세요. 거래는 실행하지 않았습니다.`
-          : `${r[0]} 다음 회차(${plan.ctx.runAt.replace('T', ' ').slice(0, 16)} UTC)의 요청 값입니다. 거래는 실행하지 않았습니다.`,
+          : `${r[0]} ${plan.next ? '다음 회차' : '기준 시각'}(${plan.ctx.runAt.replace('T', ' ').slice(0, 16)} UTC)의 요청 값입니다. 거래는 실행하지 않았습니다.`,
         ...(plan.block ? {tone: 'warning' as const} : {}),
         result: plan.result
       };
     }
-    case 'schedules:test-run': {
+    case 'schedules:test-run':
+    case 'schedules:run-now': {
+      // 시험과 즉시 실행은 같은 대상·요청 검증과 동시 실행 규칙을 통과한 뒤에만 실행 이력을 남긴다.
       const plan = requestPlan(r, stored(), rows);
-      if (plan.block) throw new RecordPortError(409, plan.block);
-      const job = (rows.jobs || []).find(x => x[0] === r[2]) || [r[2], (rows.apis || []).find(x => x[0] === r[2])?.[1] || r[2]];
-      const state = admit(executions, job, '수동', plan.ctx.bizDate);
-      const id = newRunId();
-      executions.unshift(runRow(id, job, '수동', plan.ctx.bizDate, state === '대기' ? '대기' : '성공'));
-      const tx = `${r[2].split('-')[1]}${plan.ctx.bizDate.replace(/-/g, '')}${String(runSeq).padStart(4, '0')}`;
+      if (plan.block || !plan.target) throw new RecordPortError(409, plan.block || '대상 거래를 확인하세요.');
+      const state = admit(rows, plan.target, '수동', plan.ctx.bizDate, user, r[0]);
+      const test = action === 'test-run';
+      const {id, tx} = recordRun(rows, plan.target, '수동', plan.ctx.bizDate, test && state !== '대기' ? '성공' : state, user, {scheduleId: r[0]});
+      if (state === '대기') return {message: `${r[2]} 실행 ${id}을(를) 대기 1건으로 등록했습니다. 아직 거래를 시작하지 않았습니다.`, tone: 'warning'};
+      if (!test) return {message: `${r[2]}을(를) 지금 실행했습니다. 실행 ID ${id}. 정기 회차는 그대로 유지됩니다.`};
       return {
         message: `${r[0]} 요청 값으로 ${r[2]}을(를) 한 번 실행했습니다. 정기 회차는 바뀌지 않았습니다.`,
         result: [
-          ['실행 ID', id],
-          ['거래 ID', state === '대기' ? '— (대기 중)' : tx],
-          ['실행 계기 · 주체', `수동(시험 실행) · ${user}`],
-          ['결과', state === '대기' ? '앞 실행이 끝나면 시작(대기 1건)' : plan.source === 'PROCESS' ? '처리 완료 · 상세는 [실행 현황 조회]' : '응답 수신 · 상세는 [거래 로그 조회]에서 거래 ID로 확인']
+          ['실행 ID', id], ['거래 ID', tx], ['실행 계기 · 주체', `수동(시험 실행) · ${user}`],
+          ['결과', '처리 완료 · [실행 현황 조회]와 [거래 로그 조회]에서 확인하세요.']
         ]
       };
-    }
-    case 'schedules:run-now': {
-      const s = scheduleSamples.find(x => x.id === r[0]);
-      const job = (rows.jobs || []).find(x => x[0] === (s?.target || r[2]));
-      const target = job || [r[2], r[2]];
-      const state = admit(executions, target, '수동', '2026-12-13');
-      const id = newRunId();
-      executions.unshift(runRow(id, target, '수동', '2026-12-13', state));
-      return {message: `${r[2]}을(를) 지금 ${state === '대기' ? '대기 1건으로 등록' : '실행'}했습니다. 실행 ID ${id}. 정기 회차는 그대로 유지됩니다.`, ...(state === '대기' ? {tone: 'warning' as const} : {})};
     }
     case 'schedules:pause':
       r[5] = '일시 중지';
       return {message: `${r[0]}을(를) 일시 중지했습니다. 재개할 때 누락 회차 처리 정책을 적용합니다.`, tone: 'warning'};
     case 'schedules:resume': {
-      const s = scheduleSamples.find(x => x.id === r[0]);
-      r[5] = s ? upcoming({...s, paused: false}, 1)[0] || '—' : '—';
+      r[5] = previewOf(stored(), 1, rows)[0] || '—';
       return {message: `${r[0]}을(를) 재개했습니다. 다음 실행 ${r[5]}.`};
     }
     case 'calendars:generate': {
-      const year = Number(input.year);
-      const draft = generateCalendar(r[0], year, r[0] === 'CAL-FIN-0001' ? [[`${year}-12-31`, '금융기관 연말 휴무']] : []);
-      r[4] = `${year} 초안`;
-      return {message: `${r[0]} ${year}년 초안을 만들었습니다. 영업일 ${bizCount(draft)}일. 상세 달력에서 확인한 뒤 [연도 확정]하세요. 확정 전에는 스케줄이 쓰지 않습니다.`};
-    }
-    case 'calendars:confirm': {
-      const y = r[4].slice(0, 4);
-      r[3] = r[3] && r[3] !== '—' ? `${r[3]} · ${y}` : y;
-      r[4] = `${Number(y) + 1} 미생성`;
-      return {message: `${r[0]} ${y}년을 확정했습니다. 사용 스케줄 ${r[5]}개의 다음 회차를 다시 계산했습니다. 확정된 날짜는 자동으로 바뀌지 않습니다.`};
-    }
-    case 'calendars:day-edit':
-      return {message: `${input.date}을(를) ${input.kind}(${input.note})로 지정했습니다. 직접 지정한 날짜는 공휴일 자료 대조로 바뀌지 않습니다. 사용 스케줄의 회차를 다시 계산했습니다.`};
-    case 'calendars:compare':
+      // 시작~종료 연도(최대 5년)를 한 번에 만든다. 만들면 바로 쓰인다. 이미 있는 연도는 건너뛰고 결과에 그대로 알린다.
+      const span = yearSpan(input);
+      const made: number[] = [];
+      const skipped: number[] = [];
+      for (const year of span) {
+        if (yearsFor(rows, r[0])[year]) {
+          skipped.push(year);
+          continue;
+        }
+        saveCalendar(rows, generateCalendar(r[0], year, r[0] === 'CAL-FIN-0001' ? [[`${year}-12-31`, '금융기관 연말 휴무']] : []), readSchedule);
+        made.push(year);
+      }
+      if (!made.length) throw new RecordPortError(409, `${span.join('·')}년은 이미 등록되어 있습니다. [연간 달력]에서 연도를 골라 날짜를 고치세요.`);
+      syncYears(rows, r);
+      markYear(rows, r[0], made[0]);
+      const years = yearsFor(rows, r[0]);
       return {
-        message: `${r[0]} 확정 날짜와 최신 공휴일 자료를 비교했습니다. 캘린더는 바꾸지 않았습니다.`,
-        result: r[0] === 'CAL-COM-0001' ? [['2026-12-24', '직접 지정(창립기념일) · 자료는 영업일 → 유지(직접 지정 우선)'], ['변경 제안', '0건']] : [['변경 제안', '0건 · 자료와 일치']]
+        message: `${r[0]} ${made.join('·')}년 달력을 만들었습니다${skipped.length ? `(${skipped.join('·')}년은 이미 있어 건너뜀)` : ''}. 바로 사용합니다. 아래 [연간 달력]에 ${made[0]}년을 열었습니다. 회사 휴무·임시 공휴일은 날짜를 눌러 고치세요.`,
+        ...(made.some(y => !hasHolidayData(y)) ? {tone: 'warning' as const} : {}),
+        result: made.map(y => [`${y}년`, `근무일 ${bizCount(years[y])}일 · 휴일 ${[...years[y].days.values()].filter(x => x.kind === 'HOLIDAY').length}일${hasHolidayData(y) ? '' : ' · 공휴일 자료에 음력 공휴일(설·부처님오신날·추석)이 없습니다. 달력에서 날짜를 눌러 추가하세요'}`])
       };
+    }
+    case 'calendars:year-download': {
+      const year = Number(input.year);
+      const cal = yearsFor(rows, r[0])[year] ?? generateCalendar(r[0], year, r[0] === 'CAL-FIN-0001' ? [[`${year}-12-31`, '금융기관 연말 휴무']] : []);
+      const made = !!yearsFor(rows, r[0])[year];
+      const lines = [...cal.days.values()].sort((a, b) => a.date.localeCompare(b.date)).map(d => [d.date, '일월화수목금토'[new Date(d.date + 'T00:00:00Z').getUTCDay()], dayName[d.kind], d.kind === 'BIZ' ? '' : d.reason]);
+      saveFile(buildSheets([{name: '달력', rows: [calendarHead, ...lines], header: 1}]), `JAG_${r[0]}_${year}_달력.xlsx`);
+      return {message: `${r[0]} ${year}년 달력(${lines.length}일)을 내려받았습니다${made ? '' : ' — 아직 만들지 않은 연도라 기본값(주말·법정 공휴일·추가 휴무)으로 채웠습니다'}. 날짜 구분·이름을 고쳐 [엑셀 올리기]로 올리면 그 연도가 바뀝니다.`};
+    }
+    case 'calendars:day-edit': {
+      const cal = yearsFor(rows, r[0])[Number(input.date.slice(0, 4))];
+      if (!cal?.days.has(input.date)) throw new RecordPortError(409, '그 연도 달력이 없습니다. 먼저 [연도 생성]을 하세요.');
+      const days = new Map(cal.days);
+      const kind = input.kind === '근무일' ? 'BIZ' : input.kind === '휴일' ? 'HOLIDAY' : 'WEEKEND';
+      days.set(input.date, {date: input.date, kind, reason: input.note, source: 'MANUAL'});
+      saveCalendar(rows, {...cal, days}, readSchedule);
+      markYear(rows, r[0], cal.year);
+      return {message: `${input.date}을(를) ${input.kind}(${input.note})로 지정했습니다. 사용 스케줄의 회차를 다시 계산했습니다.`};
+    }
     case 'executions:stop':
       r[9] = '중지 요청';
       return {message: `${r[0]} 중지를 요청했습니다. 현재 청크가 끝나면 멈춥니다. 이미 보낸 외부 거래는 되돌리지 않습니다.`, tone: 'warning'};
@@ -339,12 +505,16 @@ export function executionAct(
       r[9] = '취소';
       return {message: `${r[0]}을(를) 취소했습니다.`};
     case 'executions:retry': {
-      const src = runOf(r[0]);
-      const state = admit(executions, (rows.jobs || []).find(x => x[0] === r[1]) || [r[1], r[2]], '재처리', r[4]);
-      const id = newRunId(r[10] || 'JAG-01');
-      const row = [id, r[1], r[2], '재처리', r[4], stamp(), '—', '0', '0', state, r[10] || 'JAG-01'];
-      executions.unshift(row);
-      const what = input.scope.startsWith('SRC 갱신만') ? 'SRC 갱신(후행 SQL)만 다시 실행합니다. TGT는 다시 보내지 않습니다.' : input.scope.startsWith('CHK만') ? '완료 표시 파일(CHK)만 다시 만듭니다. 데이터 파일은 다시 보내지 않습니다.' : input.scope.startsWith('결과 불명') ? 'TGT에 존재 여부만 조회해 있는 건은 성공, 없는 건만 다시 반영합니다.' : `${input.scope} 범위만 다시 처리합니다.`;
+      const src = executionOf(r);
+      const target = [...(rows.jobs || []), ...(rows.apis || [])].find(x => x[0] === r[1]);
+      if (!target) throw new RecordPortError(409, '대상 거래를 찾지 못했습니다.');
+      if (r[9] === '결과 불명' && !input.scope.startsWith('결과 불명'))
+        throw new RecordPortError(409, '결과 불명 확인(대사)을 선택하거나 [결과 불명 확인]에서 먼저 처리 여부와 근거를 기록하세요.');
+      if (targetSource(rows, target[0]) === 'PROCESS' && (target[6] !== '사용' || target[7] !== '적용 완료'))
+        throw new RecordPortError(409, '적용이 끝난 사용 중인 거래만 재처리할 수 있습니다.');
+      const state = admit(rows, target, '재처리', r[4], user);
+      const {id} = recordRun(rows, target, '재처리', r[4], state, user, {origin: r[0]});
+      const what = input.scope.startsWith('SRC 갱신만') ? 'SRC 갱신(후행 SQL)만 다시 실행합니다. TGT는 다시 보내지 않습니다.' : input.scope.startsWith('CHK만') ? '완료 표시 파일(CHK)만 다시 만듭니다. 데이터 파일은 다시 보내지 않습니다.' : input.scope.startsWith('결과 불명') ? 'TGT 처리 근거를 대사합니다. 결과가 확인되지 않은 건은 다시 보내지 않습니다.' : `${input.scope} 범위만 다시 처리합니다.`;
       return {message: `${r[0]} 재처리 실행 ${id}을(를) 만들었습니다(원 실행 연결${src ? ' · 원 거래 ID ' + src.tx : ''}). ${what}`};
     }
     case 'executions:confirm-unknown':

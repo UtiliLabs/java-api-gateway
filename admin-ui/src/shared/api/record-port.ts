@@ -27,12 +27,13 @@ export interface RecordPort {
   read(screen: string, id: string): Promise<RecordValues>;
   /**
    * 저장. 승인 대상 메뉴는 변경 후보 저장이며, followUp을 주면 같은 요청 안에서 이어서 처리한다(04 U54).
-   * - 'request': 저장 후 바로 검증·승인 신청(승인 생략 메뉴는 시스템 승인 기록).
+   * - 'request': 저장 후 바로 승인 신청(관리 메뉴는 서버가 시스템 승인 기록 후 바로 반영, 04 U102).
    * - 'instant': 저장 후 즉시 승인. 시스템 관리자 자격 + 대상 메뉴 승인 권한이 있을 때만 허용하며 이력은 '즉시 승인'으로 남는다.
    * 운영 반영은 어느 경우든 별도 [동기화]다.
    */
   save(screen: string, previous: string | null, values: Values, revision: number, followUp?: SaveFollowUp): Promise<RecordResult>;
-  act(screen: string, id: string, action: string, input: Values, reason: string, password: string): Promise<RecordResult>;
+  /** files: 파일 칸의 내용(칸 키 → 파일). 서버는 형식·크기·수식·매크로를 다시 검사한다. */
+  act(screen: string, id: string, action: string, input: Values, reason: string, password: string, files?: Readonly<Record<string, File>>): Promise<RecordResult>;
 }
 export class RecordPortError extends Error {
   constructor(

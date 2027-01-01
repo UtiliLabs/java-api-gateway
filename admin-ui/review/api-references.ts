@@ -9,35 +9,35 @@ export const apiReferenceTables = [
       'TRANSACTION_ID 등 직접 참조',
       'JSON / JSON'
     ],
-    ['TRX-ORD-0002', 'CLI-ERP-001 (ERP/BATCH)', 'ord.read', '동일 항목 Header 후보', 'NONE / JSON'],
-    ['TRX-ORD-0003', 'CLI-SHOP-001 (SHOP/WEB)', 'ord.write', '동일 항목 Header 후보', 'NONE / JSON'],
+    ['TRX-ORD-0002', 'CLI-ERP-001 (ERP/BATCH)', 'ord.read', '동일 항목 · Header', 'NONE / JSON'],
+    ['TRX-ORD-0003', 'CLI-SHOP-001 (SHOP/WEB)', 'ord.write', '동일 항목 · Header', 'NONE / JSON'],
     ['TRX-ERP-0001', 'CLI-ERP-002 (ERP/BATCH)', 'erp.write', 'TRANSACTION_ID 등 직접 참조', 'JSON / JSON'],
-    ['TRX-ERP-0002', 'CLI-ERP-002 (ERP/BATCH)', 'erp.read', '동일 항목 Header 후보', 'NONE / JSON'],
-    ['TRX-ERP-0003', 'CLI-ERP-002 (ERP/BATCH)', 'erp.read', '동일 항목 Header 후보', 'NONE / JSON'],
+    ['TRX-ERP-0002', 'CLI-ERP-002 (ERP/BATCH)', 'erp.read', '동일 항목 · Header', 'NONE / JSON'],
+    ['TRX-ERP-0003', 'CLI-ERP-002 (ERP/BATCH)', 'erp.read', '동일 항목 · Header', 'NONE / JSON'],
     ['TRX-PAY-0001', 'CLI-SHOP-002 (SHOP/WEB)', 'pay.write', 'TRANSACTION_ID 등 직접 참조', 'JSON / JSON'],
-    ['TRX-PAY-0002', 'CLI-SHOP-002 (SHOP/WEB)', 'pay.read', '동일 항목 Header 후보', 'NONE / JSON'],
-    ['TRX-PAY-0003', 'CLI-SHOP-002 (SHOP/WEB)', 'pay.write', '동일 항목 Header 후보', 'NONE / JSON'],
-    ['TRX-INV-0001', 'CLI-ERP-003 (ERP/BATCH)', 'inv.read', '동일 항목 Header 후보', 'NONE / JSON'],
+    ['TRX-PAY-0002', 'CLI-SHOP-002 (SHOP/WEB)', 'pay.read', '동일 항목 · Header', 'NONE / JSON'],
+    ['TRX-PAY-0003', 'CLI-SHOP-002 (SHOP/WEB)', 'pay.write', '동일 항목 · Header', 'NONE / JSON'],
+    ['TRX-INV-0001', 'CLI-ERP-003 (ERP/BATCH)', 'inv.read', '동일 항목 · Header', 'NONE / JSON'],
     ['TRX-INV-0002', 'CLI-ERP-003 (ERP/BATCH)', 'inv.write', 'TRANSACTION_ID 등 직접 참조', 'JSON / JSON'],
-    ['TRX-CRM-0001', 'CLI-ERP-004 (ERP/BATCH)', 'crm.read', '동일 항목 Header 후보', 'NONE / JSON'],
+    ['TRX-CRM-0001', 'CLI-ERP-004 (ERP/BATCH)', 'crm.read', '동일 항목 · Header', 'NONE / JSON'],
     ['TRX-CRM-0002', 'CLI-ERP-004 (ERP/BATCH)', 'crm.write', 'TRANSACTION_ID 등 직접 참조', 'JSON / JSON'],
-    ['TRX-SHP-0001', 'CLI-SHOP-003 (SHOP/WEB)', 'shp.read', '동일 항목 Header 후보', 'NONE / JSON'],
+    ['TRX-SHP-0001', 'CLI-SHOP-003 (SHOP/WEB)', 'shp.read', '동일 항목 · Header', 'NONE / JSON'],
     ['TRX-SHP-0002', 'CLI-SHOP-003 (SHOP/WEB)', 'shp.write', 'TRANSACTION_ID 등 직접 참조', 'JSON / JSON'],
-    ['TRX-PRD-0001', 'CLI-SHOP-004 (SHOP/WEB)', 'prd.read', '동일 항목 Header 후보', 'NONE / JSON'],
+    ['TRX-PRD-0001', 'CLI-SHOP-004 (SHOP/WEB)', 'prd.read', '동일 항목 · Header', 'NONE / JSON'],
     ['TRX-PRD-0002', 'CLI-SHOP-004 (SHOP/WEB)', 'prd.write', 'TRANSACTION_ID 등 직접 참조', 'JSON / JSON'],
-    ['TRX-BIL-0001', 'CLI-ERP-005 (ERP/BATCH)', 'bil.read', '동일 항목 Header 후보', 'NONE / JSON'],
+    ['TRX-BIL-0001', 'CLI-ERP-005 (ERP/BATCH)', 'bil.read', '동일 항목 · Header', 'NONE / JSON'],
     ['TRX-BIL-0002', 'CLI-ERP-005 (ERP/BATCH)', 'bil.write', 'TRANSACTION_ID 등 직접 참조', 'JSON / JSON'],
-    ['TRX-NTF-0001', 'CLI-SHOP-005 (SHOP/WEB)', 'ntf.read', '동일 항목 Header 후보', 'NONE / JSON'],
+    ['TRX-NTF-0001', 'CLI-SHOP-005 (SHOP/WEB)', 'ntf.read', '동일 항목 · Header', 'NONE / JSON'],
     ['TRX-NTF-0002', 'CLI-SHOP-005 (SHOP/WEB)', 'ntf.write', 'TRANSACTION_ID 등 직접 참조', 'JSON / JSON'],
-    ['TRX-DOC-0001', 'CLI-ERP-006 (ERP/BATCH)', 'doc.read', '동일 항목 Header 후보', 'NONE / JSON'],
+    ['TRX-DOC-0001', 'CLI-ERP-006 (ERP/BATCH)', 'doc.read', '동일 항목 · Header', 'NONE / JSON'],
     ['TRX-DOC-0002', 'CLI-ERP-006 (ERP/BATCH)', 'doc.write', 'TRANSACTION_ID 등 직접 참조', 'JSON / JSON'],
-    ['TRX-DOC-0003', 'CLI-ERP-006 (ERP/BATCH)', 'doc.read', '동일 항목 Header 후보', 'NONE / BINARY'],
-    ['TRX-WMS-0001', 'CLI-ERP-007 (ERP/BATCH)', 'wms.read', '동일 항목 Header 후보', 'NONE / JSON'],
-    ['TRX-SUP-0001', 'CLI-ERP-008 (ERP/BATCH)', 'sup.read', '동일 항목 Header 후보', 'NONE / JSON'],
-    ['TRX-ACC-0001', 'CLI-ERP-009 (ERP/BATCH)', 'acc.read', '동일 항목 Header 후보', 'NONE / JSON'],
-    ['TRX-MKT-0001', 'CLI-ERP-010 (ERP/BATCH)', 'mkt.read', '동일 항목 Header 후보', 'NONE / JSON'],
-    ['TRX-PTS-0001', 'CLI-ERP-011 (ERP/BATCH)', 'pts.read', '동일 항목 Header 후보', 'NONE / JSON'],
-    ['TRX-CPN-0001', 'CLI-ERP-012 (ERP/BATCH)', 'cpn.read', '동일 항목 Header 후보', 'NONE / JSON']
+    ['TRX-DOC-0003', 'CLI-ERP-006 (ERP/BATCH)', 'doc.read', '동일 항목 · Header', 'NONE / BINARY'],
+    ['TRX-WMS-0001', 'CLI-ERP-007 (ERP/BATCH)', 'wms.read', '동일 항목 · Header', 'NONE / JSON'],
+    ['TRX-SUP-0001', 'CLI-ERP-008 (ERP/BATCH)', 'sup.read', '동일 항목 · Header', 'NONE / JSON'],
+    ['TRX-ACC-0001', 'CLI-ERP-009 (ERP/BATCH)', 'acc.read', '동일 항목 · Header', 'NONE / JSON'],
+    ['TRX-MKT-0001', 'CLI-ERP-010 (ERP/BATCH)', 'mkt.read', '동일 항목 · Header', 'NONE / JSON'],
+    ['TRX-PTS-0001', 'CLI-ERP-011 (ERP/BATCH)', 'pts.read', '동일 항목 · Header', 'NONE / JSON'],
+    ['TRX-CPN-0001', 'CLI-ERP-012 (ERP/BATCH)', 'cpn.read', '동일 항목 · Header', 'NONE / JSON']
   ],
   [
     ['거래 코드', '참조 정책'],
@@ -72,4 +72,16 @@ export const apiReferenceTables = [
     ['TRX-PTS-0001', 'FWD-COM-001, TMO-COM-001, LOG-DEFAULT (트래픽 정책 미지정)'],
     ['TRX-CPN-0001', 'FWD-COM-001, TMO-COM-001, LOG-DEFAULT (트래픽 정책 미지정)']
   ]
+];
+
+/** 거래별 허용 Client·Scope·참조 정책(위 원천표에서 읽는다). 화면마다 따로 추정하지 않는다. */
+const refRow = (table: 0 | 1, trade: string) => apiReferenceTables[table].slice(1).find(r => r[0] === trade);
+export const tradeClients = (trade: string): readonly string[] => (refRow(0, trade)?.[1] || '').match(/CLI-[A-Z]+-\d{3}/g) || [];
+export const tradeScope = (trade: string): string => refRow(0, trade)?.[2] || '';
+export const tradePolicies = (trade: string): readonly string[] => (refRow(1, trade)?.[1] || '').match(/[A-Z]{3}-[A-Z]+(?:-\d{3})?/g) || [];
+export const tradesWhere = (test: (trade: string) => boolean): readonly string[] =>
+  apiReferenceTables[0].slice(1).map(r => String(r[0])).filter(test);
+/** Client가 가진 Scope = 그 Client를 허용한 거래들의 Scope. [Client 관리]·토큰·인증 이력·거래 로그 상세가 같은 값을 쓴다. */
+export const clientScopes = (client: string): readonly string[] => [
+  ...new Set(tradesWhere(t => tradeClients(t).includes(client)).map(tradeScope).filter(Boolean))
 ];

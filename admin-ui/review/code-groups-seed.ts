@@ -10,7 +10,7 @@ const values: Record<CodeGroupId, readonly (readonly [string, string])[]> = {
   USE_YN: [['Y', '사용'], ['N', '미사용']],
   USE_STATE: [['ON', '사용'], ['OFF', '미사용'], ['NOT_APPLIED', '미적용']],
   APPLY_STATE: [
-    ['APPLIED', '적용 완료'], ['CANDIDATE', '변경 후보'], ['REQUESTED', '승인 대기'], ['APPROVED', '승인 완료'],
+    ['APPLIED', '적용 완료'], ['CANDIDATE', '변경 저장'], ['REQUESTED', '승인 대기'], ['APPROVED', '승인 완료'],
     ['PARTIAL', '부분 적용'], ['FAILED', '적용 실패'], ['NOT_APPLIED', '미적용'], ['UNKNOWN', '미확인']
   ],
   CANDIDATE_STAGE: [['NONE', '없음'], ['SAVED', '저장'], ['REQUESTED', '승인 대기'], ['APPROVED', '승인 완료']],
@@ -22,7 +22,7 @@ const values: Record<CodeGroupId, readonly (readonly [string, string])[]> = {
   APPROVAL_STATE: [['PENDING', '승인 대기'], ['APPROVED', '승인 완료'], ['REJECTED', '반려'], ['WITHDRAWN', '철회']],
   REQUEST_TYPE: [['CREATE', '등록'], ['CHANGE', '변경'], ['GRANT', '사용 권한'], ['RETIRE', '폐기']],
   PROTOCOL: [['HTTP', 'HTTP'], ['HTTPS', 'HTTPS'], ['KAFKA', 'Kafka'], ['RABBITMQ', 'RabbitMQ'], ['TCP', 'TCP'], ['JDBC', 'JDBC'], ['SFTP', 'SFTP'], ['LOCAL_FILE', '로컬 디렉터리']],
-  VIRTUAL_STATE: [['ON', '사용'], ['OFF', '미사용'], ['CANDIDATE', '후보 사용']],
+  VIRTUAL_STATE: [['ON', '사용'], ['OFF', '미사용'], ['CANDIDATE', '변경 후 사용']],
   AUTH_POLICY_TYPE: [['AUTH_SERVER', '인증 서버'], ['TOKEN', '토큰 정책'], ['BUSINESS_IDP', '업무 IdP']],
   COMM_POLICY_TYPE: [['TIMEOUT', '타임아웃'], ['HEALTH', 'Health'], ['ASYNC', '비동기']],
   // 받는 쪽(서버 인증서·호출자 신뢰 CA·호출자 인증서)과 보내는 쪽(대상 신뢰 CA·Client 인증서)을 섞지 않는다(C260).
@@ -68,7 +68,7 @@ const values: Record<CodeGroupId, readonly (readonly [string, string])[]> = {
   LOG_LEVEL: [['TRACE', 'TRACE'], ['DEBUG', 'DEBUG'], ['INFO', 'INFO'], ['WARN', 'WARN'], ['ERROR', 'ERROR'], ['OFF', 'OFF']],
   LOG_SOURCE: [['ENV', '환경 공통'], ['NODE', '인스턴스'], ['ADAPTER', 'Adapter'], ['JOB', '처리 단계 거래']],
   ALERT_EVENT: [
-    ['HEALTH_FAIL', 'Health 연속 실패'], ['AUTH_FAIL', '인증 실패 임계치'], ['SPOOL_LIMIT', 'Spool 상한 주의'], ['LATENCY', '응답 지연'],
+    ['HEALTH_FAIL', 'Health 연속 실패'], ['AUTH_FAIL', '인증 실패 임계치'], ['JOURNAL_LIMIT', '저널 사용률 임계'], ['LATENCY', '응답 지연'],
     ['ERROR_RATE', '오류율 초과'], ['SYNC_FAIL', '설정 적용 실패'], ['CERT_EXPIRING', '인증서 만료 임박'],
     ['TCP_POLL_FAIL', 'TCP Polling 실패'], ['FILE_MISSING', '파일·CHK 미도착'], ['FILE_SEND_FAIL', '파일 전송 실패'], ['DB_FAIL', 'DB 조회·반영 실패'],
     ['RECORD_ERRORS', '레코드 오류 집계'], ['SRC_UPDATE_FAIL', 'TGT 성공 후 SRC 갱신 실패'], ['SCHEDULE_MISSED', '스케줄 실행 누락'], ['RUN_OVERTIME', '실행 시간 초과'],
@@ -78,7 +78,7 @@ const values: Record<CodeGroupId, readonly (readonly [string, string])[]> = {
   ENV: [['DEV', '개발'], ['STG', '검증'], ['PRD', '운영']],
   TRANSFER_STATE: [['PENDING', '검증 대기'], ['VERIFIED', '검증 완료'], ['FAILED', '검증 실패']],
   TRANSFER_REFS: [['INCLUDE', '포함'], ['EXCLUDE', '미포함']],
-  TRANSFER_CONFLICT: [['STOP', '충돌 시 중단'], ['CANDIDATE', '새 변경 후보로 등록']],
+  TRANSFER_CONFLICT: [['STOP', '충돌 시 중단'], ['CANDIDATE', '새 변경으로 저장']],
   DIAG_ITEM: [['THREAD', '스레드 덤프'], ['RESOURCE', '자원 사용량'], ['CONFIG', '설정 요약'], ['ERROR_LOG', '최근 오류 로그']],
   LOG_FILE_KIND: [['GATEWAY', 'gateway (기동·공통 실행)'], ['ADMIN', 'admin (관리 API·작업)'], ['SECURITY', 'security (보안 사건)'], ['ADAPTER', 'Adapter별 통신 로그']],
   TRANSFER_SCOPE: [
@@ -107,10 +107,11 @@ const values: Record<CodeGroupId, readonly (readonly [string, string])[]> = {
     ['SYNC_ALL', '전체 적용'], ['REVEAL', '원문 조회'], ['EXPORT', '엑셀 다운로드'], ['LOGIN', '로그인']
   ],
   AUDIT_RESULT: [['SUCCESS', '성공'], ['FAIL', '실패'], ['DENIED', '거부']],
-  CATALOG_STATE: [['CANDIDATE', '변경 후보'], ['APPLIED', '적용 완료']],
+  CATALOG_STATE: [['CANDIDATE', '변경 저장'], ['APPLIED', '적용 완료']],
   MENU_KIND: [['GROUP', '탐색 그룹'], ['SCREEN', '업무 화면']],
   MENU_LEVEL: [['L1', '1단계'], ['L2', '2단계'], ['L3', '3단계']],
   MENU_VISIBILITY: [['SHOW', '표시'], ['SHOW_PROTECTED', '표시 (보호)'], ['HIDE', '숨김']],
+  MENU_AUDIENCE: [['USER', '업무 메뉴'], ['ADMIN', '관리 메뉴']],
   LOG_CAPTURE: [['NONE', '수집 안 함'], ['HEADER', 'Header'], ['BODY', 'Body'], ['HEADER_BODY', 'Header / Body']],
   PROTECT_SCOPE: [
     ['CLIENT', 'Client'], ['SRC', '수신 통신 설정'], ['API', '거래'], ['ENDPOINT', '대상 서버'],
@@ -161,7 +162,6 @@ const values: Record<CodeGroupId, readonly (readonly [string, string])[]> = {
   CONTENT_TYPE: [['JSON', 'application/json'], ['TEXT', 'text/plain'], ['XML', 'application/xml']],
   CHARSET: [['UTF_8', 'UTF-8'], ['EUC_KR', 'EUC-KR'], ['MS949', 'MS949'], ['US_ASCII', 'US-ASCII']],
   PORT_KIND: [['SRC', 'SRC'], ['TGT', 'TGT'], ['ADM', 'ADM']],
-  APPROVAL_MODE: [['INHERIT', '상속'], ['REQUIRED', '승인 필수'], ['SKIP', '승인 생략']],
   APPLY_MODE: [['ALL', '전체 동시 적용 (기본 · 모두 준비 후 한 번에 전환)'], ['ROLLING', '순차 적용 (한 대씩 확인 후 다음 · 실패 시 중단)']],
   SYNC_SCOPE: [['OBJECT', '선택한 항목만'], ['DOMAIN', '메뉴 단위 (그 메뉴의 승인된 변경 전체)'], ['ALL', '시스템 전체 (모든 메뉴의 승인된 변경)']],
   GRANT_STATE: [['NONE', '미부여'], ['ALLOW', '허용'], ['DENY', '거부']],
@@ -176,7 +176,7 @@ const values: Record<CodeGroupId, readonly (readonly [string, string])[]> = {
   ],
   LENGTH_UNIT: [['CHAR', '문자'], ['BYTE', 'byte']],
   EXTRACT_ENCODING: [['UTF_8', 'UTF-8'], ['EUC_KR', 'EUC-KR'], ['MS949', 'MS949'], ['US_ASCII', 'US-ASCII'], ['APPROVED', '기타 승인 인코딩']],
-  MISSING_ACTION: [['NEXT', '다음 후보'], ['ERROR', '오류']],
+  MISSING_ACTION: [['NEXT', '다음 위치'], ['ERROR', '오류']],
   MULTIPLE_ACTION: [['ERROR', '오류'], ['POLICY', '승인된 선택 정책']],
   CONDITION_KIND: [
     ['REQUIRED', '필수'], ['ALLOWED', '허용값'], ['TYPE', '데이터 타입'], ['EXACT_LENGTH', '정확한 길이'], ['LENGTH', '길이 범위'],
@@ -218,11 +218,11 @@ const values: Record<CodeGroupId, readonly (readonly [string, string])[]> = {
   STALE_CLAIM: [['MARK_UNKNOWN', '결과 불명으로 표시'], ['RELEASE', '대기로 되돌림']],
   OVERLAP_POLICY: [['SKIP', '건너뜀'], ['QUEUE', '대기 1건'], ['PARALLEL', '병렬']],
   MISFIRE_POLICY: [['ONCE', '1회만 실행'], ['ALL', '모두 실행(최대 N)'], ['SKIP', '건너뜀']],
-  SCHEDULE_KIND: [['ONCE', '특정 일시'], ['HOURLY', '매시간'], ['DAILY', '매일'], ['WEEKLY', '매주'], ['MONTHLY', '매월'], ['INTERVAL', '일정 간격'], ['CRON', 'Cron'], ['MONTH_END', '매월 말일'], ['FIRST_BIZ', '첫 영업일'], ['LAST_BIZ', '마지막 영업일'], ['NTH_BIZ', 'N번째 영업일']],
-  CALENDAR_POLICY: [['BIZ_ONLY', '영업일만'], ['HOLIDAY_ONLY', '휴일만'], ['PREV_BIZ', '직전 영업일로'], ['NEXT_BIZ', '다음 영업일로'], ['ANY', '휴일 관계없이'], ['SKIP', '그 회차 건너뜀']],
+  SCHEDULE_KIND: [['ONCE', '특정 일시'], ['HOURLY', '매시간'], ['DAILY', '매일'], ['WEEKLY', '매주'], ['MONTHLY', '매월'], ['INTERVAL', '일정 간격'], ['CRON', 'Cron'], ['MONTH_END', '매월 말일'], ['FIRST_BIZ', '첫 근무일'], ['LAST_BIZ', '마지막 근무일'], ['NTH_BIZ', 'N번째 근무일']],
+  CALENDAR_POLICY: [['BIZ_ONLY', '근무일만'], ['HOLIDAY_ONLY', '휴일만'], ['PREV_BIZ', '직전 근무일로'], ['NEXT_BIZ', '다음 근무일로'], ['ANY', '휴일 관계없이'], ['SKIP', '그 회차 건너뜀']],
   TRADE_KIND: [['SYNC', '동기 요청·응답'], ['ASYNC', '비동기'], ['MESSAGE', '메시지 수신'], ['STAGED', '처리 단계']],
   WEEKDAY: [['MON', '월'], ['TUE', '화'], ['WED', '수'], ['THU', '목'], ['FRI', '금'], ['SAT', '토'], ['SUN', '일']],
-  DAY_KIND: [['BIZ', '영업일'], ['HOLIDAY', '휴일'], ['WEEKEND', '주말']],
+  DAY_KIND: [['BIZ', '근무일'], ['HOLIDAY', '휴일'], ['WEEKEND', '주말']],
   CALENDAR_STATE: [['DRAFT', '초안'], ['CONFIRMED', '확정']],
   CALENDAR_PURPOSE: [['COMPANY', '회사'], ['FINANCE', '금융기관'], ['AGENCY', '기관']],
   FILE_DONE_CHECK: [['CHK', 'CHK 파일'], ['STABLE_SIZE', '크기 안정'], ['RENAME', '이름 바꾸기 완료']],
@@ -232,17 +232,16 @@ const values: Record<CodeGroupId, readonly (readonly [string, string])[]> = {
   EDI_STANDARD: [['EDIFACT', 'EDIFACT'], ['X12', 'ANSI X12']],
   ALERT_SEVERITY: [['INFO', '정보'], ['WARN', '주의'], ['CRITICAL', '심각']],
   FILE_FORMAT: [['DELIMITED', '구분자'], ['FIXED', '고정길이'], ['CSV', 'CSV'], ['JSON_LINES', 'JSON Lines'], ['XML', 'XML'], ['EDI', 'EDI'], ['BINARY', '바이너리 (원본 그대로)']],
-  HOLIDAY_SOURCE: [['BUNDLED', '제품 포함 공휴일 자료'], ['KASI', '한국천문연구원 특일 정보 (선택)'], ['NONE', '사용 안 함 (직접 지정)']],
   RETRY_SCOPE: [['FAILED_RECORDS', '실패 레코드'], ['UNKNOWN_CHECK', '결과 불명 확인(대사)'], ['SRC_UPDATE_ONLY', 'SRC 갱신만(후행 SQL만 재실행)'], ['FAILED_FILES', '실패 파일'], ['CHK_ONLY', 'CHK만 재생성'], ['RESUME', '중단 단계부터 재개']],
   // 목록 건수(04 U78): 선택지·기본값 모두 표시 이름 = 건수(5~500). 기본값 DEFAULT는 선택지 안의 값이어야 한다. 바꾸면 모든 목록에 적용된다.
-  LIST_PAGE_SIZE: [['SIZE_10', '10'], ['SIZE_15', '15'], ['SIZE_20', '20'], ['SIZE_50', '50'], ['SIZE_100', '100']],
-  LIST_PAGE_DEFAULT: [['DEFAULT', '20']]
+  LIST_PAGE_SIZE: [['SIZE_5', '5'], ['SIZE_10', '10'], ['SIZE_15', '15'], ['SIZE_20', '20'], ['SIZE_50', '50'], ['SIZE_100', '100']],
+  LIST_PAGE_DEFAULT: [['DEFAULT', '20'], ['CHART', '5']]
 };
 
 /** 값 자체가 설정인 그룹의 설명(운영자가 무엇을 바꾸는지 바로 알게). */
 const describe: Partial<Record<CodeGroupId, string>> = {
   LIST_PAGE_SIZE: '목록 페이지당 건수 선택지 · 표시 이름 = 건수(5~100, 서버 페이지 상한 100)',
-  LIST_PAGE_DEFAULT: '모든 목록의 기본 페이지당 건수 · 표시 이름을 선택지 중 하나로 바꾸고 적용하면 모든 목록에 반영'
+  LIST_PAGE_DEFAULT: '목록 기본 페이지당 건수 · DEFAULT = 일반 목록(20), CHART = 차트가 있는 통계 화면 목록(10) · 표시 이름을 선택지 중 하나로 바꾸고 적용하면 반영'
 };
 /** 공통 코드 시드 행([그룹, 코드, 표시 이름, 설명, 보호 여부]). */
 export const uiCodeRows = (Object.keys(codeGroups) as CodeGroupId[]).flatMap(g =>

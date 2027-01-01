@@ -90,14 +90,10 @@ export class LoginPage extends React.Component<Props, State> {
           </button>
           <p className="login-help">계정이 잠겼거나 비밀번호를 잊었다면 시스템 관리자에게 초기화를 요청하세요.</p>
         </form>
-        {/* 문구는 화면의 흐름(SRC → JAG → TGT)과 짝: 제품이 실제로 해 주는 일(거래가 어디서 와서 어디로 가는지 보임)을 말한다. */}
+        {/* 배경 흐름 그림(SRC → JAG → TGT)과 짝을 이루는 짧은 영문 한 줄. 긴 소개 문장은 두지 않는다(04 U95). */}
         <section className="brand-copy" aria-label="제품 소개">
-          <h1>
-            어디서 들어와 어디로 나가는지,
-            <br />
-            모든 흐름이 보입니다.
-          </h1>
-          <p>거래 등록부터 인증·호출량 제어, 거래 추적, 인스턴스 반영까지 게이트웨이 운영을 이 콘솔 하나로 처리합니다.</p>
+          <h1>Every flow, in one view.</h1>
+          <p>Route, secure and trace enterprise integrations from a single console.</p>
         </section>
         <footer className="login-foot">© UtiliLabs · Java Application Gateway</footer>
       </main>

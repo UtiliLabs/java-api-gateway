@@ -1,5 +1,6 @@
 import type {SearchField} from '../../../shared/ui/search/search-conditions';
 import type {RecordAuditMetadata} from '../../../shared/ui/tables/audit-columns';
+import {menuAudience} from '../../../app/router/catalog';
 /** 메뉴 표시 계약. 제품 route/action 및 서버 인가와 별개의 읽기·변경 모델이다. */
 export interface MenuNode {
   id: string;
@@ -99,17 +100,20 @@ export const menuRows = (nodes: readonly MenuNode[]) => {
     n.kind === 'group' ? '탐색 그룹' : '업무 화면',
     n.root ? '최상위' : nodes.find(p => p.id === n.parent)?.name || '미배치',
     String(depthOf(nodes, n)) + '단계',
-    n.visible ? (n.protected ? '표시 (보호)' : '표시') : '숨김'
+    n.visible ? (n.protected ? '표시 (보호)' : '표시') : '숨김',
+    // 사용 대상(04 U102): 업무 메뉴 = 일반 개발자·사용자, 관리 메뉴 = 관리자·운영자. 탐색 그룹은 대상이 없다.
+    n.route ? menuAudience(n.route) : '—'
   ]);
 };
-export const menuColumns = ['메뉴 ID', '메뉴 이름', '유형', '상위 메뉴', '단계', '표시 여부'];
+export const menuColumns = ['메뉴 ID', '메뉴 이름', '유형', '상위 메뉴', '단계', '표시 여부', '사용 대상'];
 /** 메뉴 관리 검색 항목. 기본 3개는 02 표 424(메뉴 ID/이름 · 상위 메뉴 · 표시 여부). */
 export const menuSearchFields: readonly SearchField[] = [
   {key: 'menu', label: '메뉴 ID/이름', kind: 'text', primary: true, values: row => [row[0], row[1]]},
   {column: 3, label: '상위 메뉴', kind: 'reference', primary: true},
   {column: 5, label: '표시 여부', kind: 'select', codeGroup: 'MENU_VISIBILITY', primary: true},
   {column: 2, label: '유형', kind: 'select', codeGroup: 'MENU_KIND'},
-  {column: 4, label: '단계', kind: 'select', codeGroup: 'MENU_LEVEL'}
+  {column: 4, label: '단계', kind: 'select', codeGroup: 'MENU_LEVEL'},
+  {column: 6, label: '사용 대상', kind: 'select', codeGroup: 'MENU_AUDIENCE'}
 ];
 export const can = (s: MenuSnapshot | null, permission: string) =>
   !!s && s.permissions.includes('menu.read') && s.permissions.includes(permission);

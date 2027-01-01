@@ -10,6 +10,7 @@ import re
 import sys
 from urllib.parse import unquote, urlsplit
 from docx import Document
+from design_sources import package_owners, physical_sources
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -61,14 +62,14 @@ def validate_mapping(expected, mappings, packages):
 
 
 def validate_catalog_kinds(expected, seed):
-    """03 §6.1 원천과 승인된 공통 종류 두 개를 실제 검토 seed와 대조한다."""
+    """03 §6.1 원천과 승인된 공통 종류를 포함해 실제 검토 seed와 대조한다."""
     require(len(expected) == len(set(expected)), '03 OBJECT_KIND 중복')
     require(len(seed) == len(set(seed)), '검토 OBJECT_KIND 중복')
-    require(set(seed) == set(expected) | {'COMMON_CODE','COMMON_MESSAGE'}, '검토 OBJECT_KIND 누락/임의 추가')
+    require(set(seed) == set(expected), '검토 OBJECT_KIND 누락/임의 추가')
 
 
 def validate_protocol_codes(expected, seed):
-    approved = {'HTTP', 'HTTPS', 'KAFKA', 'RABBITMQ'}
+    approved = {'HTTP', 'HTTPS', 'KAFKA', 'RABBITMQ', 'TCP', 'JDBC', 'SFTP', 'LOCAL_FILE'}
     require(len(expected)==len(set(expected)) and set(expected)==approved, '03 업무 PROTOCOL 승인 범위 불일치')
     require(len(seed)==len(set(seed)) and set(seed)==approved, 'React PROTOCOL 승인 범위 불일치')
 
@@ -87,7 +88,8 @@ def local_links(paths):
     for p in paths:
         text = p.read_text(encoding='utf-8')
         text = re.sub(r'^```[^\n]*\n.*?^```\s*$', '', text, flags=re.M|re.S)
-        for target in re.findall(r'(?<!!)\[[^\]\n]+\]\(([^)\n]+)\)',text):
+        # 코드 표기나 괄호 안 설명은 링크가 아니다. 경로의 공백은 %20으로 인코딩한다.
+        for target in re.findall(r'(?<!!)\[[^\]\n]+\]\(((?:[^`()\s]|\([^()]*\))+?)\)', text):
             uri = urlsplit(target.strip())
             if uri.scheme or uri.netloc or not uri.path:
                 continue
@@ -120,7 +122,7 @@ def validate_gate_scope(rows):
     return {'applicable':n,'passed':passed,'open':n-passed,'excluded':len(rows)-n,'percent':round(100*passed/n,1)}
 
 
-def run():
+def run(design_only=False):
     req_path = ROOT/'REQUIREMENTS.md'
     req = req_path.read_text(encoding='utf-8')
     ledger_path = one('JAG-04-*.md')
@@ -130,7 +132,9 @@ def run():
     gate_scope=validate_gate_scope(gate_rows)
     require(f"{gate_scope['passed']}/{gate_scope['applicable']} ({gate_scope['percent']:.1f}%) 통과" in scope_text, '현행 관문 판정/집계 불일치')
     require('현행 G04는 32' in req, '신규 카탈로그 업무 누락')
-    docs = [one(f'JAG-{i:02}-*.docx') for i in range(1,4)]
+    # 02는 04 U96으로 md 개발 계약이 되었고 이 검사는 01(기능 ID)·03(물리 원천)만 읽는다.
+    one('JAG-02-*.md')
+    docs = [one('JAG-01-*.docx'), None, one('JAG-03-*.docx')]
     expected = []
     for p in Document(docs[0]).paragraphs:
         m = re.match(r'^JAG-([A-Z]+-\d{3})\b', p.text)
@@ -139,52 +143,49 @@ def run():
     stages, assignments = parse_d_owners(req)
     validate_ids(expected, assignments)
     require(len(expected) == 96, '기존 96 기능 ID 기준선 변경: 승인 및 영향 검토 필요')
-    physical = []
-    for table in Document(docs[2]).tables:
-        if table.rows[0].cells[0].text.strip() != '물리 테이블':
-            continue
-        for row in table.rows[1:]:
-            name = row.cells[0].text.strip()
-            # 03의 schema_migration은 논리 별칭이며 별도 물리 테이블 아님.
-            if name == 'schema_migration (논리)':
-                require('flyway_schema_history' in row.cells[1].text, 'Flyway 논리 원천 계약 변경')
-                name = 'flyway_schema_history'
-            physical.append(name)
+    db = Document(docs[2])
+    base,added,_ = physical_sources(db)
+    physical = base + sorted(added)
     mp = json.loads((ROOT/'docs/reference/db-ui-mapping.json').read_text(encoding='utf-8'))['tables']
-    packages = {p.name for p in (ROOT/'src/main/java/io/utililabs/jag').iterdir() if p.is_dir()}
+    packages = package_owners(design_only)
     validate_mapping(physical, mp, packages)
-    require(len(physical) == 48 and len(packages) == 19, '기존 물리 원천/소유 패키지 기준선 변경')
+    require(len(physical) == 59 and len(packages) == 19, '기존 물리 원천/소유 패키지 기준선 변경')
     # Markdown 표시 표와 JSON 색인의 내용도 동일해야 한다.
     md = (ROOT/'docs/reference/db-ui-mapping.md').read_text(encoding='utf-8')
     mdrows = [tuple(x.strip() for x in l.strip('|').split('|')) for l in md.splitlines() if l.startswith('| ')]
     actual = [x for x in mdrows if x[0] in set(physical)]
     expected_rows = [tuple(m[k] for k in ('table','owner','ui','operation','consistency')) for m in mp]
     require(actual == expected_rows, 'DB–UI Markdown/JSON 표시 계약 불일치')
-    kind_rows = [r.cells[1].text for t in Document(docs[2]).tables for r in t.rows if r.cells[0].text.strip() == 'OBJECT_KIND']
+    kind_rows = [r.cells[1].text for t in db.tables for r in t.rows if r.cells[0].text.strip() == 'OBJECT_KIND']
     require(len(kind_rows)==1, '03 OBJECT_KIND 단일 원천 없음')
     expected_kinds = [x.strip() for x in kind_rows[0].split(',')]
     seed_text = (ROOT/'admin-ui/review/catalog-seed.ts').read_text(encoding='utf-8')
-    seed_data = json.loads(re.search(r'const source=(\[.*?\]);',seed_text,re.S)[1])
-    seed_kinds = [row[1] for row in seed_data if row[0]=='OBJECT_KIND']
+    # 카탈로그와 화면 선택 원천의 코드가 합쳐진다. 설명 문구는 검사하지 않는다.
+    seed_kinds = re.findall(r"^\s*\['OBJECT_KIND',\s*'([A-Z_]+)'", seed_text, re.M)
     validate_catalog_kinds(expected_kinds,seed_kinds)
-    protocol_rows = [r.cells[1].text for t in Document(docs[2]).tables for r in t.rows if r.cells[0].text.strip() == 'PROTOCOL / PURPOSE / MODE']
-    require(len(protocol_rows)==1,'03 PROTOCOL 단일 원천 없음')
-    expected_protocols = [x.strip() for x in protocol_rows[0].split(';')[0].split(',')]
-    seed_protocols = [row[1] for row in seed_data if row[0]=='PROTOCOL']
+    protocols = [r.cells[1].text for t in db.tables for r in t.rows if r.cells[0].text.strip() == 'PROTOCOL / PURPOSE / MODE']
+    require(len(protocols)==1, '03 PROTOCOL 단일 원천 없음')
+    expected_protocols = [x.strip() for x in re.sub(r'\([^)]*\)', '', protocols[0].split(';')[0]).split(',')]
+    ui = (ROOT/'admin-ui/review/code-groups-seed.ts').read_text(encoding='utf-8')
+    group = re.search(r'^  PROTOCOL: (\[.*?\]\]),?$',ui,re.M)
+    require(group, 'PROTOCOL 선택 원천 누락')
+    seed_protocols = re.findall(r"\['([A-Z_]+)'",group[1])
+    catalog = re.findall(r"^\s*\['PROTOCOL',\s*'([A-Z_]+)'",seed_text,re.M)
+    require(set(catalog) == {'HTTP','HTTPS','KAFKA','RABBITMQ','TCP'} and len(catalog)==5, '요청·메시지 프로토콜 범위 오류')
     validate_protocol_codes(expected_protocols,seed_protocols)
     std = (ROOT/'docs/reference/development-standards.md').read_text(encoding='utf-8')
     rows = re.findall(r'^\| (S\d{2}) \| ([^|]+) \| ([^|]+) \|$',std,flags=re.M)
     validate_s(rows,stages)
     require('전부 실제 실행 NOT_RUN' in std, '제품 시험 상태 표시 누락')
     require(ledger_path.name in req, 'REQUIREMENTS의 현행 04 링크 불일치')
-    word_hash = {p.name:sha256(p.read_bytes()).hexdigest() for p in docs}
+    word_hash = {p.name:sha256(p.read_bytes()).hexdigest() for p in docs if p is not None}
     for name,digest in word_hash.items():
         require(f'`{name}` = `{digest}`' in ledger, f'04 정본 해시 불일치: {name}')
     paths=[req_path,ROOT/'AGENTS.md',ROOT/'README.md',*sorted((ROOT/'docs').rglob('*.md'))]
     links=local_links(paths)
     negative = [
         expect_failure(lambda:validate_protocol_codes(expected_protocols,[p for p in seed_protocols if p!='KAFKA']),'Kafka 코드 누락'),
-        expect_failure(lambda:validate_protocol_codes(expected_protocols,seed_protocols+['TCP']),'미승인 TCP 업무 코드'),
+        expect_failure(lambda:validate_protocol_codes(expected_protocols,seed_protocols+['FTP']),'미승인 FTP 업무 코드'),
         expect_failure(lambda:validate_catalog_kinds(expected_kinds,[k for k in seed_kinds if k!='COMMON_MESSAGE']),'신규 승인 종류 누락'),
         expect_failure(lambda:validate_catalog_kinds(expected_kinds,seed_kinds+['UNAPPROVED']),'미승인 객체 종류'),
         expect_failure(lambda:validate_gate_scope(gate_rows[:-1]),'현행 관문 누락'),
@@ -205,17 +206,18 @@ def run():
     negative.append(expect_failure(lambda:validate_mapping(physical,invalid,packages),'DB 관리 화면 누락'))
     return {'scope':'정본 구조·소유권·연결 검사; 제품 실행 및 문서 의미/시각 전수 아님',
             'status':'PASS','feature_ids':len(expected),'primary_owner_count':len(assignments),
-            'stages':len(stages),'physical_sources':len(physical),'java_packages':len(packages),'catalog_object_kinds':len(seed_kinds),'catalog_protocol_codes':len(seed_protocols),
+            'stages':len(stages),'physical_sources':len(physical),'declared_packages':len(packages),'java_packages':None if design_only else len(packages),'java_structure':'NOT_RUN' if design_only else 'PASS','catalog_object_kinds':len(seed_kinds),'catalog_protocol_codes':len(seed_protocols),
             'current_design_gate_scope':gate_scope,'cache_acceptance_cases':len(rows),'cache_product_execution':'NOT_RUN',
             'local_link_paths_checked':links,'word_sha256':word_hash,
             'negative_checks':negative,'negative_pass_count':len(negative)}
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--design-only',action='store_true',help='제품 골격 대신 §7.2의 소유 패키지와 대조')
     parser.add_argument('--output',type=Path,help='검사 JSON 저장 경로')
     args=parser.parse_args()
     try:
-        result=run()
+        result=run(args.design_only)
         output=json.dumps(result,ensure_ascii=False,indent=2)+'\n'
         if args.output:
             args.output.write_text(output,encoding='utf-8')

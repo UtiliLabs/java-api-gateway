@@ -1,9 +1,13 @@
 {
-  "scope": "처리 단계 거래 실행 모델(review/execution-model.ts)과 핵심 엔진 §8(04 U69·U70) 시나리오 대조: 거래 ID 채번·로그 필수 필드·선점 경쟁·소유권 fence·레코드별 SRC 반영·커밋 불명·SRC 갱신만 재실행·파일 CHK·영업일·스케줄·멱등·선행/후행·정의 검증. 실제 DB·파일 서버·다중 노드 시험 아님(개발 후 P12 실물 인수 대상).",
+  "scope": "처리 단계 거래 실행 모델(review/execution-model.ts)과 핵심 엔진 §8(04 U69·U70) 시나리오 대조: 거래 ID 채번·로그 필수 필드·선점 경쟁·소유권 fence·레코드별 SRC 반영·커밋 불명·SRC 갱신만 재실행·파일 CHK·근무일·스케줄·멱등·선행/후행·정의 검증. 실제 DB·파일 서버·다중 노드 시험 아님(개발 후 P12 실물 인수 대상).",
   "sources": [
     {
       "path": "admin-ui/review/execution-model.ts",
-      "sha256": "34ecfa5f9ac9b815a89fe0f336e452c52544a173a92025989e06b5b240e771c0"
+      "sha256": "edb6639033786192795ef599f2726a617927023784a27bb3fdc7f2b46605ca26"
+    },
+    {
+      "path": "admin-ui/src/shared/config/schedule-cron.ts",
+      "sha256": "7d9eb7f5893c52fbbda1293c9f437095bd051e4dcff05eedd8461c1650c7e565"
     },
     {
       "path": "admin-ui/review/batch-adapter-model.ts",
@@ -11,15 +15,15 @@
     },
     {
       "path": "docs/reference/core-engine-design.md",
-      "sha256": "a9bfee520199769eb4595b56efdc1ab1b47f277f854b6f96c366c63fdb87e318"
+      "sha256": "cafd1f902647b4f0ca5e4b0502d1473ad6c672a73097dc7078bb315483139c7c"
     },
     {
       "path": "docs/reference/runtime-architecture.md",
-      "sha256": "1f8cf457020bbad51790efcff26b31722855eaaba29d5e05b9d7f714fea4551f"
+      "sha256": "1344af3f2c6ab6c4deec6d9ee9f724586c543e5d1dea9ddac181a940f4ece9de"
     }
   ],
-  "total": 76,
-  "passed": 76,
+  "total": 80,
+  "passed": 80,
   "failed": 0,
   "results": [
     {
@@ -253,42 +257,42 @@
       "detail": ""
     },
     {
-      "id": "CAL-02 첫 영업일 2026-01: 01-02(금)",
+      "id": "CAL-02 첫 근무일 2026-01: 01-02(금)",
       "pass": true,
       "detail": ""
     },
     {
-      "id": "CAL-03 마지막 영업일 2026-02: 02-27(금)",
+      "id": "CAL-03 마지막 근무일 2026-02: 02-27(금)",
       "pass": true,
       "detail": ""
     },
     {
-      "id": "CAL-04 직전 영업일: 2026-09-26(토,추석) → 09-23",
+      "id": "CAL-04 직전 근무일: 2026-09-26(토,추석) → 09-23",
       "pass": true,
       "detail": ""
     },
     {
-      "id": "CAL-05 확정 캘린더는 자동 갱신으로 바뀌지 않고 변경 제안만",
+      "id": "CAL-05 등록된 연도 밖 회차는 실행하지 않음(04 U102)",
       "pass": true,
       "detail": ""
     },
     {
-      "id": "SCH-01 영업일만: 설 연휴 건너뜀",
+      "id": "SCH-01 근무일만: 설 연휴 건너뜀",
       "pass": true,
       "detail": "2026-02-13 02:00,2026-02-19 02:00,2026-02-20 02:00"
     },
     {
-      "id": "SCH-02 매월 말일 → 휴일이면 직전 영업일",
+      "id": "SCH-02 매월 말일 → 휴일이면 직전 근무일",
       "pass": true,
       "detail": "2026-01-30 23:00,2026-02-27 23:00,2026-03-31 23:00"
     },
     {
-      "id": "SCH-03 마지막 영업일(9월)",
+      "id": "SCH-03 마지막 근무일(9월)",
       "pass": true,
       "detail": "2026-09-30 18:00"
     },
     {
-      "id": "SCH-04 다음 영업일로 보정 · 겹친 회차는 한 번만",
+      "id": "SCH-04 다음 근무일로 보정 · 겹친 회차는 한 번만",
       "pass": true,
       "detail": "2026-09-28 09:00,2026-09-29 09:00"
     },
@@ -304,6 +308,26 @@
     },
     {
       "id": "SCH-07 캘린더 미사용 스케줄은 날짜 보정 없음",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "SCH-08 짧은 간격의 야간 회차와 날짜 경계",
+      "pass": true,
+      "detail": "2026-12-14 23:59:50,2026-12-15 00:00"
+    },
+    {
+      "id": "SCH-09 없는 실행 일은 윤년 말일 보정",
+      "pass": true,
+      "detail": "2028-02-29 06:00,2028-03-31 06:00"
+    },
+    {
+      "id": "SCH-10 미확정 연도에서 회차 생성 금지",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "id": "SCH-11 범위 초과·잘못된 이름·혼합 초 간격 거절",
       "pass": true,
       "detail": ""
     },

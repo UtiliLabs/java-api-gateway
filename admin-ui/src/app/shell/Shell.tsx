@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {Session} from '../../shared/api/ui-port';
-import {productName} from '../../shared/config/product-identity';
 import {ProductBrand} from '../../shared/ui/ProductBrand';
 import {menuAliases, navOwner, screen, Screen, screenTabs} from '../router/catalog';
 import {MenuNode, childrenOf} from '../../features/menu-management/model/menu-contract';
@@ -8,7 +7,6 @@ import {ScreenHelpPanel, HelpMode} from '../help/ScreenHelpPanel';
 import {WorkBell} from './WorkBell';
 import type {WorkItem, WorkPort} from '../../shared/api/work-port';
 interface Props {
-  qaMode?: boolean;
   nodes: readonly MenuNode[];
   session: Session;
   /** 실효 제품 용도. 예: Gateway, MCI */
@@ -28,7 +26,6 @@ interface Props {
   openWork?: (item: WorkItem) => void;
   children?: React.ReactNode;
 }
-/** 공통 관리자 Shell. 메뉴 표시와 서버 인가를 혼동하지 않는다. */
 /** 메뉴 검색 결과 한 줄. */
 interface MenuHit {
   route: string;
@@ -40,19 +37,25 @@ interface MenuHit {
 }
 /** 검색 비교용 정규화: 대소문자·공백·가운뎃점 차이를 없앤다. */
 const norm = (v: string) => v.toLowerCase().replace(/[\s·]/g, '');
+/**
+ * 이 너비 이하(작은 노트북, 브라우저 125~150% 확대)에서는 사이드바를 접은 채 시작해 본문 폭을 확보한다. [☰]로 펼친다.
+ * 메뉴를 고르면 자동으로 닫히는 덮개 방식은 휴대 화면(550px 이하)에서만 쓴다.
+ */
+const AUTO_COLLAPSE = 1100;
+/** 공통 관리자 Shell. 메뉴 표시와 서버 인가를 혼동하지 않는다. */
 export class Shell extends React.Component<
   Props,
   {collapsed: boolean; expanded: string[]; profile: boolean; help: HelpMode | null; query: string}
 > {
   state = {
     query: '',
-    collapsed: typeof window !== 'undefined' && window.innerWidth <= 550,
-    expanded: this.props.qaMode ? this.props.nodes.filter(n => n.kind === 'group').map(n => n.id) : [],
+    collapsed: typeof window !== 'undefined' && window.innerWidth <= AUTO_COLLAPSE,
+    expanded: [] as string[],
     profile: false,
     help: null
   };
   private menuInitialized = this.props.nodes.length > 0;
-  private narrow = typeof window !== 'undefined' && window.innerWidth <= 550;
+  private narrow = typeof window !== 'undefined' && window.innerWidth <= AUTO_COLLAPSE;
   componentDidMount() {
     window.addEventListener('resize', this.resize);
   }
@@ -70,10 +73,8 @@ export class Shell extends React.Component<
   componentDidUpdate(prev: Props) {
     if (!this.menuInitialized && this.props.nodes.length) {
       this.menuInitialized = true;
-      this.setState({
-        expanded: this.props.qaMode ? this.props.nodes.filter(n => n.kind === 'group').map(n => n.id) : this.ancestors()
-      });
-    } else if (!this.props.qaMode && prev.current.id !== this.props.current.id) {
+      this.setState({expanded: this.ancestors()});
+    } else if (prev.current.id !== this.props.current.id) {
       this.setState(s => ({expanded: [...new Set([...s.expanded, ...this.ancestors()])]}));
     }
   }
@@ -82,7 +83,7 @@ export class Shell extends React.Component<
   }
   /** 화면 크기 경계를 넘을 때 열린 사이드바가 본문을 가리지 않도록 조정한다. */
   private resize = () => {
-    const narrow = window.innerWidth <= 550;
+    const narrow = window.innerWidth <= AUTO_COLLAPSE;
     if (narrow !== this.narrow) {
       this.narrow = narrow;
       this.setState({collapsed: narrow});
@@ -248,7 +249,6 @@ export class Shell extends React.Component<
           <nav aria-label="주 메뉴" hidden={!!this.state.query.trim()}>
             {this.tree(null)}
           </nav>
-          <div className="sidebar-footer">UtiliLabs · {productName(this.props.purpose)}</div>
         </aside>
         <div className="workspace">
           <header className="topbar">
@@ -350,6 +350,7 @@ export class Shell extends React.Component<
           <main className="content" id="main">
             {this.props.children}
           </main>
+          {/* 제품 표기는 본문 맨 아래 오른쪽에 얇은 한 줄로 한 번만 둔다(로고는 왼쪽 위, 04 U95). */}
           <footer className="page-footer">UtiliLabs · Java Application Gateway</footer>
           {this.state.help && (
             <ScreenHelpPanel

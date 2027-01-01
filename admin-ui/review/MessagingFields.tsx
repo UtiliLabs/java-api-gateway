@@ -1,6 +1,8 @@
 import * as React from 'react';
 import {CodeOptions} from '../src/shared/codes/CodeOptions';
-import {MessagingFields as Values, Protocol, protocolName} from './messaging-model';
+import {FormGroup} from '../src/shared/ui/forms/FormParts';
+import type {MessagingFields as Values, Protocol} from './messaging-model';
+/** Kafka·RabbitMQ 통신 설정 입력. 안전 처리 계약(수동 확인·결과 불명 자동 재송신 금지)은 고정값이라 입력으로 받지 않는다. */
 export function MessagingFields({
   protocol,
   source,
@@ -47,24 +49,16 @@ export function MessagingFields({
   );
   const kafka = protocol === 'KAFKA';
   return (
-    <div className="rv-stack msg-config">
-      <div className="msg-summary">
-        <div>
-          <b>
-            {protocolName(protocol)} {source ? 'Consumer' : 'Producer'}
-          </b>
-          <small>
-            {source ? '메시지 수신 · 대상 완료 확인 후 원천 완료' : '메시지 전송 · Broker 확인과 업무 완료 구분'}
-          </small>
-        </div>
-        <span className="rv-status good">업무 연계 대상</span>
-      </div>
-      <div className="rv-grid two">
-        {kafka
-          ? field('destination', 'Topic', source ? 'orders.v1,orders.v2' : 'orders.v1')
-          : field('vhost', 'Virtual host', '/')}
-        {kafka && source && (
-          <small className="rv-caption">여러 Topic은 쉼표로 구분합니다. 정확한 이름만 허용합니다.</small>
+    <>
+      <FormGroup title={source ? '메시지 수신' : '메시지 송신'}>
+        {kafka ? (
+          <label>
+            Topic
+            <input aria-label="Topic" value={value.destination} placeholder={source ? 'orders.v1,orders.v2' : 'orders.v1'} onChange={e => onChange({destination: e.target.value})} />
+            {source && <span className="id-hint">여러 Topic은 쉼표로 구분합니다.</span>}
+          </label>
+        ) : (
+          field('vhost', 'Virtual host', '/')
         )}
         {kafka && source && field('group', 'Consumer Group', 'jag-orders')}
         {!kafka && source && field('destination', 'Queue', 'orders.in')}
@@ -74,11 +68,7 @@ export function MessagingFields({
         {kafka && source && (
           <label>
             Offset 초기 위치
-            <select
-              aria-label="Offset 초기 위치"
-              value={value.offset}
-              onChange={e => onChange({offset: e.target.value as Values['offset']})}
-            >
+            <select aria-label="Offset 초기 위치" value={value.offset} onChange={e => onChange({offset: e.target.value as Values['offset']})}>
               <CodeOptions group="OFFSET_RESET" />
             </select>
           </label>
@@ -88,15 +78,13 @@ export function MessagingFields({
         {kafka && !source && (
           <label>
             메시지 Key 정책
-            <select
-              aria-label="메시지 Key 정책"
-              value={value.keyMode}
-              onChange={e => onChange({keyMode: e.target.value as Values['keyMode']})}
-            >
+            <select aria-label="메시지 Key 정책" value={value.keyMode} onChange={e => onChange({keyMode: e.target.value as Values['keyMode']})}>
               <CodeOptions group="MESSAGE_KEY_MODE" />
             </select>
           </label>
         )}
+      </FormGroup>
+      <FormGroup title="접속 보안">
         <label>
           연결 보안
           <select
@@ -114,42 +102,18 @@ export function MessagingFields({
         </label>
         {pick('credentialRef', '브로커 접속 계정', credentials)}
         {value.tls && pick('certificateRef', 'TLS 신뢰 CA', certificates)}
-      </div>
-      <div className="msg-safety">
-        <b>안전 처리 기본 계약</b>
-        <p>
-          {kafka
-            ? source
-              ? '커밋된 메시지만 읽기(read_committed) · 처리 완료 위치만 수동 반영(offset commit)'
-              : 'acks=all · idempotence · 확인 metadata'
-            : source
-              ? '수동 수신 확인(ACK) · 처리 미확정 메시지 확인 금지'
-              : 'persistent · mandatory return · publisher confirm'}
-        </p>
-        <small>인증 자산은 참조 ID만 저장합니다. 실제 비밀, 접속 및 권한은 서버에서 확인합니다.</small>
-      </div>
-      <details className="rv-details">
-        <summary>고급 설정 · 재시도 및 순서</summary>
-        <div className="rv-grid two">
-          {field('timeout', '확인 제한 시간 (ms)', '30000', 'number')}
-          {field('retry', '최대 안전 재시도', '0', 'number')}
-          {field('deadLetter', kafka ? 'DLT 참조 (선택)' : 'DLQ 참조 (선택)')}
-          <label>
-            처리 순서
-            <select
-              aria-label="처리 순서"
-              value={value.ordering}
-              onChange={e => onChange({ordering: e.target.value as Values['ordering']})}
-            >
-              <CodeOptions group="MESSAGE_ORDER" />
-            </select>
-          </label>
-        </div>
-        <p className="rv-caption">
-          결과 불명 상태는 자동 재송신하지 않습니다. DLT/DLQ 확인 후에만 원천 완료할 수 있습니다. 실제 정책·토폴로지
-          검증은 개발 인수입니다.
-        </p>
-      </details>
-    </div>
+      </FormGroup>
+      <FormGroup title="고급 설정 · 재시도와 순서" folded note="결과를 알 수 없는 메시지는 자동으로 다시 보내지 않습니다.">
+        {field('timeout', '확인 제한 시간 (ms)', '30000', 'number')}
+        {field('retry', '최대 안전 재시도', '0', 'number')}
+        {field('deadLetter', kafka ? 'DLT 참조 (선택)' : 'DLQ 참조 (선택)')}
+        <label>
+          처리 순서
+          <select aria-label="처리 순서" value={value.ordering} onChange={e => onChange({ordering: e.target.value as Values['ordering']})}>
+            <CodeOptions group="MESSAGE_ORDER" />
+          </select>
+        </label>
+      </FormGroup>
+    </>
   );
 }

@@ -1,7 +1,10 @@
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
-import {RecordHeader} from '../../../shared/ui/pages/RecordHeader';
+import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
+import {Section} from '../../../shared/ui/pages/Section';
+import {DetailFields} from '../../../shared/ui/pages/DetailFields';
+import {DetailTable} from '../../../shared/ui/pages/DetailTable';
 import type {
   SettingsWorkbookPort,
   WorkbookChange,
@@ -11,7 +14,6 @@ import type {
   WorkbookValidation
 } from '../../../shared/api/settings-workbook-port';
 
-const ISSUE_PAGE = 20;
 const actionLabel: Record<WorkbookChange['action'], string> = {CREATE: '신규', UPDATE: '수정', UNCHANGED: '변경 없음'};
 
 interface Props {
@@ -48,7 +50,6 @@ interface State {
   notice: string;
   file: File | null;
   validation: WorkbookValidation | null;
-  issuePage: number;
   open: string | null;
   showUnchanged: boolean;
   confirm: boolean;
@@ -71,7 +72,6 @@ export class SettingsWorkbook extends React.Component<Props, State> {
     notice: '',
     file: this.props.initialFile || null,
     validation: null,
-    issuePage: 0,
     open: null,
     showUnchanged: false,
     confirm: false,
@@ -121,7 +121,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
   private validate = async (file: File) => {
     const p = this.props;
     if (!p.port.available) return;
-    this.setState({busy: 'validate', error: '', notice: '', validation: null, result: null, requestId: null, issuePage: 0, open: null});
+    this.setState({busy: 'validate', error: '', notice: '', validation: null, result: null, requestId: null, open: null});
     p.onGuard(true, false);
     try {
       const v = await p.port.validate(p.route, p.environment, file);
@@ -278,32 +278,25 @@ export class SettingsWorkbook extends React.Component<Props, State> {
       unknown = this.unknown(),
       locked = !!s.busy || unknown;
     const issues = v?.issues || [];
-    const shownIssues = issues.slice(s.issuePage * ISSUE_PAGE, (s.issuePage + 1) * ISSUE_PAGE);
     const changes = (v?.changes || []).filter(c => s.showUnchanged || c.action !== 'UNCHANGED');
     const saveable = !!v && !issues.length && v.summary.create + v.summary.update > 0 && s.result?.state !== 'SAVED';
     // 권한이 없는 단계는 보이지 않으므로(04 U88) 단계 번호를 보이는 단계 기준으로 다시 센다.
     const upload = p.canImport && p.canEdit;
     const step = (n: number) => (p.canExport ? n : n - 1);
     return (
-      <section className="panel record-page workbook" aria-label={`${p.title} 엑셀 등록·수정`}>
-        <RecordHeader
-          eyebrow={`${p.title} · 엑셀 등록·수정`}
-          title="설정 전체 엑셀"
-          description="상세 화면의 설정 전체(하위 설정·1:N 포함)를 한 파일로 내려받아 고치거나, 신규 양식으로 여러 건을 한 번에 등록합니다. 저장은 변경 후보이며 승인·적용 절차는 단건 등록과 같습니다."
-          actions={
-            <button disabled={locked} title={unknown ? '저장 결과를 먼저 확인하세요.' : undefined} onClick={() => p.requestLeave(p.onClose)}>
-              목록으로
-            </button>
-          }
-        />
-        <div className="record-body workbook-steps">
+      <RecordFrame
+        label={`${p.title} 엑셀 등록·수정`}
+        title={`${p.title} 엑셀 등록·수정`}
+        actions={
+          <button disabled={locked} title={unknown ? '저장 결과를 먼저 확인하세요.' : undefined} onClick={() => p.requestLeave(p.onClose)}>
+            목록으로
+          </button>
+        }
+      >
+        <div className="workbook-steps">
           {!p.port.available && <Feedback kind="warning">엑셀 서버에 연결되지 않아 사용할 수 없습니다.</Feedback>}
           {p.canExport && (
-          <section className="workbook-step">
-            <h3>1. 양식 받기</h3>
-            <p className="muted">
-              목록의 [엑셀 다운로드 ▾ → 목록]은 보이는 열만 담은 조회용 파일이라 올릴 수 없습니다. 수정·등록에는 아래 양식을 쓰세요.
-            </p>
+          <Section title="1. 양식 받기" caption="고치거나 등록할 때는 이 양식을 씁니다. 목록 내려받기 파일은 올릴 수 없습니다.">
             <div className="workbook-actions">
               <button
                 disabled={locked || !p.port.available || (!p.ids.length && !s.layout?.editScope) || !!p.port.editUnavailable(p.route)}
@@ -346,11 +339,10 @@ export class SettingsWorkbook extends React.Component<Props, State> {
                 <p className="muted">양식에 넣지 않는 정보: {s.layout.excluded.join(' · ')}</p>
               </details>
             )}
-          </section>
+          </Section>
           )}
           {upload && (
-          <section className="workbook-step">
-            <h3>{step(2)}. 파일 올리기</h3>
+          <Section title={`${step(2)}. 파일 올리기`}>
             <div className="workbook-actions">
               <button disabled={locked || !p.port.available} onClick={() => this.fileInput?.click()}
               >
@@ -382,67 +374,38 @@ export class SettingsWorkbook extends React.Component<Props, State> {
               )}
             </div>
             {s.busy === 'validate' && <p className="muted">파일을 검증하는 중입니다…</p>}
-          </section>
+          </Section>
           )}
           {s.notice && <Feedback kind="success">{s.notice}</Feedback>}
           {s.error && <Feedback kind="error">{s.error}</Feedback>}
           {v && (
-            <section className="workbook-step" aria-live="polite">
-              <h3>{step(3)}. 검증 결과</h3>
-              <div className="workbook-summary">
-                <span>
-                  {v.kind === 'NEW' ? '신규 양식' : '수정 양식'} · {v.environment}
-                </span>
-                <span className="status good">신규 {v.summary.create}</span>
-                <span className="status warning">수정 {v.summary.update}</span>
-                <span className="status neutral">변경 없음 {v.summary.unchanged}</span>
-                <span className={'status ' + (issues.length ? 'danger' : 'good')}>오류 {issues.length}</span>
-              </div>
+            <div aria-live="polite">
+            <Section title={`${step(3)}. 검증 결과`}>
+              <DetailFields
+                fields={[
+                  ['양식 종류', v.kind === 'NEW' ? '신규 등록 양식' : '설정 전체(수정) 양식'],
+                  ['적용 환경', v.environment],
+                  ['신규', `${v.summary.create}건`],
+                  ['수정', `${v.summary.update}건`],
+                  ['변경 없음', `${v.summary.unchanged}건`],
+                  ['오류', {status: `${issues.length}건`, tone: issues.length ? 'danger' : 'good'}]
+                ]}
+              />
               {issues.length > 0 ? (
                 <>
-                  <Feedback kind="error">오류가 있어 저장할 수 없습니다(전건 미저장). 아래 위치를 고쳐 다시 올리세요.</Feedback>
-                  <table className="workbook-issues">
-                    <thead>
-                      <tr>
-                        <th>시트</th>
-                        <th>행</th>
-                        <th>열</th>
-                        <th>원인</th>
-                        <th>해결 방법</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {shownIssues.map((i, n) => (
-                        <tr key={n}>
-                          <td>{i.sheet}</td>
-                          <td>{i.row || '—'}</td>
-                          <td>{i.column || '—'}</td>
-                          <td>{i.cause}</td>
-                          <td>{i.fix}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <Feedback kind="error">오류가 있어 하나도 저장하지 않았습니다. 아래 위치를 고쳐 다시 올리세요.</Feedback>
+                  <DetailTable
+                    label="검증 오류"
+                    columns={['시트', '행', '열', '원인', '해결 방법']}
+                    rows={issues.map(i => [i.sheet, i.row ? String(i.row) : '—', i.column || '—', i.cause, i.fix])}
+                  />
                   <div className="workbook-actions">
-                    {issues.length > ISSUE_PAGE && (
-                      <>
-                        <button disabled={s.issuePage === 0} onClick={() => this.setState({issuePage: s.issuePage - 1})}>
-                          이전
-                        </button>
-                        <span>
-                          {s.issuePage * ISSUE_PAGE + 1}–{Math.min((s.issuePage + 1) * ISSUE_PAGE, issues.length)} / {issues.length}건
-                        </span>
-                        <button disabled={(s.issuePage + 1) * ISSUE_PAGE >= issues.length} onClick={() => this.setState({issuePage: s.issuePage + 1})}>
-                          다음
-                        </button>
-                      </>
-                    )}
                     <button onClick={() => void p.port.downloadIssues(p.route, v.validationId).catch(e => this.setState({error: this.message(e)}))}>오류 목록 내려받기</button>
                   </div>
                 </>
               ) : (
                 <>
-                  <p className="muted">변경 미리보기 · 아직 저장되지 않았습니다. 행을 펼치면 항목별 변경 전·후를 봅니다.</p>
+                  <p className="section-note">아직 저장하지 않았습니다. 행을 펼치면 항목별 변경 전·후를 봅니다.</p>
                   {v.summary.unchanged > 0 && (
                     <label className="inline-check">
                       <input type="checkbox" checked={s.showUnchanged} onChange={e => this.setState({showUnchanged: e.target.checked})} /> 변경 없음 {v.summary.unchanged}건도 보기
@@ -467,23 +430,26 @@ export class SettingsWorkbook extends React.Component<Props, State> {
                   {changes.length > 200 && <p className="muted">앞 200건만 표시합니다. 저장은 {v.summary.create + v.summary.update}건 전체가 대상입니다.</p>}
                 </>
               )}
-            </section>
+            </Section>
+            </div>
           )}
           {v && (
-            <section className="workbook-step">
-              <h3>{step(4)}. 저장</h3>
+            <Section title={`${step(4)}. 저장`}>
               {saveable && (
-                <label className="workbook-reason">
-                  <span>변경 사유</span>
-                  <input
-                    aria-required="true"
-                    maxLength={500}
-                    value={s.reason}
-                    disabled={locked}
-                    placeholder="예: 2027년 1월 주문 거래 일괄 등록 · 모든 변경 후보와 이력에 남습니다"
-                    onChange={e => this.setState({reason: e.target.value})}
-                  />
-                </label>
+                <div className="form-grid">
+                  <label className="wide">
+                    변경 사유
+                    <input
+                      aria-required="true"
+                      maxLength={500}
+                      value={s.reason}
+                      disabled={locked}
+                      placeholder="예: 2027년 1월 주문 거래 일괄 등록"
+                      onChange={e => this.setState({reason: e.target.value})}
+                    />
+                    <small className="fine">모든 변경과 이력에 남습니다.</small>
+                  </label>
+                </div>
               )}
               <div className="workbook-actions">
                 <button
@@ -500,7 +466,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
                   }
                   onClick={() => this.setState({confirm: true})}
                 >
-                  변경 후보 저장 (신규 {v.summary.create} · 수정 {v.summary.update})
+                  변경 저장 (신규 {v.summary.create} · 수정 {v.summary.update})
                 </button>
                 {unknown && (
                   <button disabled={s.busy === 'query'} onClick={() => void this.query()}>
@@ -509,19 +475,19 @@ export class SettingsWorkbook extends React.Component<Props, State> {
                 )}
               </div>
               {this.resultView()}
-            </section>
+            </Section>
           )}
         </div>
         {s.confirm && v && (
           <ConfirmDialog
-            title="변경 후보 저장"
-            message={`신규 ${v.summary.create}건 · 수정 ${v.summary.update}건을 한 번에 변경 후보로 저장합니다. 하나라도 실패하면 전체를 저장하지 않습니다. 운영 반영은 승인·적용 후입니다.`}
-            confirmLabel="변경 후보 저장"
+            title="엑셀 변경 저장 확인"
+            message={`신규 ${v.summary.create}건 · 수정 ${v.summary.update}건을 한 번에 변경으로 저장합니다. 하나라도 실패하면 전체를 저장하지 않습니다. 운영 반영은 승인·적용 후입니다.`}
+            confirmLabel="저장"
             onCancel={() => this.setState({confirm: false})}
             onConfirm={() => void this.save()}
           />
         )}
-      </section>
+      </RecordFrame>
     );
   }
 }

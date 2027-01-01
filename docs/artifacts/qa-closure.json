@@ -5566,7 +5566,7 @@
     "routes": 32,
     "areas_including_shell": 32
   },
-  "design_blocker": "ADM 마지막 관리 경로 원격 재시작 승인 대기; 해당 명령만 차단. G02 외부 원문 미확보. 실제 Backend/Java 개발 금지.",
+  "design_blocker": "U92·U93 확정. 가상 응답과 ADM 마지막 경로 재시작의 제품 실증은 개발 인수. G02 외부 원문 미확보. 실제 Backend/Java 개발 금지.",
   "review_request_summary": {
     "total": 24,
     "passed_A": 4,
@@ -6007,14 +6007,14 @@
         "W08",
         "W09"
       ],
-      "remaining": "ADM 마지막 관리 경로만 보류, 외부 원문 미확보 유지"
+      "remaining": "ADM 마지막 관리 경로 재시작은 U93 확정. 외부 원문 미확보 유지"
     }
   ],
   "approved_extensions": {
     "C259": {
       "approval": "사용자 직접 승인 — API 가상 응답 및 운영 모드 보호",
       "contract": "docs/reference/virtual-response-contract.md",
-      "contract_sha256": "d8617f004b097b25ef7bafe15dbc1fe59e55b1abdc9dc3fae138f2e95e8f07f6",
+      "contract_sha256": "53e0ab0f83b03b6ca2621054b0ad087be603265f16fb9b79f1fcece67782255d",
       "units": [
         {
           "id": "VR-01",
@@ -6216,7 +6216,7 @@
     "C260": {
       "approval": "사용자 직접 승인 수신 mTLS 및 양방향 TLS 15절",
       "contract": "docs/reference/core-engine-design.md",
-      "contract_sha256": "9ad705eed8d5060d8eb464ff7a0cdeced427dad99adf9fd6b5fed6eb299e56c8",
+      "contract_sha256": "8d6c33abe2c8e3d311ca18cddbc834b6b5882a2b0cb18412aa8afa56a17379ba",
       "units": [
         {
           "id": "TLS-01",
@@ -6513,7 +6513,7 @@
     "C261": {
       "approval": "사용자 직접 요구: 단일 컨테이너 안정성 및 장애 전파 방지 강화 9절 및 장애 보호 엔진 성능 최적화 및 필수 검수 강화 9절",
       "contract": "docs/reference/adapter-capacity-contract.md",
-      "contract_sha256": "4bc7e1312898cd5ac906862d9ae77143f4e3f1f49ab46c4190335fe81847f706",
+      "contract_sha256": "dd41670c07eb84b00905f1364319f05694b21d64bfc413b57c86a253f1f6aee8",
       "existing_units": [
         "MTR-003",
         "MTR-004",

@@ -4,7 +4,7 @@ import type {Entry} from '../src/features/catalog-management/model/catalog-contr
 /** 03 §6.1 표준 값의 검토용 전사. 그룹 세분화 이름과 표시명은 검토 모델이며 실제 DB의 고정 ID/참조 수가 아니다. */
 const source = [
   ['OBJECT_KIND', 'ADAPTER', 'Adapter', '설정 대상 유형 · 표준 코드'],
-  ['OBJECT_KIND', 'API', '거래', '설정 대상 유형 · 표준 코드'],
+  ['OBJECT_KIND', 'TRADE', '거래', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'VALUE_ITEM', '값 항목', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'CEL', '조건식', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'FORWARD', '전달 규칙', '설정 대상 유형 · 표준 코드'],

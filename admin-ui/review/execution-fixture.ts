@@ -3,7 +3,7 @@
  *
  * 한 곳에서 다음을 정의하고 목록·상세·Adapter 편집기·검증 시험이 같은 값을 쓴다(중복 정의 금지).
  * - 파일·DB Adapter 표본(타입 있는 설정): Adapter 편집기 항목과 처리 단계 거래 선택지의 원천
- * - [거래 등록 관리](처리 단계 거래 행)·[스케줄 관리]·[실행 현황 조회]·[영업일 캘린더 관리] 목록 행
+ * - [거래 등록 관리](처리 단계 거래 행)·[스케줄 관리]·[실행 현황 조회]·[캘린더 관리] 목록 행
  * - 업무 정의(SQL 단계·선점·결과 반영)와 실행 건 상세(단계·레코드·파일 결과)
  * 제품에서는 서버가 config_version(업무·스케줄·캘린더)과 job_run·job_run_record·job_run_file 권위 기록을 준다.
  * 거래 ID는 공통 생성기 형식(yyyyMMddHHmmssSSS-인스턴스 ID-순번 5자리, 04 U70)이다.
@@ -15,21 +15,20 @@ import {generateCalendar, nextRuns, type BusinessCalendar, type ScheduleSpec, ty
 /** 표본 기준 시각(목록·이력 표본과 같은 2026-12-13 KST). */
 export const executionAnchor = '2026-12-13 00:31';
 
-/* ── 캘린더(초안·확정) ─────────────────────────────────────────────── */
+/* ── 캘린더(연도별 등록) ─────────────────────────────────────────────── */
 
 /** 금융기관 캘린더 추가 휴무(연말 결산일). 공휴일 자료와 별도로 용도별로 더한다. */
 const financeExtra = (y: number): [string, string][] => [[`${y}-12-31`, '금융기관 연말 휴무']];
-const confirmed = (c: BusinessCalendar): BusinessCalendar => ({...c, state: 'CONFIRMED'});
-/** 캘린더 표본: 연도별 확정·초안. 2027 회사 캘린더는 초안(확정 전에는 스케줄이 쓰지 않음). */
+/** 캘린더 표본: 연도별로 등록된 달력. 등록하면 바로 스케줄이 쓴다(04 U102). */
 export const calendarYears: Readonly<Record<string, Readonly<Record<number, BusinessCalendar>>>> = {
-  'CAL-COM-0001': {2026: confirmed(generateCalendar('CAL-COM-0001', 2026)), 2027: generateCalendar('CAL-COM-0001', 2027)},
+  'CAL-COM-0001': {2026: generateCalendar('CAL-COM-0001', 2026), 2027: generateCalendar('CAL-COM-0001', 2027)},
   'CAL-FIN-0001': {
-    2026: confirmed(generateCalendar('CAL-FIN-0001', 2026, financeExtra(2026))),
-    2027: confirmed(generateCalendar('CAL-FIN-0001', 2027, financeExtra(2027)))
+    2026: generateCalendar('CAL-FIN-0001', 2026, financeExtra(2026)),
+    2027: generateCalendar('CAL-FIN-0001', 2027, financeExtra(2027))
   }
 };
 /** 운영자가 직접 바꾼 날짜(자동 갱신 대상이 아님). */
-export const manualDays: Readonly<Record<string, readonly (readonly [string, '영업일' | '휴일', string])[]>> = {
+export const manualDays: Readonly<Record<string, readonly (readonly [string, '근무일' | '휴일', string])[]>> = {
   'CAL-COM-0001': [['2026-12-24', '휴일', '창립기념일(회사 지정)']],
   'CAL-FIN-0001': []
 };
@@ -38,13 +37,13 @@ for (const [id, list] of Object.entries(manualDays))
     const cal = calendarYears[id][Number(date.slice(0, 4))];
     cal?.days.set(date, {date, kind: kind === '휴일' ? 'HOLIDAY' : 'BIZ', reason, source: 'MANUAL'});
   }
-/** 스케줄이 쓰는 캘린더: 연도별 확정본을 합친 보기(초안 연도는 넣지 않는다 — 확정 전 사용 금지). */
-export function confirmedCalendar(id: string): BusinessCalendar | undefined {
+/** 스케줄이 쓰는 캘린더: 등록된 연도를 합친 보기. */
+export function mergedCalendar(id: string): BusinessCalendar | undefined {
   const years = calendarYears[id];
   if (!years) return undefined;
   const days = new Map();
-  for (const c of Object.values(years)) if (c.state === 'CONFIRMED') for (const [k, v] of c.days) days.set(k, v);
-  return {id, year: 0, state: 'CONFIRMED', days};
+  for (const c of Object.values(years)) for (const [k, v] of c.days) days.set(k, v);
+  return {id, year: 0, days};
 }
 export const bizCount = (c: BusinessCalendar) => [...c.days.values()].filter(d => d.kind === 'BIZ').length;
 
@@ -68,9 +67,9 @@ export interface ScheduleSample {
 export const scheduleSamples: readonly ScheduleSample[] = [
   {id: 'SCH-DW-0001', name: '주문 DW 적재 · 매일', target: 'TRX-DW-0101', condition: '매일 00:10', spec: {kind: 'DAILY', times: ['00:10']}, calendarId: 'CAL-COM-0001', policyName: '휴일 관계없이', overlap: '건너뜀', misfire: '1회만 실행', enabled: true},
   {id: 'SCH-ORD-0001', name: '미전송 주문 송신 · 15분', target: 'TRX-ORD-0101', condition: '일정 간격 15분', spec: {kind: 'INTERVAL', intervalSec: 900}, overlap: '건너뜀', misfire: '건너뜀', enabled: true},
-  {id: 'SCH-FIN-0001', name: '정산 파일 송신 · 영업일', target: 'TRX-FIN-0101', condition: '매일 00:20', spec: {kind: 'DAILY', times: ['00:20'], policy: 'ANY'}, calendarId: 'CAL-FIN-0001', policyName: '휴일 관계없이', overlap: '대기 1건', misfire: '1회만 실행', enabled: true},
-  {id: 'SCH-FIN-0002', name: '월초 정산 집계 · 첫 영업일', target: 'TRX-FIN-0101', condition: '첫 영업일 07:00', spec: {kind: 'FIRST_BIZ', times: ['07:00']}, calendarId: 'CAL-FIN-0001', policyName: '영업일만', overlap: '건너뜀', misfire: '1회만 실행', enabled: true},
-  {id: 'SCH-FIN-0003', name: '월말 정산 마감 · 말일(휴일이면 직전 영업일)', target: 'TRX-FIN-0101', condition: '매월 말일 18:00', spec: {kind: 'MONTH_END', times: ['18:00'], policy: 'PREV_BIZ'}, calendarId: 'CAL-FIN-0001', policyName: '직전 영업일로', overlap: '대기 1건', misfire: '1회만 실행', enabled: true},
+  {id: 'SCH-FIN-0001', name: '정산 파일 송신 · 근무일', target: 'TRX-FIN-0101', condition: '매일 00:20', spec: {kind: 'DAILY', times: ['00:20'], policy: 'ANY'}, calendarId: 'CAL-FIN-0001', policyName: '휴일 관계없이', overlap: '대기 1건', misfire: '1회만 실행', enabled: true},
+  {id: 'SCH-FIN-0002', name: '월초 정산 집계 · 첫 근무일', target: 'TRX-FIN-0101', condition: '첫 근무일 07:00', spec: {kind: 'FIRST_BIZ', times: ['07:00']}, calendarId: 'CAL-FIN-0001', policyName: '근무일만', overlap: '건너뜀', misfire: '1회만 실행', enabled: true},
+  {id: 'SCH-FIN-0003', name: '월말 정산 마감 · 말일(휴일이면 직전 근무일)', target: 'TRX-FIN-0101', condition: '매월 말일 18:00', spec: {kind: 'MONTH_END', times: ['18:00'], policy: 'PREV_BIZ'}, calendarId: 'CAL-FIN-0001', policyName: '직전 근무일로', overlap: '대기 1건', misfire: '1회만 실행', enabled: true},
   {id: 'SCH-ERP-0001', name: '은행 입금 파일 수집 · 매일', target: 'TRX-ERP-0101', condition: '매일 00:25', spec: {kind: 'DAILY', times: ['00:25'], policy: 'ANY'}, calendarId: 'CAL-FIN-0001', policyName: '휴일 관계없이', overlap: '건너뜀', misfire: '1회만 실행', enabled: true},
   {id: 'SCH-COR-0001', name: '계정계 잔액 Polling · 5분', target: 'TRX-COR-0101', condition: '일정 간격 5분 · 06:00~23:55', spec: {kind: 'INTERVAL', intervalSec: 300, window: ['06:00', '23:55']}, overlap: '건너뜀', misfire: '건너뜀', enabled: true, paused: true},
   {id: 'SCH-ORD-0002', name: '주문 시스템 일일 점검 호출', target: 'TRX-ORD-0002', request: {headers: 'X-Biz-Date: {bizDate}\nX-Run-Id: {runId}', params: 'id=DAILY-CHECK-{bizDate}'}, condition: '매주 월~금 07:00', spec: {kind: 'WEEKLY', times: ['07:00'], weekdays: [1, 2, 3, 4, 5]}, overlap: '건너뜀', misfire: '건너뜀', enabled: false}
@@ -78,7 +77,7 @@ export const scheduleSamples: readonly ScheduleSample[] = [
 /** 다음 실행 회차(스케줄 시간대 Asia/Seoul). 일시 중지·미사용은 계산하지 않는다. */
 export function upcoming(s: ScheduleSample, n: number, from = executionAnchor): string[] {
   if (!s.enabled || s.paused) return [];
-  const calendar = s.calendarId ? confirmedCalendar(s.calendarId) : undefined;
+  const calendar = s.calendarId ? mergedCalendar(s.calendarId) : undefined;
   return nextRuns({...s.spec, calendar, policy: s.spec.policy || (calendar ? 'ANY' : undefined)}, from, n);
 }
 
@@ -127,7 +126,7 @@ export const jobSamples: readonly JobSample[] = [
     maxRecords: 100000,
     writeBack: true,
     recordKey: 'order_no',
-    params: [['bizDate', '날짜 · 업무일자(기본: 직전 영업일)']]
+    params: [['bizDate', '날짜 · 업무일자(기본: 직전 근무일)']]
   },
   {
     id: 'TRX-DW-0102',
@@ -187,7 +186,7 @@ export const jobSamples: readonly JobSample[] = [
     writeBack: false,
     format: '고정길이 200 byte · EUC-KR',
     fileOptions: [['파일 이름', 'SETTLE_{bizDate}.dat'], ['완료 표시 파일', 'SETTLE_{bizDate}.chk (건수·크기·SHA-256)'], ['전송 방식', '임시 이름(.part) 전송 → 크기·Checksum 확인 → 최종 이름 전환'], ['같은 파일 재전송', '같은 업무일자 파일은 처리 원장으로 막음']],
-    params: [['bizDate', '날짜 · 정산 일자(기본: 직전 영업일)']]
+    params: [['bizDate', '날짜 · 정산 일자(기본: 직전 근무일)']]
   },
   {
     id: 'TRX-ERP-0101',
@@ -282,6 +281,8 @@ export interface RunSample {
   /** 실행 소유권 사건(job_run_event): 시각·사건·인스턴스·세대·내용. */
   readonly events?: readonly (readonly [string, string, string, string, string])[];
   readonly origin?: string;
+  /** 관리자 실행도 스케줄 ID를 실행 주체와 분리해 보존한다. */
+  readonly scheduleId?: string;
   readonly steps: readonly {readonly label: string; readonly state: string; readonly caption?: string}[];
   readonly records?: readonly RunRecord[];
   readonly files?: readonly (readonly string[])[];
@@ -369,14 +370,14 @@ export const runSamples: readonly RunSample[] = [
   },
   {
     id: 'RUN-20261213-JAG-01-0005', job: 'TRX-ERP-0101', trigger: '수동', bizDate: '2026-12-13', start: '2026-12-13 00:26:40', duration: '—', total: 0, failed: 0, unknown: 0, state: '건너뜀', node: 'JAG-01',
-    tx: '20261213002640210-JAG-01-00012', actor: 'ops02 · 수동 실행 · 사유: 입금 파일 재수신 확인', version: 'v24', params: '없음', fence: 0, blockedBy: 'RUN-20261213-JAG-03-0001',
+    tx: '', actor: 'ops02 · 수동 실행 · 사유: 입금 파일 재수신 확인', version: 'v24', params: '없음', fence: 0, blockedBy: 'RUN-20261213-JAG-03-0001',
     events: [['2026-12-13 00:26:40', '건너뜀', 'JAG-01', '—', '같은 거래 RUN-20261213-JAG-03-0001(JAG-03)이 실행 중 · 이전 실행 미완료 시 = 건너뜀 · 409 JOB_ALREADY_RUNNING']],
     steps: [{label: '실행 소유권', state: '건너뜀', caption: '이미 실행 중 · RUN-20261213-JAG-03-0001 (JAG-03)'}],
     cause: [['판정', '같은 거래가 다른 인스턴스(JAG-03)에서 실행 중이라 새 실행을 만들지 않았습니다. 수동 실행도 동시 실행 금지 규칙을 건너뛸 수 없습니다.'], ['조치', '실행 중인 건이 끝난 뒤 다시 실행하거나, 실행 중인 건의 진행을 [실행 현황 조회]에서 확인합니다.'], ['확인 위치', '막은 실행 RUN-20261213-JAG-03-0001 상세의 실행 소유권·인계 이력']]
   },
   {
     id: 'RUN-20261213-JAG-02-0003', job: 'TRX-ERP-0101', trigger: '스케줄', bizDate: '2026-12-13', start: '2026-12-13 00:27:00', duration: '—', total: 0, failed: 0, unknown: 0, state: '건너뜀', node: 'JAG-02',
-    tx: '20261213002700004-JAG-02-00095', actor: 'SCHEDULER · SCH-ERP-0001 (회차 2026-12-13 00:27)', version: 'v24', params: '없음', fence: 0, blockedBy: 'RUN-20261213-JAG-03-0001',
+    tx: '', actor: 'SCHEDULER · SCH-ERP-0001 (회차 2026-12-13 00:27)', version: 'v24', params: '없음', fence: 0, blockedBy: 'RUN-20261213-JAG-03-0001',
     events: [['2026-12-13 00:27:00', '건너뜀', 'JAG-02', '—', '다음 회차 도래 시 이전 회차 RUN-20261213-JAG-03-0001이 실행 중 · 이전 실행 미완료 시 = 건너뜀']],
     steps: [{label: '실행 소유권', state: '건너뜀', caption: '이전 회차 실행 중 · RUN-20261213-JAG-03-0001 (JAG-03)'}]
   }
@@ -407,8 +408,8 @@ export const executionFixtures: Readonly<Record<string, string[][]>> = {
     '적용 완료'
   ]),
   calendars: [
-    ['CAL-COM-0001', '회사 공통 영업일', '회사', '2026', '2027 초안', '1', '사용', '적용 완료'],
-    ['CAL-FIN-0001', '금융기관 영업일', '금융기관', '2026 · 2027', '2028 미생성', '4', '사용', '적용 완료']
+    ['CAL-COM-0001', '회사 공통 근무일', '회사', '2026 · 2027', '1', '사용', '적용 완료'],
+    ['CAL-FIN-0001', '금융기관 근무일', '금융기관', '2026 · 2027', '4', '사용', '적용 완료']
   ],
   // 최신 시작일시가 먼저(15분 반복처럼 회차가 많은 업무도 최근 실행이 첫 페이지에 보인다).
   executions: [...runSamples].sort((a, b) => b.start.localeCompare(a.start)).map(r => {
@@ -431,16 +432,16 @@ export const batchRunOfTx = (tx: string) => {
   const run = batchRuns.find(r => r.tx === tx);
   return run ? {run, job: jobSamples.find(j => j.id === run.job)} : undefined;
 };
-/** 거래 로그 행 [거래 ID, 거래 코드, 거래일자, 요청시간, 응답시간, 소요시간, 최종 코드 / 상태]. */
+/** 거래 로그 행 [거래 ID, 거래 코드, 거래일자, 요청시간, 응답시간, 처리시간, 최종 코드 / 상태]. */
 export const batchTransactionLog: readonly string[][] = batchRuns.map(r => {
   const [date, time] = r.start.split(' ');
   const sec = hms(r.duration || '00:00:00');
   return [r.tx, r.job, date, time + '.000', r.state === '실행 중' ? '—' : clock(hms(time) + sec) + '.000', r.state === '실행 중' ? '—' : sec + '초', '— / ' + tradeStatus(r.state)];
 });
 /** 처리 단계 거래의 기록 프로토콜 = 시작 쪽(SRC) 통신 설정의 Adapter 프로토콜(공통 코드 PROTOCOL 표시 이름). Adapter ID 약자로 계열을 안다. */
-const startProtocol = (src: string) => {
+export const startProtocol = (src: string) => {
   const f = familyOfAdapterId(parseChannelRef(src).adapter);
-  return f === 'JDBC' ? 'JDBC' : f === 'SFTP' ? 'SFTP' : f === 'LOCAL_FILE' ? '로컬 디렉터리' : f === 'TCP' ? 'TCP' : f === 'HTTP' ? 'HTTP' : '미확인';
+  return f === 'JDBC' ? 'JDBC' : f === 'SFTP' ? 'SFTP' : f === 'LOCAL_FILE' ? '로컬 디렉터리' : f === 'KAFKA' ? 'Kafka' : f === 'RABBITMQ' ? 'RabbitMQ' : f === 'TCP' ? 'TCP' : f === 'HTTP' ? 'HTTP' : '미확인';
 };
 /** 거래 로그 메타 [거래 ID, 인스턴스, 거래 이름, SRC, TGT, 프로토콜]. SRC Endpoint 칸은 거래 등록 관리 목록과 같은 값(수집 대상·조회 테이블)이다. */
 export const batchTransactionMeta: readonly (readonly [string, string, string, string, string, string])[] = batchRuns.map(r => {

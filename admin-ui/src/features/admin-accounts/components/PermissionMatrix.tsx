@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
+import {Section} from '../../../shared/ui/pages/Section';
 import {allPermissionKeys, menuActions, PermAction, permActions, permissionMenus} from '../../../app/router/permissions';
 import {grantProblems, RoleGrantPort, RoleGrants} from '../model/role-grants';
 
@@ -222,9 +223,7 @@ export class PermissionMatrix extends React.Component<Props, State> {
         {!locked && (
           <div className="perm-save">
             <label>
-              <span>
-                변경 사유
-              </span>
+              변경 사유
               <input
                 aria-required="true"
                 maxLength={200}
@@ -233,7 +232,7 @@ export class PermissionMatrix extends React.Component<Props, State> {
                 onChange={e => this.setState({reason: e.target.value, error: ''})}
               />
             </label>
-            <div className="rv-actions">
+            <div className="action-buttons">
               <button type="button" disabled={this.state.busy || !this.changes()} onClick={() => this.setDraft(new Set(savedAllow), new Set(savedDeny))}>
                 되돌리기
               </button>
@@ -308,14 +307,10 @@ export class PermissionMatrix extends React.Component<Props, State> {
   render() {
     const g = this.current();
     return (
-      <section className="rv-panel perm-panel" aria-label="메뉴·버튼 권한">
-        <header className="rv-panel-head">
-          <div>
-            <h3>메뉴·버튼 권한</h3>
-            <p>
-              {g ? `${g.name} · 계정 ${g.accounts}명 · 최근 변경 ${g.updatedBy} ${g.updatedAt}` : '권한을 불러오는 중입니다.'}
-            </p>
-          </div>
+      <Section
+        title="메뉴·버튼 권한"
+        caption={g ? `계정 ${g.accounts}명 · 최근 변경 ${g.updatedBy} ${g.updatedAt}` : '불러오는 중…'}
+        action={
           <div className="tabs" role="tablist" aria-label="권한 보기">
             {(
               [
@@ -328,13 +323,14 @@ export class PermissionMatrix extends React.Component<Props, State> {
               </button>
             ))}
           </div>
-        </header>
+        }
+      >
         {g?.locked && <Feedback kind="warning">시스템 관리자 그룹은 항상 모든 권한을 가지며 바꿀 수 없습니다(마지막 관리자 보호).</Feedback>}
-        {!g?.locked && !this.props.canEdit && <p className="muted">조회 전용 · 권한을 바꾸는 버튼은 '권한 그룹 관리 &gt; 등록·수정' 권한이 있을 때 보입니다.</p>}
+        {!g?.locked && !this.props.canEdit && <p className="section-note">조회 전용입니다. 권한을 바꾸려면 [권한 그룹 관리]의 등록·수정 권한이 필요합니다.</p>}
         {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
         {this.state.message && <Feedback kind="success">{this.state.message}</Feedback>}
         {this.state.all && (this.state.view === 'group' ? this.groupView() : this.compareView())}
-      </section>
+      </Section>
     );
   }
 }

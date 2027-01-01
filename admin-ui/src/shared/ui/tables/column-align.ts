@@ -8,7 +8,7 @@
 export type ColumnAlign = 'left' | 'center' | 'num';
 const NUMERIC = /^[-+]?\d[\d,]*(\.\d+)?\s?(건|개|대|회|ms|초|분|%|KB|MB|GB|TPS|건\/초)?$/;
 /** 길이가 제각각인 문자열 열(왼쪽 정렬). */
-const LEFT_NAME = /(ID|이름|명|명칭|설명|내용|주소|경로|URL|URI|서버|메시지|사유|대상|Topic|Queue|조건|코드|Method|메뉴|그룹|Adapter|거래|Client|Scope|범위|항목|정책)$/;
+const LEFT_NAME = /(ID|이름|명|명칭|설명|내용|주소|경로|URL|URI|서버|메시지|사유|대상|Topic|Queue|조건|코드|Method|메뉴|그룹|Adapter|거래|Client|Scope|범위|항목|정책|설정)$/;
 /** 짧은 값의 최대 길이. 이보다 긴 값이 섞이면 왼쪽 정렬해 줄 시작을 맞춘다. */
 const SHORT = 16;
 export function columnAlign(column: string, values: readonly string[], status: (v: string) => boolean): ColumnAlign {
@@ -16,6 +16,10 @@ export function columnAlign(column: string, values: readonly string[], status: (
   if (!filled.length) return LEFT_NAME.test(column) ? 'left' : 'center';
   // 응답 코드 같은 숫자 코드는 크기 비교 대상이 아니므로 가운데 정렬한다.
   if (/코드$/.test(column) && filled.every(v => /^\d{1,4}$/.test(v))) return 'center';
+  // 연도·회차·순번은 숫자 모양이어도 크기를 비교하는 값이 아니라 이름표이므로 가운데 정렬한다.
+  if (/(연도|년도|회차|순번|순서)$/.test(column)) return 'center';
+  // 변경 비교(현재 → 변경 후)는 항목마다 값 종류가 달라 왼쪽에서 나란히 읽는다.
+  if (/^(현재|변경 전|변경 후|이전 값|새 값)$/.test(column)) return 'left';
   if (filled.every(v => NUMERIC.test(v))) return 'num';
   if (/(일시|일자)$/.test(column)) return 'center';
   if (filled.every(status)) return 'center';

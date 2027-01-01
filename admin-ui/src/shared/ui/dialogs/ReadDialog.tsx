@@ -1,10 +1,13 @@
 import * as React from 'react';
+import {createPortal} from 'react-dom';
 /** 조회 팝업. 화면 이동 없이 닫기/ESC/키보드 순환 및 원래 포커스 복귀를 보장한다. */
 export class ReadDialog extends React.Component<{
   title: string;
   onClose: () => void;
   children?: React.ReactNode;
   footer?: React.ReactNode;
+  /** [닫기] 오른쪽에 둘 실행 버튼(입력 팝업의 [저장]·[확정] 등). 버튼 순서는 [닫기] [실행]으로 모든 팝업이 같다. */
+  footerEnd?: React.ReactNode;
 }> {
   private root: HTMLDivElement | null = null;
   private previous: HTMLElement | null = null;
@@ -17,12 +20,7 @@ export class ReadDialog extends React.Component<{
       const parent: HTMLElement | null = branch.parentElement;
       if (!parent) break;
       for (const sibling of Array.from(parent.children)) {
-        if (
-          sibling !== branch &&
-          sibling instanceof HTMLElement &&
-          !sibling.inert &&
-          !['SCRIPT', 'STYLE', 'LINK'].includes(sibling.tagName)
-        ) {
+        if (sibling !== branch && sibling instanceof HTMLElement && !sibling.inert && !['SCRIPT', 'STYLE', 'LINK'].includes(sibling.tagName)) {
           sibling.inert = true;
           this.locked.push(sibling);
         }
@@ -51,9 +49,7 @@ export class ReadDialog extends React.Component<{
     }
     if (e.key !== 'Tab') return;
     const items = Array.from(
-      this.root?.querySelectorAll<HTMLElement>(
-        'button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href],[tabindex="0"]'
-      ) || []
+      this.root?.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),a[href],[tabindex="0"]') || []
     ).filter(el => el.getClientRects().length && !el.closest('[inert]'));
     if (!items.length) return;
     const first = items[0],
@@ -67,7 +63,8 @@ export class ReadDialog extends React.Component<{
     }
   };
   render() {
-    return (
+    // 팝업은 문서 맨 위(body)에 그려 사이드바·상단 줄까지 덮는다(화면 안 고정·쌓임 순서에 영향받지 않음).
+    return createPortal(
       <div className="modal-backdrop">
         <div
           className="modal dashboard-dialog"
@@ -89,9 +86,11 @@ export class ReadDialog extends React.Component<{
             {this.props.footer}
             <div className="grow" />
             <button onClick={this.props.onClose}>닫기</button>
+            {this.props.footerEnd}
           </footer>
         </div>
-      </div>
+      </div>,
+      document.body
     );
   }
 }

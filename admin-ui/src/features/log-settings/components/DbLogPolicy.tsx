@@ -1,7 +1,12 @@
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
+import {DetailTable} from '../../../shared/ui/pages/DetailTable';
+import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
+import {Section} from '../../../shared/ui/pages/Section';
 import {CandidateActions} from '../../../shared/ui/forms/CandidateActions';
+import {FormSection} from '../../../shared/ui/forms/FormParts';
+import {RequiredNote} from '../../../shared/ui/forms/RequiredNote';
 import {LogModeField, LogCaptureField, LogIntegerField, RetentionField} from './LogPolicyFields';
 import {
   DbLogCommand,
@@ -9,6 +14,7 @@ import {
   DbLogPort,
   DbLogSnapshot,
   DbLogValues,
+  LogMode,
   modeLabel,
   captureLabel,
   effectiveMode,
@@ -17,14 +23,16 @@ import {
   retentionShortened,
   RetentionImpact
 } from '../model/db-policy';
-import type {RouteTo} from '../../../shared/ui/pages/detail-view';
 interface Props {
+  /** 공통 정책을 바탕으로 예외 정책을 등록한다. 권한이 없으면 생략한다. */
   onCopy?: () => void;
+  /** [목록으로]. 이탈 확인은 호출한 화면이 한다. */
+  onClose: () => void;
+  /** 상세 아래 '등록 및 수정 정보' 섹션(서버 감사 값). */
+  metadata?: React.ReactNode;
   port: DbLogPort;
   onGuard: (dirty: boolean, saving: boolean) => void;
   requestLeave: (action: () => void) => void;
-  /** 연관 화면 이동(알림 설정·관리자 작업 이력). 없으면 링크 대신 메뉴 이름만 보인다. */
-  route?: RouteTo;
 }
 interface State {
   /** 보존 단축 시 서버가 계산한 예상 삭제 대상(04 U84). */
@@ -39,10 +47,65 @@ interface State {
   message: string;
   error: string;
   uncertain: boolean;
+  /** 결과를 확인하지 못한 저장 시도의 값. 다시 조회한 뒤 지금 값과 비교해 보인다(자동 재저장 안 함). */
   attempted: DbLogValues | null;
 }
+type Field = readonly [string, string];
+const POLICY = 'LOG-DEFAULT';
 const equal = (a: DbLogValues | null, b: DbLogValues | null) => JSON.stringify(a) === JSON.stringify(b);
-/** 환경 공통 로그 상세·편집·후보 저장. 실효/현재 활성/후보를 분리하고 실제 동기화는 여기서 실행하지 않는다. */
+const count = (n: number) => n.toLocaleString('ko-KR');
+/** 방향별 저장 방식. 상위 방식 때문에 실제로 다르게 저장되면 실제 값을 덧붙인다. */
+const ownMode = (common: LogMode, own: LogMode) => {
+  const used = effectiveMode(common, own);
+  return used === own ? modeLabel[own] : `${modeLabel[own]} (실제: ${modeLabel[used]})`;
+};
+/**
+ * 공통 정책 값을 상세·수정·비교가 함께 쓰는 묶음으로 나눈다. 묶음 이름과 순서는 수정 화면의 입력 묶음과 같다.
+ * 비교 표('변경 중인 내용')도 이 목록을 그대로 써서 상세에 보이는 이름과 다르게 부르지 않는다.
+ */
+const groups = (v: DbLogValues): readonly (readonly [string, readonly Field[]])[] => [
+  [
+    '기본 정보',
+    [
+      ['정책 ID', POLICY],
+      ['적용 범위', '환경 공통'],
+      ['상세 로그 저장 방식', modeLabel[v.mode]],
+      ['최대 수집', `${count(v.maxBytes)} byte`],
+      ['요청 상세 저장', ownMode(v.mode, v.requestMode)],
+      ['응답 상세 저장', ownMode(v.mode, v.responseMode)],
+      ['요청 수집', effectiveMode(v.mode, v.requestMode) === 'OFF' ? '미수집' : captureLabel[v.requestCapture]],
+      ['응답 수집', effectiveMode(v.mode, v.responseMode) === 'OFF' ? '미수집' : captureLabel[v.responseCapture]]
+    ]
+  ],
+  [
+    '보존 · 정리',
+    [
+      ['최소 거래 이력 보존', retentionLabel(v.historyRetentionDays)],
+      ['상세 로그 보존', retentionLabel(v.retentionDays)],
+      ['정리 시간 (KST)', v.cleanupTime]
+    ]
+  ],
+  [
+    '거래 기록 DB 적재',
+    [
+      ['DB 적재 주기', `${v.loadIntervalSec}초`],
+      ['1회 최대 적재', `${count(v.loadBatchRows)}건`],
+      ['적재 지연 경보', `${v.loadDelayWarnSec}초`],
+      ['저널 경고 임계', `${v.journalWarnPct}%`],
+      ['저널 위험 임계', `${v.journalCriticalPct}%`]
+    ]
+  ]
+];
+/** 두 값에서 달라진 항목만 [항목, 앞 값, 뒤 값]으로 뽑는다. */
+const differences = (before: DbLogValues, after: DbLogValues) => {
+  const a = groups(before).flatMap(([, f]) => f),
+    b = groups(after).flatMap(([, f]) => f);
+  return a.flatMap(([label, value], i) => (value === b[i][1] ? [] : [[label, value, b[i][1]] as const]));
+};
+/**
+ * 환경 공통 DB 로그 정책(LOG-DEFAULT)의 상세·수정 화면. 다른 메뉴와 같은 상세 틀(기본 정보 → 업무 내용 → 등록 및 수정 정보)과
+ * 수정 틀(입력 묶음 + 아래 버튼 줄)을 쓴다. 저장은 변경을 만들 뿐이고, 승인·적용은 [설정 변경 승인]·[설정 적용 관리]가 맡는다.
+ */
 export class DbLogPolicy extends React.Component<Props, State> {
   state: State = {
     impact: null,
@@ -59,6 +122,7 @@ export class DbLogPolicy extends React.Component<Props, State> {
   };
   private alive = false;
   private locked = false;
+  private heading: HTMLHeadingElement | null = null;
   componentDidMount() {
     this.alive = true;
     void this.load();
@@ -78,22 +142,22 @@ export class DbLogPolicy extends React.Component<Props, State> {
       }
     } catch (e) {
       if (this.alive)
-        this.setState({snapshot: null, values: null, busy: false, error: e instanceof Error ? e.message : '조회 실패'});
+        this.setState({snapshot: null, values: null, busy: false, error: e instanceof Error ? e.message : '조회하지 못했습니다.'});
     } finally {
       this.locked = false;
     }
   };
+  /** 수정 시작: 진행 중인 변경이 있으면 그 내용을 이어서 고친다. */
   private begin = () => {
     const s = this.state.snapshot;
     if (!s || !s.permissions.includes('proc.edit')) return;
-    this.setState({
-      values: {...(s.candidate || s.active)},
-      editing: true,
-      confirm: false,
-      error: '',
-      message: '',
-      attempted: null
-    });
+    this.setState(
+      {values: {...(s.candidate || s.active)}, editing: true, confirm: false, error: '', message: '', attempted: null},
+      () => {
+        this.heading?.focus();
+        window.scrollTo(0, 0);
+      }
+    );
   };
   private cancel = () =>
     this.props.requestLeave(() => {
@@ -128,22 +192,21 @@ export class DbLogPolicy extends React.Component<Props, State> {
             confirm: false,
             busy: false,
             attempted: null,
-            message: '변경 후보를 저장했습니다. 현재 적용 설정은 변경되지 않았습니다.'
+            message: '저장했습니다. 적용하기 전까지는 현재 설정으로 운영합니다.'
           });
         }
       } else {
         await this.props.port.validate(cmd);
         if (this.alive) {
           this.props.onGuard(!equal(v, s.candidate || s.active), false);
-          this.setState({busy: false, message: '설정 검증 완료. 저장 및 운영 적용은 수행하지 않았습니다.'});
+          this.setState({busy: false, message: '설정에 문제가 없습니다. 아직 저장하지 않았습니다.'});
         }
       }
     } catch (e) {
       if (this.alive) {
+        // 409·503·통신 오류는 저장됐는지 알 수 없다: 저장 버튼을 없애고 다시 조회만 허용한다(자동 재저장 금지).
         const unknown = !(e instanceof DbLogError) || e.status === 409 || e.status === 503;
-        const error = !(e instanceof DbLogError)
-          ? '저장 또는 검증 결과를 확인하지 못했습니다. 최신 설정을 조회하세요.'
-          : e.message;
+        const error = !(e instanceof DbLogError) ? '저장 또는 검증 결과를 확인하지 못했습니다. 최신 설정을 조회하세요.' : e.message;
         const forbidden = e instanceof DbLogError && e.status === 403;
         this.props.onGuard(!forbidden && !equal(v, s.candidate || s.active), false);
         this.setState({busy: false, confirm: false, error, uncertain: unknown, attempted: unknown ? {...v} : null});
@@ -170,284 +233,250 @@ export class DbLogPolicy extends React.Component<Props, State> {
       this.locked = false;
     }
   };
+  /** 보존 단축 확인 창의 예상 삭제 대상과 확인 체크. */
   private impactView = (i: RetentionImpact) => (
-    <div className="retention-impact">
-      <table className="data-table compact">
-        <thead>
-          <tr>
-            <th>구분</th>
-            <th>삭제 대상 기간</th>
-            <th>예상 건수</th>
-          </tr>
-        </thead>
-        <tbody>
-          {(
-            [
-              ['최소 거래 이력', i.history],
-              ['상세 로그', i.detail]
-            ] as const
-          ).map(([name, x]) => (
-            <tr key={name}>
-              <td>{name}</td>
-              <td>{x ? `${x.from} ~ ${x.to}` : '변경 없음'}</td>
-              <td>{x ? `약 ${x.rows.toLocaleString('ko-KR')}건` : '—'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="muted">
-        적용 후 첫 정리({i.firstRun})부터 나눠 지웁니다(업무 부하가 높으면 미룸). 상세 로그를 지워도 최소 거래 이력·통계·거래 추적은
-        남습니다. 감사 이력·비동기 처리 상태·결과 미확정 거래·중복 방지 기록은 지우지 않습니다.
-      </p>
+    <>
+      <DetailTable
+        label="예상 삭제 대상"
+        columns={['구분', '삭제 대상 기간', '예상 건수']}
+        rows={(
+          [
+            ['최소 거래 이력', i.history],
+            ['상세 로그', i.detail]
+          ] as const
+        ).map(([name, x]) => [name, x ? `${x.from} ~ ${x.to}` : '변경 없음', x ? `약 ${count(x.rows)}건` : '—'])}
+      />
+      <p className="section-note">첫 정리({i.firstRun})부터 나눠 지웁니다. 상세 로그를 지워도 최소 거래 이력과 통계는 남습니다.</p>
       <label className="inline-check">
         <input type="checkbox" checked={this.state.ack} onChange={e => this.setState({ack: e.target.checked})} />
         삭제 대상 기간과 건수를 확인했습니다
       </label>
-    </div>
+    </>
   );
-  private cleanupView = (s: DbLogSnapshot) => {
-    const c = s.cleanup,
-      go = this.props.route;
-    const link = (label: string, run: () => void) =>
-      go ? (
-        <button type="button" className="link" onClick={() => this.props.requestLeave(run)}>
-          {label}
-        </button>
-      ) : (
-        <span>{label}</span>
-      );
+  /** 상세: 진행 중인 변경 → 기본 정보 → 보존 · 정리(최근·다음 정리 포함) → 거래 기록 DB 적재 → 등록 및 수정 정보. */
+  private detail(s: DbLogSnapshot) {
+    const {attempted} = this.state;
+    const c = s.cleanup;
+    const saved = s.candidate || s.active;
+    const pending = s.candidate ? differences(s.active, s.candidate) : [];
+    const tried = attempted ? differences(saved, attempted) : [];
     return (
-      <section className="db-policy-summary db-policy-cleanup" aria-label="보존 정리 작업">
-        <h4>보존 정리 작업</h4>
-        <DetailFields
-          className="db-policy-values"
-          fields={[
-            [
-              '최근 정리',
-              c?.lastRun
-                ? `${c.lastRun.at} · ${c.lastRun.node} · ${c.lastRun.result} — 이력 ${c.lastRun.historyRows.toLocaleString('ko-KR')}건 · 상세 ${c.lastRun.detailRows.toLocaleString('ko-KR')}건 (${c.lastRun.batches}회 분할)`
-                : '실행 기록 없음'
-            ],
-            ['다음 정리', c ? `${c.nextRun} (환경별 1회 · 여러 인스턴스가 있어도 한 곳만 실행)` : '확인 불가'],
-            ['지우지 않는 데이터', '감사 이력 · 비동기 처리 상태 · 결과 미확정 거래 · 중복 방지 기록 (각 소유 정책으로 관리)'],
-            ['법적 보존', '기관의 보존·파기 의무에 맞춰 위 두 보존 값을 정합니다. 예: 전자금융 거래기록 5년 → 최소 거래 이력 1,825일 이상']
-          ]}
-        />
-        <p className="db-policy-links">
-          {link('정리·보존 변경 기록 보기 (관리자 작업 이력)', () => go?.('admin-audit', false, [{label: '대상 ID', value: 'LOG-DEFAULT'}]))}
-          {link('DB 저장 용량 경보 설정 (알림 설정 관리)', () => go?.('notifications', false, [{label: '이벤트', value: 'DB 저장 용량 임계'}]))}
-        </p>
-      </section>
+      <>
+        {s.candidate && (
+          <Section title="변경 중인 내용" caption="적용하기 전까지는 아래의 현재 설정으로 운영합니다.">
+            <DetailTable label="변경 중인 내용" columns={['항목', '현재', '변경 후']} rows={pending} empty="바뀐 항목이 없습니다." />
+          </Section>
+        )}
+        {attempted && (
+          <Section title="저장하지 못한 값" caption="저장 결과를 확인하지 못했습니다. 지금 값과 비교한 뒤 필요하면 다시 수정하세요.">
+            <DetailTable
+              label="저장하지 못한 값"
+              columns={['항목', '지금 저장된 값', '저장하려던 값']}
+              rows={tried}
+              empty="저장하려던 값이 지금 값과 같습니다. 같아도 그 요청이 성공했다는 뜻은 아닙니다."
+            />
+          </Section>
+        )}
+        {groups(s.active).map(([title, fields]) => (
+          <Section key={title} title={title}>
+            <DetailFields
+              fields={
+                title === '보존 · 정리'
+                  ? [
+                      ...fields,
+                      [
+                        '최근 정리',
+                        c?.lastRun
+                          ? `${c.lastRun.at} · ${c.lastRun.node} · ${c.lastRun.result} (최소 거래 이력 ${count(c.lastRun.historyRows)}건 · 상세 로그 ${count(c.lastRun.detailRows)}건 삭제)`
+                          : '실행 기록 없음'
+                      ],
+                      ['다음 정리', c ? c.nextRun : '확인 불가']
+                    ]
+                  : fields
+              }
+            />
+          </Section>
+        ))}
+        {this.props.metadata}
+      </>
     );
-  };
-  private readValues = (v: DbLogValues): Array<[string, string]> => [
-    ['최소 거래 이력', '항상 기록 · 끌 수 없음 (거래 로그 목록·통계의 원천, 04 U81)'],
-    ['상세 로그 저장 방식', modeLabel[v.mode]],
-    ['요청 저장 / 적용값', `${modeLabel[v.requestMode]} / ${modeLabel[effectiveMode(v.mode, v.requestMode)]}`],
-    ['응답 저장 / 적용값', `${modeLabel[v.responseMode]} / ${modeLabel[effectiveMode(v.mode, v.responseMode)]}`],
-    ['요청 수집', effectiveMode(v.mode, v.requestMode) === 'OFF' ? '미수집' : captureLabel[v.requestCapture]],
-    ['응답 수집', effectiveMode(v.mode, v.responseMode) === 'OFF' ? '미수집' : captureLabel[v.responseCapture]],
-    ['최소 거래 이력 보존', retentionLabel(v.historyRetentionDays)],
-    ['상세 로그 보존', retentionLabel(v.retentionDays)],
-    ['최대 수집', `${v.maxBytes} byte`],
-    ['정리 시간', `${v.cleanupTime} (Asia/Seoul)`],
-    ['DB 적재 주기 / 최대 건수', `${v.loadIntervalSec}초 / ${v.loadBatchRows.toLocaleString('ko-KR')}건`],
-    ['적재 지연 경보', `${v.loadDelayWarnSec}초 초과`],
-    ['저널 저장소 경고 / 위험', `${v.journalWarnPct}% / ${v.journalCriticalPct}% (위험 시 신규 거래 거절)`]
-  ];
-  private summary = (title: string, v: DbLogValues) => (
-    <section className="db-policy-summary">
-      <h4>{title}</h4>
-      <DetailFields className="db-policy-values" fields={this.readValues(v)} />
-    </section>
-  );
-  render() {
-    const {snapshot: s, values: v, editing, busy, confirm, message, error, uncertain, attempted} = this.state;
+  }
+  /** 수정: 상세와 같은 이름·순서의 입력 묶음. 금지된 비밀·본문 수집과 범위 검사는 모델·서버가 다시 한다. */
+  private form(s: DbLogSnapshot, v: DbLogValues) {
+    const {busy, confirm, uncertain} = this.state;
+    const request = effectiveMode(v.mode, v.requestMode),
+      response = effectiveMode(v.mode, v.responseMode);
     return (
-      <section className="api-references db-policy" aria-label="DB 공통 정책">
-        <h3>DB 공통 정책</h3>
-        {error && <Feedback kind="error">{error}</Feedback>}
-        {message && <Feedback kind="success">{message}</Feedback>}
-        {!s ? (
-          <div>{busy ? '조회 중…' : <button onClick={() => void this.load()}>다시 조회</button>}</div>
-        ) : (
-          <div className="component-group">
-            <div className="db-policy-compare">
-              {this.summary('현재 적용 설정', s.active)}
-              {s.candidate ? (
-                this.summary('저장 후보 · 미적용', s.candidate)
-              ) : (
-                <section className="db-policy-summary">
-                  <h4>변경 후보</h4>
-                  <p>저장된 후보가 없습니다.</p>
-                </section>
-              )}
-            </div>
-            {this.cleanupView(s)}
-            {attempted && !editing && (
-              <div className="component-group">
-                <div className="notice">
-                  이전 시도와 최신 저장 후보를 비교하세요. 동일한 값이라도 해당 요청의 성공을 확정하지 않습니다. 자동
-                  재저장하지 않습니다.
-                </div>
-                {this.summary('이전 시도 값', attempted)}
-              </div>
-            )}
-            {!editing ? (
-              <div className="record-actions">
-                {this.props.onCopy && <button onClick={this.props.onCopy}>예외 복사등록</button>}
-                {s.permissions.includes('proc.edit') && (
-                  <button className="primary" onClick={this.begin}>
-                    공통 정책 수정
+      <form
+        id="db-policy-form"
+        noValidate
+        onSubmit={e => {
+          e.preventDefault();
+          if (!busy && !uncertain && !equal(v, s.candidate || s.active)) void this.ask();
+        }}
+      >
+        <RequiredNote text={s.candidate ? '진행 중인 변경을 이어서 고칩니다.' : '저장하면 모든 인스턴스에 바로 반영됩니다.'} />
+        <fieldset disabled={busy || confirm || uncertain}>
+          <FormSection
+            title="기본 정보"
+            note={`실제 저장: 요청 ${modeLabel[request]} · 응답 ${modeLabel[response]}${v.mode === 'OFF' ? ' · 최소 거래 이력은 계속 기록합니다.' : ''}`}
+          >
+            <LogModeField label="상세 로그 저장 방식" required value={v.mode} onChange={value => this.change('mode', value)} />
+            <LogIntegerField
+              label="최대 수집 (byte)"
+              required
+              range={[1, s.limits.maxCaptureBytes]}
+              value={v.maxBytes}
+              onChange={value => this.change('maxBytes', value ?? NaN)}
+            />
+            <LogModeField label="요청 상세 저장" required value={v.requestMode} onChange={value => this.change('requestMode', value)} />
+            <LogModeField label="응답 상세 저장" required value={v.responseMode} onChange={value => this.change('responseMode', value)} />
+            <LogCaptureField
+              label="요청 수집"
+              value={v.requestCapture}
+              disabled={request === 'OFF'}
+              onChange={value => this.change('requestCapture', value)}
+            />
+            <LogCaptureField
+              label="응답 수집"
+              value={v.responseCapture}
+              disabled={response === 'OFF'}
+              onChange={value => this.change('responseCapture', value)}
+            />
+          </FormSection>
+          <FormSection title="보존 · 정리">
+            <RetentionField
+              label="최소 거래 이력 보존"
+              value={v.historyRetentionDays}
+              max={s.limits.maxHistoryRetentionDays}
+              allowUnlimited
+              presets={[[90, '90일'], [365, '1년'], [1825, '5년'], [3650, '10년']]}
+              hint={`1~${count(s.limits.maxHistoryRetentionDays)}일 또는 무기한`}
+              onChange={value => this.change('historyRetentionDays', value)}
+            />
+            <RetentionField
+              label="상세 로그 보존"
+              value={v.retentionDays}
+              max={s.limits.maxRetentionDays}
+              presets={[[7, '7일'], [30, '30일'], [90, '90일'], [180, '180일'], [365, '1년']]}
+              hint={`1~${s.limits.maxRetentionDays}일 · 최소 거래 이력 보존보다 길 수 없습니다.`}
+              onChange={value => this.change('retentionDays', value ?? NaN)}
+            />
+            <label>
+              정리 시간 (KST)
+              <input type="time" aria-required="true" value={v.cleanupTime} onChange={e => this.change('cleanupTime', e.target.value)} />
+              <small className="fine">매일 이 시각에 한 번 실행합니다.</small>
+            </label>
+          </FormSection>
+          <FormSection title="거래 기록 DB 적재" note="DB가 느리거나 멈춰도 거래 기록은 인스턴스 저널에 남습니다. 기록은 사라지지 않고 적재만 늦어집니다. 저널 사용률이 위험 임계를 넘으면 알림을 보냅니다.">
+            {(
+              [
+                ['loadIntervalSec', 'DB 적재 주기 (초)'],
+                ['loadBatchRows', '1회 최대 적재 (건)'],
+                ['loadDelayWarnSec', '적재 지연 경보 (초)'],
+                ['journalWarnPct', '저널 경고 임계 (%)'],
+                ['journalCriticalPct', '저널 위험 임계 (%)']
+              ] as const
+            ).map(([k, label]) => (
+              <LogIntegerField key={k} label={label} required range={journalLimits[k]} value={v[k]} onChange={value => this.change(k, value ?? NaN)} />
+            ))}
+          </FormSection>
+        </fieldset>
+      </form>
+    );
+  }
+  render() {
+    const {snapshot: s, values: v, editing, busy, confirm, message, error, uncertain} = this.state;
+    const edit = editing && !!s && !!v;
+    const title = edit ? `DB 공통 정책 수정 · ${POLICY}` : `DB 공통 정책 · ${POLICY}`;
+    return (
+      // db-policy: 검수 스크립트가 이 화면을 찾는 이름(모양은 공통 틀이 정한다).
+      <div className="db-policy">
+        <RecordFrame
+          title={title}
+          label={edit ? 'DB 공통 정책 수정' : 'DB 공통 정책 상세'}
+          recordId={POLICY}
+          headingRef={n => {
+            this.heading = n;
+          }}
+          actions={
+            edit ? (
+              <button type="button" disabled={busy} onClick={this.cancel}>
+                취소
+              </button>
+            ) : (
+              <>
+                <button type="button" disabled={busy} onClick={this.props.onClose}>
+                  목록으로
+                </button>
+                {s && this.props.onCopy && (
+                  <button type="button" disabled={busy} onClick={this.props.onCopy}>
+                    예외 복사등록
                   </button>
                 )}
-                <button disabled={busy} onClick={() => void this.load()}>
-                  다시 조회
-                </button>
-              </div>
+                {s?.permissions.includes('proc.edit') && (
+                  <button type="button" className="primary" disabled={busy || uncertain} onClick={this.begin}>
+                    수정
+                  </button>
+                )}
+              </>
+            )
+          }
+          footer={
+            edit &&
+            s &&
+            v && (
+              <CandidateActions
+                formId="db-policy-form"
+                busy={busy}
+                confirm={confirm}
+                uncertain={uncertain}
+                canValidate={s.permissions.includes('proc.validate')}
+                canSave={!equal(v, s.candidate || s.active)}
+                cancelLabel="취소"
+                validateLabel="검증"
+                saveLabel="저장"
+                confirmTitle="DB 공통 정책 수정 확인"
+                confirmMessage={
+                  this.state.impact
+                    ? '보존 기간이 짧아집니다. 적용되면 아래 기간의 기록이 정리 시간에 지워집니다.'
+                    : '저장하면 모든 인스턴스에 바로 반영됩니다. 지난 기록은 바뀌지 않습니다.'
+                }
+                confirmDetails={this.state.impact ? this.impactView(this.state.impact) : undefined}
+                confirmBlocked={!!this.state.impact && !this.state.ack}
+                confirmLabel="저장"
+                recovery={
+                  <button type="button" onClick={() => this.props.requestLeave(() => void this.load())}>
+                    최신 설정 조회
+                  </button>
+                }
+                onCancel={this.cancel}
+                onValidate={() => void this.execute(false)}
+                onContinue={() => this.setState({confirm: false})}
+                onConfirm={() => void this.execute(true)}
+              />
+            )
+          }
+        >
+          {error && <Feedback kind="error">{error}</Feedback>}
+          {message && <Feedback kind="success">{message}</Feedback>}
+          {!s ? (
+            busy ? (
+              <p className="section-note" role="status">
+                불러오는 중…
+              </p>
             ) : (
-              v && (
-                <section className="db-policy-editor">
-                  <h4>공통 정책 수정</h4>
-                  <p>정책 ID LOG-DEFAULT · 환경 공통 · 이전 로그는 변경되지 않습니다.</p>
-                  <form
-                    noValidate
-                    onSubmit={e => {
-                      e.preventDefault();
-                      if (!busy && !uncertain && !equal(v, s.candidate || s.active)) void this.ask();
-                    }}
-                  >
-                    <fieldset disabled={busy || confirm || uncertain}>
-                      <div className="form-grid">
-                        {(['mode', 'requestMode', 'responseMode'] as const).map((k, i) => (
-                          <LogModeField
-                            key={k}
-                            label={['상세 로그 저장 방식', '요청 상세 저장', '응답 상세 저장'][i]}
-                            required
-                            value={v[k]}
-                            onChange={value => this.change(k, value)}
-                          />
-                        ))}
-                        {(['requestCapture', 'responseCapture'] as const).map((k, i) => (
-                          <LogCaptureField
-                            key={k}
-                            label={i ? '응답 수집' : '요청 수집'}
-                            value={v[k]}
-                            disabled={effectiveMode(v.mode, i ? v.responseMode : v.requestMode) === 'OFF'}
-                            onChange={value => this.change(k, value)}
-                          />
-                        ))}
-                        <LogIntegerField
-                          label="최대 수집 (byte)"
-                          required
-                          value={v.maxBytes}
-                          onChange={value => this.change('maxBytes', value ?? NaN)}
-                        />
-                      </div>
-                      <h5 className="db-policy-subtitle">보존 · 정리</h5>
-                      <p className="db-policy-hint">
-                        최소 거래 이력과 상세 로그는 따로 보존합니다. 상세 로그가 지워진 거래도 거래 로그·통계에서 조회되며 상세 화면에
-                        '보존 기간 만료'로 표시됩니다. 줄이면 저장 전에 지워질 기간과 예상 건수를 보여 드립니다.
-                      </p>
-                      <div className="retention-grid">
-                        <RetentionField
-                          label="최소 거래 이력 보존"
-                          value={v.historyRetentionDays}
-                          max={s.limits.maxHistoryRetentionDays}
-                          allowUnlimited
-                          presets={[[90, '90일'], [365, '1년'], [1825, '5년'], [3650, '10년']]}
-                          hint={`1~${s.limits.maxHistoryRetentionDays.toLocaleString('ko-KR')}일 또는 무기한 · 거래 로그 목록·통계·추적의 원천`}
-                          onChange={value => this.change('historyRetentionDays', value)}
-                        />
-                        <RetentionField
-                          label="상세 로그 보존"
-                          value={v.retentionDays}
-                          max={s.limits.maxRetentionDays}
-                          presets={[[7, '7일'], [30, '30일'], [90, '90일'], [180, '180일'], [365, '1년']]}
-                          hint={`1~${s.limits.maxRetentionDays}일 · Header·Body·추출값·단계 진단 · 최소 거래 이력 보존보다 길 수 없음`}
-                          onChange={value => this.change('retentionDays', value ?? NaN)}
-                        />
-                        <label>
-                          정리 시간 (KST)
-                          <input
-                            type="time"
-                            aria-required="true"
-                            value={v.cleanupTime}
-                            onChange={e => this.change('cleanupTime', e.target.value)}
-                          />
-                          <small className="muted">매일 이 시각에 환경별 1회 · 나눠 지움</small>
-                        </label>
-                      </div>
-                      <h5 className="db-policy-subtitle">거래 기록 DB 적재 (저널)</h5>
-                      <p className="db-policy-hint">
-                        거래 기록은 각 인스턴스의 저널에 먼저 안전하게 기록된 뒤 묶음으로 DB에 적재됩니다. DB가 느리거나
-                        멈춰도 기록은 사라지지 않고 적재만 늦어집니다. 저장소가 위험 임계를 넘으면 기록을 버리지 않고
-                        신규 거래를 거절합니다.
-                      </p>
-                      <div className="form-grid">
-                        {(
-                          [
-                            ['loadIntervalSec', 'DB 적재 주기 (초)'],
-                            ['loadBatchRows', '1회 최대 적재 (건)'],
-                            ['loadDelayWarnSec', '적재 지연 경보 (초)'],
-                            ['journalWarnPct', '저널 경고 임계 (%)'],
-                            ['journalCriticalPct', '저널 위험 임계 (%)']
-                          ] as const
-                        ).map(([k, label]) => (
-                          <LogIntegerField
-                            key={k}
-                            label={`${label} · ${journalLimits[k][0]}~${journalLimits[k][1]}`}
-                            required
-                            value={v[k]}
-                            onChange={value => this.change(k, value ?? NaN)}
-                          />
-                        ))}
-                      </div>
-                    </fieldset>
-                    <div className="notice" role="status">
-                      적용 저장: 요청 {modeLabel[effectiveMode(v.mode, v.requestMode)]} / 응답{' '}
-                      {modeLabel[effectiveMode(v.mode, v.responseMode)]}.{' '}
-                      {v.mode === 'OFF'
-                        ? '상세 로그(Header·Body·추출값·단계 진단)만 저장하지 않습니다. 최소 거래 이력은 계속 기록되어 거래 로그에서 모든 실행을 조회합니다. 과거 기록은 유지됩니다.'
-                        : '금지된 비밀·본문의 수집은 허용되지 않습니다.'}
-                    </div>
-                    <CandidateActions
-                      busy={busy}
-                      confirm={confirm}
-                      uncertain={uncertain}
-                      canValidate={s.permissions.includes('proc.validate')}
-                      canSave={!equal(v, s.candidate || s.active)}
-                      cancelLabel="편집 취소"
-                      validateLabel="설정 검증"
-                      saveLabel="후보 저장 확인"
-                      confirmTitle="변경 후보를 저장할까요?"
-                      confirmMessage={
-                        this.state.impact
-                          ? '보존 기간이 짧아집니다. 승인·적용되면 아래 기간의 기록이 정리 시간에 삭제됩니다.'
-                          : '현재 활성 설정과 과거 기록에는 영향이 없습니다.'
-                      }
-                      confirmDetails={this.state.impact ? this.impactView(this.state.impact) : undefined}
-                      confirmBlocked={!!this.state.impact && !this.state.ack}
-                      confirmLabel="확인 · 후보 저장"
-                      recovery={
-                        <div className="record-actions">
-                          <button type="button" onClick={() => this.props.requestLeave(() => void this.load())}>
-                            최신 설정 조회
-                          </button>
-                        </div>
-                      }
-                      onCancel={this.cancel}
-                      onValidate={() => void this.execute(false)}
-                      onContinue={() => this.setState({confirm: false})}
-                      onConfirm={() => void this.execute(true)}
-                    />
-                  </form>
-                </section>
-              )
-            )}
-          </div>
-        )}
-      </section>
+              <button type="button" onClick={() => void this.load()}>
+                다시 조회
+              </button>
+            )
+          ) : edit ? (
+            this.form(s, v!)
+          ) : (
+            this.detail(s)
+          )}
+        </RecordFrame>
+      </div>
     );
   }
 }

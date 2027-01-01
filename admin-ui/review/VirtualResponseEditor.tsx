@@ -1,11 +1,15 @@
 import * as React from 'react';
 import {CodeOptions} from '../src/shared/codes/CodeOptions';
+import {Feedback} from '../src/shared/ui/feedback/Feedback';
+import {FormBox, FormField, FormGroup, FormResult} from '../src/shared/ui/forms/FormParts';
+import {Section} from '../src/shared/ui/pages/Section';
 import {
   VirtualConfig,
   VirtualBody,
   newBody,
   newVirtual,
-  previewVirtual,
+  previewFlow,
+  virtualFlow,
   validateVirtual,
   VirtualAuthority,
   virtualGate
@@ -20,241 +24,196 @@ type Props = {
   method: string;
   clients: readonly string[];
 };
+/** 거래 등록의 가상 응답(비운영 전용, 04 U92). 켜면 실제 TGT를 부르지 않고 여기서 정한 응답을 돌려준다. */
 export class VirtualResponseEditor extends React.Component<Props, {sample: string; result: string}> {
   state = {sample: '{}', result: ''};
   render() {
     const {value, onChange, authority, source, transfer, processing, method, clients} = this.props;
     const v = value || newVirtual();
-    const blocked =
-      virtualGate(authority) ||
-      (source !== 'HTTP' || transfer !== 'GENERAL' || processing !== 'SYNC'
-        ? '일반 동기 HTTP 응답 계약만 현재 확인 가능합니다.'
-        : null);
+    const flow = virtualFlow(source, transfer, processing);
+    const blocked = virtualGate(authority) || (!flow ? 'SRC와 처리 방식을 먼저 고르세요.' : null);
+    const statusLabel = source === 'HTTP' ? 'HTTP 상태 코드' : '모의 상태 코드';
     const {sample, result} = this.state;
-    const setSample = (sample: string) => this.setState({sample});
     const setResult = (result: string) => this.setState({result});
     const change = (p: Partial<VirtualConfig>) => {
       setResult('');
       onChange({...v, ...p});
     };
-    const bodyEditor = (b: VirtualBody, update: (p: Partial<VirtualBody>) => void, prefix: string) => (
-      <div className="rv-grid two">
+    /** 응답 한 벌의 입력 표(기본 응답·조건별 응답 공통). */
+    const bodyFields = (b: VirtualBody, update: (p: Partial<VirtualBody>) => void, prefix: string) => (
+      <>
         <label>
-          HTTP 상태 코드
-          <input
-            aria-label={prefix + ' HTTP 상태 코드'}
-            value={b.status}
-            onChange={e => update({status: e.target.value})}
-          />
+          {statusLabel}
+          <input aria-label={prefix + ' ' + statusLabel} aria-required="true" inputMode="numeric" value={b.status} onChange={e => update({status: e.target.value})} />
         </label>
         <label>
           Content-Type
-          <select
-            aria-label={prefix + ' Content-Type'}
-            value={b.contentType}
-            onChange={e => update({contentType: e.target.value})}
-          >
+          <select aria-label={prefix + ' Content-Type'} value={b.contentType} onChange={e => update({contentType: e.target.value})}>
             <CodeOptions group="CONTENT_TYPE" by="name" />
           </select>
         </label>
         <label>
           인코딩
           <select aria-label={prefix + ' 인코딩'} value={b.charset} onChange={e => update({charset: e.target.value})}>
-            <CodeOptions group="CHARSET" by="name" />
+            <CodeOptions group="CHARSET" by="name" only={['UTF_8']} />
           </select>
         </label>
         <label>
-          응답 지연(ms)
-          <input
-            aria-label={prefix + ' 응답 지연'}
-            value={b.delayMs}
-            onChange={e => update({delayMs: e.target.value})}
-          />
+          응답 지연 (ms)
+          <input aria-label={prefix + ' 응답 지연'} aria-required="true" inputMode="numeric" value={b.delayMs} onChange={e => update({delayMs: e.target.value})} />
         </label>
-        <label className="rv-check">
-          <input type="checkbox" checked={b.timeout} onChange={e => update({timeout: e.target.checked})} />
-          Timeout 모의 처리
+        <label className="check-field wide">
+          시간 초과로 응답
+          <input type="checkbox" aria-label="Timeout 모의 처리" checked={b.timeout} onChange={e => update({timeout: e.target.checked})} />
         </label>
-        <label className="rv-wide">
-          응답 Header (이름: 값, 한 줄씩)
-          <textarea
-            aria-label={prefix + ' 응답 Header'}
-            rows={2}
-            value={b.headers}
-            onChange={e => update({headers: e.target.value})}
-          />
-        </label>
-        <label className="rv-wide">
+        {(source === 'HTTP' || !!b.headers) && (
+          <label className="wide">
+            응답 Header
+            <textarea aria-label={prefix + ' 응답 Header'} rows={2} placeholder="이름: 값 (한 줄에 하나)" value={b.headers} onChange={e => update({headers: e.target.value})} />
+          </label>
+        )}
+        <label className="wide">
           응답 데이터
-          <textarea
-            aria-label={prefix + ' 응답 데이터'}
-            rows={4}
-            value={b.body}
-            onChange={e => update({body: e.target.value})}
-          />
+          <textarea aria-label={prefix + ' 응답 데이터'} rows={4} value={b.body} onChange={e => update({body: e.target.value})} />
         </label>
-        <div className="rv-wide">
-          <b>요청 추출값 연결</b>
+        <FormField name="요청 추출값 연결" wide>
           {b.bindings.map((x, i) => (
-            <div key={i} className="rv-grid two">
-              <label>
-                추출 항목 ID
-                <input
-                  aria-label={prefix + ' 추출 항목 ' + (i + 1)}
-                  value={x.item}
-                  onChange={e =>
-                    update({bindings: b.bindings.map((z, j) => (j === i ? {...z, item: e.target.value} : z))})
-                  }
-                />
-              </label>
-              <label>
-                JSON 필드
-                <input
-                  aria-label={prefix + ' JSON 필드 ' + (i + 1)}
-                  value={x.field}
-                  onChange={e =>
-                    update({bindings: b.bindings.map((z, j) => (j === i ? {...z, field: e.target.value} : z))})
-                  }
-                />
-              </label>
-              <button onClick={() => update({bindings: b.bindings.filter((_, j) => j !== i)})}>연결 삭제</button>
+            <div key={i} className="form-line">
+              <input
+                aria-label={prefix + ' 추출 항목 ' + (i + 1)}
+                placeholder="추출 항목 ID"
+                value={x.item}
+                onChange={e => update({bindings: b.bindings.map((z, j) => (j === i ? {...z, item: e.target.value} : z))})}
+              />
+              <input
+                aria-label={prefix + ' JSON 필드 ' + (i + 1)}
+                placeholder="JSON 필드"
+                value={x.field}
+                onChange={e => update({bindings: b.bindings.map((z, j) => (j === i ? {...z, field: e.target.value} : z))})}
+              />
+              <button type="button" onClick={() => update({bindings: b.bindings.filter((_, j) => j !== i)})}>
+                연결 삭제
+              </button>
             </div>
           ))}
-          <button
-            disabled={b.bindings.length >= 32}
-            onClick={() => update({bindings: [...b.bindings, {item: '', field: ''}]})}
-          >
+          <button type="button" className="form-add" disabled={b.bindings.length >= 32} title={b.bindings.length >= 32 ? '값 연결은 최대 32개입니다.' : undefined} onClick={() => update({bindings: [...b.bindings, {item: '', field: ''}]})}>
             ＋ 값 연결
           </button>
-        </div>
-      </div>
+        </FormField>
+      </>
     );
     return (
-      <section className="rv-panel virtual-response">
-        <header className="rv-panel-head">
-          <div>
-            <h3>가상 응답</h3>
-            <p>허용된 비운영 Client에 실제 TGT 호출 대신 응답을 반환합니다.</p>
-          </div>
-          <span className={'rv-status ' + (v.enabled ? 'pending' : 'good')}>{v.enabled ? '사용' : '미사용'}</span>
-        </header>
-        <label className="rv-check">
-          <input
-            aria-label="가상 응답 사용"
-            type="checkbox"
-            checked={v.enabled}
-            disabled={!!blocked && !v.enabled}
-            onChange={e => change({enabled: e.target.checked})}
-          />
-          가상 응답 사용
-        </label>
-        {blocked && (
-          <div className="rv-alert" role="status">
-            {blocked}
-          </div>
-        )}
-        {v.enabled && (
-          <div className="rv-stack">
-            <div className="rv-edit">
-              <b>허용 Client</b>
-              <p>환경: {authority.registered || '미확인'} · 실제 TGT 경로 유지 · 미허용 접근 차단</p>
+      <Section title="가상 응답" caption="비운영 전용 · 켜면 실제 TGT를 부르지 않습니다.">
+        <div className="form-grid virtual-response">
+          <label className="check-field wide">
+            가상 응답 사용
+            <input
+              aria-label="가상 응답 사용"
+              type="checkbox"
+              checked={v.enabled}
+              disabled={!!blocked && !v.enabled}
+              title={blocked || undefined}
+              onChange={e => change({enabled: e.target.checked})}
+            />
+            {blocked && (
+              <span className="id-hint" role="status">
+                {blocked}
+              </span>
+            )}
+          </label>
+          {v.enabled && (
+            <FormField name="허용 Client" wide required>
               {clients.length ? (
-                clients.map(c => (
-                  <label className="rv-check" key={c}>
-                    <input
-                      type="checkbox"
-                      checked={v.clients.includes(c)}
-                      onChange={e =>
-                        change({clients: e.target.checked ? [...v.clients, c] : v.clients.filter(x => x !== c)})
-                      }
-                    />
-                    {c}
-                  </label>
-                ))
+                <div className="form-checks">
+                  {clients.map(c => (
+                    <label key={c}>
+                      <input type="checkbox" checked={v.clients.includes(c)} onChange={e => change({clients: e.target.checked ? [...v.clients, c] : v.clients.filter(x => x !== c)})} /> {c}
+                    </label>
+                  ))}
+                </div>
               ) : (
-                <div className="rv-alert">가상 응답 권한이 확인된 Client 없음</div>
+                <span className="field-error">가상 응답을 허용한 Client가 없습니다. [Client 관리]에서 먼저 허용하세요.</span>
               )}
-            </div>
-            <div className="rv-edit">
-              <h4>기본 응답</h4>
-              {bodyEditor(v.defaultResponse, p => change({defaultResponse: {...v.defaultResponse, ...p}}), '기본')}
-            </div>
+            </FormField>
+          )}
+        </div>
+        {v.enabled && (
+          <>
+            <FormBox label="기본 응답" title={flow?.kind === 'async' ? '최종 결과 · 기본 응답' : '기본 응답'}>
+              <div className="form-grid">{bodyFields(v.defaultResponse, p => change({defaultResponse: {...v.defaultResponse, ...p}}), '기본')}</div>
+            </FormBox>
             {v.rules.map((r, i) => (
-              <div className="rv-edit" key={i}>
-                <h4>조건 {i + 1}</h4>
-                <div className="rv-grid two">
+              <FormBox
+                key={i}
+                label={`조건 ${i + 1}`}
+                title={`조건 ${i + 1}`}
+                actions={
+                  <button type="button" onClick={() => change({rules: v.rules.filter((_, j) => j !== i)})}>
+                    조건 삭제
+                  </button>
+                }
+              >
+                <div className="form-grid">
                   <label>
                     요청 추출 항목
-                    <input
-                      value={r.item}
-                      onChange={e =>
-                        change({rules: v.rules.map((x, j) => (j === i ? {...x, item: e.target.value} : x))})
-                      }
-                    />
+                    <input aria-required="true" value={r.item} onChange={e => change({rules: v.rules.map((x, j) => (j === i ? {...x, item: e.target.value} : x))})} />
                   </label>
                   <label>
                     정확 일치 값
-                    <input
-                      value={r.equals}
-                      onChange={e =>
-                        change({rules: v.rules.map((x, j) => (j === i ? {...x, equals: e.target.value} : x))})
-                      }
-                    />
+                    <input aria-required="true" value={r.equals} onChange={e => change({rules: v.rules.map((x, j) => (j === i ? {...x, equals: e.target.value} : x))})} />
                   </label>
                 </div>
-                {bodyEditor(
-                  r.response,
-                  p => change({rules: v.rules.map((x, j) => (j === i ? {...x, response: {...x.response, ...p}} : x))}),
-                  '조건 ' + (i + 1)
-                )}
-                <button onClick={() => change({rules: v.rules.filter((_, j) => j !== i)})}>조건 삭제</button>
-              </div>
+                <FormGroup title="응답">
+                  {bodyFields(r.response, p => change({rules: v.rules.map((x, j) => (j === i ? {...x, response: {...x.response, ...p}} : x))}), '조건 ' + (i + 1))}
+                </FormGroup>
+              </FormBox>
             ))}
-            <button
-              disabled={v.rules.length >= 32}
-              onClick={() => change({rules: [...v.rules, {item: '', equals: '', response: newBody()}]})}
-            >
-              ＋ 조건별 응답
-            </button>
-            <div className="rv-edit">
-              <h4>응답 미리보기</h4>
-              <label>
-                요청 추출값 샘플(JSON)
-                <textarea
-                  aria-label="요청 추출값 샘플"
-                  rows={3}
-                  value={sample}
-                  onChange={e => {
-                    setSample(e.target.value);
-                    setResult('');
-                  }}
-                />
-              </label>
-              <button
-                onClick={() => {
-                  try {
-                    const e = validateVirtual(v, authority, source, transfer, processing, method, clients);
-                    if (e) throw Error(e);
-                    if (new TextEncoder().encode(sample).length > 1048576) throw Error('샘플 크기 상한 초과');
-                    const s = JSON.parse(sample);
-                    if (!s || typeof s !== 'object' || Array.isArray(s)) throw Error('JSON 객체를 입력하세요.');
-                    setResult(JSON.stringify(previewVirtual(v, s, method), null, 2));
-                  } catch (e) {
-                    setResult(String(e));
-                  }
-                }}
-              >
-                응답 유효성 검증 및 미리보기
+            <div>
+              <button type="button" className="form-add" disabled={v.rules.length >= 32} title={v.rules.length >= 32 ? '조건별 응답은 최대 32개입니다.' : undefined} onClick={() => change({rules: [...v.rules, {item: '', equals: '', response: newBody()}]})}>
+                ＋ 조건별 응답
               </button>
-              {result && (
-                <pre role="status" style={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>
-                  {result}
-                </pre>
-              )}
             </div>
-          </div>
+            <FormBox
+              label="응답 미리보기"
+              title="응답 미리보기"
+              actions={
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      const e = validateVirtual(v, authority, source, transfer, processing, method, clients);
+                      if (e) throw Error(e);
+                      if (new TextEncoder().encode(sample).length > 1048576) throw Error('샘플은 1MB까지 쓸 수 있습니다.');
+                      const s = JSON.parse(sample);
+                      if (!s || typeof s !== 'object' || Array.isArray(s)) throw Error('JSON 객체를 입력하세요.');
+                      setResult(JSON.stringify(previewFlow(v, s, method, source, transfer, processing), null, 2));
+                    } catch (e) {
+                      setResult(e instanceof Error ? e.message : String(e));
+                    }
+                  }}
+                >
+                  응답 유효성 검증 및 미리보기
+                </button>
+              }
+            >
+              <div className="form-grid">
+                <label className="wide">
+                  요청 추출값 예시 (JSON)
+                  <textarea
+                    aria-label="요청 추출값 샘플"
+                    aria-required="true"
+                    rows={3}
+                    value={sample}
+                    onChange={e => this.setState({sample: e.target.value, result: ''})}
+                  />
+                </label>
+              </div>
+              <FormResult text={result} label="가상 응답 미리보기 결과" />
+            </FormBox>
+          </>
         )}
-      </section>
+        {v.enabled && blocked && <Feedback kind="warning">{blocked}</Feedback>}
+      </Section>
     );
   }
 }

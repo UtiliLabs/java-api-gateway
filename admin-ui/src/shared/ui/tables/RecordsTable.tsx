@@ -47,6 +47,7 @@ const STATUS_WORDS = [
   '적용 완료',
   '적용 대기',
   '적용 실패',
+  '승인 신청 전',
   '승인 대기',
   '승인 완료',
   '반려',
@@ -92,8 +93,8 @@ interface Props {
     isSelected: (row: Row) => boolean;
     onChange: (row: Row, checked: boolean) => void;
     label?: string;
-    /** 선택 건수 안내와 함께 표시할 일괄 처리 설명(예: 선택한 후보를 동기화합니다). */
-    purpose?: string;
+    /** 이 행을 고를 수 없는 이유(예: 이미 결정된 변경). 있으면 체크 상자를 잠그고 이유를 보인다. */
+    blocked?: (row: Row) => string;
   };
   /** 엑셀 다운로드: 현재 검색·정렬 결과 전체(모든 페이지)를 대상으로 한다. */
   /** 검색 결과 전체와 목록이 보이는 열·표시값(감사·저장 시각 열 포함, 일시는 날짜까지)을 넘긴다. */
@@ -126,7 +127,7 @@ interface Props {
   unsortableColumns?: readonly string[];
   /** 기본 숨김 열(원본 열 이름). 목록은 식별·핵심 상태 위주로 보이고, 나머지는 컬럼 설정과 상세에서 확인한다. */
   defaultHidden?: readonly string[];
-  /** 값에 따라 셀을 강조할 추가 클래스(예: 오류 응답 코드·느린 소요시간). 색 외에 값 자체도 함께 표시된다. */
+  /** 값에 따라 셀을 강조할 추가 클래스(예: 오류 응답 코드·느린 처리시간). 색 외에 값 자체도 함께 표시된다. */
   /** 셀 강조 클래스. cell(열 이름)로 같은 행의 다른 열 값(숨긴 열 포함)을 읽을 수 있다. */
   cellClass?: (column: string, value: string, cell: (name: string) => string | undefined) => string | undefined;
   /**
@@ -320,6 +321,8 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
     const identity = this.props.identityColumn ?? 0;
     const columns = this.columns();
     const indices = columns.map((_, i) => i).filter(i => !this.state.hidden.includes(i));
+    /** 고를 수 있는 행(전체 선택·선택 상태 판정 대상). */
+    const pickable = (list: readonly Row[]) => list.filter(r => !this.props.selection?.blocked?.(r));
     return (
       <section className={'panel list-panel ' + (this.props.className || '')}>
         {(this.props.searchControls || !this.props.hideSearch) && (
@@ -348,14 +351,13 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
             {this.props.selection && (
               <span className="selection-info">
                 · {this.props.selection.label || '선택'} <b>{rows.filter(this.props.selection.isSelected).length}</b>건
-                {this.props.selection.purpose && <small className="muted"> ({this.props.selection.purpose})</small>}
                 {/* 머리글 체크박스는 현재 페이지만 고른다. 검색으로 좁힌 묶음(예: 같은 업무 시스템) 전체는 이 버튼으로 고른다. */}
-                {rows.length > shown.length && !rows.every(this.props.selection.isSelected) && (
+                {rows.length > shown.length && !pickable(rows).every(this.props.selection.isSelected) && (
                   <button
                     className="text-link"
-                    onClick={() => rows.forEach(r => !this.props.selection!.isSelected(r) && this.props.selection!.onChange(r, true))}
+                    onClick={() => pickable(rows).forEach(r => !this.props.selection!.isSelected(r) && this.props.selection!.onChange(r, true))}
                   >
-                    검색 결과 {rows.length}건 모두 선택
+                    검색 결과 {pickable(rows).length}건 모두 선택
                   </button>
                 )}
                 {rows.some(this.props.selection.isSelected) && (
@@ -492,13 +494,14 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
                         <input
                           type="checkbox"
                           aria-label={`현재 페이지 전체 ${this.props.selection.label || '선택'}`}
-                          checked={!!shown.length && shown.every(this.props.selection.isSelected)}
+                          checked={!!pickable(shown).length && pickable(shown).every(this.props.selection.isSelected)}
+                          disabled={!pickable(shown).length}
                           ref={el => {
                             if (el)
                               el.indeterminate =
-                                shown.some(this.props.selection!.isSelected) && !shown.every(this.props.selection!.isSelected);
+                                shown.some(this.props.selection!.isSelected) && !pickable(shown).every(this.props.selection!.isSelected);
                           }}
-                          onChange={e => shown.forEach(r => this.props.selection!.onChange(r, e.target.checked))}
+                          onChange={e => pickable(shown).forEach(r => this.props.selection!.onChange(r, e.target.checked))}
                         />
                         <span>{this.props.selection.label || '선택'}</span>
                       </label>
@@ -543,6 +546,8 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
                             type="checkbox"
                             aria-label={`${r[identity]} 선택`}
                             checked={this.props.selection.isSelected(r)}
+                            disabled={!!this.props.selection.blocked?.(r)}
+                            title={this.props.selection.blocked?.(r) || undefined}
                             onChange={e => this.props.selection?.onChange(r, e.target.checked)}
                           />
                         </td>
@@ -573,8 +578,16 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
                               ))}
                             </span>
                           ) : (
-                            // 통신 설정 참조는 ID만 보이고 설정명은 마우스를 올리면 보인다(04 U80). 검색·정렬은 원래 값 기준.
-                            <span title={values[i]}>{summarizeMulti(compactChannelRefs(displayTimestamp(values[i], columns[i])).text)}</span>
+                            columns[i] === '처리시간' && /^\d+(?:\.\d+)?$/.test(values[i]) ? (
+                              // 처리시간(초): 소수 셋째 자리로 맞춰 자릿수를 정렬하고 단위는 작은 회색 글자로 붙인다. 정렬·검색은 원래 값 기준.
+                              <span className="num-unit">
+                                {Number(values[i]).toFixed(3)}
+                                <small>초</small>
+                              </span>
+                            ) : (
+                              // 통신 설정 참조는 ID만 보이고 설정명은 마우스를 올리면 보인다(04 U80). 검색·정렬은 원래 값 기준.
+                              <span title={values[i]}>{summarizeMulti(compactChannelRefs(displayTimestamp(values[i], columns[i])).text)}</span>
+                            )
                           )}
                         </td>
                       ))}

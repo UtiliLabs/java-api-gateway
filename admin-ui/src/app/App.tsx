@@ -12,7 +12,7 @@ import {Feedback} from '../shared/ui/feedback/Feedback';
 import {Session, UiPort} from '../shared/api/ui-port';
 import type {SettingsWorkbookPort} from '../shared/api/settings-workbook-port';
 import type {ExcelPort} from '../shared/api/excel-port';
-import {createRequest, navOwner, screen, screens, screenTabs, standaloneTabs, tabFamily, tabParent} from './router/catalog';
+import {createRequest, navOwner, screen, screens, screenTabs, standaloneTabs, tabFamily, tabParent, approvalTarget} from './router/catalog';
 import {Shell} from './shell/Shell';
 import {LoginPage} from '../features/session/pages/LoginPage';
 import {DashboardPage} from '../features/dashboard/pages/DashboardPage';
@@ -32,9 +32,10 @@ import {Permissions, actionPermission} from './router/permissions';
 import {PermissionMatrix} from '../features/admin-accounts/components/PermissionMatrix';
 import {StatisticsPage} from '../features/statistics/pages/StatisticsPage';
 import type {RouteTo} from '../shared/ui/pages/detail-view';
-/** 한 메뉴 안의 하위 업무 탭(기본 화면, 운영 화면). 메뉴를 나눌 정도로 독립적이지 않은 업무만 둔다. */
+import {RecordLinkContext, type RecordLinker} from '../shared/ui/pages/record-links';
 /** 상위 메뉴 안에서 여는 입력 창의 대상 이름('거래 등록 등록'처럼 메뉴 이름이 겹치지 않게, 04 U76). */
 const formTitles: Readonly<Record<string, string>> = {'notification-recipients': '알림 수신 그룹', jobs: '거래'};
+/** 한 메뉴 안의 하위 업무 탭(기본 화면, 운영 화면). 메뉴를 나눌 정도로 독립적이지 않은 업무만 둔다. */
 const workTabs: Record<string, readonly [string, string]> = {
   instances: ['인스턴스 현황', '운영 조치']
 };
@@ -53,20 +54,26 @@ export interface ReviewViewProps {
   navigationRevision?: number;
   id: string;
   active: boolean;
-  qaMode?: boolean;
   selectedRow?: readonly string[];
-  /** 연관 조회로 넘어왔을 때 목록에서 바로 열 항목 ID(예: 거래 상세 → 거래 상세). */
+  /** 다른 화면의 ID 링크로 넘어왔을 때 목록에서 바로 열 항목 ID. */
   openId?: string;
-  /** 연관 조회로 넘어온 검색 조건(표시 이름 = 목록 열 이름, 예: Adapter 상세 → 거래 등록 관리 TGT 조건). */
+  /** 다른 화면에서 넘어온 검색 조건(표시 이름 = 목록 열 이름, 예: Adapter 상세의 '사용 거래' → 거래 등록 관리 TGT 조건). */
   initialConditions?: readonly {label: string; value: string}[];
   route: RouteTo;
   onGuard: (dirty: boolean, saving: boolean) => void;
   requestLeave: (action: () => void) => void;
-  /** 상세 화면 안 '변경·적용 처리' 영역으로만 표시. */
-  embedded?: boolean;
+  /**
+   * 공통 상세 화면 안의 한 부분으로만 표시(목록·머리말 없음). change는 맨 위 '변경 중인 내용', rows는 이미 있는 조치 표에 이어 붙일
+   * '사용 중지 · 삭제' 줄, actions는 '업무 조치' 섹션과 머리말의 [복사등록]·[수정]까지다.
+   */
+  embedded?: 'change' | 'rows' | 'actions';
+  /** 목록 위에만 보일 내용(자동 통제 현황 등). 상세를 열면 보이지 않는다. */
+  listTop?: React.ReactNode;
   intent?: 'create' | 'edit' | 'copy';
   onEdit?: (intent: 'edit' | 'copy') => void;
   onExit?: () => void;
+  /** 변경 취소·적용처럼 목록 행이 바뀌는 처리가 끝났을 때. 항목이 사라졌으면 목록에 보일 안내 문구를 함께 준다. */
+  onChanged?: (removedNotice?: string) => void;
   /** 설정 전체 엑셀 포트(04 U83). */
   workbook?: SettingsWorkbookPort;
   /** 목록 엑셀 포트. */
@@ -76,8 +83,10 @@ export interface ReviewDesign {
   integrated?: (id: string) => boolean;
   /** 입력 화면(신규 등록·수정·복사등록)을 제공하는 메뉴. */
   editable?: (id: string) => boolean;
-  /** 상세에 '변경·적용 처리' 영역(사용 중지·승인 신청·동기화·삭제)을 두는 메뉴. */
+  /** 저장 → 승인 → 적용을 거치는 메뉴(상세에 '변경 중인 내용'과 '사용 중지 · 삭제'를 둔다). */
   lifecycle?: (id: string) => boolean;
+  /** 진행 중인 변경의 단계와 [수정]을 쓸 수 없는 이유. 진행 중인 변경이 없으면 null. */
+  change?: (id: string, recordId: string) => {stage: string; editBlocked: string} | null;
   supports: (id: string) => boolean;
   View: React.ComponentType<ReviewViewProps>;
 }
@@ -138,7 +147,7 @@ const toParticle = (word: string) => {
   return c >= 0 && c < 11172 && c % 28 !== 0 && c % 28 !== 8 ? '으로' : '로';
 };
 /** 공통 세션·라우팅 조립. 업무 데이터는 UiPort 이외의 경로로 접근하지 않는다. */
-export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDesign; qaMode?: boolean}, State> {
+export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDesign}, State> {
   state: State = {
     design: false,
     messages: {},
@@ -265,15 +274,18 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
   }
   private codeCache?: {src: CodeBook; key: string; out: CodeBook};
   /** 거래 통계의 행에서 같은 거래 코드·조건·기간으로 거래 로그 조회를 연다(24시간 초과 기간은 거래 로그가 마지막 24시간으로 줄이고 알린다). */
-  private openLogs = (conditions: readonly {label: string; value: string}[]) => this.route('transaction-logs', false, conditions);
+  private openLogs = (conditions: readonly {label: string; value: string}[]) => this.route('transaction-logs', conditions);
   /** openId: 이동한 목록에서 바로 열 상세 키(알림 종의 처리할 일, 04 U61). */
-  private route = (id: string, keepOperation = false, linkConditions?: readonly {label: string; value: string}[], openId?: string) => {
+  private route: RouteTo = (id, linkConditions, openId) => {
     // 화면 안의 링크(상세·조건)로 다른 화면에 가면 출발 화면을 기억한다. 메뉴 이동(조건·상세 없음)은 복귀 정보를 지운다.
     const from = this.state.id,
       returnTo =
         (openId || linkConditions?.length) && !createRequest(openId) && navOwner(id) !== navOwner(from) && from
           ? {id: from, label: screenLabel(from), conditions: this.state.linkConditions, scrollY: window.scrollY}
-          : undefined;
+          : // 같은 메뉴 안의 하위 화면으로 넘겨 여는 경우(거래 코드 → 처리 단계 거래)는 처음 출발한 화면으로의 복귀를 유지한다.
+            openId && navOwner(id) === navOwner(from)
+            ? this.state.returnTo
+            : undefined;
     // 알림 설정 관리의 탭 이동: 수신 그룹 상세 링크는 [수신 대상] 탭, 조건·항목을 가진 규칙 링크는 [발송 규칙] 탭으로 연다.
     let notificationTab: 'recipients' | 'rules' | undefined;
     if (id === 'notification-recipients') {
@@ -288,7 +300,7 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
     if (tabParent[id] && !standaloneTabs.has(id) && !openId) id = tabParent[id];
     // 메뉴의 첫 탭을 볼 권한이 없으면 볼 수 있는 다음 탭으로 연다(예: 이력 조회 권한만 있으면 [적용 이력], 04 U85).
     if (this.state.session) {
-      const p = new Permissions(this.state.session.permissions, !!this.state.session.selfApproval);
+      const p = new Permissions(this.state.session.permissions);
       if (!p.can(id, 'view')) id = tabFamily(navOwner(id)).find(t => p.can(t, 'view') && this.featureOn(t)) || id;
     }
     this.requestLeave(() => {
@@ -305,8 +317,7 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
         accountForm: undefined,
         specForm: create ? {screen: id, intent: 'create', ...(createReq?.preset ? {variant: {label: '저장', preset: createReq.preset}} : {})} : undefined,
         formNotice: undefined,
-        // 하위 화면(처리 단계 거래)은 상위 목록의 행·입력 창으로만 열고, 옛 운영 화면을 이어받지 않는다(04 U76).
-        design: this.props.qaMode ? s.design : keepOperation && !tabParent[id] && !create,
+        design: false,
         navigationRevision: (s.navigationRevision || 0) + 1
       }));
       window.scrollTo(0, 0);
@@ -329,7 +340,7 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
         accountForm: undefined,
         specForm: undefined,
         formNotice: undefined,
-        design: this.props.qaMode ? s.design : false,
+        design: false,
         navigationRevision: (s.navigationRevision || 0) + 1
       }));
       // 목록이 다시 그려진 뒤 스크롤을 되살린다(조회가 끝나기 전이면 가능한 만큼).
@@ -352,12 +363,16 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
     this.guard(false, false);
     this.setState(s => ({accountForm: undefined, dataRevision: changed ? s.dataRevision + 1 : s.dataRevision}));
   };
-  private closeSpecForm = (changed: boolean, notice?: string) => {
+  private closeSpecForm = (changed: boolean, notice?: string, savedId?: string) => {
     this.guard(false, false);
-    // 처리 단계 거래 신규 등록을 마치거나 취소하면 거래 등록 관리 목록으로 돌아간다.
+    // 처리 단계 거래 신규 등록: 저장하면 요청 거래와 같이 그 거래 상세('변경 중인 내용')를 열고, 취소하면 거래 등록 관리 목록으로 돌아간다.
     if (this.state.specForm?.intent === 'create' && tabParent[this.state.id] && this.state.id !== 'log-settings-file') {
-      this.setState({specForm: undefined, formNotice: changed ? notice : undefined});
-      this.route(navOwner(this.state.id));
+      const child = this.state.id;
+      this.setState({specForm: undefined});
+      if (changed && savedId) this.route(child, undefined, savedId);
+      else this.route(navOwner(child));
+      // 이동이 안내를 지우므로 이동 뒤에 다시 넣는다.
+      if (changed && notice) this.setState({formNotice: notice});
       return;
     }
     this.setState(s => ({
@@ -368,8 +383,34 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
   };
   private openSpecForm = (form: NonNullable<State['specForm']>) =>
     this.requestLeave(() => this.setState({specForm: form, formNotice: undefined}));
+  /** 상세에서 처리한 뒤 목록·상세를 다시 읽는다. 대상이 사라졌으면 상세가 닫히므로 결과를 목록 위 안내로 보인다. */
+  private recordChanged = (removedNotice?: string) => {
+    this.setState({formNotice: removedNotice});
+    this.refreshData();
+  };
+  /** 상세 맨 위 '변경 중인 내용'(저장 → 승인 → 적용을 거치는 메뉴). 진행 중인 변경이 없으면 아무것도 그리지 않는다. */
+  private changeOf = (screenId: string, permissions: Permissions, user: string) => {
+    const design = this.props.port.review ? this.props.reviewDesign : undefined;
+    const DesignView = design?.View;
+    if (!DesignView || !design?.lifecycle?.(screenId)) return undefined;
+    return (row: readonly string[]) => (
+      <DesignView
+        key={'change:' + row[0]}
+        embedded="change"
+        permissions={permissions}
+        user={user}
+        id={screenId}
+        active
+        selectedRow={row}
+        route={this.route}
+        onChanged={this.recordChanged}
+        onGuard={this.guard}
+        requestLeave={this.requestLeave}
+      />
+    );
+  };
   /**
-   * 명세 기반 등록·조치 연결(02 부록 A). 목록 등록 버튼, 상세 조치 패널, 승인 대상의 '변경·적용 처리'를 한 곳에서 조립한다.
+   * 명세 기반 등록·조치 연결(02 부록 A). 목록 등록 버튼과 상세 '업무 조치'(명세 조치 + 승인·적용)를 한 곳에서 조립한다.
    * 알림 설정 관리처럼 한 메뉴에 여러 목록(수신 대상·발송 규칙)이 있어도 같은 방식으로 붙인다.
    */
   private specHooks = (screenId: string, permissions: Permissions, user: string) => {
@@ -378,9 +419,11 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
     if (!spec || !records) return {};
     const design = this.props.port.review ? this.props.reviewDesign : undefined;
     const DesignView = design?.View;
-    // 승인·동기화 대상 메뉴면 상세에 '변경·적용 처리'(승인 신청·동기화·인스턴스별 적용)를 함께 둔다.
-    const lifecycle = !this.props.qaMode && !!DesignView && !!design?.lifecycle?.(screenId);
+    // 저장 → 승인 → 적용을 거치는 메뉴: 진행 중인 변경은 상세 맨 위에, 사용 중지·삭제는 '업무 조치' 표에 줄로 이어 붙인다.
+    const lifecycle = !!DesignView && !!design?.lifecycle?.(screenId);
+    const change = (row: readonly string[]) => (lifecycle ? design?.change?.(screenId, row[0]) : null);
     return {
+      detailChange: this.changeOf(screenId, permissions, user),
       // 등록 권한이 없으면 신규 등록 버튼 자체를 두지 않는다(04 U88).
       createActions:
         spec.form && spec.createVariants && permissions.can(screenId, 'edit')
@@ -391,61 +434,65 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
             }))
           : undefined,
       onCreate: spec.form && permissions.can(screenId, 'edit') ? () => this.openSpecForm({screen: screenId, intent: 'create'}) : undefined,
+      // 권한 그룹은 메뉴·버튼 권한 표가 이 화면의 핵심이라 업무 내용 자리에 둔다(04 U85).
+      detailContent:
+        screenId === 'role-groups' && this.props.port.roleGrants
+          ? (row: readonly string[]) => (
+              <PermissionMatrix
+                key={'perm:' + row[0]}
+                port={this.props.port.roleGrants!}
+                group={row[0]}
+                canEdit={permissions.can('role-groups', 'edit')}
+                onGuard={this.guard}
+              />
+            )
+          : undefined,
       detailOperations:
         spec.actions?.length || spec.editable || lifecycle
           ? (row: readonly string[]) => (
-              <>
-                {/* 권한 그룹은 메뉴·버튼 권한 표가 이 화면의 핵심이라 업무 조치보다 먼저 보인다(04 U85). */}
-                {screenId === 'role-groups' && this.props.port.roleGrants && (
-                  <PermissionMatrix
-                    key={'perm:' + row[0]}
-                    port={this.props.port.roleGrants}
-                    group={row[0]}
-                    canEdit={permissions.can('role-groups', 'edit')}
-                    onGuard={this.guard}
-                  />
-                )}
-                <RecordActions
-                  key={row[0]}
-                  screen={screenId}
-                  row={row}
-                  actions={spec.actions || []}
-                  port={records}
-                  // 다른 메뉴로 가는 조치는 그 메뉴 조회 권한, 나머지는 이 메뉴의 행위 권한으로 판단한다(없으면 버튼이 보이지 않음, 04 U88).
-                  allowed={a =>
-                    a === 'edit'
-                      ? permissions.can(screenId, 'edit')
-                      : a.route
-                        ? permissions.can(routeTarget(a.route(row)).route, 'view')
-                        : permissions.can(screenId, actionPermission(screenId, a))
-                  }
-                  onEdit={spec.editable && spec.form ? intent => this.openSpecForm({screen: screenId, intent, source: row[0]}) : undefined}
-                  onChanged={notice => {
-                    // 삭제·폐기로 대상이 사라지면 상세가 닫히므로 결과를 목록 상단 안내로 보여 준다.
-                    this.setState({formNotice: notice});
-                    this.refreshData();
-                  }}
-                  onGuard={this.guard}
-                  navigate={t => this.route(t.route, false, t.conditions, t.openId)}
-                />
-                {lifecycle && DesignView && (
+              <RecordActions
+                key={row[0]}
+                screen={screenId}
+                row={row}
+                actions={spec.actions || []}
+                port={records}
+                // 다른 메뉴로 가는 조치는 그 메뉴 조회 권한, 나머지는 이 메뉴의 행위 권한으로 판단한다(없으면 버튼이 보이지 않음, 04 U88).
+                allowed={a =>
+                  a === 'edit'
+                    ? permissions.can(screenId, 'edit')
+                    : a.route
+                      ? permissions.can(routeTarget(a.route(row)).route, 'view')
+                      : permissions.can(screenId, actionPermission(screenId, a))
+                }
+                onEdit={spec.editable && spec.form ? intent => this.openSpecForm({screen: screenId, intent, source: row[0]}) : undefined}
+                editWhy={change(row)?.editBlocked}
+                onChanged={this.recordChanged}
+                onGuard={this.guard}
+                navigate={t => this.route(t.route, t.conditions, t.openId)}
+              >
+                {/* 변경이 진행 중이면 맨 위 '변경 중인 내용'에서 먼저 끝낸다. 권한이 하나도 없으면 줄을 만들지 않는다. */}
+                {lifecycle && DesignView && !change(row) && (permissions.can(screenId, 'status') || permissions.can(screenId, 'delete')) && (
                   <DesignView
-                    embedded
+                    embedded="rows"
                     permissions={permissions}
                     user={user}
                     id={screenId}
                     active
                     selectedRow={row}
-                    route={id => this.route(id)}
+                    route={this.route}
+                    onChanged={this.recordChanged}
                     onGuard={this.guard}
                     requestLeave={this.requestLeave}
                   />
                 )}
-              </>
+              </RecordActions>
             )
           : undefined
     };
   };
+  /** 상세 안의 등록 ID·연결 값을 눌렀을 때의 이동. 조회 권한이 없거나 꺼진 기능이면 링크를 만들지 않는다(04 U88). */
+  private recordLinker = (perms: Permissions): RecordLinker => to =>
+    perms.can(to.route, 'view') && this.featureOn(to.route) ? () => this.route(to.route, to.conditions, to.openId) : undefined;
   private logout = () => this.requestLeave(() => void this.signOut(), true);
   /** 비밀번호 변경 또는 권위 세션 종료 후 보호 화면과 입력을 모두 폐기한다. */
   private expire = (loginNotice: string) => {
@@ -518,7 +565,7 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
     const c = this.state.confirmation;
     const design = this.props.port.review ? this.props.reviewDesign : undefined;
     const canDesign = !!design?.supports(current.id);
-    const integrated = !!design?.integrated?.(current.id) && !this.props.qaMode;
+    const integrated = !!design?.integrated?.(current.id);
     const showing = canDesign && (integrated || this.state.design);
     const DesignView = design?.View;
     // 명세 기반 등록·조치(02 부록 A). 실제 포트가 연결되지 않으면 버튼 대신 '관리 API 미연결' 오류로 거부된다.
@@ -526,9 +573,17 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
     const formSpec = specForm ? recordSpecs[specForm.screen] : undefined;
     const records = this.props.port.records;
     // 실효 권한(04 U52): 메뉴 표시·버튼 활성의 단일 판정기. 서버가 내려준 권한 키만 쓴다(역할 이름으로 판단하지 않는다).
-    const perms = new Permissions(session.permissions, !!session.selfApproval);
+    const perms = new Permissions(session.permissions);
     const forbidden = !account && !perms.can(current.id, 'view');
     const hooks = account || forbidden ? {} : this.specHooks(current.id, perms, session.name);
+    // 자동 통제 현황은 목록 화면에만 둔다(한 건을 보는 상세에는 섞지 않는다).
+    const protection = ['adapters', 'traffic-control', 'service-controls'].includes(current.id) && (
+      <ProtectionPanel
+        key={current.id}
+        environment={session.environment}
+        read={this.props.port.readProtection ? () => this.props.port.readProtection!() : undefined}
+      />
+    );
     const preferences = this.props.port.tablePreferences
       ? {
           port: this.props.port.tablePreferences,
@@ -540,6 +595,7 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
       : undefined;
     return (
       <CodeBookContext.Provider value={this.moduleCodes()}>
+      <RecordLinkContext.Provider value={this.recordLinker(perms)}>
       <div>
         <div
           ref={node => {
@@ -548,7 +604,6 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
         >
           <Shell
             purpose={resolvePurpose(this.props.port.purpose)}
-            qaMode={this.props.qaMode}
             nodes={this.state.menuNodes || []}
             canView={id => tabFamily(id).some(t => perms.can(t, 'view') && this.featureOn(t))}
             canOpen={id => perms.can(id, 'view') && this.featureOn(id)}
@@ -558,12 +613,13 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
             logout={this.logout}
             work={this.props.port.work}
             workPulse={(this.state.navigationRevision || 0) + this.state.dataRevision}
-            openWork={item => this.route(item.screen, false, undefined, item.recordId)}
+            openWork={item => this.route(item.screen, undefined, item.recordId)}
           >
             <div className={'page-heading ' + (current.id === 'dashboard' ? 'dashboard-heading' : '')}>
               <div>
-                {/* 탭 화면은 메뉴 이름을 제목으로 쓴다(예: 적용 이력 탭 → 설정 적용 관리). */}
-                <h1>{tabParent[current.id] ? screen(tabParent[current.id]).title : current.title}</h1>
+                {/* 화면 이름은 상단 경로(…/ 메뉴 이름)가 보이므로 큰 제목은 화면 낭독기용으로만 둔다(04 U95).
+                    탭 화면은 메뉴 이름을 제목으로 쓴다(예: 적용 이력 탭 → 설정 적용 관리). */}
+                <h1 className="sr-only">{tabParent[current.id] ? screen(tabParent[current.id]).title : current.title}</h1>
                 {this.state.returnTo && (
                   <button
                     className="return-link"
@@ -574,32 +630,17 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                     {toParticle(this.state.returnTo.label)} 복귀
                   </button>
                 )}
-                {current.id === 'my-account' && <p>현재 로그인한 관리자 정보를 확인합니다.</p>}
               </div>
-              {canDesign && !integrated && this.props.qaMode && (
-                <button
-                  className={showing ? '' : 'primary'}
-                  aria-pressed={showing}
-                  onClick={() =>
-                    this.requestLeave(() => {
-                      this.guard(false, false);
-                      this.setState({design: !this.state.design, operationRow: undefined});
-                    })
-                  }
-                >
-                  {showing ? '기본 목록 보기' : '운영 화면 보기'}
-                </button>
-              )}
             </div>
             {forbidden ? (
               // 메뉴에서는 숨겨지지만 링크·주소로 들어온 경우: 내용 대신 필요한 권한을 안내한다(서버도 거부한다).
-              <section className="rv-panel" role="alert">
+              <section className="panel" role="alert">
                 <Feedback kind="warning">{perms.why(current.id, 'view')}</Feedback>
               </section>
             ) : (
             <>
             {/* 같은 업무 대상의 하위 업무는 화면 안 탭으로 전환한다(페이지 제목 옆 모드 전환 버튼을 두지 않는다). */}
-            {canDesign && !integrated && !this.props.qaMode && workTabs[current.id] && (
+            {canDesign && !integrated && workTabs[current.id] && (
               <div className="tabs work-tabs" role="tablist" aria-label={current.title + ' 업무'}>
                 {workTabs[current.id].map((label, n) => (
                   <button
@@ -614,19 +655,6 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                 ))}
               </div>
             )}
-            {canDesign && !integrated && !this.props.qaMode && !workTabs[current.id] && showing && (
-              <button className="back-link" onClick={this.closeOperation}>
-                ← {this.state.operationRow ? '상세로 돌아가기' : '목록으로 돌아가기'}
-              </button>
-            )}
-            {['adapters', 'traffic-control', 'service-controls'].includes(current.id) &&
-              !this.props.qaMode && (
-                <ProtectionPanel
-                  key={current.id}
-                  environment={session.environment}
-                  read={this.props.port.readProtection ? () => this.props.port.readProtection!() : undefined}
-                />
-              )}
             {DesignView && (
               <DesignView
                 permissions={perms}
@@ -635,15 +663,15 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                 navigationRevision={this.state.navigationRevision}
                 id={current.id}
                 active={showing}
-                qaMode={this.props.qaMode}
                 selectedRow={integrated ? undefined : this.state.operationRow}
                 openId={this.state.openId}
                 initialConditions={this.state.linkConditions}
                 intent={integrated ? undefined : this.state.operationIntent}
                 onExit={this.closeOperation}
+                listTop={protection}
                 workbook={this.props.port.workbook}
                 excel={this.props.port.excel}
-                route={(id, _keep, conditions, openId) => this.route(id, true, conditions, openId)}
+                route={this.route}
                 onGuard={this.guard}
                 requestLeave={this.requestLeave}
               />
@@ -750,29 +778,26 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                     intent={specForm.intent}
                     source={specForm.source}
                     variant={specForm.variant}
+                    continuing={specForm.intent === 'edit' && !!specForm.source && !!design?.change?.(specForm.screen, specForm.source)}
                     onExit={this.closeSpecForm}
                     onGuard={this.guard}
                     requestLeave={this.requestLeave}
                     followUp={
-                      // 04 U54: 시스템 관리자는 저장과 함께 즉시 승인, 신청 권한자는 저장과 함께 승인 신청.
-                      perms.can(specForm.screen, 'approve') && perms.selfApproval
-                        ? {mode: 'instant', label: '저장 후 즉시 승인'}
-                        : perms.can(specForm.screen, 'request')
-                          ? {mode: 'request', label: '저장 후 승인 신청'}
-                          : undefined
+                      // 04 U102: 승인 대상 메뉴만 이어 처리 버튼이 있다. 승인 권한자(관리자·운영자)는 저장과 함께 즉시 승인,
+                      // 일반 개발자는 저장과 함께 승인 신청. 관리 메뉴는 [저장]만 있고 저장하면 바로 반영된다.
+                      !approvalTarget(specForm.screen)
+                        ? undefined
+                        : perms.can(specForm.screen, 'approve')
+                          ? {mode: 'instant', label: '저장 후 즉시 승인'}
+                          : perms.can(specForm.screen, 'request')
+                            ? {mode: 'request', label: '저장 후 승인 신청'}
+                            : undefined
                     }
                   />
                 )}
                 {!account && !['menu-management', 'common-codes', 'common-messages', 'dashboard', 'notifications', 'statistics'].includes(current.id) && (
                   <div hidden={(!!this.state.accountForm && current.id === 'admin-accounts') || !!specForm}>
-                  {this.state.formNotice && (
-                    <p className="rv-alert info form-notice" role="status">
-                      {this.state.formNotice}
-                      <button className="text-link" onClick={() => this.setState({formNotice: undefined})}>
-                        닫기
-                      </button>
-                    </p>
-                  )}
+                  {this.state.formNotice && <Feedback kind="success">{this.state.formNotice}</Feedback>}
                   <ScreenPage
                     revision={this.state.dataRevision}
                     preferences={preferences}
@@ -784,7 +809,6 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                     onListReturn={tabParent[current.id] && !standaloneTabs.has(current.id) ? () => this.route(navOwner(current.id)) : undefined}
                     permissions={perms}
                     user={session.name}
-                    selfApproval={session.selfApproval}
                     initialConditions={this.state.linkConditions}
                     openId={this.state.openId}
                     createActions={hooks.createActions}
@@ -796,10 +820,12 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                           ? undefined
                           : current.id === 'admin-accounts' && this.props.port.adminAccounts
                           ? () => this.requestLeave(() => this.setState({accountForm: {intent: 'create'}}))
-                          : canDesign && !this.props.qaMode && design?.editable?.(current.id)
+                          : canDesign && design?.editable?.(current.id)
                           ? () => this.openOperation(undefined, 'create')
                           : undefined
                     }
+                    detailContent={hooks.detailContent}
+                    detailChange={hooks.detailChange ?? this.changeOf(current.id, perms, session.name)}
                     detailOperations={
                       current.id === 'admin-accounts' && this.props.port.adminAccounts
                         ? row => (
@@ -813,16 +839,17 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                           )
                         : hooks.detailOperations
                         ? hooks.detailOperations
-                        : canDesign && !this.props.qaMode && DesignView && design?.lifecycle?.(current.id)
+                        : canDesign && DesignView && design?.lifecycle?.(current.id)
                         ? row => (
                             <DesignView
-                              embedded
+                              embedded="actions"
                               permissions={perms}
                               user={session.name}
                               id={current.id}
                               active
                               selectedRow={row}
                               onEdit={design?.editable?.(current.id) ? intent => this.openOperation(row, intent) : undefined}
+                              onChanged={this.recordChanged}
                               route={this.route}
                               onGuard={this.guard}
                               requestLeave={this.requestLeave}
@@ -834,7 +861,9 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
                     route={this.route}
                     onGuard={this.guard}
                     requestLeave={this.requestLeave}
-                  ></ScreenPage>
+                  >
+                    {protection ? () => protection : undefined}
+                  </ScreenPage>
                   </div>
                 )}
               </div>
@@ -854,6 +883,7 @@ export class App extends React.Component<{port: UiPort; reviewDesign?: ReviewDes
           />
         )}
       </div>
+      </RecordLinkContext.Provider>
       </CodeBookContext.Provider>
     );
   }

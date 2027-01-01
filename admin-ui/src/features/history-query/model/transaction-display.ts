@@ -3,17 +3,17 @@ import type {HistoryContext} from './history-query';
 import {isHttpText} from '../../../shared/ui/protocol-label';
 import {recordedChannelRef} from '../../../shared/config/adapter-channels';
 /**
- * 거래 로그 열 순서(의견서 UI-15): 장애 판단에 먼저 보는 처리 결과·응답 코드·소요시간을 왼쪽에 둔다.
+ * 거래 로그 열 순서(의견서 UI-15): 거래일자·요청시간 바로 다음에 처리시간을 두고, 장애 판단에 먼저 보는 처리 결과·응답 코드를 그 뒤에 둔다.
  * 거래 ID는 가로 이동 때 고정되는 열이라 그 뒤의 거래 이름·SRC Endpoint·통신 설정이 스크롤로 보인다.
  * 사용자가 [컬럼 설정]에서 정한 표시 열은 이름으로 저장되어 순서 변경과 무관하게 유지된다.
  */
 export const transactionColumns = [
   '거래일자',
   '요청시간',
+  '처리시간',
   '응답시간',
   '처리 결과',
   '응답 코드',
-  '소요시간',
   '거래 ID',
   '인스턴스 ID',
   '거래 코드',
@@ -29,7 +29,7 @@ export const transactionColumns = [
 ];
 export const transactionIdentity = transactionColumns.indexOf('거래 ID');
 /**
- * 목록 기본 숨김 열. 응답시간은 요청시간+소요시간으로 판단 가능하고, 인스턴스 ID는 장애 분석 때만,
+ * 목록 기본 숨김 열. 응답시간은 요청시간+처리시간으로 판단 가능하고, 인스턴스 ID는 장애 분석 때만,
  * 거래 코드는 운영자가 이름으로 찾으므로 기본으로는 거래 이름만 보인다. 숨긴 열은 [컬럼 설정]에서 켜고 상세에서도 확인한다.
  * 프로토콜과 SRC Endpoint는 기본으로 보인다: 응답 코드가 HTTP 상태인지 TCP 응답 전문 코드인지, 거래를 무엇(경로·전문 코드·토픽·큐)으로
  * 찾았는지를 목록에서 바로 읽기 위해서다(04 U66). 검색 조건의 모든 항목(거래 이름·거래 코드·SRC Endpoint 포함)은 [컬럼 설정]에서 켤 수 있는 열과 1:1로 짝을 이룬다
@@ -46,11 +46,11 @@ export function transactionDisplay(r: Row, c: HistoryContext | null): Row {
   return [
     r[2],
     r[3],
+    elapsedSeconds(String(r[5] ?? '')),
     r[4],
     resultLabel(state.join(' / ')),
     // 응답 코드는 프로토콜 이름 없이 값만 둔다(HTTP 200 · TCP 0000 · 응답 없음 —). 뜻은 프로토콜 열로 읽는다.
     code || '미확인',
-    elapsedSeconds(String(r[5] ?? '')),
     r[0],
     meta?.nodeId || '미확인',
     r[1] || '미확인',
@@ -71,7 +71,7 @@ export function transactionDisplay(r: Row, c: HistoryContext | null): Row {
 const multiRef = (v: string) => v.split(' / ').map(recordedChannelRef).join(' / ');
 
 /**
- * 목록의 소요시간 표시값. 단위는 열 도움말에 '초'로 고정하고 값에는 숫자만 둔다(사용자 요청, 목록 폭 절약).
+ * 목록의 처리시간 표시값. 단위는 열 도움말에 '초'로 고정하고 값에는 숫자만 둔다(사용자 요청, 목록 폭 절약).
  * ms 원천은 초로 환산하고, 숫자가 아닌 값(미확인 등)은 그대로 둔다. 상세 화면은 단위를 붙여 그대로 보여 준다.
  */
 export function elapsedSeconds(value: string): string {
@@ -88,7 +88,7 @@ export function resultLabel(state: string): string {
   return state;
 }
 /**
- * 목록 강조: HTTP 4xx·5xx 응답 코드와 3초 이상 소요시간을 표시한다(색과 함께 값 자체로도 구분).
+ * 목록 강조: HTTP 4xx·5xx 응답 코드와 3초 이상 처리시간을 표시한다(색과 함께 값 자체로도 구분).
  * TCP 응답 전문 코드는 상대 시스템이 정한 값이라 숫자 모양으로 성공·실패를 추정하지 않는다(5001이 HTTP 5xx가 아니다).
  * 처리 결과 열이 실패·결과 미확인을 따로 보여 준다.
  */
@@ -97,8 +97,8 @@ export function transactionCellClass(column: string, value: string, cell?: (name
     if (cell && !isHttpText(cell('프로토콜'))) return undefined;
     return /^5\d\d$/.test(value) ? 'cell-danger' : /^4\d\d$/.test(value) ? 'cell-warning' : undefined;
   }
-  if (column === '소요시간') {
-    const m = /([\d.]+)\s*(ms|초|s)?/.exec(value);  // 목록 값은 단위 없는 초
+  if (column === '처리시간') {
+    const m = /([\d.]+)\s*(ms|초|s)?/.exec(value);  // 목록 원래 값은 숫자(초). 화면은 '0.037초'처럼 단위를 붙여 그린다(04 U100)
     const sec = m ? (m[2] === 'ms' ? Number(m[1]) / 1000 : Number(m[1])) : 0;
     return sec >= 3 ? 'cell-slow' : undefined;
   }

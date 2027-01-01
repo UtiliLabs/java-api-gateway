@@ -4,7 +4,10 @@ import * as React from 'react';
 import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {RequiredNote} from '../../../shared/ui/forms/RequiredNote';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
-import {RecordHeader} from '../../../shared/ui/pages/RecordHeader';
+import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
+import {Section} from '../../../shared/ui/pages/Section';
+import {ActionRow, ActionTable} from '../../../shared/ui/pages/ActionTable';
+import {FormSection} from '../../../shared/ui/forms/FormParts';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {SectionToolbar} from '../../../shared/ui/pages/SectionToolbar';
 import {Row} from '../../../shared/api/ui-port';
@@ -277,9 +280,8 @@ export class MenuPage extends React.Component<Props, State> {
     );
     return (
       <div className="menu-preview">
-        <h3>탐색 트리</h3>
         {walk(null)}
-        <p className="fine">메뉴 표시 설정은 실제 업무 접근 권한과 별개입니다.</p>
+        <p className="section-note">메뉴 표시 설정은 실제 업무 접근 권한과 별개입니다.</p>
       </div>
     );
   };
@@ -332,6 +334,16 @@ export class MenuPage extends React.Component<Props, State> {
             : '메뉴 숨김'
           : '메뉴 설정 저장';
     const confirmId = confirm && ('fields' in confirm ? confirm.fields.id : confirm.id);
+    // 업무 조치: 숨김·복원은 하위 메뉴와 보호되지 않은 최상위 화면, 삭제는 사용자가 만든 빈 탐색 그룹만 대상이다.
+    const showable = !!row && !!(row.parent || (row.root && (row.kind === 'screen' || row.user))) && can(s, 'menu.edit');
+    const removable = !!row && row.user && row.kind === 'group' && can(s, 'menu.delete');
+    const deleteWhy = !row
+      ? ''
+      : nodes.some(n => n.parent === row.id)
+        ? '하위 메뉴가 있습니다. 먼저 옮기거나 지우세요.'
+        : row.references > 0
+          ? `권한 그룹 ${row.references}곳에서 쓰고 있습니다. 먼저 권한 그룹에서 빼세요.`
+          : '';
     return (
       <div className="component-group">
         <div
@@ -366,7 +378,7 @@ export class MenuPage extends React.Component<Props, State> {
               <div className="menu-list-context">
                 <div className="panel menu-scope">
                   <span className="fine">
-                    메뉴 ID는 계층형(1단계 M01 · 2단계 M01-02 · 3단계 M01-02-03)입니다 · 업무 화면{' '}
+                    업무 화면{' '}
                     {nodes.filter(n => n.kind === 'screen').length}개 · 탐색 그룹 {groups.length}개
                   </span>
                 </div>
@@ -383,7 +395,7 @@ export class MenuPage extends React.Component<Props, State> {
                 )}
               </div>
             )}
-            {currentPreview && s && this.tree(s)}
+            {currentPreview && s && <Section title="메뉴 미리보기">{this.tree(s)}</Section>}
             <RecordsTable
               onSearch={() => void this.load()}
               preferences={this.props.preferences}
@@ -411,226 +423,231 @@ export class MenuPage extends React.Component<Props, State> {
             />
           </div>
           {row && !e && (
-            <section className="panel record-page" aria-label="메뉴 상세">
-              <RecordHeader
-                eyebrow="메뉴 관리 · 상세"
-                title={`${menuRows(nodes).find(r => r[0] === row.id)?.[1] || row.id} · ${row.id}`}
-                headingRef={n => {
-                  this.focusTarget = n;
-                }}
-                actions={
+            <RecordFrame
+              label="메뉴 상세"
+              recordId={row.id}
+              title={`${menuRows(nodes).find(r => r[0] === row.id)?.[1] || row.id} · ${row.id}`}
+              headingRef={n => {
+                this.focusTarget = n;
+              }}
+              actions={
+                <>
                   <button onClick={this.close} disabled={saving}>
                     목록으로
                   </button>
-                }
-              />
-              <div className="record-body">
+                  {/* 권한이 없으면 버튼이 보이지 않고, 상태 때문에 못 쓰면 비활성 + 사유로 보인다(AGENTS §1.2, 04 U88). */}
+                  {active && row.user && row.kind === 'group' && can(s, 'menu.create') && (
+                    <button disabled={disabled} onClick={() => this.start('create', row, true)}>
+                      복사등록
+                    </button>
+                  )}
+                  {active && can(s, 'menu.edit') && (
+                    <button
+                      className="primary"
+                      disabled={disabled || row.root}
+                      title={row.root ? '최상위 기본 메뉴는 제품이 정한 구성이라 수정할 수 없습니다. 하위 메뉴 묶음에서 이름·순서를 바꾸세요.' : undefined}
+                      onClick={() => this.start('edit', row)}
+                    >
+                      수정
+                    </button>
+                  )}
+                </>
+              }
+            >
+              <Section title="기본 정보">
                 <DetailFields
-                  fields={menuColumns.map((col, i) => [col, menuRows(nodes).find(r => r[0] === row.id)![i]] as const)}
+                  fields={[
+                    ...menuColumns.map((col, i) => [col, menuRows(nodes).find(r => r[0] === row.id)![i]] as const),
+                    ['하위 메뉴', `${nodes.filter(n => n.parent === row.id).length}개`],
+                    ['권한 참조', `${row.references}개`],
+                    ['제품 기능', row.route ? '고정' : '해당 없음'],
+                    ['보호 메뉴', row.protected ? '예 · 숨김·이동·삭제 불가' : '아니요'],
+                    ...(row.parent && !visibleTree(nodes).some(n => n.id === row.parent)
+                      ? ([['상위 메뉴 표시', '숨김 · 이 메뉴도 보이지 않습니다.']] as const)
+                      : [])
+                  ]}
                 />
-                <div className="menu-meta">
-                  <span>변경 기준 버전 {row.revision}</span>
-                  <span>
-                    하위 메뉴 {nodes.filter(n => n.parent === row.id).length}개 · 권한 참조 {row.references}개
-                  </span>
-                  <span>제품 기능 {row.route ? '고정' : '해당 없음'}</span>
-                  {row.parent && !visibleTree(nodes).some(n => n.id === row.parent) && <span>상위 메뉴 숨김 상태</span>}
-                </div>
-                {/* 등록·수정 정보는 다른 상세 화면과 같은 공통 4열 형식(수정자→수정일시→등록자→등록일시)으로 표시한다. */}
-                <section className="record-audit">
-                  <h3>등록 및 수정 정보</h3>
-                  <DetailFields
-                    fields={auditColumns.map((c, i) => [c, auditValues(menuAudit(row))[i]] as const)}
-                  />
-                </section>
-                {row.protected && <p className="notice">보호 메뉴는 숨김·이동·삭제할 수 없습니다.</p>}
-                {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
-                {uncertain && <button onClick={() => void this.load()}>최신 메뉴 다시 조회</button>}
-              </div>
-              <footer className="record-footer">
-                <div className="grow" />
-                {/* 권한이 없으면 버튼이 보이지 않고, 상태 때문에 못 쓰면 비활성 + 사유로 보인다(AGENTS §1.2, 04 U88). */}
-                {active && can(s, 'menu.edit') && (
-                  <button
-                    disabled={disabled || row.root}
-                    title={row.root ? '최상위 기본 메뉴는 제품이 정한 구성이라 수정할 수 없습니다. 하위 메뉴 묶음에서 이름·순서를 바꾸세요.' : undefined}
-                    onClick={() => this.start('edit', row)}
-                  >
-                    수정
-                  </button>
-                )}
-                {active && row.user && row.kind === 'group' && can(s, 'menu.create') && (
-                  <button disabled={disabled} onClick={() => this.start('create', row, true)}>
-                    복사등록
-                  </button>
-                )}
-                {/* 보호되지 않은 최상위 화면(예: 거래 통계, 04 U55)도 숨김·표시할 수 있다. 이동은 하지 않는다. */}
-                {active && !row.protected && (row.parent || (row.root && (row.kind === 'screen' || row.user))) && can(s, 'menu.edit') && (
-                  <button
-                    disabled={disabled}
-                    onClick={() =>
-                      this.ask({kind: 'visibility', id: row.id, visible: !row.visible, version: s!.version})
-                    }
-                  >
-                    {row.visible ? '숨김' : '복원'}
-                  </button>
-                )}
-                {active && row.user && row.kind === 'group' && can(s, 'menu.delete') && (
-                  <button
-                    disabled={disabled || row.references > 0 || nodes.some(n => n.parent === row.id)}
-                    onClick={() => this.ask({kind: 'delete', id: row.id, version: s!.version})}
-                  >
-                    삭제
-                  </button>
-                )}
-              </footer>
-            </section>
+              </Section>
+              {active && (showable || removable) && (
+                <Section title="업무 조치">
+                  <ActionTable>
+                    {/* 보호되지 않은 최상위 화면(예: 거래 통계, 04 U55)도 숨김·표시할 수 있다. 이동은 하지 않는다. */}
+                    {showable && (
+                      <ActionRow name="메뉴 표시" blocked={[[row.visible ? '숨김' : '복원', row.protected ? '보호 메뉴는 숨길 수 없습니다.' : '']]}>
+                        <button
+                          disabled={disabled || row.protected}
+                          title={row.protected ? '보호 메뉴는 숨길 수 없습니다.' : undefined}
+                          onClick={() => this.ask({kind: 'visibility', id: row.id, visible: !row.visible, version: s!.version})}
+                        >
+                          {row.visible ? '숨김' : '복원'}
+                        </button>
+                      </ActionRow>
+                    )}
+                    {removable && (
+                      <ActionRow name="삭제" blocked={[['삭제', deleteWhy]]}>
+                        <button
+                          className="danger"
+                          disabled={disabled || !!deleteWhy}
+                          title={deleteWhy || undefined}
+                          onClick={() => this.ask({kind: 'delete', id: row.id, version: s!.version})}
+                        >
+                          삭제
+                        </button>
+                      </ActionRow>
+                    )}
+                  </ActionTable>
+                </Section>
+              )}
+              {/* 등록·수정 정보는 다른 상세 화면과 같은 공통 4열 형식(수정자→수정일시→등록자→등록일시)으로 표시한다. */}
+              <Section title="등록 및 수정 정보">
+                <DetailFields fields={auditColumns.map((c, i) => [c, auditValues(menuAudit(row))[i]] as const)} />
+              </Section>
+              {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
+              {uncertain && <button onClick={() => void this.load()}>최신 메뉴 다시 조회</button>}
+            </RecordFrame>
           )}
           {e && form && (
-            <section className="panel record-page" aria-label="메뉴 편집">
-              <RecordHeader
-                eyebrow="메뉴 설정"
-                title={e.kind === 'edit' ? '메뉴 수정' : e.kind === 'place' ? '업무 화면 등록' : '탐색 그룹 등록'}
-                headingRef={n => {
-                  this.focusTarget = n;
-                }}
-                actions={
-                  <button disabled={saving} onClick={this.cancel}>
-                    취소
-                  </button>
-                }
-              />
-              <div className="record-body">
-                <form
-                  id="menu-form"
-                  onSubmit={x => {
-                    x.preventDefault();
-                    void this.validate(true);
-                  }}
-                >
-                  <RequiredNote />
-                  <div className="form-grid menu-form">
-                    <label>
-                      메뉴 유형
-                      <input
-                        disabled
-                        value={
-                          e.kind === 'create'
-                            ? '탐색 그룹'
-                            : nodes.find(n => n.id === form.id)?.kind === 'group'
-                              ? '탐색 그룹'
-                              : '업무 화면'
-                        }
-                      />
-                    </label>
-                    <label>
-                      메뉴 ID <small>자동 부여 · 상위 메뉴 ID + 순번</small>
-                      <input
-                        aria-label="메뉴 ID"
-                        disabled
-                        value={
-                          e.kind === 'create'
-                            ? nextMenuId(nodes, form.parent || null)
-                            : (nodes.find(n => n.id === form.id)?.parent ?? '') !== form.parent
-                              ? `${form.id} → ${nextMenuId(nodes, form.parent || null, form.id)} (이동 시 새로 부여)`
-                              : form.id
-                        }
-                      />
-                    </label>
-                    <label>
-                      메뉴 이름
-                      <input
-                        aria-label="메뉴 이름" aria-required="true"
-                        value={form.name}
-                        disabled={disabled}
-                        required
-                        maxLength={80}
-                        onChange={x => this.field('name', x.target.value)}
-                      />
-                    </label>
-                    <label>
-                      상위 메뉴
-                      <select
-                        aria-label="상위 메뉴" aria-required="true"
-                        value={form.parent}
-                        disabled={disabled || (!!row?.protected && e.kind === 'edit')}
-                        onChange={x => this.field('parent', x.target.value)}
-                      >
-                        {/* 탐색 그룹은 최상위(1단계)에도 둘 수 있다. 업무 화면은 그룹 아래에만 둔다. */}
-                        {(e.kind === 'create' || nodes.find(n => n.id === form.id)?.kind === 'group') && (
-                          <option value="">최상위 (1단계 메뉴로 새로 만듦)</option>
-                        )}
-                        {groups
-                          .filter(g =>
-                            e.kind === 'create' || nodes.find(n => n.id === form.id)?.kind === 'group'
-                              ? g.root
-                              : g.id !== form.id
-                          )
-                          .map(g => (
-                            <option key={g.id} value={g.id}>
-                              {g.id} · {menuPath(nodes, g.id)}
-                            </option>
-                          ))}
-                      </select>
-                    </label>
-                    <label>
-                      표시 위치 <small>같은 상위 메뉴 안에서의 순서</small>
-                      <select
-                        aria-label="표시 위치" aria-required="true"
-                        value={String(form.order)}
-                        disabled={disabled || (!!row?.protected && e.kind === 'edit')}
-                        onChange={x => this.field('order', Number(x.target.value))}
-                      >
-                        {this.positions(nodes, form).map(([label, order]) => (
-                          <option key={label} value={String(order)}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <label>
-                      표시 여부
-                      <select
-                        aria-label="표시 여부"
-                        value={form.visible ? 'SHOW' : 'HIDE'}
-                        disabled={disabled || (!!row?.protected && e.kind === 'edit')}
-                        onChange={x => this.field('visible', x.target.value === 'SHOW')}
-                      >
-                        <CodeOptions group="MENU_VISIBILITY" only={['SHOW', 'HIDE']} />
-                      </select>
-                    </label>
-                  </div>
-                </form>
-                {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
-                {uncertain && <button onClick={() => void this.load()}>최신 메뉴 다시 조회</button>}
-                {preview && (
-                  <div className="notice">
-                    <b>설정 검증 완료 · 저장 전 후보</b>
-                    {this.tree(preview)}
-                  </div>
-                )}
-              </div>
-              <footer className="record-footer">
-                <button onClick={this.cancel} disabled={saving}>
+            <RecordFrame
+              label="메뉴 편집"
+              title={e.kind === 'edit' ? `메뉴 수정 · ${form.id}` : e.kind === 'place' ? '업무 화면 등록' : '탐색 그룹 등록'}
+              headingRef={n => {
+                this.focusTarget = n;
+              }}
+              actions={
+                <button disabled={saving} onClick={this.cancel}>
                   취소
                 </button>
-                <div className="grow" />
-                <button disabled={disabled} onClick={() => void this.validate(false)}>
-                  설정 검증
-                </button>
-                <button className="primary" type="submit" form="menu-form" disabled={disabled}>
-                  저장 확인
-                </button>
-              </footer>
-            </section>
+              }
+              footer={
+                <>
+                  <button onClick={this.cancel} disabled={saving}>
+                    취소
+                  </button>
+                  <div className="grow" />
+                  <button disabled={disabled} onClick={() => void this.validate(false)}>
+                    검증
+                  </button>
+                  <button className="primary" type="submit" form="menu-form" disabled={disabled}>
+                    저장
+                  </button>
+                </>
+              }
+            >
+              <form
+                id="menu-form"
+                onSubmit={x => {
+                  x.preventDefault();
+                  void this.validate(true);
+                }}
+              >
+                <RequiredNote />
+                <FormSection title="기본 정보">
+                  <label>
+                    메뉴 유형
+                    <input
+                      disabled
+                      value={
+                        e.kind === 'create' ? '탐색 그룹' : nodes.find(n => n.id === form.id)?.kind === 'group' ? '탐색 그룹' : '업무 화면'
+                      }
+                    />
+                  </label>
+                  <label>
+                    메뉴 ID
+                    <input
+                      aria-label="메뉴 ID"
+                      disabled
+                      value={
+                        e.kind === 'create'
+                          ? nextMenuId(nodes, form.parent || null)
+                          : (nodes.find(n => n.id === form.id)?.parent ?? '') !== form.parent
+                            ? `${form.id} → ${nextMenuId(nodes, form.parent || null, form.id)} (이동 시 새로 부여)`
+                            : form.id
+                      }
+                    />
+                    <small className="fine">자동 부여 · 상위 메뉴 ID + 순번</small>
+                  </label>
+                  <label>
+                    메뉴 이름
+                    <input
+                      aria-label="메뉴 이름"
+                      aria-required="true"
+                      value={form.name}
+                      disabled={disabled}
+                      required
+                      maxLength={80}
+                      onChange={x => this.field('name', x.target.value)}
+                    />
+                  </label>
+                  <label>
+                    상위 메뉴
+                    <select
+                      aria-label="상위 메뉴"
+                      aria-required="true"
+                      value={form.parent}
+                      disabled={disabled || (!!row?.protected && e.kind === 'edit')}
+                      onChange={x => this.field('parent', x.target.value)}
+                    >
+                      {/* 탐색 그룹은 최상위(1단계)에도 둘 수 있다. 업무 화면은 그룹 아래에만 둔다. */}
+                      {(e.kind === 'create' || nodes.find(n => n.id === form.id)?.kind === 'group') && (
+                        <option value="">최상위 (1단계 메뉴로 새로 만듦)</option>
+                      )}
+                      {groups
+                        .filter(g =>
+                          e.kind === 'create' || nodes.find(n => n.id === form.id)?.kind === 'group' ? g.root : g.id !== form.id
+                        )
+                        .map(g => (
+                          <option key={g.id} value={g.id}>
+                            {g.id} · {menuPath(nodes, g.id)}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                  <label>
+                    표시 위치
+                    <select
+                      aria-label="표시 위치"
+                      aria-required="true"
+                      value={String(form.order)}
+                      disabled={disabled || (!!row?.protected && e.kind === 'edit')}
+                      onChange={x => this.field('order', Number(x.target.value))}
+                    >
+                      {this.positions(nodes, form).map(([label, order]) => (
+                        <option key={label} value={String(order)}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                    <small className="fine">같은 상위 메뉴 안에서의 순서</small>
+                  </label>
+                  <label>
+                    표시 여부
+                    <select
+                      aria-label="표시 여부"
+                      value={form.visible ? 'SHOW' : 'HIDE'}
+                      disabled={disabled || (!!row?.protected && e.kind === 'edit')}
+                      onChange={x => this.field('visible', x.target.value === 'SHOW')}
+                    >
+                      <CodeOptions group="MENU_VISIBILITY" only={['SHOW', 'HIDE']} />
+                    </select>
+                  </label>
+                </FormSection>
+              </form>
+              {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
+              {uncertain && <button onClick={() => void this.load()}>최신 메뉴 다시 조회</button>}
+              {preview && (
+                <Section title="검증 결과 미리보기" caption="설정에 문제가 없습니다. 아직 저장하지 않았습니다.">
+                  {this.tree(preview)}
+                </Section>
+              )}
+            </RecordFrame>
           )}
         </div>
         {confirm && (
           <ConfirmDialog
             messages={this.props.messages}
             title={caption + ' 확인'}
-            message={`대상: ${confirmId} · 변경 기준 ${confirm.version} · 탐색 표시 구성만 변경하며 업무 권한과 설정 세대는 변경하지 않습니다.`}
-            confirmLabel="확인 · 저장"
+            message={`${confirmId} · 메뉴에 보이는 구성만 바뀝니다. 업무 권한은 바뀌지 않습니다.`}
+            confirmLabel={confirm.kind === 'delete' ? '삭제' : confirm.kind === 'visibility' ? (confirm.visible ? '복원' : '숨김') : '저장'}
             busy={saving}
             onCancel={() => this.setState({confirm: null})}
             onConfirm={() => void this.apply()}

@@ -1,3 +1,4 @@
+import {cronField, cronProblem} from '../src/shared/config/schedule-cron';
 import {sqlIssue as sharedSqlIssue, sqlStageLabel, type SqlStageCode} from '../src/shared/config/job-sql';
 /**
  * 처리 단계 거래 실행 참조 모델(04 U69·U70, 핵심 엔진 §8). 화면 검증과 설계 검수가 같은 규칙을 쓰도록 순수 함수로 둔다.
@@ -372,27 +373,8 @@ export function retryChkOnly(r: FileResult, p: FilePlan, done: Set<string>, chk:
   return finish(r, p, done);
 }
 
-/* ── 6. 영업일 캘린더 (§8.12) ───────────────────────────────────────────── */
+/* ── 6. 캘린더 (§8.12) ───────────────────────────────────────────── */
 
-/**
- * 제품 포함 공휴일 자료(검토판). 실제 배포 자료는 한국천문연구원 특일 정보와 대조해 연도별로 갱신하고, 임시공휴일은 관리자가 추가한다.
- * 형식 [날짜, 이름]. 대체공휴일 포함.
- */
-export const krHolidays: Readonly<Record<number, readonly (readonly [string, string])[]>> = {
-  2026: [
-    ['2026-01-01', '신정'], ['2026-02-16', '설날 연휴'], ['2026-02-17', '설날'], ['2026-02-18', '설날 연휴'], ['2026-03-01', '삼일절'],
-    ['2026-03-02', '대체공휴일(삼일절)'], ['2026-05-05', '어린이날'], ['2026-05-24', '부처님오신날'], ['2026-05-25', '대체공휴일(부처님오신날)'],
-    ['2026-06-03', '전국동시지방선거'], ['2026-06-06', '현충일'], ['2026-08-15', '광복절'], ['2026-08-17', '대체공휴일(광복절)'],
-    ['2026-09-24', '추석 연휴'], ['2026-09-25', '추석'], ['2026-09-26', '추석 연휴'], ['2026-10-03', '개천절'], ['2026-10-05', '대체공휴일(개천절)'],
-    ['2026-10-09', '한글날'], ['2026-12-25', '성탄절']
-  ],
-  2027: [
-    ['2027-01-01', '신정'], ['2027-02-06', '설날 연휴'], ['2027-02-07', '설날'], ['2027-02-08', '설날 연휴'], ['2027-02-09', '대체공휴일(설날)'],
-    ['2027-03-01', '삼일절'], ['2027-05-05', '어린이날'], ['2027-05-13', '부처님오신날'], ['2027-06-06', '현충일'], ['2027-08-15', '광복절'],
-    ['2027-08-16', '대체공휴일(광복절)'], ['2027-09-14', '추석 연휴'], ['2027-09-15', '추석'], ['2027-09-16', '추석 연휴'], ['2027-10-03', '개천절'],
-    ['2027-10-04', '대체공휴일(개천절)'], ['2027-10-09', '한글날'], ['2027-10-11', '대체공휴일(한글날)'], ['2027-12-25', '성탄절'], ['2027-12-27', '대체공휴일(성탄절)']
-  ]
-};
 export interface CalendarDay {
   date: string;
   kind: 'BIZ' | 'HOLIDAY' | 'WEEKEND';
@@ -402,39 +384,109 @@ export interface CalendarDay {
 export interface BusinessCalendar {
   id: string;
   year: number;
-  state: 'DRAFT' | 'CONFIRMED';
   days: Map<string, CalendarDay>;
 }
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const dayOf = (s: string) => new Date(s + 'T00:00:00Z');
 const addDays = (s: string, n: number) => iso(new Date(dayOf(s).getTime() + n * 86400000));
-/** 연도 기본 캘린더 생성(초안): 주말 + 공휴일 자료 + 용도별 추가 휴무(금융기관 12-31 등). */
+/**
+ * 음력 공휴일의 양력 날짜 표 [설날, 부처님오신날, 추석]. **한국 표준시 자정 기준**이다.
+ * 중국 음력(ICU4J 등)은 해에 따라 하루 다르므로 쓰지 않는다(예: 2028년 설날은 한국 1월 27일, 중국 1월 26일).
+ * 제품에 들어 있는 값이라 외부 접속이 필요 없다. 범위 밖의 해는 비워 두고 관리자에게 보완을 안내한다.
+ */
+const lunar: Readonly<Record<number, readonly [string, string, string]>> = {
+  2026: ['02-17', '05-24', '09-25'],
+  2027: ['02-07', '05-13', '09-15'],
+  2028: ['01-27', '05-02', '10-03'],
+  2029: ['02-13', '05-20', '09-22'],
+  2030: ['02-03', '05-09', '09-12'],
+  2031: ['01-23', '05-28', '10-01'],
+  2032: ['02-11', '05-16', '09-19'],
+  2033: ['01-31', '05-06', '09-08'],
+  2034: ['02-19', '05-25', '09-27'],
+  2035: ['02-08', '05-15', '09-16'],
+  2036: ['01-28', '05-03', '10-04'],
+  2037: ['02-15', '05-22', '09-24'],
+  2038: ['02-04', '05-11', '09-13'],
+  2039: ['01-24', '04-30', '10-02'],
+  2040: ['02-12', '05-18', '09-21'],
+  2041: ['02-01', '05-07', '09-10'],
+  2042: ['01-22', '05-26', '09-28'],
+  2043: ['02-10', '05-16', '09-17'],
+  2044: ['01-30', '05-05', '10-05'],
+  2045: ['02-17', '05-24', '09-25'],
+  2046: ['02-06', '05-13', '09-15'],
+  2047: ['01-26', '05-02', '10-04'],
+  2048: ['02-14', '05-20', '09-22'],
+  2049: ['02-02', '05-09', '09-11'],
+  2050: ['01-23', '05-28', '09-30']
+};
+/** 배포 시점에 날짜가 정해진 선거일. 그 뒤 정해지는 선거일·임시공휴일은 관리자가 달력에서 더한다. */
+const electionDays: Readonly<Record<number, readonly (readonly [string, string])[]>> = {2026: [['06-03', '전국동시지방선거']]};
+/** 음력 공휴일 표에 그 해가 있는가(없으면 생성 결과에 보완 안내). */
+export const hasHolidayData = (year: number) => !!lunar[year];
+/**
+ * 그 해 법정 공휴일: 양력 고정 공휴일 + 음력 공휴일(표) + 대체공휴일.
+ * 노동절·제헌절은 2026년부터 공휴일이고 대체공휴일도 적용한다.
+ */
+export function holidaysFor(year: number): readonly (readonly [string, string])[] {
+  const out = new Map<string, string>();
+  // 같은 날 공휴일이 겹치면 이름을 잇는다(예: 추석·개천절) — 겹친 날은 아래에서 대체공휴일을 하나 준다.
+  const set = (d: string, name: string) => out.set(d, out.has(d) ? `${out.get(d)}·${name}` : name);
+  const put = (md: string, name: string) => set(`${year}-${md}`, name);
+  const around = (md: string) => [-1, 0, 1].map(n => addDays(`${year}-${md}`, n));
+  const [seol, buddha, chuseok] = lunar[year] ?? [];
+  put('01-01', '신정');
+  if (seol) around(seol).forEach((d, i) => set(d, i === 1 ? '설날' : '설날 연휴'));
+  put('03-01', '삼일절');
+  if (year >= 2026) put('05-01', '노동절');
+  put('05-05', '어린이날');
+  if (buddha) put(buddha, '부처님오신날');
+  put('06-06', '현충일');
+  if (year >= 2026) put('07-17', '제헌절');
+  put('08-15', '광복절');
+  if (chuseok) around(chuseok).forEach((d, i) => set(d, i === 1 ? '추석' : '추석 연휴'));
+  put('10-03', '개천절');
+  put('10-09', '한글날');
+  put('12-25', '성탄절');
+  electionDays[year]?.forEach(([d, n]) => put(d, n));
+  // 대체공휴일: 설·추석 연휴는 일요일과 겹칠 때, 신정·현충일·선거일을 뺀 나머지는 토·일이거나 다른 공휴일과 겹칠 때 다음 평일.
+  const base = [...out.entries()];
+  const taken = (d: string) => out.has(d) || [0, 6].includes(dayOf(d).getUTCDay());
+  const next = (d: string) => {
+    let x = addDays(d, 1);
+    while (taken(x)) x = addDays(x, 1);
+    return x;
+  };
+  for (const [d, n] of base) {
+    const w = dayOf(d).getUTCDay();
+    const clash = n.includes('·');
+    const first = n.split('·').pop()!.replace(' 연휴', '');
+    const lunarDay = /^(설날|추석)/.test(n) && !clash;
+    if (lunarDay ? w === 0 : clash || (!/^(신정|현충일|.*선거)$/.test(n) && (w === 0 || w === 6))) {
+      const name = `대체공휴일(${first})`;
+      if (![...out.values()].includes(name)) out.set(next(d), name);
+    }
+  }
+  return [...out.entries()].sort(([a], [b]) => a.localeCompare(b));
+}
+/** 연도 기본 캘린더 생성: 주말 + 법정 공휴일(계산) + 용도별 추가 휴무(금융기관 12-31 등). 만들면 바로 쓰인다(04 U102). */
 export function generateCalendar(id: string, year: number, extra: readonly (readonly [string, string])[] = []): BusinessCalendar {
-  const hol = new Map([...(krHolidays[year] || []), ...extra].map(([d, n]) => [d, n] as const));
+  const hol = new Map([...holidaysFor(year), ...extra].map(([d, n]) => [d, n] as const));
   const days = new Map<string, CalendarDay>();
   for (let d = `${year}-01-01`; d.startsWith(String(year)); d = addDays(d, 1)) {
     const w = dayOf(d).getUTCDay();
     const h = hol.get(d);
     days.set(d, {date: d, kind: h ? 'HOLIDAY' : w === 0 || w === 6 ? 'WEEKEND' : 'BIZ', reason: h || (w === 0 || w === 6 ? '주말' : ''), source: 'AUTO'});
   }
-  return {id, year, state: 'DRAFT', days};
-}
-/** 확정된 캘린더는 자동 갱신으로 바꾸지 않는다: 새 자료와 다른 날짜는 '변경 제안'으로만 돌려준다. */
-export function refreshCalendar(cal: BusinessCalendar, fresh: BusinessCalendar): {calendar: BusinessCalendar; proposals: CalendarDay[]} {
-  const proposals = [...fresh.days.values()].filter(d => {
-    const cur = cal.days.get(d.date);
-    return cur && cur.source === 'AUTO' && cur.kind !== d.kind;
-  });
-  if (cal.state === 'CONFIRMED') return {calendar: cal, proposals};
-  for (const d of proposals) cal.days.set(d.date, d);
-  return {calendar: cal, proposals};
+  return {id, year, days};
 }
 export const isBiz = (cal: BusinessCalendar, d: string) => cal.days.get(d)?.kind === 'BIZ';
 export function shiftBiz(cal: BusinessCalendar, d: string, dir: 1 | -1): string | null {
   for (let i = 0, x = d; i < 15; i++, x = addDays(x, dir)) if (isBiz(cal, x)) return x;
   return null;
 }
-/** 월의 N번째 영업일(n=1 첫, n=-1 마지막). */
+/** 월의 N번째 근무일(n=1 첫, n=-1 마지막). */
 export function nthBizDay(cal: BusinessCalendar, y: number, m: number, n: number): string | null {
   const first = `${y}-${pad(m, 2)}-01`;
   const days: string[] = [];
@@ -463,26 +515,9 @@ export interface ScheduleSpec {
   calendar?: BusinessCalendar;
   policy?: CalendarPolicy;
 }
-/** Spring CronExpression 이름 값(요일·월)을 숫자로 바꾼다. 요일 0·7 = 일요일. */
-const cronNames: Record<string, number> = {SUN: 0, MON: 1, TUE: 2, WED: 3, THU: 4, FRI: 5, SAT: 6, JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12};
-const cronNum = (x: string) => (x.toUpperCase() in cronNames ? cronNames[x.toUpperCase()] : Number(x));
-/** 6필드 Cron(초 분 시 일 월 요일, Spring CronExpression) 한 필드 판정. `*`·`?`, 목록, 범위, 이름(MON·JAN), `*\/n` 지원. */
-function cronField(f: string, v: number, weekday = false): boolean {
-  return f.split(',').some(part => {
-    const [range, step] = part.split('/');
-    const s = step ? Number(step) : 1;
-    let lo: number, hi: number;
-    if (range === '*' || range === '?') [lo, hi] = [0, 59];
-    else if (range.includes('-')) [lo, hi] = range.split('-').map(cronNum) as [number, number];
-    else [lo, hi] = [cronNum(range), step ? 59 : cronNum(range)];
-    const hit = (x: number) => x >= lo && x <= hi && (x - lo) % s === 0;
-    return hit(v) || (weekday && v === 0 && hit(7));
-  });
-}
-/** 엔진과 같은 6필드인지 확인한다(5필드는 거절, 화면은 초 0 보정 식을 안내). */
+/** 입력 폼과 미리보기가 같은 주기·간격 검사를 사용한다. */
 export function validCron(c: string): boolean {
-  const p = c.trim().split(/\s+/);
-  return p.length === 6 && p.every(x => /^(\*|\?|[0-9A-Za-z]+(-[0-9A-Za-z]+)?)(\/\d+)?(,(\*|[0-9A-Za-z]+(-[0-9A-Za-z]+)?)(\/\d+)?)*$/.test(x));
+  return !cronProblem(c);
 }
 function candidateDay(s: ScheduleSpec, d: string): boolean {
   const date = dayOf(d), dow = date.getUTCDay(), dom = date.getUTCDate();
@@ -491,7 +526,8 @@ function candidateDay(s: ScheduleSpec, d: string): boolean {
     case 'WEEKLY':
       return (s.weekdays || []).includes(dow);
     case 'MONTHLY':
-      return dom === s.dayOfMonth;
+      // 해당 월에 지정일이 없으면 마지막 날에 한 번 실행한다.
+      return dom === s.dayOfMonth || (dom < (s.dayOfMonth ?? 0) && addDays(d, 1).endsWith('-01'));
     case 'MONTH_END':
       return addDays(d, 1).slice(8) === '01';
     case 'FIRST_BIZ':
@@ -499,45 +535,68 @@ function candidateDay(s: ScheduleSpec, d: string): boolean {
     case 'NTH_BIZ':
       return !!s.calendar && nthBizDay(s.calendar, y, m, s.kind === 'FIRST_BIZ' ? 1 : s.kind === 'LAST_BIZ' ? -1 : s.nth || 1) === d;
     case 'CRON': {
-      const [, , , cd, cm, cw] = (s.cron || '').split(/\s+/);
-      return cronField(cd, dom) && cronField(cm, m) && cronField(cw, dow, true);
+      const [, , , cd, cm, cw] = (s.cron || '').trim().split(/\s+/);
+      return cronField(cd, dom, false, 1) && cronField(cm, m, false, 1) && cronField(cw, dow, true);
     }
     default:
       return true;
   }
 }
-function timesOf(s: ScheduleSpec): string[] {
-  if (s.kind === 'HOURLY') return Array.from({length: 24}, (_, h) => `${pad(h, 2)}:${pad(s.minute || 0, 2)}`);
-  // 초 단위가 0이면 'HH:mm', 아니면 'HH:mm:ss'로 보인다(최소 간격 10초).
+/** 하루 전체의 앞부분을 고정 개수로 자르면 짧은 간격의 오후 회차가 사라진다. 조회 시각·허용 시간대 안에서만 n건을 모은다. */
+function timesOf(s: ScheduleSpec, after: string, n: number): string[] {
+  const begin = s.window && s.window[0] > after ? s.window[0] : after;
+  const end = s.window ? s.window[1] : '23:59:59';
+  const allowed = (t: string) => t >= begin && t <= end;
   const clock = (t: number) => `${pad(Math.floor(t / 3600), 2)}:${pad(Math.floor(t / 60) % 60, 2)}${t % 60 ? ':' + pad(t % 60, 2) : ''}`;
+  const out: string[] = [];
   if (s.kind === 'INTERVAL') {
-    const out: string[] = [];
-    for (let t = 0; t < 86400 && out.length < 2000; t += Math.max(10, s.intervalSec || 3600)) out.push(clock(t));
+    const [hh, mm, ss = 0] = begin.split(':').map(Number);
+    const step = Math.max(10, s.intervalSec || 3600);
+    for (let t = Math.ceil((hh * 3600 + mm * 60 + ss) / step) * step; t < 86400 && out.length < n; t += step) {
+      const time = clock(t);
+      if (time > end) break;
+      out.push(time);
+    }
     return out;
   }
   if (s.kind === 'CRON') {
-    const [sec, mi, h] = (s.cron || '').split(/\s+/);
-    const out: string[] = [];
-    for (let hh = 0; hh < 24; hh++)
-      if (cronField(h, hh))
-        for (let mm = 0; mm < 60; mm++)
-          if (cronField(mi, mm)) for (let ss = 0; ss < 60 && out.length < 2000; ss++) if (cronField(sec, ss)) out.push(clock(hh * 3600 + mm * 60 + ss));
+    const [sec, mi, h] = (s.cron || '').trim().split(/\s+/);
+    const seconds = Array.from({length: 60}, (_, i) => i).filter(i => cronField(sec, i));
+    for (let hh = 0; hh < 24 && out.length < n; hh++) {
+      if (!cronField(h, hh)) continue;
+      for (let mm = 0; mm < 60 && out.length < n; mm++) {
+        if (!cronField(mi, mm)) continue;
+        for (const ss of seconds) {
+          const t = clock(hh * 3600 + mm * 60 + ss);
+          if (t > end || out.length >= n) return out;
+          if (allowed(t)) out.push(t);
+        }
+      }
+    }
     return out;
   }
-  return [...(s.times || ['00:00'])].sort();
+  const times = s.kind === 'HOURLY' ? Array.from({length: 24}, (_, h) => `${pad(h, 2)}:${pad(s.minute || 0, 2)}`) : s.times || ['00:00'];
+  return [...new Set(times)].sort().filter(allowed).slice(0, n);
 }
-/**
- * 다음 실행 회차 미리보기. 캘린더 정책으로 날짜를 보정하고, 보정 결과가 겹치면 한 번만 둔다.
- * 시각 문자열은 스케줄 시간대 기준 `YYYY-MM-DD HH:mm`.
- */
+
+/** 등록된 연도 범위에서 회차를 보정하고 겹치는 예정 시각은 한 번만 표시한다(캘린더에 없는 연도의 회차는 실행하지 않는다). */
 export function nextRuns(s: ScheduleSpec, from: string, n: number): string[] {
   const out: string[] = [];
-  if (s.kind === 'ONCE') return s.at && s.at >= from ? [s.at] : [];
+  if (n <= 0 || (s.kind === 'CRON' && !validCron(s.cron || ''))) return out;
+  const confirmed = (date: string) => !s.calendar || s.calendar.days.has(date);
+  if (s.kind === 'ONCE') {
+    const date = s.at?.slice(0, 10);
+    return s.at && date && s.at >= from && confirmed(date) && !s.exclude?.includes(date) ? [s.at] : [];
+  }
   const policy = s.calendar ? s.policy || 'ANY' : 'ANY';
-  for (let d = from.slice(0, 10), i = 0; out.length < n && i < 800; d = addDays(d, 1), i++) {
+  const today = from.slice(0, 10);
+  // 날짜 보정과 무관한 시각 계산은 첫날·나머지 날 각 한 번으로 제한한다.
+  const first = timesOf(s, from.slice(11), n);
+  const later = timesOf(s, '00:00', n);
+  if (!first.length && !later.length) return out;
+  for (let d = today, i = 0; out.length < n && i < 800; d = addDays(d, 1), i++) {
     if (s.end && d > s.end) break;
-    if (s.start && d < s.start) continue;
-    if (!candidateDay(s, d)) continue;
+    if ((s.start && d < s.start) || !confirmed(d) || !candidateDay(s, d)) continue;
     let run: string | null = d;
     if (s.calendar && !['FIRST_BIZ', 'LAST_BIZ', 'NTH_BIZ'].includes(s.kind)) {
       const biz = isBiz(s.calendar, d);
@@ -546,11 +605,10 @@ export function nextRuns(s: ScheduleSpec, from: string, n: number): string[] {
       else if (policy === 'PREV_BIZ') run = biz ? d : shiftBiz(s.calendar, d, -1);
       else if (policy === 'NEXT_BIZ') run = biz ? d : shiftBiz(s.calendar, d, 1);
     }
-    if (!run || s.exclude?.includes(run)) continue;
-    for (const t of timesOf(s)) {
-      if (s.window && (t < s.window[0] || t > s.window[1])) continue;
+    if (!run || run < today || (s.start && run < s.start) || (s.end && run > s.end) || !confirmed(run) || s.exclude?.includes(run)) continue;
+    for (const t of run === today ? first : later) {
       const slot = `${run} ${t}`;
-      if (slot < from || out.includes(slot)) continue;
+      if (out.includes(slot)) continue;
       out.push(slot);
       if (out.length >= n) break;
     }
@@ -725,9 +783,10 @@ export function logLine(at: string, level: Level, effective: Level, ctx: TxConte
       : [`INST=${ctx.inst}`, `EVT=${ctx.evt}`];
   return [at, level, ...head.filter(Boolean), `STAGE=${stage}`, build()].join(' ');
 }
-/** 표준 단계 코드(로그 STAGE=). 화면·문서가 같은 목록을 쓴다. */
+/** 표준 단계 코드(로그 STAGE=). 핵심 엔진 설계 §로그 표준 줄 형식과 같은 목록·순서(거래 단계 → 실행 단계)를 쓴다. */
 export const stageCodes = [
-  'SRC_RECEIVE', 'AUTH', 'EXTRACT', 'VALIDATE', 'ASSIGN', 'ROUTE', 'ADMIT', 'TGT_SEND', 'TGT_RECEIVE', 'RESPONSE',
+  'SRC_RECEIVE', 'ROUTE', 'ADMIT', 'AUTH', 'CONTROL', 'EXTRACT', 'VALIDATE', 'VIRTUAL', 'ASSIGN', 'TARGET', 'INTENT',
+  'TGT_SEND', 'TGT_RECEIVE', 'RESPONSE', 'FINAL', 'COMPLETE',
   'RUN_START', 'CALENDAR', 'PREDECESSOR', 'RUN_CLAIM', 'PRE_SQL', 'WORK_CLAIM', 'SRC_QUERY', 'TGT_APPLY', 'TGT_COMMIT',
   'SRC_RESULT_UPDATE', 'POST_SQL', 'FILE_SCAN', 'FILE_CHECK', 'FILE_TRANSFER', 'FILE_FINALIZE', 'CHK_CREATE', 'SOURCE_ARCHIVE',
   'RECOVERY', 'RUN_END'

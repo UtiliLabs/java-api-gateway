@@ -10,12 +10,11 @@
  *   조회 권한이 없는 메뉴로 가는 연관 링크도 보이지 않는다. 주소를 직접 열면 화면 대신 필요한 권한을 안내한다.
  * - 승인·동기화 권한은 바뀌는 대상 메뉴에 붙는다(예: `apis:approve`). [승인 관리]·[설정 적용 관리]는 일하는 장소일 뿐이고,
  *   건마다 그 대상 메뉴의 권한으로 판단한다. 그래서 거래 승인자와 보안 설정 승인자를 나눌 수 있다.
- * - 본인이 신청한 변경은 본인이 승인할 수 없다. 단, 시스템 관리자 자격이 있고 그 대상 승인 권한도 있으면 자체 승인할 수 있다(AP01).
- *   자격은 역할 이름이 아니라 서버가 세션에 내려준 값으로 판단한다.
+ * - 승인은 그 대상 메뉴의 `approve` 권한 하나로 정한다. 권한이 있으면 본인 변경·신청도 승인한다(04 U102, 관리자에게 따로 승인받게 하지 않음).
  * - 화면의 표시·숨김·비활성은 안내이고 인가는 서버가 실행 직전에 다시 한다(AGENTS §3.4).
  */
 import type {ActionSpec} from '../../shared/ui/forms/record-spec';
-import {menu, navOwner, ownPermissionTabs, screen, screenTabs, tabParent} from './catalog';
+import {approvalTarget, menu, navOwner, ownPermissionTabs, screen, screenTabs, tabParent} from './catalog';
 import {recordSpecs} from './record-specs';
 import {excelMode, excelNeedsReason} from '../../shared/config/excel-policy';
 
@@ -45,18 +44,20 @@ export const permActions: readonly {readonly id: PermAction; readonly label: str
   {id: 'sync', label: '적용', buttons: '적용 · 재적용 · 롤백'},
   {id: 'operate', label: '운영 조치', buttons: 'Drain·복귀 · 재처리 · 재접속·재구동(통신 설정) · 시험 발송 · 키 교체 · 토큰 폐기 · 잠금 해제 등'},
   // 04 U69: 처리 단계 거래를 실제로 실행·중지·재처리하는 권한은 설정 변경·운영 조치와 분리한다(배치 운영자만 부여).
-  {id: 'execute', label: '실행·재처리', buttons: '수동 실행 · 지금 실행 · 중지 · 취소 · 재처리(실행 건)'},
+  {id: 'execute', label: '실행·재처리', buttons: '수동 실행 · 시험 실행 · 지금 실행 · 중지 · 취소 · 재처리(실행 건)'},
   {id: 'export', label: '엑셀 다운로드', buttons: '엑셀 다운로드'},
   {id: 'import', label: '엑셀 업로드', buttons: '엑셀 업로드'},
   {id: 'sensitive', label: '민감 정보', buttons: '원문 Header·Body · 개인정보 보기(사유 입력)'}
 ];
 export const permLabel = (a: PermAction) => permActions.find(x => x.id === a)?.label ?? a;
 
-/** 승인·동기화를 거쳐 인스턴스에 반영되는 설정 메뉴(승인 신청·승인·동기화 행위가 있다). */
+/**
+ * 설정 동기화로 인스턴스에 반영되는 설정 메뉴(사용 중지·삭제·적용 행위가 있다). 승인 신청·승인 행위는 그중 승인 대상 메뉴에만 있다(04 U102).
+ */
 export const lifecycleMenus: ReadonlySet<string> = new Set([
   'adapters', 'apis', 'traffic-control', 'value-extraction', 'value-validation', 'value-assignment',
   'communication-policies', 'response-mapping', 'auth-policies', 'scopes', 'clients', 'log-settings', 'common-codes', 'common-messages',
-  'jobs', 'schedules', 'calendars'
+  'jobs', 'schedules'
 ]);
 /** 민감 정보 보기가 있는 메뉴(원문·개인정보). */
 const sensitiveMenus = new Set(['transaction-logs', 'auth-history', 'tokens', 'admin-accounts', 'admin-audit']);
@@ -64,7 +65,6 @@ const sensitiveMenus = new Set(['transaction-logs', 'auth-history', 'tokens', 'a
 const extraActions: Readonly<Record<string, readonly PermAction[]>> = {
   'admin-accounts': ['edit', 'status', 'delete', 'operate'],
   'menu-management': ['edit'],
-  'approval-policies': ['edit'],
   'api-requests': ['approve'],
   'keys-certificates': ['status', 'delete'],
   notifications: ['status', 'delete'],
@@ -92,10 +92,10 @@ const actionRights: Readonly<Record<string, PermAction>> = {
   'deployment-history:rollback': 'sync', 'deployment-history:cancel': 'sync', 'deployment-history:retry-failed': 'sync',
   // 04 U69 거래 실행 관리
   preflight: 'view', compare: 'view',
-  'jobs:run-manual': 'execute', 'schedules:run-now': 'execute',
+  'jobs:run-manual': 'execute', 'schedules:run-now': 'execute', 'schedules:test-run': 'execute',
   'executions:stop': 'execute', 'executions:cancel': 'execute', 'executions:retry': 'execute', 'executions:confirm-unknown': 'operate',
   'schedules:pause': 'status', 'schedules:resume': 'status',
-  'calendars:generate': 'edit', 'calendars:day-edit': 'edit', 'calendars:confirm': 'approve',
+  'calendars:generate': 'edit', 'calendars:day-edit': 'edit', 'calendars:year-upload': 'edit', 'calendars:year-download': 'export',
   // 파일 로그 직접 지정 해제는 수정과 같은 권한(로그 설정 관리:edit)으로 본다.
   'log-settings-file:revert': 'edit'
 };
@@ -118,7 +118,11 @@ export function menuActions(screenId: string): readonly PermAction[] {
   // 탭 하위 화면(예: 처리 단계 거래)의 조치도 상위 메뉴 권한 칸에 모은다(04 U76).
   for (const [child, parent] of Object.entries(tabParent))
     if (parent === screenId) for (const a of recordSpecs[child]?.actions ?? []) set.add(actionPermission(child, a));
-  if (lifecycleMenus.has(screenId)) ['edit', 'status', 'delete', 'request', 'approve', 'sync'].forEach(x => set.add(x as PermAction));
+  if (lifecycleMenus.has(screenId)) {
+    (['edit', 'status', 'delete', 'sync'] as const).forEach(x => set.add(x));
+    // 관리 메뉴는 저장하면 바로 반영되어 승인 행위가 없다. 권한 표에도 칸을 두지 않는다(04 U102).
+    if (approvalTarget(screenId)) (['request', 'approve'] as const).forEach(x => set.add(x));
+  }
   for (const x of extraActions[screenId] ?? []) set.add(x);
   const excel = excelMode(screenId);
   if (excel !== 'none') set.add('export');
@@ -154,11 +158,8 @@ export const allPermissionKeys = () => permissionMenus().flatMap(m => m.actions.
  */
 export class Permissions {
   private readonly keys: ReadonlySet<string>;
-  /** 시스템 관리자 자격(AP01): 대상 승인 권한이 있으면 본인 신청 건도 승인할 수 있다. */
-  readonly selfApproval: boolean;
-  constructor(keys: readonly string[] | undefined, selfApproval = false) {
+  constructor(keys: readonly string[] | undefined) {
     this.keys = new Set(keys ?? []);
-    this.selfApproval = selfApproval;
   }
   can(screenId: string, a: PermAction): boolean {
     return this.keys.has(permKey(screenId, a));
