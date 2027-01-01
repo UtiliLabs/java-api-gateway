@@ -140,13 +140,15 @@ export class RecordActions extends React.Component<Props, State> {
   }
   private start = (a: ActionSpec, preset?: Readonly<Record<string, string>>, popup = false) => {
     this.files = {};
-    const values: Values = {};
+    // 확인 중 목록이 바뀌어도 사용자가 보지 않은 버전으로 조치하지 않는다.
+    const snapshot = a.confirmation?.(this.props.row, this.state.lists);
+    const values: Values = {...snapshot?.expected};
     for (const f of a.fields || []) values[f.key] = preset?.[f.key] ?? (typeof f.initial === 'function' ? f.initial(this.state.lists) : f.initial || '');
     this.props.onGuard(false, false);
     // 머리말 버튼에서 열어도 입력 칸이 보이도록 입력 영역으로 옮긴 뒤 첫 칸에 초점을 준다.
     this.setState(
       {
-        action: a,
+        action: snapshot ? {...a, effect: snapshot.impact + ' ' + a.effect} : a,
         values,
         errors: {},
         reason: '',

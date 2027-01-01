@@ -91,6 +91,8 @@ export interface ActionSpec {
   readonly help: string;
   /** 실행 결과(무엇이 바뀌는지). 확인창에 그대로 보인다. */
   readonly effect: string;
+  /** 조치 양식을 열 때 영향 안내와 동시 변경 확인용 기준값을 함께 고정한다. 실행 직전 서버가 다시 대조한다. */
+  readonly confirmation?: (row: Row, lists: Lists) => {impact: string; expected: Values};
   readonly fields?: readonly FieldSpec[];
   /** 처리 사유(1~500자, 감사 기록). 기본 필수. 조회·시험처럼 상태를 바꾸지 않는 조치는 false. */
   readonly reason?: boolean;

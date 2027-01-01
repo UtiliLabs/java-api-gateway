@@ -6216,7 +6216,7 @@
     "C260": {
       "approval": "사용자 직접 승인 수신 mTLS 및 양방향 TLS 15절",
       "contract": "docs/reference/core-engine-design.md",
-      "contract_sha256": "8d6c33abe2c8e3d311ca18cddbc834b6b5882a2b0cb18412aa8afa56a17379ba",
+      "contract_sha256": "f220f472da09e413c1e43a8110b59ad806cb2b18ceb56eb4ec1f18d52091db24",
       "units": [
         {
           "id": "TLS-01",

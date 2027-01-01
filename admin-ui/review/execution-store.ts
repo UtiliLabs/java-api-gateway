@@ -420,7 +420,7 @@ export function executionAct(
       return {message: `${r[0]} 진단 로그(DEBUG)를 ${input.until.replace('T', ' ')}까지 적용했습니다. 종료 시각이 지나면 각 인스턴스가 스스로 원래 수준으로 돌아갑니다.`, tone: 'warning'};
     case 'schedules:preview': {
       const list = scheduledTimes(r, stored(), rows);
-      return {message: list.length ? `${r[0]} 다음 실행 ${list.length}회입니다(${executionAnchor} 기준, 확정 캘린더 적용).` : '실행 예정 회차가 없습니다(미사용·일시 중지·종료일 경과).', result: list.map((t, i) => [`${i + 1}회`, t])};
+      return {message: list.length ? `${r[0]} 다음 실행 ${list.length}회입니다(${executionAnchor} 기준, 캘린더 적용).` : '실행 예정 회차가 없습니다(미사용·일시 중지·종료일 경과).', result: list.map((t, i) => [`${i + 1}회`, t])};
     }
     case 'schedules:request-preview': {
       const plan = requestPlan(r, stored(), rows, true);

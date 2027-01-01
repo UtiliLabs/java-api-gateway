@@ -710,6 +710,8 @@ export const fixtures: Record<string, string[][]> = {
     ],
     ['OBJECT_KIND.MENU', 'OBJECT_KIND', 'MENU', '메뉴', '사용', '적용 완료', '0'],
     ['OBJECT_KIND.RBAC', 'OBJECT_KIND', 'RBAC', '권한 그룹', '사용', '적용 완료', '0'],
+    ['OBJECT_KIND.SCHEDULE', 'OBJECT_KIND', 'SCHEDULE', '스케줄', '사용', '적용 완료', '0'],
+    ['OBJECT_KIND.CALENDAR', 'OBJECT_KIND', 'CALENDAR', '캘린더', '사용', '적용 완료', '0'],
     ['ADAPTER_KIND.SRC', 'ADAPTER_KIND', '수신', '수신 Adapter', '사용', '적용 완료', '0'],
     ['ADAPTER_KIND.TGT', 'ADAPTER_KIND', '송신', '송신 Adapter', '사용', '적용 완료', '0'],
     ['PROTOCOL.HTTP', 'PROTOCOL', 'HTTP', 'HTTP', '사용', '적용 완료', '0'],

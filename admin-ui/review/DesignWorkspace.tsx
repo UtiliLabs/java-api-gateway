@@ -49,7 +49,6 @@ import {ScreenTabs} from '../src/shared/ui/pages/ScreenTabs';
 import {ChangeFlow} from '../src/shared/ui/pages/ChangeFlow';
 import {ApplyMode, applyImpactNotes, rollingBlockers, type ApplyChange} from '../src/features/deployment-history/model/apply-plan';
 import {latestAppliedVersion} from '../src/features/deployment-history/model/deployment-display';
-import {notifyRollback, rollbackListeners, rollbackRequests, type RollbackRequest} from './rollback-store';
 import {processSources} from '../src/app/router/record-specs';
 import type {Lists} from '../src/shared/ui/forms/record-spec';
 import {batchTradeRows} from './batch-trade-rows';
@@ -246,12 +245,19 @@ function advanceCandidate(
   const busy = impacted.filter(x => s.items[x]?.candidate).map(x => s.items[x]?.id || x);
   const tail =
     (bundle.length ? ` 영향 거래 ${bundle.length}건도 함께 ${!required || approved ? '승인했습니다' : '신청했습니다'}.` : '') +
-    (busy.length ? ` 영향 거래 ${busy.join(', ')}에는 진행 중인 변경이 있어 그 변경을 먼저 적용하거나 취소해야 이 변경을 적용할 수 있습니다.` : '');
+    (required && busy.length ? ` 영향 거래 ${busy.join(', ')}에는 진행 중인 변경이 있어 그 변경을 먼저 적용하거나 취소해야 이 변경을 적용할 수 있습니다.` : '');
   if (!required) {
     // 관리 메뉴: 저장하면 바로 모든 인스턴스에 반영한다(적용 이력·목록 행도 [적용]과 같은 경로로 남긴다).
-    const done = applySystem({...s, items}, [k, ...bundle], user);
+    // 진행 중인 거래 변경이 있어도 막지 않는다(04 U103 R3): 그 거래는 지금 운영 중인 내용으로 함께 반영하고, 진행 중인 변경은 그대로 남긴다.
+    const held = impacted.filter(x => s.items[x]?.candidate);
+    const run = {...items};
+    for (const x of held) run[x] = {...s.items[x], candidate: {target: s.items[x].enabled, stage: '시스템 승인', reapprovalOf: i.id, changeReason: `${i.id} 변경 영향 재승인`, requestedBy: user}};
+    const note = held.length ? ` 거래 ${held.map(x => s.items[x].id).join(', ')}의 진행 중인 변경은 그대로 두었습니다. 적용할 때 바뀐 설정으로 다시 확인합니다.` : '';
+    const done = applySystem({...s, items: run}, [k, ...bundle, ...held], user);
     if ('error' in done) return {items, message: `저장했습니다. ${done.error}` + tail};
-    return {items: done.items, history: done.history, effects: done.effects, message: done.message + tail};
+    const kept = {...done.items};
+    for (const x of held) kept[x] = {...kept[x], candidate: s.items[x].candidate};
+    return {items: kept, history: done.history, effects: done.effects, message: done.message + tail + note};
   }
   return {
     items,
@@ -393,7 +399,7 @@ interface State {
   syncRoute: string;
   /** 마지막 적용의 적용 ID(적용 이력 상세로 바로 이동). */
   lastDeployment?: string;
-  /** 설정 변경 승인 탭의 선택·반려 사유. 롤백 신청은 'rb:신청 ID' 키로 고른다. */
+  /** 설정 변경 승인 탭의 선택·반려 사유. */
   approvalSel?: string[];
   rejectReason?: string;
   /** 적용 방식(04 U86). 기본은 전체 동시 적용. */
@@ -510,11 +516,8 @@ export class DesignWorkspace extends React.Component<Props, State> {
     const patch = notice && this.props.embedded === 'change' && this.props.active ? {...next, message: notice, error: ''} : next;
     this.setState(patch as Pick<State, keyof State>);
   };
-  /** 롤백 신청이 생기거나 결정·적용되면 승인·적용 대기 화면을 다시 그린다. */
-  private onRollback = () => this.forceUpdate();
   componentDidMount() {
     sharedListeners.add(this.onShared);
-    rollbackListeners.add(this.onRollback);
     // 거래 코드 하나로 모든 거래를 찾는다(04 U89): 처리 단계 거래 코드로 들어오면 같은 메뉴의 그 거래 상세를 연다.
     this.openJobLink();
     if (this.props.active && this.props.intent) this.applyIntent();
@@ -525,7 +528,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
   }
   componentWillUnmount() {
     sharedListeners.delete(this.onShared);
-    rollbackListeners.delete(this.onRollback);
   }
   /** 공유 대상 상태가 바뀌면 다른 인스턴스에 전달한다(전달받은 변경은 다시 전파하지 않는다). */
   private broadcast(previous: State) {
@@ -904,32 +906,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
       return {...base, applied: false};
     });
   };
-  /** 승인된 롤백 신청을 적용한다(새 적용 ID·새 설정 버전, 기존 이력 불변). 롤백은 항상 전체 동시 적용이다. */
-  private applyRollback = (r: RollbackRequest) => {
-    const deny = this.deny('sync', 'deployment-history');
-    if (deny) return this.fail(deny);
-    const v = this.versions();
-    this.confirm(
-      '롤백 적용 확인',
-      `${r.id} · 설정 버전 ${r.to}의 내용으로 새 버전 ${v.target}을(를) 만들어 게이트웨이 ${this.state.nodes.length}대에 전체 동시 적용합니다(현재 운영 버전 ${v.current}). ` +
-        `버전 ${Number(r.to) + 1}~${v.current}에서 바뀐 설정이 함께 되돌아갑니다. 처리 중인 거래는 시작할 때의 버전으로 끝나고 새 거래부터 되돌린 설정을 씁니다.`,
-      () => {
-        if (r.stage !== '승인 완료') return this.fail('승인 완료 상태의 롤백 신청만 적용할 수 있습니다. 다시 조회하세요.');
-        const id = reviewEvents.deployed?.({
-          scope: '롤백',
-          changes: [{route: 'deployment-history', id: r.id, kind: '롤백'}],
-          nodes: this.applyRun('ALL', this.state.nodes),
-          mode: 'ALL',
-          rollback: {request: r.id, to: r.to}
-        });
-        r.stage = '적용 완료';
-        r.deployment = id;
-        notifyRollback();
-        this.update({lastDeployment: id || undefined, message: `${r.id} 롤백 적용 · 적용 ID ${id} · 인스턴스별 결과는 적용 이력에서 확인`, error: ''});
-      },
-      '롤백 적용'
-    );
-  };
   /**
    * 적용 확인창 상세(의견서 P1): 적용 방식·버전·대상, 무엇이 어떻게 바뀌는지(변경 전 → 후), 수신 중단 가능성, 실패했을 때의 복구 기준.
    */
@@ -958,7 +934,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
               '실패하면',
               mode === 'ALL'
                 ? '어느 인스턴스도 바꾸지 않고 지금 설정으로 계속 처리합니다.'
-                : '다음 인스턴스 적용을 멈춥니다. [적용 이력]에서 다시 적용하거나 롤백을 신청합니다.'
+                : '다음 인스턴스 적용을 멈춥니다. [적용 이력]에서 다시 적용하거나 롤백합니다.'
             ]
           ]}
         />
@@ -2580,50 +2556,21 @@ export class DesignWorkspace extends React.Component<Props, State> {
       stageLabel(i.candidate!),
       decision(i.candidate!)
     ];
-    // 롤백 신청(04 U85·UI-04): [적용 이력 › 롤백 요청]이 만든 신청을 같은 목록에서 승인·반려한다. 승인 권한은 '설정 적용 관리:승인'.
-    const rbRows = rollbackRequests.map(r => [
-      label('sync-management'),
-      r.id,
-      `설정 버전 ${r.to}로 롤백`,
-      '롤백',
-      `운영 설정 버전 ${r.current} → 버전 ${r.to}의 내용(새 버전으로 적용)`,
-      r.reason || '—',
-      person(r.requestedBy) || '—',
-      r.stage === '승인 완료' ? '적용 대기' : r.stage,
-      r.stage === '승인 대기'
-        ? '결정 전'
-        : r.stage === '반려'
-          ? `반려 · ${person(r.decidedBy)}${r.rejectReason ? ' · ' + r.rejectReason : ''}`
-          : `승인 · ${person(r.decidedBy)}${r.deployment ? ' · 적용 ' + r.deployment : ''}`
-    ]);
-    const rbDeny = (r: RollbackRequest) =>
-      this.deny('approve', 'deployment-history');
     const picked = s.approvalSel || [],
-      rbSel = rollbackRequests.filter(r => r.stage === '승인 대기' && picked.includes('rb:' + r.id)),
       sel = picked.map(k => s.items[k]).filter((i): i is Item => !!i && i.candidate?.stage === '승인 대기'),
-      count = sel.length + rbSel.length,
-      deny = sel.map(i => this.approveDeny(i)).find(Boolean) || rbSel.map(rbDeny).find(Boolean) || '',
+      count = sel.length,
+      deny = sel.map(i => this.approveDeny(i)).find(Boolean) || '',
       why = !count ? '승인하거나 반려할 변경을 선택하세요.' : deny;
     // 어느 메뉴에도 승인 권한이 없으면 승인·반려 버튼이 보이지 않는다(04 U88). 권한이 있는 메뉴와 없는 메뉴가 섞여 선택되면 비활성 + 이유로 둔다.
     const approver = permissionMenus().some(m => m.actions.includes('approve') && this.can('approve', m.id));
     // 확인창에는 건수만이 아니라 실제 대상 ID를 보인다(숨은 선택 승인 방지).
-    const ids = [...sel.map(i => i.id), ...rbSel.map(r => r.id)],
+    const ids = sel.map(i => i.id),
       target = `${count}건(${ids.slice(0, 6).join(', ')}${ids.length > 6 ? ` 외 ${ids.length - 6}건` : ''})`;
-    const decideRollbacks = (approve: boolean, reason = '') => {
-      for (const r of rbSel) {
-        r.stage = approve ? '승인 완료' : '반려';
-        r.decidedBy = this.props.user;
-        if (!approve) r.rejectReason = reason;
-      }
-      notifyRollback();
-    };
     const itemOf = (r: readonly string[]) => pending.find(i => i.id === r[1] && label(i.route) === r[0]);
-    const rbOf = (r: readonly string[]) => (r[3] === '롤백' ? rollbackRequests.find(x => x.id === r[1]) : undefined);
     /** 선택 키. 이미 결정된 변경은 고를 수 없다. */
     const pickKey = (r: readonly string[]) => {
-      const rb = rbOf(r),
-        i = rb ? undefined : itemOf(r);
-      return rb ? (rb.stage === '승인 대기' ? 'rb:' + rb.id : '') : i?.candidate?.stage === '승인 대기' ? key(i.route, i.id) : '';
+      const i = itemOf(r);
+      return i?.candidate?.stage === '승인 대기' ? key(i.route, i.id) : '';
     };
     return (
       <>
@@ -2644,7 +2591,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
                       `${target}을 반려합니다. 신청자가 사유를 보고 고쳐 다시 신청합니다.`,
                       () => {
                         const reason = (this.state.rejectReason || '').trim();
-                        decideRollbacks(false, reason);
                         this.reject(sel, reason);
                       },
                       '반려',
@@ -2680,7 +2626,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
                       `${target}을 승인합니다. 적용은 [설정 적용 관리]에서 따로 합니다.`,
                       () => {
                         sel.forEach(i => this.approve(this.state.items[key(i.route, i.id)]));
-                        decideRollbacks(true);
                         this.update({approvalSel: []});
                       },
                       '승인'
@@ -2704,7 +2649,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
             {column: 4, label: '변경 내용', kind: 'text'},
             {column: 5, label: '변경 사유', kind: 'text'}
           ]}
-          rows={[...rbRows.filter(r => r[7] === '승인 대기'), ...pending.map(rowOf), ...rbRows.filter(r => r[7] !== '승인 대기')]}
+          rows={pending.map(rowOf)}
           busy={false}
           error=""
           selection={
@@ -2721,9 +2666,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
               : undefined
           }
           onOpen={r => {
-            const rb = rbOf(r);
-            // 롤백은 기준 적용 이력의 상세(되돌릴 버전의 변경 내용·인스턴스 결과)를 연다.
-            if (rb) return this.props.requestLeave(() => this.props.route('deployment-history', undefined, rb.deployment || rb.from));
             const i = itemOf(r);
             // 변경 내용(전/후)은 그 설정 메뉴의 상세에서 본다.
             if (i) this.props.requestLeave(() => this.props.route(i.route, undefined, i.id));
@@ -2763,8 +2705,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
     const mode: ApplyMode = s.applyMode || 'ALL',
       changes = this.applyChanges(preview.ids),
       blockers = mode === 'ROLLING' ? rollingBlockers(changes) : [],
-      versions = this.versions(),
-      rollbacks = rollbackRequests.filter(r => r.stage === '승인 완료');
+      versions = this.versions();
     // 적용 권한이 어느 메뉴에도 없으면 [적용] 버튼이 보이지 않는다(04 U88). 권한 없는 메뉴가 범위에 섞이면 비활성 + 이유.
     const applier = routes.some(r => this.can('sync', r)),
       why =
@@ -2784,7 +2725,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
       ...(view('deployment-history')
         ? [
             {label: '실패한 인스턴스만 다시 적용', help: '적용 이력에서 부분 적용·적용 실패 회차를 열고 [실패 인스턴스만 재적용]을 누릅니다.', run: go('deployment-history')},
-            {label: '이전 버전으로 되돌리기', help: '적용 이력에서 되돌릴 버전의 회차를 열고 [롤백 요청]을 누릅니다. 승인 후 이 화면에서 [롤백 적용]합니다.', run: go('deployment-history')}
+            {label: '이전 버전으로 되돌리기', help: '적용 이력에서 되돌릴 버전의 회차를 열고 [이 버전으로 롤백]을 누릅니다. 확인하면 바로 모든 인스턴스에 반영됩니다.', run: go('deployment-history')}
           ]
         : []),
       ...(view('instances')
@@ -2872,27 +2813,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
               </Feedback>
             )}
           </Section>
-          {rollbacks.length > 0 && (
-            <Section title="승인된 롤백" caption={`${rollbacks.length}건`}>
-              <DetailTable
-                label="승인된 롤백"
-                columns={['신청 ID', '되돌릴 설정 버전', '신청 당시 운영 버전', '승인자', ...(this.can('sync', 'deployment-history') ? ['조치'] : [])]}
-                rows={rollbacks.map(r => [
-                  r.id,
-                  String(r.to),
-                  String(r.current),
-                  person(r.decidedBy),
-                  ...(this.can('sync', 'deployment-history')
-                    ? [
-                        <button key={r.id} title="전체 동시 적용으로 새 설정 버전을 만듭니다." onClick={() => this.applyRollback(r)}>
-                          롤백 적용
-                        </button>
-                      ]
-                    : [])
-                ])}
-              />
-            </Section>
-          )}
         </RecordFrame>
         <RecordsTable
           preferences={this.props.preferences}

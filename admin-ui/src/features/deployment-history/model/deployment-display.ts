@@ -186,10 +186,11 @@ export function retryBlocked(r: Row, rows: readonly Row[]): string {
   if (again) return `${again[0]}에서 이미 다시 적용했습니다. 그 적용의 결과를 확인하세요.`;
   return '';
 }
-/** [롤백 요청] 차단 사유: 정상 완료된 지난 버전으로만 되돌린다(현재 운영 버전 자신은 되돌릴 대상이 아니다). */
+/** [이 버전으로 롤백] 차단 사유: 정상 완료된 지난 버전으로만 되돌린다(현재 운영 버전 자신은 되돌릴 대상이 아니다). */
 export function rollbackBlocked(r: Row, rows: readonly Row[]): string {
   if (!['전체 적용 완료', '롤백 완료'].includes(r[5])) return '모든 인스턴스에 정상 적용된 버전으로만 되돌릴 수 있습니다.';
   const latest = latestAppliedVersion(rows);
-  if (latest && Number(r[1]) >= latest) return `현재 운영 중인 버전(${r[1]})입니다. 되돌릴 이전 버전의 적용 이력을 선택하세요.`;
+  if (!latest || !Number.isSafeInteger(Number(r[1])) || Number(r[1]) < 1) return '운영 버전과 복원 대상을 확인할 수 없습니다. 이력을 다시 조회하세요.';
+  if (Number(r[1]) >= latest) return `현재 운영 중인 버전(${r[1]})입니다. 되돌릴 이전 버전의 적용 이력을 선택하세요.`;
   return '';
 }

@@ -1,7 +1,7 @@
 import {cronProblem} from '../../shared/config/schedule-cron';
 export {cronProblem};
 import type {Row} from '../../shared/api/ui-port';
-import {retryBlocked, rollbackBlocked} from '../../features/deployment-history/model/deployment-display';
+import {latestAppliedVersion, retryBlocked, rollbackBlocked} from '../../features/deployment-history/model/deployment-display';
 import {ActionSpec, FieldSpec, Lists, ScreenSpec, Values, cidrPattern} from '../../shared/ui/forms/record-spec';
 import {reservedBinds, sqlIssue, sqlStageKinds, sqlStageLabel, type SqlStageCode} from '../../shared/config/job-sql';
 import {codeNames, type CodeBook} from '../../shared/codes/code-book';
@@ -565,12 +565,20 @@ const deployments: ScreenSpec = {
     },
     {
       id: 'rollback',
-      label: '롤백 요청',
+      label: '이 버전으로 롤백',
       group: '되돌리기',
       danger: true,
-      help: '이 버전의 설정으로 되돌리는 새 적용을 요청합니다. 기존 이력을 덮어쓰지 않고, 승인 후 새 설정 버전으로 모든 인스턴스에 재시작 없이 적용됩니다.',
-      effect: '롤백 신청을 만들어 승인 관리로 보냅니다. 승인 전에는 운영 설정이 바뀌지 않습니다.',
+      reauth: true,
+      help: '이 버전의 설정으로 되돌립니다. 기존 이력을 덮어쓰지 않고, 같은 내용의 새 설정 버전을 만들어 모든 인스턴스에 재시작 없이 적용합니다.',
+      effect: '확인하면 바로 모든 인스턴스에 반영합니다. 이후 버전에서 바뀐 설정도 함께 되돌아갑니다. 계정·권한·차단·키 폐기는 되돌리지 않습니다.',
       blockedBy: (r, l) => rollbackBlocked(r, deploymentRows(l)),
+      confirmation: (row, lists) => {
+        const current = latestAppliedVersion(deploymentRows(lists));
+        return {
+          impact: `현재 설정 버전 ${current} → 버전 ${row[1]}(${row[0]})의 설정으로 복원합니다. 버전 ${Number(row[1]) + 1}~${current} 사이의 변경이 대상입니다.`,
+          expected: {expectedVersion: String(current), targetVersion: row[1]}
+        };
+      },
       fields: [{key: 'checked', label: '이후 버전에서 바뀐 설정이 함께 되돌아가는 영향 범위를 확인했습니다', kind: 'check', required: true}]
     },
     {
@@ -941,7 +949,7 @@ const schedules: ScreenSpec = {
   ]
 };
 
-/** 캘린더 연도 범위 입력(생성·확정 공통). 종료 연도를 비우면 시작 연도 한 해만 처리한다. 서버도 같은 범위 규칙(최대 5년)으로 다시 검사한다. */
+/** 캘린더 연도 범위 입력(연도 생성). 종료 연도를 비우면 시작 연도 한 해만 처리한다. 서버도 같은 범위 규칙(최대 5년)으로 다시 검사한다. */
 const yearRange = (verb: string): FieldSpec[] => [
   {key: 'from', label: '시작 연도', kind: 'number', required: true, min: 2000, max: 2100, placeholder: '2027'},
   {key: 'to', label: '종료 연도', kind: 'number', min: 2000, max: 2100, placeholder: '2028', hint: `비우면 시작 연도 한 해만 ${verb}합니다. 한 번에 최대 5년입니다.`,

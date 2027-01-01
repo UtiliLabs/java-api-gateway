@@ -21,7 +21,7 @@ JAG 서버 개발을 맡은 사람(또는 AI)이 **첫날 읽는 문서**입니�
 
 ## 2. 이미 준비된 것
 
-> **인수 전에 작업 트리와 Git 색인을 대조합니다.** 정본과 검토 자산은 로컬 전용입니다. 제외 규칙을 추가해도 이미 추적 중인 파일은 남습니다. `git ls-files -- admin-ui/review admin-ui/index.html`로 확인하고, 추적 중인 검토 자료는 공개 전에 승인된 절차로 정리합니다. 로컬 정본과 검수 도구가 있는 작업 트리에서 시작합니다.
+> **인수 전에 작업 트리와 Git 색인을 대조합니다.** 정본(JAG-01~04, REQUIREMENTS)과 `.jag-local/`은 로컬 전용이라 저장소를 새로 받으면 없습니다. 화면 시안(`admin-ui/review/`)은 Git에 있습니다. 로컬 정본과 검수 도구가 있는 작업 트리에서 시작합니다.
 
 | 준비물 | 위치 | 쓰임 |
 |---|---|---|
@@ -38,10 +38,10 @@ JAG 서버 개발을 맡은 사람(또는 AI)이 **첫날 읽는 문서**입니�
 | 묶음 | 옮길 파일 | 옮길 곳 |
 |---|---|---|
 | I2 | `DesignWorkspace.tsx`의 Adapter·거래 편집, `AdapterChannelEditor.tsx`·`HttpFields.tsx`·`TcpFields.tsx`·`BatchAdapterFields.tsx`, `ApiRouteReview.tsx` | `features/configuration-management` |
-| I3 | `DesignWorkspace.tsx`의 설정 변경 승인·설정 적용(적용 방식·적용 계획·롤백)·관리 메뉴 즉시 반영(`applySystem`, 04 U102). 롤백 신청 예시(`rollback-store.ts`)와 적용 판정(`apply-plan.ts`는 이미 `src`)은 서버 포트로 | `features/api-approval`, `features/deployment-history` |
+| I3 | `DesignWorkspace.tsx`의 설정 변경 승인·설정 적용(적용 방식·적용 계획·롤백)·관리 메뉴 즉시 반영(`applySystem`, 04 U102). 롤백 즉시 실행(`record-store.ts`의 `deployment-history:rollback`, 04 U103)과 적용 판정(`apply-plan.ts`는 이미 `src`)은 서버 포트로 | `features/api-approval`, `features/deployment-history` |
 | I4 | `TlsPolicyFields.tsx`, `VirtualResponseEditor.tsx` | `features/configuration-management` |
 | I5 | `PolicyReviewEditor.tsx`(추출·검증·값 설정·응답 코드·호출량) | `features/traffic-control`과 정책 feature |
-| I6 | `MessagingFields.tsx`, `MessagingOperations.tsx` | `features/configuration-management` |
+| I6 | `MessagingFields.tsx`(메시징 운영 조작은 Adapter 상세의 통신 설정 운영) | `features/configuration-management` |
 | I7 | `DesignWorkspace.tsx`의 인스턴스 운영 | `features/instances` |
 
 옮긴 뒤에는 `docs/tools/verify-ui-boundaries.cjs`와 화면 회귀를 다시 돌립니다.
@@ -55,13 +55,13 @@ JAG 서버 개발을 맡은 사람(또는 AI)이 **첫날 읽는 문서**입니�
 3. 자동 검사를 켭니다: 의존성 잠금과 검증, SBOM·취약점·라이선스 검사, ArchUnit 기본 규칙.
 4. `admin-ui` 운영 번들을 WAR에 포함하고 검토용 코드가 0건인지 빌드에서 검사합니다.
 5. ROOT에 `LICENSE`(Apache-2.0)와 `NOTICE`를 둡니다.
-6. P01을 실행합니다: 외부 Tomcat 11에서 WAR 기동·종료, 남는 스레드·파일 잠금 0.
+6. 외부 Tomcat 11에서 WAR 기동·종료 후 남는 스레드와 파일 잠금이 없는지 확인할 P01 시나리오를 준비합니다.
 
-**끝났다고 말할 수 있는 때:** 깨끗한 환경에서 명령 한 번으로 빌드되고, WAR가 기동·종료되며, 위 검사가 모두 통과했을 때.
+기반 구현 후 바로 I1으로 이동합니다. 깨끗한 환경에서 한 번에 빌드하고 WAR를 기동·종료하는 시험은 전체 구현이 끝난 뒤 수행합니다.
 
 ## 4. 가장 중요한 고비 — I2
 
-I2에서 중계, 설정 동기화, 거래 기록의 뼈대가 정해집니다. 아래를 **실제 장애를 일으켜** 확인하기 전에는 I3으로 가지 않습니다.
+I2에서 중계, 설정 동기화, 거래 기록의 뼈대가 정해집니다. 연동 구현 후 바로 I3으로 이동합니다. 아래 장애 주입 시나리오는 I8·D12 최종 통합 시험에서 실행합니다.
 
 | 확인 | 기준 |
 |---|---|
@@ -120,10 +120,12 @@ Testcontainers도 이미 가동한 서비스의 접속 정보부터 사용합니
 
 ## 6. 묶음마다 지킬 것
 
+**진행률 공유** — [AGENTS §5.1.2](../../AGENTS.md#512-개발-진행률-표시-04-u104)에 따라 매번 전체와 현재 단계·묶음·기능의 구현률을 완료 건수/전체 건수와 함께 채팅에 표시합니다. 구현 중에는 구현률만 표시합니다. 검증 수행·통과 비율은 전체 구현 후 최종 통합 시험을 시작할 때부터 표시합니다. 진행판은 로컬 `DEVELOPMENT-STATUS.md` 상단에 둡니다.
+
 0. **작업 기록 먼저:** 소스를 고치기 전에 ROOT `DEVELOPMENT-STATUS.md`(로컬 전용)에 이 묶음의 작업 구간 기록(상태 '진행 중', 담당, 범위, 첫 단계)을 씁니다. 세부 단계가 끝날 때, 멈추기 전, 끝났을 때마다 '멈춘 지점'과 '다음에 할 일'을 갱신합니다. 다른 작업자(사람이나 AI)가 그 문서만 보고 바로 이어서 작업할 수 있어야 합니다([AGENTS §5.1.1](../../AGENTS.md#511-작업-구간-기록--먼저-쓰고-중간에-쓰고-멈추거나-끝나면-쓴다-모든-작업자-필수)).
 1. **시작 전:** 그 묶음이 쓰는 테이블, 관리 API, 오류 코드, 권한 키를 정본과 맞춰 봅니다. 틀리거나 더 나은 방법이 있으면 사용자에게 확인하고 정본을 먼저 고칩니다.
 2. **만들 때:** 공통 엔진에 명세를 등록해 끝냅니다. 메뉴마다 저장·승인 코드를 새로 만들지 않습니다.
-3. **끝낼 때:** 실제 WAR, 실제 PostgreSQL, 실제 브라우저로 통합 시험합니다. 명령과 결과를 ROOT `DEVELOPMENT-STATUS.md`(로컬 전용)에 남깁니다.
+3. **묶음 구현을 마치면** 시험 항목만 정리하고 다음 구현으로 바로 넘어갑니다. 전체 구현을 마친 뒤 I8·D12에서 실제 WAR, PostgreSQL, 브라우저를 사용해 모든 시험을 통합 수행합니다. 명령과 결과를 ROOT `DEVELOPMENT-STATUS.md`(로컬 전용)에 남깁니다.
 4. **문서:** 코드와 다른 문서를 같은 변경에서 고칩니다.
 
 ## 7. 자주 하는 실수

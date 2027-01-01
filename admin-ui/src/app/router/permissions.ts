@@ -70,9 +70,7 @@ const extraActions: Readonly<Record<string, readonly PermAction[]>> = {
   notifications: ['status', 'delete'],
   'service-controls': ['operate'],
   // 04 U79: Adapter 상세 [통신 설정 운영]의 재접속·재구동은 설정 변경이 아니라 운영 명령이다.
-  adapters: ['operate'],
-  // 롤백 신청의 승인(04 U85·의견서 UI-04): 롤백은 설정 적용 이력에서 신청하고 [설정 변경 승인]에서 이 권한으로 승인한다.
-  'deployment-history': ['approve']
+  adapters: ['operate']
 };
 /** 작업 장소 메뉴: 행위 권한은 건마다 대상 메뉴의 권한으로 판단하므로 자체 행위는 조회뿐이다. */
 const workplaceMenus = new Set(['approvals', 'sync-management', 'dashboard']);

@@ -3,7 +3,6 @@ import {createTablePreferenceStore} from './table-preference-store';
 import {deploymentExamples, deploymentMeta} from './deployment-fixture';
 import {latestAppliedVersion, retryBlocked} from '../src/features/deployment-history/model/deployment-display';
 import type {DeploymentEvidence} from '../src/features/deployment-history/model/deployment-display';
-import {rollbackRequests} from './rollback-store';
 import {allModules} from '../src/shared/config/feature-modules';
 import {screen as screenOf} from '../src/app/router/catalog';
 import {reviewEvents} from './review-events';
@@ -79,8 +78,8 @@ export function createReviewPort(): UiPort {
     const history = rows['deployment-history'];
     return {
       save: cands.filter(c => c!.stage === '저장').length,
-      approve: cands.filter(c => c!.stage === '승인 대기').length + rows.approvals.filter(r => r[8] === '승인 대기').length + rollbackRequests.filter(r => r.stage === '승인 대기').length,
-      apply: cands.filter(c => candidatesReady(c)).length + rollbackRequests.filter(r => r.stage === '승인 완료').length,
+      approve: cands.filter(c => c!.stage === '승인 대기').length + rows.approvals.filter(r => r[8] === '승인 대기').length,
+      apply: cands.filter(c => candidatesReady(c)).length,
       // 조치가 필요한 실패만 센다: 현재 운영 버전에서 재적용할 수 있는 적용(지난 버전 실패는 최신 적용이 대체했다).
       failed: history.filter(r => !retryBlocked(r, history)).length
     };
@@ -175,7 +174,7 @@ export function createReviewPort(): UiPort {
     const failed = e.nodes.some(n => !n.applied && (n.stopped || /실패/.test(n.reason || '')));
     const label = (c: (typeof e.changes)[number]) => `${screenOf(c.route).title} ${c.id} ${c.kind}`;
     const changes = e.rollback
-      ? `롤백(${e.rollback.request}): 설정 버전 ${e.rollback.to}의 내용으로 새 버전 ${version} 적용`
+      ? `롤백: 설정 버전 ${e.rollback.to}의 내용으로 새 버전 ${version} 적용 · 사유 ${e.rollback.reason}`
       : e.changes.length > 2
         ? `${label(e.changes[0])} 외 ${e.changes.length - 1}건 (${e.scope})`
         : `${e.changes.map(label).join(', ')} (${e.scope})`;
@@ -219,7 +218,8 @@ export function createReviewPort(): UiPort {
         actualVersion: n.applied ? String(version) : nodeState(n) === 'FAILED' ? fromVersion : undefined,
         appliedAt: n.applied ? stamp(i + 1) + '+09:00' : undefined,
         state: nodeState(n),
-        verified: n.applied || nodeState(n) === 'FAILED',
+        // 완료·실패·대기(Drain·점검)는 모두 인스턴스가 보고한 상태다. 보고가 없는 인스턴스만 미확인이다.
+        verified: true,
         reason: nodeReason(n),
         order: n.order,
         durationMs: n.applied ? n.durationMs : undefined

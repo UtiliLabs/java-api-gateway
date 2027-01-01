@@ -34,7 +34,9 @@ export interface ScreenHelp {
 /** 설정 동기화 대상 메뉴의 공통 반영 안내. */
 const syncAfter: HelpLink = {route: 'sync-management', what: '승인된 변경을 한 건·여러 건·메뉴·전체 단위로 인스턴스에 반영(재시작 없음)'};
 const historyAfter: HelpLink = {route: 'deployment-history', what: '언제·어느 버전으로 인스턴스마다 적용됐는지 확인'};
-const lifecycleTip = '등록·수정·사용 중지·삭제는 모두 DB에 먼저 저장되고, 승인 후 [적용]해야 실행 중인 인스턴스에 반영됩니다. 상세 아래 [변경·적용 처리]에서 승인 신청·적용·인스턴스별 적용 상태를 볼 수 있습니다.';
+const tradeTip = '등록·수정·사용 중지·삭제는 DB에 먼저 저장되고, 승인 후 [적용]해야 실행 중인 인스턴스에 반영됩니다. 승인 권한이 있으면 [저장 후 즉시 승인]으로 한 번에 승인합니다.';
+/** 관리 메뉴(04 U102): 승인·적용 단계가 없다. */
+const lifecycleTip = '등록·수정·사용 중지·삭제는 DB에 저장한 뒤 모든 인스턴스에 바로 반영합니다. 승인 단계는 없고, 결과는 [설정 적용 관리 › 적용 이력]에 남습니다.';
 const deleteTip = '삭제는 사용 중지 → 적용 완료 → 참조·처리 중 거래 없음일 때만 가능합니다. 기록은 보존됩니다.';
 
 export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
@@ -145,7 +147,7 @@ export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
     steps: [
       '[＋ 신규 등록] → 프로토콜·ID·이름 → [＋ Server 추가]·[＋ Client 추가] 등으로 통신 설정 추가',
       '송신 설정은 [접속 테스트]로 연결 확인 → [저장]',
-      '[검증 · 승인 신청] → 승인 → 상세 [적용]',
+      '[저장] → 모든 인스턴스에 바로 반영',
       '[거래 등록 관리]에서 SRC 통신 설정·TGT 통신 설정으로 선택',
       '장애 때 상세 [통신 설정 운영]에서 재접속·재구동'
     ],
@@ -193,7 +195,7 @@ export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
       syncAfter
     ],
     tips: [
-      '수신 설정이 여럿이면 SRC Endpoint(Method·URI)는 모두에 공통이고, 허용 호출 조건이 없으면 Client 인가만 적용합니다. 실제 적용 때 경로·인가·참조 조건을 다시 확인합니다.',lifecycleTip, '공통 정책이나 Adapter의 통신 설정을 바꾸면 그 설정을 쓰는 거래만 함께 재승인 묶음으로 올라옵니다.']
+      '수신 설정이 여럿이면 SRC Endpoint(Method·URI)는 모두에 공통이고, 허용 호출 조건이 없으면 Client 인가만 적용합니다. 실제 적용 때 경로·인가·참조 조건을 다시 확인합니다.',tradeTip, '공통 정책이나 Adapter의 통신 설정을 바꾸면 그 설정을 쓰는 거래만 함께 재승인 묶음으로 올라옵니다.']
   },
   'api-requests': {
     purpose: '내가 낸 거래 등록·변경·사용 권한·해지 신청의 진행 상태를 봅니다. 신청은 [거래 등록 관리]에서 시작합니다.',
@@ -215,7 +217,7 @@ export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
       ['인스턴스별 예상 용량', '정상·장애 시 인스턴스 대수 기준 예상 상한을 미리 봅니다.'],
       ['사용 중지 · 삭제', '참조 거래가 있으면 중지할 수 없습니다. ' + deleteTip]
     ],
-    steps: ['정책 등록 → 승인 → 적용', '[거래 등록 관리]에서 거래에 정책 지정'],
+    steps: ['정책 등록 → [저장](바로 반영)', '[거래 등록 관리]에서 거래에 정책 지정'],
     after: [{route: 'apis', what: '거래에 이 정책 연결'}, syncAfter],
     tips: [lifecycleTip, '상한 초과 요청은 429(호출량) 또는 503(대기 초과)로 응답합니다.']
   },
@@ -232,7 +234,7 @@ export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
       {route: 'apis', what: '거래에 추출 규칙 연결'},
       syncAfter
     ],
-    tips: [lifecycleTip]
+    tips: [tradeTip]
   },
   'value-validation': {
     form: [
@@ -252,7 +254,7 @@ export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
     before: [{route: 'value-extraction', what: '명령코드·검증할 값의 추출 위치 등록'}, {route: 'response-mapping', what: '오류 코드별 응답 준비'}],
     after: [{route: 'apis', what: '거래에 검증 규칙 연결'}, syncAfter],
     tips: [
-      lifecycleTip,
+      tradeTip,
       '길이 단위가 byte이면 추출 항목의 문자셋으로 셉니다(EUC-KR 한글 1자 = 2byte, UTF-8 = 3byte).',
       '실패 시 HTTP는 400 오류 본문, TCP는 오류 응답 전문(미정의면 연결 종료), Kafka는 DLT, RabbitMQ는 DLQ로 보냅니다. 재시도하지 않습니다.'
     ]
@@ -265,7 +267,7 @@ export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
       ['사용 중지 · 삭제', deleteTip]
     ],
     after: [{route: 'apis', what: '거래에 설정 규칙 연결'}, syncAfter],
-    tips: [lifecycleTip, '업무 Body 전체 변환은 지원하지 않습니다. 정해진 위치의 값만 설정합니다.']
+    tips: [tradeTip, '업무 Body 전체 변환은 지원하지 않습니다. 정해진 위치의 값만 설정합니다.']
   },
   'communication-policies': {
     form: [
@@ -298,7 +300,7 @@ export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
     ],
     before: [{route: 'common-messages', what: '응답에 쓸 메시지 문구 등록'}],
     after: [{route: 'value-validation', what: '검증 거절 응답으로 연결'}, syncAfter],
-    tips: [lifecycleTip]
+    tips: [tradeTip]
   },
   'keys-certificates': {
     purpose: 'TLS 인증서와 토큰 서명 키를 등록하고 만료·교체·폐기를 관리합니다.',
@@ -372,10 +374,10 @@ export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
       ['인증 시험', '실제 토큰 없이 발급 가능 여부·실효 Scope를 확인합니다.'],
       ['차단', '유출·오남용 의심 시 즉시 모든 인스턴스에서 차단하고 발급 토큰을 폐기합니다.']
     ],
-    steps: ['등록 → 승인 → 적용', '[Secret 발급·교체]로 Secret 발급 후 호출 측에 안전하게 전달', '[인증 시험]으로 확인'],
+    steps: ['등록 → [저장](바로 반영)', '[Secret 발급·교체]로 Secret 발급 후 호출 측에 안전하게 전달', '[인증 시험]으로 확인'],
     before: [{route: 'scopes', what: '부여할 Scope 등록'}, {route: 'auth-policies', what: '인증 서버·토큰 정책 등록'}],
     after: [{route: 'tokens', what: '발급 토큰 확인·폐기'}, {route: 'auth-history', what: '인증 성공·실패 확인'}, syncAfter],
-    tips: [lifecycleTip, '차단·Secret 교체는 승인·적용을 기다리지 않고 즉시 반영됩니다.']
+    tips: [lifecycleTip, '차단·Secret 교체도 즉시 반영됩니다.']
   },
   tokens: {
     purpose: '발급된 Access·Refresh 토큰을 조회하고 필요하면 폐기합니다.',
@@ -449,14 +451,14 @@ export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
       ['지금 실행', '정기 회차와 별개로 한 번 실행합니다.'],
       ['일시 중지 · 재개', '설정은 두고 회차 실행만 멈추거나 다시 시작합니다.']
     ],
-    steps: ['대상 거래 선택(요청을 받는 거래면 요청 값 입력)', '실행 조건·시각 입력', '휴일 처리가 필요하면 캘린더·정책 선택', '다음 실행·요청 미리보기 확인 → 승인 → 적용'],
+    steps: ['대상 거래 선택(요청을 받는 거래면 요청 값 입력)', '실행 조건·시각 입력', '휴일 처리가 필요하면 캘린더·정책 선택', '다음 실행·요청 미리보기 확인 → [저장](바로 반영)'],
     before: [
       {route: 'apis', what: '실행할 거래 등록'},
-      {route: 'calendars', what: '캘린더 확정'}
+      {route: 'calendars', what: '캘린더 연도 생성'}
     ],
     after: [{route: 'executions', what: '회차별 실행 결과 확인'}],
     tips: [
-      '캘린더의 해당 연도가 초안이거나 없으면 그 연도 회차는 실행하지 않고 스케줄 실행 누락 알림을 보냅니다. 연말 전에 확정하세요.',
+      '캘린더에 해당 연도가 없으면 그 연도 회차는 실행하지 않고 스케줄 실행 누락 알림을 보냅니다. 연말 전에 다음 연도를 만들어 두세요.',
       '스케줄 실행은 외부 호출자 인증 대신 실행 주체(SCHEDULER · 스케줄 ID)의 거래 실행 권한을 실행 직전에 다시 확인합니다. 사용자를 가장하지 않으며, 거래 사용 여부·적용 버전·정책도 그때 다시 확인합니다.',
       '요청 값에 비밀번호·토큰을 그대로 적지 않습니다. {secret:SEC-…} 참조로 쓰면 실행 때 비밀 저장소에서 읽습니다.',
       '시간대 기본값은 Asia/Seoul입니다.'
@@ -515,7 +517,7 @@ export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
       ['발송 규칙 등록', '이벤트·대상·임계치·기간·발송 주기·억제·복구 알림을 정합니다.'],
       ['조건 시험 · 시험 발송 · 최근 실패 재발송', '실제 발송 전에 조건과 채널을 확인합니다.']
     ],
-    steps: ['[수신 대상]에서 그룹 등록 → [시험 발송]', '[발송 규칙]에서 규칙 등록', '승인 → 적용'],
+    steps: ['[수신 대상]에서 그룹 등록 → [시험 발송]', '[발송 규칙]에서 규칙 등록 → [저장](바로 반영)'],
     after: [syncAfter],
     tips: [lifecycleTip, '규칙이 참조하는 수신 그룹은 폐기할 수 없습니다.']
   },
@@ -579,7 +581,6 @@ export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
       ['적용 방식', '전체 동시 적용(기본): 모든 인스턴스가 새 버전을 먼저 준비·검증하고 한 번에 전환합니다. 한 대라도 준비에 실패하면 아무 인스턴스도 바꾸지 않습니다. 순차 적용: 한 대씩 적용하고 정상인지 확인한 뒤 다음으로 가며, 실패하면 거기서 멈추고 나머지는 이전 버전을 유지합니다(부분 적용).'],
       ['적용 계획', '현재 운영 버전 → 적용 후 버전, 대상 인스턴스(순차면 순서), 서비스 영향, 재기동 규칙을 적용 전에 보여 줍니다.'],
       ['순차 적용 불가', '호출량·부하 한도, 통신·비동기, 인증·Scope·Client, 거래·Adapter 끄기·삭제처럼 인스턴스마다 버전이 섞이면 결과가 달라지는 변경은 순차 적용을 막고 이유를 보입니다. 전체 동시 적용을 씁니다.'],
-      ['승인된 롤백', '[적용 이력 › 롤백 요청]으로 만들어 승인된 신청입니다. [롤백 적용]을 누르면 되돌릴 버전의 내용으로 새 버전을 만들어 전체 동시 적용합니다.'],
       ['검색 결과 N건 모두 선택', '설정 ID로 검색해 업무 묶음만 한 번에 고릅니다.'],
       ['적용', '확인창에서 대상·버전·인스턴스를 확인하고 실행합니다.'],
       ['현재 운영 반영 열', '이 변경이 아니라 지금 운영 중인 설정(변경 버전)이 인스턴스에 반영됐는지입니다. 변경은 적용해야 반영됩니다.'],
@@ -613,7 +614,7 @@ export const screenHelp: Readonly<Record<string, ScreenHelp>> = {
       ['업무 조치', '재적용·롤백 버튼 옆에 지금 쓸 수 없는 이유를 함께 보여 줍니다.'],
       ['실패 인스턴스만 재적용', '그 적용 ID의 인스턴스별 결과에서 실패·미확인인 인스턴스에만 같은 설정 버전을 다시 적용합니다. 이미 적용된 인스턴스와 무관한 인스턴스는 건드리지 않고 새 적용 ID로 결과를 남깁니다. 현재 운영 버전의 가장 최근 적용에서만 쓸 수 있습니다.'],
       ['인스턴스 관리', '적용되지 않은 인스턴스를 [재적재]하러 이동합니다.'],
-      ['롤백 요청', '이 버전으로 되돌리는 롤백 신청(RB-…)을 만듭니다. [승인 관리 › 설정 변경 승인]에서 승인되면 [적용 대기]의 [승인된 롤백]에서 적용합니다. 같은 버전으로 처리 전 신청이 있으면 새로 만들지 않습니다. 기존 이력은 바뀌지 않습니다.'],
+      ['이 버전으로 롤백', '영향 확인·사유·비밀번호를 입력하면 승인 없이 바로 실행합니다. 이 버전의 내용으로 새 버전을 만들어 모든 인스턴스에 함께 적용하고, 그 뒤 버전에서 바뀐 설정도 함께 되돌아갑니다. 계정·권한·차단·키 폐기는 되돌리지 않으며 기존 이력은 바뀌지 않습니다.'],
       ['예약 취소', '실행 전 예약 적용을 취소합니다.']
     ],
     tips: [

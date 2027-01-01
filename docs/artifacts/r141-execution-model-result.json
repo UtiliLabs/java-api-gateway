@@ -15,11 +15,11 @@
     },
     {
       "path": "docs/reference/core-engine-design.md",
-      "sha256": "cafd1f902647b4f0ca5e4b0502d1473ad6c672a73097dc7078bb315483139c7c"
+      "sha256": "e2375699da48fa24981ae0b395d5cb66ca1cab8f8a034e966ebd7ac2b1bcbb53"
     },
     {
       "path": "docs/reference/runtime-architecture.md",
-      "sha256": "1344af3f2c6ab6c4deec6d9ee9f724586c543e5d1dea9ddac181a940f4ece9de"
+      "sha256": "ffc3cc8135037dc3366da21b2e6d6c7ad3e854400bf4a786d99c44de64e0c40c"
     }
   ],
   "total": 80,

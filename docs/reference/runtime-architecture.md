@@ -203,7 +203,7 @@ migration은 추가만 한다. 파일 이름은 `V<단계>_<세 자리 순번>__
 
 **버전:** `org.apache.camel.springboot:camel-spring-boot-bom`의 **Spring Boot 4.1을 지원하는 LTS 계열**. I0에서 Boot 4.1·Java 25·Netty 4.2·Kafka client·Spring AMQP 버전 정렬을 확인하고 version catalog에 고정한다. 정렬되는 LTS 계열이 없으면 단계 2 착수를 P13 결과까지 멈추고 사용자에게 알린다(Gateway 단계 1은 영향 없음).
 
-**P13 수용 `[PoC 필요]` (단계 2 착수 전):** ① TCP 중계를 원시 Netty 기준선과 비교해 p99 증가 10% 이내·처리량 감소 5% 이내, 분할·병합·초과 길이·느린 연결 1만에서 heap 고정 ② `correlationManager`로 한 연결 다중 거래 응답 매핑 오류 0 ③ Kafka 수동 커밋·RabbitMQ 수동 ack가 TGT 확인 전 커밋 0 ④ 스냅샷 교체 시 경로 추가·드레인·제거 후 스레드·연결 반환 ⑤ SFTP 1GB `streamDownload` heap 고정·`readLock`·`doneFileName`·`moveFailed` ⑥ HTTP p99 회귀 0. **반증 시:** 해당 프로토콜만 원시 라이브러리(Netty 4.2·kafka-clients·Spring AMQP)로 구현하고 Camel Component를 그 프로토콜에서 쓰지 않는다. 같은 프로토콜에 두 엔진을 두지 않는다.
+**P13 수용 `[PoC 필요]` (단계 2 대상, 전체 구현 후 최종 통합 시험에서 수행):** ① TCP 중계를 원시 Netty 기준선과 비교해 p99 증가 10% 이내·처리량 감소 5% 이내, 분할·병합·초과 길이·느린 연결 1만에서 heap 고정 ② `correlationManager`로 한 연결 다중 거래 응답 매핑 오류 0 ③ Kafka 수동 커밋·RabbitMQ 수동 ack가 TGT 확인 전 커밋 0 ④ 스냅샷 교체 시 경로 추가·드레인·제거 후 스레드·연결 반환 ⑤ SFTP 1GB `streamDownload` heap 고정·`readLock`·`doneFileName`·`moveFailed` ⑥ HTTP p99 회귀 0. **반증 시:** 해당 프로토콜만 원시 라이브러리(Netty 4.2·kafka-clients·Spring AMQP)로 구현하고 Camel Component를 그 프로토콜에서 쓰지 않는다. 같은 프로토콜에 두 엔진을 두지 않는다.
 
 ## 3. HTTP 중계 — SCG Server Web MVC + 가상 스레드
 

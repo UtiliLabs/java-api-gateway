@@ -75,10 +75,14 @@ Thumbs.db
 *.[rR][aA][rR]
 *.[tT][gG][zZ]
 
-# 검토 자산은 로컬에 보존한다. 이미 추적된 파일은 별도 승인 후 처리한다.
-/admin-ui/review/
-/admin-ui/review.html
-/admin-ui/index.html
+# 화면 시안 소스와 검토 HTML은 Git에서 관리한다(다른 PC에서도 같은 시안을 빌드하기 위해, 2027-01-01 사용자 승인).
+# 운영 번들·WAR에는 넣지 않는다.
+!/admin-ui/review/
+!/admin-ui/review.html
+!/admin-ui/index.html
+
+# 검사 도구 실행 캐시
+__pycache__/
 # 빌드 도구 예외는 유지한다.
 !/admin-ui/tools/offline-preview.cjs
 !/admin-ui/tools/standalone-preview.cjs

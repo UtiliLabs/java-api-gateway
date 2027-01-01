@@ -8,7 +8,6 @@ import {Lists, Values, applyDerived, optionsOf, reasonMessage, validateValues, v
 import {recipientRows} from './notification-recipients';
 import {deploymentMeta, unappliedNodes} from './deployment-fixture';
 import {latestAppliedVersion, retryBlocked, rollbackBlocked} from '../src/features/deployment-history/model/deployment-display';
-import {requestRollback} from './rollback-store';
 import {reviewEvents} from './review-events';
 import {applyVirtualGrant, stageVirtualGrant, virtualClientAllowed} from './virtual-response-model';
 import type {CodeBook} from '../src/shared/codes/code-book';
@@ -642,28 +641,40 @@ export function createRecordStore(
           const blocked = rollbackBlocked(r, table(screen));
           if (blocked) throw new RecordPortError(409, blocked);
           const latest = latestAppliedVersion(table(screen));
-          // 실제 신청을 만든 뒤 그 신청 ID로 알린다. 같은 기준 버전의 처리 전 신청이 있으면 새로 만들지 않는다(중복 방지).
-          const {request, created} = requestRollback({
-            from: id,
-            to: r[1],
-            current: String(latest),
-            reason,
-            requestedBy: user(),
-            requestedAt: new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 19).replace('T', ' ')
+          // 다른 사용자가 새 설정을 적용하면 처음 확인한 영향 범위가 달라진다.
+          if (input.expectedVersion !== String(latest) || input.targetVersion !== r[1])
+            throw new RecordPortError(409, '설정 버전이 변경되었습니다. 적용 이력을 다시 조회하고 롤백 범위를 확인하세요.');
+          // 확인·사유·재인증 뒤 바로 실행한다(04 U103). 이전 버전의 내용으로 새 버전을 만들어 전체 동시 적용하고 기존 이력은 그대로 둔다.
+          // 대상은 업무 거래를 처리하는 인스턴스다. 응답하지 않는 인스턴스는 '적용 실패', Drain 중이면 복귀할 때 적재한다.
+          const nodes = (rows().instances || [])
+            .filter(x => x[6] !== '관리 전용')
+            .map((x, i) => ({
+              id: x[0],
+              boot: 1,
+              applied: x[2] === '정상' || x[2] === '점검',
+              durationMs: 1200 + i * 280,
+              reason: x[2] === '장애' ? '적용 실패: 인스턴스 응답 없음' : undefined
+            }));
+          if (!nodes.length || !reviewEvents.deployed) throw new RecordPortError(409, '대상 인스턴스를 확인하지 못해 롤백하지 않았습니다. 운영 설정은 그대로입니다.');
+          const nid = reviewEvents.deployed({
+            scope: '롤백',
+            changes: [{route: 'deployment-history', id, kind: '롤백'}],
+            nodes,
+            mode: 'ALL',
+            rollback: {to: r[1], reason}
           });
-          if (!created)
-            return {
-              message: `버전 ${r[1]}로 되돌리는 신청 ${request.id}이(가) 이미 ${request.stage} 상태입니다. 새로 만들지 않았습니다. [승인 관리 › 설정 변경 승인]에서 확인하세요.`,
-              tone: 'warning'
-            };
+          const done = nodes.filter(n => n.applied).length;
           return {
-            message: `버전 ${r[1]}의 설정으로 되돌리는 롤백 신청 ${request.id}을(를) 만들었습니다. [승인 관리 › 설정 변경 승인]에서 승인된 뒤 [설정 적용 관리 › 적용 대기]에서 적용하면 새 설정 버전으로 재시작 없이 반영됩니다. 기존 이력은 바뀌지 않습니다.`,
+            message: done === nodes.length
+              ? `버전 ${r[1]}의 설정으로 되돌렸습니다. 적용 ID ${nid}로 인스턴스 ${done}/${nodes.length}대에 반영했습니다. 기존 이력은 바뀌지 않습니다.`
+              : `롤백 적용 ID ${nid} · ${done}/${nodes.length}대 반영. 전체 반영이 완료되지 않았습니다. 적용 이력에서 미반영 인스턴스와 사유를 확인하세요.`,
+            tone: done === nodes.length ? undefined : 'warning',
             result: [
-              ['신청 ID', request.id],
-              ['되돌릴 기준', `버전 ${r[1]} (${id})`],
-              ['현재 운영 버전', String(latest)],
-              ['함께 되돌아가는 적용', `${latest - Number(r[1])}건 (버전 ${Number(r[1]) + 1}~${latest})`],
-              ['다음 단계', '승인 → 적용(새 적용 ID·새 설정 버전)']
+              ['적용 ID', String(nid)],
+              ['되돌린 기준', `버전 ${r[1]} (${id})`],
+              ['되돌리기 전 운영 버전', String(latest)],
+              ['복원 대상 범위', `버전 ${Number(r[1]) + 1}~${latest}`],
+              ['사유', reason]
             ]
           };
         }

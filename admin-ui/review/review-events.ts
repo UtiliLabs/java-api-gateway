@@ -65,6 +65,6 @@ export interface DeployEvent {
   nodes: {id: string; boot: number; applied: boolean; order?: number; durationMs?: number; stopped?: boolean; reason?: string}[];
   /** 적용 방식(04 U86). 없으면 전체 동시 적용. */
   mode?: 'ALL' | 'ROLLING';
-  /** 롤백 적용이면 신청 ID와 내용을 가져올 설정 버전. */
-  rollback?: {request: string; to: string};
+  /** 롤백이면 내용을 가져올 설정 버전(04 U103: 신청·승인 없이 바로 실행). */
+  rollback?: {to: string; reason: string};
 }

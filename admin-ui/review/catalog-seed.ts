@@ -30,6 +30,8 @@ const source = [
   ['OBJECT_KIND', 'ALERT_RULE', '알림 규칙', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'MENU', '메뉴', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'RBAC', '역할 권한', '설정 대상 유형 · 표준 코드'],
+  ['OBJECT_KIND', 'SCHEDULE', '스케줄', '설정 대상 유형 · 표준 코드'],
+  ['OBJECT_KIND', 'CALENDAR', '캘린더', '설정 대상 유형 · 표준 코드'],
   ['ADAPTER_KIND', 'SRC', '수신', 'Adapter 구분 · 표준 코드'],
   ['ADAPTER_KIND', 'TGT', '송신', 'Adapter 구분 · 표준 코드'],
   ['PROTOCOL', 'HTTP', 'HTTP', '프로토콜 · 표준 코드'],

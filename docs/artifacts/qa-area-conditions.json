@@ -1,7 +1,7 @@
 {
   "source_sha256": {
-    "JAG-02-Admin-UI-Contract.md": "c6bcc7677229411d1c042b6565dab53aa1724d59e85e1d66a46798bd59dd7176",
-    "docs/reference/development-standards.md": "0bb9bc72833b6db6481d47d989b160c9d3653f8d7f54fc3a7a41db4d27a33ab9"
+    "JAG-02-Admin-UI-Contract.md": "b8e9ee9154b635f230ad210eda1f0648388b4090af5eae6eb7b79bb4f12936a4",
+    "docs/reference/development-standards.md": "1e6a128dd0dca27ae9e01b876a865d8e4ae3300451323d82c505425e642fb089"
   },
   "legacy_actions": 437,
   "additional_qa_count": 38,
@@ -9752,12 +9752,12 @@
           "id": "DEP-05",
           "source_file": "JAG-02-Admin-UI-Contract.md",
           "location": "DEP-05 / 상세",
-          "action": "롤백 요청",
+          "action": "이 버전으로 롤백",
           "authority": "deploy.read + deploy.rollback",
-          "expected": "이전 정상 manifest·사유·승인 → 새 generation 요청 현재/이전 정상 manifest 및 호환 결과·영향·필수 사유 확인, 승인 요청 생성과 새 세대 적용 분리; 기존 세대 덮어쓰기 금지. S27-02.",
+          "expected": "이전 정상 manifest·사유·재인증 → 새 generation 즉시 적용(04 U103). 현재/이전 정상 manifest 및 호환 결과·영향·필수 사유 확인, 확인 뒤 새 세대로 바로 적용; 기존 세대 덮어쓰기 금지. S27-02.",
           "state": "UNVERIFIED",
           "line_1based": 5470,
-          "sha256": "5721cbc80a51c07fea88351b5df041de011e541fc6e398275ad27053af168cfe",
+          "sha256": "a72440eb0d8c825272fd3405fe2915a7c519947366352ef6dcae6f1783dd6764",
           "legacy_source": {
             "file": "JAG-02-Admin-UI-Manual.docx",
             "table": 612,
