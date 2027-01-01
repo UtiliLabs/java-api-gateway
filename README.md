@@ -3,10 +3,17 @@
   <img src=".github/readme/hero.svg" alt="JAG Java Application Gateway — Every flow, in one view. Route, secure and trace enterprise integrations from a single console." width="100%">
 </p>
 
+<h1 align="center">JAG – Java Application Gateway</h1>
+
 <p align="center">
-  <b>Java Application Gateway · 기업용 통합 연계 미들웨어 (Enterprise Integration Gateway)</b><br>
+  <b>기업용 통합 연계 미들웨어 · API Gateway · MCI · EAI · FEP</b><br>
   WAR 하나와 PostgreSQL만으로 HTTP · TCP · Kafka · RabbitMQ · 파일 · DB · EDI 거래를 중계하고,<br>
   등록 · 승인 · 반영 · 추적까지 연계 운영의 모든 일을 콘솔 하나에서 끝냅니다.
+</p>
+
+<p align="center">
+  <i>Enterprise integration gateway and API gateway built on Java and Spring Boot.<br>
+  Route, secure and trace HTTP, TCP, Kafka, RabbitMQ, SFTP, JDBC and EDI flows from a single console.</i>
 </p>
 
 <p align="center">
