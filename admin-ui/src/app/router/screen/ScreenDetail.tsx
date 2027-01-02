@@ -1,4 +1,5 @@
 import {managedAuditScreens, logRegistrationScreens, auditColumns, auditValues, storedValue} from '../../../shared/ui/tables/audit-columns';
+import {FileLogPage} from '../../../features/log-settings/components/FileLogPage';
 import {DbLogException} from '../../../features/log-settings/components/DbLogException';
 import {DbLogPolicy} from '../../../features/log-settings/components/DbLogPolicy';
 import * as React from 'react';
@@ -90,7 +91,7 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   const {screen, port} = props;
   const syncItem=port.pendingDeployment && props.tabAvailable?.('sync-management')
     ? (kind:string,code:string,revision:number)=><ItemSync kind={kind} key={JSON.stringify([screen.id,kind,code,revision])} port={port.pendingDeployment!}
-        menu={screen.id} code={code} revision={revision} title={key=>screens.find(s=>s.id===key)?.title ?? key}
+        menu={screen.id==='log-settings-file'?'log-settings':screen.id} code={code} revision={revision} title={key=>screens.find(s=>s.id===key)?.title ?? key}
         result={props.tabAvailable?.('deployment-history') ? id=>props.route('deployment-history',undefined,id) : undefined}/>
     : undefined;
   const d = state.dialog;
@@ -102,6 +103,12 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   const exceptionDetail = isDb && d?.row && d.row[0] !== 'LOG-DEFAULT';
   // 환경 공통 정책(LOG-DEFAULT)은 저장 방식·보존·적재 설정을 가진 전용 상세·수정 화면이다.
   const defaultPolicy = isDb && d?.mode === 'detail' && d.row?.[0] === 'LOG-DEFAULT';
+  if (d && screen.id==='log-settings-file' && port.fileLog) {
+    if (d.row && !d.row.logCode) return <p role="alert">파일 로그 정책을 목록에서 다시 선택하세요.</p>;
+    return <FileLogPage key={d.row?.logCode??'create'} id={d.row?.logCode} port={port.fileLog}
+      syncItem={syncItem} guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
   if (d?.gidOrder && screen.id==='value-extraction' && port.gidOrder) {
     return <GidOrderPage port={port.gidOrder} syncItem={syncItem} guard={props.onGuard} leave={props.requestLeave}
       close={message=>{close();if(message) update({message});void load();}}/>;
@@ -210,6 +217,7 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
     <DbLogException
       port={port.dbException}
       id={d!.row![0]}
+      syncItem={syncItem}
       metadata={metadataOf(d!.row!)}
       onGuard={props.onGuard}
       requestLeave={props.requestLeave}
@@ -221,6 +229,7 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
       port={port.dbLog}
       onCopy={state.exceptionCanCreate ? () => startException(true) : undefined}
       onClose={() => props.requestLeave(close)}
+      syncItem={syncItem}
       metadata={metadataOf(d!.row!)}
       onGuard={props.onGuard}
       requestLeave={props.requestLeave}

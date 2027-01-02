@@ -84,7 +84,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
     state.audit.get(
       trade || deployment || history ? shown.find(r => r[0] === row[trade ? transactionIdentity : 0]) || row : row
     );
-  const settingsForm = (screen.id==='communication-policies' && port.processing) ||
+  const settingsForm = (screen.id==='log-settings-file' && port.fileLog) || (screen.id==='communication-policies' && port.processing) ||
     (screen.id==='traffic-control' && port.traffic) ||
     (screen.id==='response-mapping' && port.responses && props.permissions?.can(screen.id,'request')) || (screen.id==='value-assignment' && port.assignments && props.permissions?.can(screen.id,'request')) || (screen.id==='value-validation' && port.validations && props.permissions?.can(screen.id,'request')) || (screen.id==='value-extraction' && port.valueItems && props.permissions?.can(screen.id,'request')) || (screen.id==='clients' && port.clients) || (screen.id==='auth-policies' && port.policies) || (screen.id==='scopes' && port.scopes);
   const edit = screen.editable || (!!settingsForm && !!props.permissions?.can(screen.id,'edit'));
@@ -130,9 +130,10 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
               {batch.actions}{pending.actions}
               {screen.id==='value-extraction' && port.gidOrder && can('view') &&
                 <button type="button" onClick={()=>open({mode:'detail',row:null,gidOrder:true})}>GID 설정</button>}
-              {screen.id === 'log-settings-file' && state.fileRetention && state.rows.some(r => r[0] === 'JAG-GATEWAY') && (
+              {screen.id === 'log-settings-file' && state.fileRetention && (port.fileLog || state.rows.some(r => r[0] === 'JAG-GATEWAY')) && (
                 <button type="button" title={state.fileRetention} onClick={() => {
-                  const row = state.rows.find(r => r[0] === 'JAG-GATEWAY');
+                  const row = port.fileLog ? Object.assign(['환경 공통'],{logCode:'FLOG-DEFAULT'})
+                    : state.rows.find(r => r[0] === 'JAG-GATEWAY');
                   if (row) open({mode: 'detail', row});
                 }}>보존 설정 보기</button>
               )}

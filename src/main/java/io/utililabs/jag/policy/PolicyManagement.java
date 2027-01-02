@@ -55,11 +55,18 @@ public abstract class PolicyManagement<T extends ConfigurationDocument> {
 
     /** 사용 중지 적용과 참조 해제를 재검사한다. 조회 권한이 없는 사용처의 이름을 반환하지 않는다. */
     public ConfigurationAuthority.Receipt retire(String code,long revision,long generation,String reason) {
+        return retire(code,revision,generation,reason,(_,_) -> {});
+    }
+
+    /** 하위 권한이 있는 메뉴는 같은 변경 트랜잭션에서 원본의 대상까지 검사한다. */
+    protected final ConfigurationAuthority.Receipt retire(String code,long revision,long generation,String reason,
+            java.util.function.BiConsumer<ManagementActor,T> verify) {
         ConfigurationCode.require(code);
         return guard.changeObject(menu+":delete",actor->{
             var item=authority.latest(actor,type,code);
             actor.requireObject(menu+":delete",item.id());
             RowRevision.require(item.revision(),revision);
+            verify.accept(actor,item.document());
             authority.impact(actor,item,generation);
             var current=authority.operating(actor);
             if (item.document().enabled() || current.find(type,code)

@@ -42,7 +42,13 @@ export async function readScreen(
     id === 'log-settings' ? port.dbException.read().catch(() => null) : Promise.resolve(null),
     id === 'deployment-history' && port.readDeploymentEvidence ? port.readDeploymentEvidence().catch(() => null) : Promise.resolve(null),
     // 파일 로그 보존·정리는 환경 공통 한 곳에서 정한다: 목록 위에 요약해 어디서 바꾸는지 보인다(FL04).
-    id === 'log-settings-file' && port.records
+    id === 'log-settings-file' && port.fileLog
+      ? port.fileLog.read('FLOG-DEFAULT').then(row=>{
+          const file=row.document.file;
+          return file ? {retentionDays:String(file.retentionDays),totalGb:String(file.maxTotalBytes/1e9),
+            compress:file.compressed?'사용':'미사용',cleanupTime:file.cleanupTime} : null;
+        }).catch(()=>null)
+      : id === 'log-settings-file' && port.records
       ? port.records.read('log-settings-file', 'JAG-GATEWAY').then(r => r.values).catch(() => null)
       : Promise.resolve(null),
   ]);
@@ -57,7 +63,7 @@ export async function readScreen(
     references,
     deployment,
     fileRetention: fileCommon
-      ? `파일 보존 ${fileCommon.retentionDays || '30'}일 · 인스턴스별 총 ${fileCommon.totalGb || '20'} GB 상한 · 지난 파일 압축 ${fileCommon.compress || '사용'} · 매일 ${fileCommon.cleanupTime || '03:00'} 정리`
+      ? `파일 보존 ${fileCommon.retentionDays || '—'}일 · 인스턴스별 총 ${fileCommon.totalGb || '—'} GB 상한 · 지난 파일 압축 ${fileCommon.compress || '—'} · 매일 ${fileCommon.cleanupTime || '—'} 정리`
       : undefined,
     exceptionCanCreate: !!exception?.permissions.includes('proc.create')
   };

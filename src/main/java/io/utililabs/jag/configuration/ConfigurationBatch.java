@@ -339,7 +339,8 @@ public final class ConfigurationBatch {
         if (input.schema()!=type.schema()) throw SafeFailure.invalid("schema","지원하지 않는 설정 형식입니다.");
         var next = java.util.Objects.requireNonNull(codec.read(type,input.schema(),input.json()));
         checkPrevious(actor,base,input,active,latest);
-        rule.check(actor,input.code(),next,latest);
+        if (origin==Origin.FORM) rule.checkForm(actor,input.code(),next,latest);
+        else rule.check(actor,input.code(),next,latest);
         String digest = revisions.digest(type,next,null);
         boolean changed = active==null || !digest.equals(active.digest());
         Long revision = latest==null ? null : latest.revision();

@@ -2987,6 +2987,10 @@ select.search-value {
   flex: 0 0 auto;
   width: 10em;
 }
+/* 시·분 전용 입력은 오전·오후와 시계 버튼이 떨어지지 않도록 내용 폭에 맞춘다. */
+.form-grid input[type='time'].time-minute {
+  max-width: 11em;
+}
 /* 초 단위 일시: 한국어(오전/오후)·영어(AM/PM) 표기 모두 잘리지 않는 폭. */
 .search-range input[type='datetime-local'] {
   width: 16.75em;

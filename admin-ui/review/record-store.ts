@@ -259,9 +259,9 @@ export function createRecordStore(
       r[5] = v.enabled;
     }
     if (screen === 'log-settings-file') {
-      // 파일 로그 수준은 승인 없이 보안 즉시 반영 경로로 모든 인스턴스에 바로 적용된다.
+      // 검토 대역에서 설정과 적용 레벨을 함께 표시한다.
       r[3] = v.level;
-      // 출처 = 실효 수준을 정한 곳(공통 코드 LOG_SOURCE). 종료 시각은 상세에서 보인다.
+      // 출처 = 실효 수준을 정한 곳(공통 코드 LOG_SOURCE).
       r[4] = v.kind;
       r[5] = '적용 완료';
     }
@@ -456,7 +456,7 @@ export function createRecordStore(
           tone: values.type === '긴급 차단' ? 'warning' : 'success'
         };
       if (screen === 'log-settings-file')
-        return {message: `${id} 파일 로그를 ${values.level}로 모든 인스턴스에 적용했습니다${values.until ? ` · ${values.until.replace('T', ' ')}에 이전 수준으로 자동 복귀` : ''}.`};
+        return {message: `${id} 파일 로그를 저장했습니다. 적용 상태를 확인하세요.`};
       if (screen === 'config-transfer')
         return {message: `${id} 패키지를 만들고 검증했습니다. 상세에서 [충돌 비교] 후 [변경 저장]으로 대상 환경에 저장합니다.`};
       return {message: `${id}을(를) 저장했습니다.`};
@@ -626,7 +626,7 @@ export function createRecordStore(
         }
         case 'log-settings-file:revert':
           table(screen).splice(table(screen).indexOf(r), 1);
-          return {message: `${id} 직접 지정을 없앴습니다. 모든 인스턴스가 상속 수준으로 돌아갔습니다.`, removed: true};
+          return {message: `${id} 직접 지정을 없앴습니다. 동기화 후 상위 설정을 따릅니다.`, removed: true};
         case 'notifications:resend':
           return {message: '최근 실패 0건 · 재발송할 알림이 없습니다.'};
         case 'service-controls:release':

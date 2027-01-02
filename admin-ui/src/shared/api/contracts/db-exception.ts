@@ -25,6 +25,7 @@ export interface ExceptionRecord {
   revision: number;
 }
 export interface ExceptionSnapshot {
+  sync?:boolean;
   common: DbLogSnapshot;
   revision: number;
   permissions: readonly string[];
@@ -32,13 +33,16 @@ export interface ExceptionSnapshot {
   records: readonly ExceptionRecord[];
 }
 export interface ExceptionCommand {
+  decision?:import('./db-policy').LogDecision;
   revision: number;
   commonRevision: number;
   previousId: string | null;
   values: ExceptionValues;
 }
 export interface DbExceptionPort {
-  read(): Promise<ExceptionSnapshot>;
+  read(id?:string|null): Promise<ExceptionSnapshot>;
+  search?:import('./validation').OptionSearch;
+  prepare?(command:ExceptionCommand):Promise<import('./db-policy').LogDecision>;
   validate(command: ExceptionCommand): Promise<void>;
   save(command: ExceptionCommand): Promise<ExceptionSnapshot>;
 }

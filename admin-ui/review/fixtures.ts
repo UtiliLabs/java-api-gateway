@@ -599,7 +599,7 @@ export const fixtures: Record<string, string[][]> = {
   'log-settings-file': [
     ['JAG-GATEWAY', '환경 공통', 'INFO', 'INFO', '환경 공통', '적용 완료'],
     ['ADH-0012', 'Adapter', 'DEBUG', 'DEBUG', 'Adapter', '적용 완료'],
-    ['TRX-ERP-0101', '처리 단계 거래', 'DEBUG', 'DEBUG', '처리 단계 거래', '적용 완료']
+    ['JAG-02', '인스턴스', 'WARN', 'WARN', '인스턴스', '적용 완료']
   ],
   // 공통 코드·메시지 목록은 시작 값 표에서 만든다. 두 곳에 같은 값을 적지 않는다.
   'common-codes': catalogFixture(codeSeed),

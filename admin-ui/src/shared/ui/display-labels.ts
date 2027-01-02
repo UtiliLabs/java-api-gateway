@@ -25,7 +25,8 @@ export function headingLabel(value: string) {
   return headings[value] || labels[value] || value;
 }
 export function stateLabel(value: string, field: string) {
-  if (!/상태|결과|통제|처리|적용|동기화/.test(field)) return value;
+  // 적용 레벨의 WARN은 장애 주의 상태가 아니라 파일 로거가 사용하는 수준 이름이다.
+  if (field === '적용 레벨' || !/상태|결과|통제|처리|적용|동기화/.test(field)) return value;
   if (value === 'UNKNOWN') return /거래|결과/.test(field) ? '결과 불명' : '상태 미확인';
   if (value === 'PENDING') return /적용|동기화/.test(field) ? '적용 대기' : '처리 대기';
   return labels[value] || value;

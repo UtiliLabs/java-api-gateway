@@ -1,3 +1,7 @@
+import {fileLogApi} from '../features/log-settings/api/file-log-api';
+import {databaseExceptionApi} from '../features/log-settings/api/db-exception-api';
+import {databasePolicyApi} from '../features/log-settings/api/db-policy-api';
+import {databaseLogList,fileLogList} from '../features/log-settings/api/log-list-api';
 import {channelRef,familyChannels} from '../shared/config/adapter-channels';
 import {adminAccountApi, accountList} from '../features/admin-accounts/api/admin-account-api';
 import {accountDetail} from '../features/admin-accounts/model/account-detail';
@@ -37,6 +41,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
   let environment = '';
   let rights = new Set<string>();
   const allowed = (key: string) => rights.has(key);
+  const dbLog=databasePolicyApi(http);
   const pending=pendingList(id=>screens.find(s=>s.id===id)?.title ?? id);
   const preferences = new TablePreferenceApi(http);
   let sessionEpoch = 0;
@@ -63,6 +68,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
   const records = (screen?: string) => screen === 'role-groups' ? groups.records : unconnectedPort.records!;
   return {
     ...unconnectedPort,
+    fileLog:fileLogApi(http),dbLog,dbException:databaseExceptionApi(http,dbLog),
     purpose: brand.purpose,
     theme: {primary: brand.primary, nav: brand.navigation},
     signIn: {
@@ -122,7 +128,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
       clients:clientList,'communication-policies':processingList,'traffic-control':trafficList,'response-mapping':responsePolicyList,'value-assignment':assignmentList,'value-validation':validationList,'value-extraction':valueItemList,scopes:scopeList,'auth-policies':policyList,instances:instanceList,'deployment-history':deploymentList,adapters:adapterList,apis:tradeList,'api-requests':approvalList(true),
       'admin-accounts':accountList,'role-groups':groups.source,'admin-audit':audit.source}),
     pages: createPagePort(http, {
-      'service-controls':controlList,
+      'log-settings':databaseLogList,'log-settings-file':fileLogList,'service-controls':controlList,
       clients:clientList,'communication-policies':processingList,'traffic-control':trafficList,'response-mapping':responsePolicyList,'value-assignment':assignmentList,'value-validation':validationList,'value-extraction':valueItemList,scopes:scopeList,'auth-policies':policyList,instances:instanceList,'sync-management':pending,'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
       'admin-accounts': accountList, 'role-groups': groups.source, 'admin-audit': audit.source
     }),
@@ -142,7 +148,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     },
     menus: menuApi(http, allowed),
     catalog: catalogApi(http, allowed),
-    workbook: settingsWorkbookApi(http,{'service-controls':controlList.fields,clients:clientList.fields,'communication-policies':processingList.fields,'traffic-control':trafficList.fields,'response-mapping':responsePolicyList.fields,'value-assignment':assignmentList.fields,'value-validation':validationList.fields,'value-extraction':valueItemList.fields,scopes:scopeList.fields,'auth-policies':policyList.fields,adapters:adapterList.fields,apis:tradeList.fields,
+    workbook: settingsWorkbookApi(http,{'log-settings':databaseLogList.fields,'log-settings-file':fileLogList.fields,'service-controls':controlList.fields,clients:clientList.fields,'communication-policies':processingList.fields,'traffic-control':trafficList.fields,'response-mapping':responsePolicyList.fields,'value-assignment':assignmentList.fields,'value-validation':validationList.fields,'value-extraction':valueItemList.fields,scopes:scopeList.fields,'auth-policies':policyList.fields,adapters:adapterList.fields,apis:tradeList.fields,
       'common-codes':catalogFields,'common-messages':catalogFields}),
     account: {
       ...self,

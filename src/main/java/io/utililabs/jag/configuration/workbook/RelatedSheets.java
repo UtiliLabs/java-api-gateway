@@ -22,7 +22,7 @@ final class RelatedSheets {
         if (edit && keys.isEmpty()) throw CatalogForm.invalid("수정할 수 있는 검색 결과가 없습니다.");
         var tabs = new ArrayList<ExcelTable.SheetData<?>>();
         var meta = List.of(List.of("formVersion",CatalogForm.VERSION),List.of("environment",actor.environment()),
-                List.of("menu",template.type().menu()),List.of("kind",edit ? CatalogForm.EDIT : CatalogForm.NEW),
+                List.of("menu",template.workbookId()),List.of("kind",edit ? CatalogForm.EDIT : CatalogForm.NEW),
                 List.of("objects",Integer.toString(keys.size())));
         tabs.add(CatalogForm.tab("META",List.of("항목","값"),List.of(24,38),meta,1));
         tabs.add(TemplateGuide.sheet(template,edit));
@@ -96,7 +96,7 @@ final class RelatedSheets {
     }
 
     static Parsed parse(SettingsTemplate<?> template,byte[] file,ExcelInput.Limits limits,String environment) {
-        return parse(template,template.type().menu(),file,limits,environment);
+        return parse(template,template.workbookId(),file,limits,environment);
     }
 
     static Parsed parse(WorkbookShape<?> template,String menu,byte[] file,ExcelInput.Limits limits,String environment) {

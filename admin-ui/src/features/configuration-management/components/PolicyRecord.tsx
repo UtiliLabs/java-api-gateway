@@ -26,7 +26,7 @@ export interface PolicyProps<P> {
   guard:(dirty:boolean,busy:boolean)=>void;leave:(action:()=>void)=>void;
 }
 interface Props<D> extends PolicyProps<Port<D>> {
-  initial:D;title:string;subject:string;kind:string|((doc:D)=>string);hideDescription?:boolean;readTrial?:(doc:D)=>boolean;fields:Render<D>;sections:Render<D>;
+  initial:D;title:string;subject:string;kind:string|((doc:D)=>string);hideDescription?:boolean;hideName?:boolean;readTrial?:(doc:D)=>boolean;fields:Render<D>;sections:Render<D>;
   invalid?:(doc:D)=>string|undefined;
   fixedStatus?:(doc:D)=>boolean;copyFields?:(doc:D)=>D;restore?:(doc:D)=>D;
   trial?:(input:Input<D>,disabled:boolean,failure:(e:unknown)=>void)=>React.ReactNode;
@@ -34,7 +34,7 @@ interface Props<D> extends PolicyProps<Port<D>> {
 
 /** 정책별 편집 필드와 별개로 상세·권한·변경 검증·신청·동기화·삭제의 흐름을 일치시킨다. */
 export function PolicyRecord<D extends Base>({port,id,guard,leave,close,syncItem,initial,title,subject,kind,
-  fields,sections,trial,invalid,fixedStatus,hideDescription,readTrial,copyFields,restore}:Props<D>) {
+  fields,sections,trial,invalid,fixedStatus,hideDescription,hideName,readTrial,copyFields,restore}:Props<D>) {
   const [original,load]=useState<Detail<D>>();
   const [code,identify]=useState(id??'');
   const [doc,set]=useState(initial);
@@ -91,7 +91,7 @@ export function PolicyRecord<D extends Base>({port,id,guard,leave,close,syncItem
         <fieldset className="form-grid" disabled={!editing || disabled}>
           <label>{subject} ID<input required aria-required="true" maxLength={64} disabled={!!id && !copy} value={code}
             onChange={e=>{identify(e.target.value);changed();}}/></label>
-          <label>{subject} 이름<input required aria-required="true" value={doc.name} onChange={e=>update({name:e.target.value})}/></label>
+          {!hideName && <label>{subject} 이름<input required aria-required="true" value={doc.name} onChange={e=>update({name:e.target.value})}/></label>}
           {doc.direction!==undefined && <label>방향<select required aria-required="true" value={doc.direction} onChange={e=>update({direction:e.target.value})}>
             <option value="">선택하세요</option><CodeOptions group="VALUE_DIRECTION"/></select></label>}
           <label>사용 여부<select value={doc.enabled?'Y':'N'} disabled={!!original && !copy && (!original.status || fixedStatus?.(doc))}

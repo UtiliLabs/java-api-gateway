@@ -32,6 +32,7 @@ export type Row = readonly string[] & {
   readonly objectId?: string;
   /** 응답 정책과 오류 메시지는 각각 독립된 설정이다. */
   readonly processingKind?: import('./contracts/communication').ProcessingKind;
+  readonly logCode?:string;
   readonly trafficKind?: 'POLICY'|'GROUP';
   readonly responseKind?: 'CODE'|'MESSAGE';
 };
@@ -88,6 +89,7 @@ export interface UiPort {
   readonly gidOrder?: import('./contracts/value-item').GidPort;
   readonly validations?: import('./contracts/validation').ValidationPort;
   readonly processing?: import('./contracts/communication').ProcessingPort;
+  readonly fileLog?:import('./contracts/file-log').FileLogPort;
   readonly traffic?: import('./contracts/traffic').TrafficPort;
   readonly responses?: import('./contracts/response-policy').ResponsePort;
   readonly assignments?: import('./contracts/assignment').AssignmentPort;

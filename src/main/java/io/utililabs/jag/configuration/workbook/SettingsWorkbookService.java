@@ -49,7 +49,13 @@ public final class SettingsWorkbookService {
         this.audit=audit;
         this.codes=codes;
         this.messages=messages;
-        this.templates=templates.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(t->t.type().menu(),t->t));
+        this.templates=templates.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(t->t.workbookId(),t->t));
+    }
+
+    // 등록된 양식의 소유 메뉴만 권한 키로 쓴다. URL과 META는 탭별 양식 ID로 분리한다.
+    private String owner(String menu) {
+        var form=template(menu);
+        return form==null ? menu : form.type().menu();
     }
 
     private SettingsTemplate<?> template(String menu) {
@@ -68,7 +74,7 @@ public final class SettingsWorkbookService {
     public Layout layout(String menu) {
         var template = template(menu);
         boolean code = "common-codes".equals(menu);
-        if (drafts.containsKey(menu)) return guard.readScoped(menu+":view",actor->{
+        if (drafts.containsKey(menu)) return guard.readScoped(owner(menu)+":view",actor->{
             var shape=drafts.get(menu).shape(actor,authority.operating(actor));
             return new Layout(menu,shape.title(),CatalogForm.VERSION,
                     shape.tabs().stream().<Sheet>map(tab->new Sheet(tab.name(),tab.name(),tab.guide(),
@@ -76,12 +82,12 @@ public final class SettingsWorkbookService {
                             RelatedSheets.fields(tab,false).size())).toList(),
                     List.of("실행·예약·승인 내역은 편집 양식에서 제외합니다."),limits().bytes());
         });
-        if (template!=null) return guard.readScoped(menu+":view",_ -> new Layout(menu,template.title(),
+        if (template!=null) return guard.readScoped(owner(menu)+":view",_ -> new Layout(menu,template.title(),
                 CatalogForm.VERSION,template.tabs().stream().<Sheet>map(tab -> new Sheet(tab.name(),tab.name(),tab.guide(),
                 tab.columns().getFirst().title()+("DATA".equals(tab.name())?"":" + 행 키"),
                 RelatedSheets.fields(tab,true).size(),RelatedSheets.fields(tab,false).size())).toList(),
                 List.of("비밀 원문·실행 상태·승인 및 적용 이력은 편집 양식에서 제외합니다."),limits().bytes()));
-        return guard.readScoped(menu+":view", _ -> new Layout(menu,CatalogForm.title(code),CatalogForm.VERSION,
+        return guard.readScoped(owner(menu)+":view", _ -> new Layout(menu,CatalogForm.title(code),CatalogForm.VERSION,
                 List.<Sheet>of(new Sheet("DATA",CatalogForm.title(code),"항목 1개 = 1행 · 신규는 기준 revision 제외",
                         "식별 코드",CatalogForm.KEYS.size(),CatalogForm.NEW_COLUMNS)),
                 List.of("보호 여부·변수·참조 수·적용 상태는 서버에서 관리합니다."),limits().bytes()));
@@ -102,7 +108,7 @@ public final class SettingsWorkbookService {
     /** 권한 확인 후에만 본문을 읽고 압축 해제 전부터 동시 메모리 사용을 제한한다. */
     public <T> T process(String menu,Supplier<Upload> source,java.util.function.Function<Upload,T> handler) {
         template(menu); // 미등록 경로의 파일은 본문을 읽기 전에 거부한다.
-        guard.readScoped(menu+":import", _ -> true);
+        guard.readScoped(owner(menu)+":import", _ -> true);
         if (!parsing.tryAcquire()) throw SafeFailure.limited();
         try {
             var input = source.get();
@@ -131,7 +137,7 @@ public final class SettingsWorkbookService {
         boolean code = "common-codes".equals(menu);
         // 빈 양식은 기존 설정·행·참조를 읽지 않는다. 기존 파일에는 조회·내려받기·수정의 교집합을 적용한다.
         java.util.function.Function<ManagementActor,Generated> generate=actor -> {
-            var scope = edit ? ObjectActions.download(actor,menu,true,false) : ObjectActions.of(actor,menu);
+            var scope = edit ? ObjectActions.download(actor,owner(menu),true,false) : ObjectActions.of(actor,owner(menu));
             var environment = actor.environment();
             var policy = limits();
             if (!edit && !scope.create()) throw SafeFailure.forbidden();
@@ -150,9 +156,9 @@ public final class SettingsWorkbookService {
             var data = CatalogForm.file(code,edit,environment,rows,Math.min(output(),policy.bytes()));
             return new Generated(scope,new CatalogExport.File(data,rows.size()));
         };
-        var generated=edit ? guard.report(menu,generate) : guard.registrationForm(menu,generate);
-        return guard.changeObject(menu+(edit?":export":":edit"),actor -> {
-            var current=edit ? ObjectActions.download(actor,menu,true,false) : ObjectActions.of(actor,menu);
+        var generated=edit ? guard.report(owner(menu),generate) : guard.registrationForm(owner(menu),generate);
+        return guard.changeObject(owner(menu)+(edit?":export":":edit"),actor -> {
+            var current=edit ? ObjectActions.download(actor,owner(menu),true,false) : ObjectActions.of(actor,owner(menu));
             if (!generated.scope.equals(current) || !edit && !current.create()) throw SafeFailure.forbidden();
             audit.record(actor, AuditEntry.of(AuditAction.EXPORT,menu,null,menu)
                     .summary(edit ? "설정 전체 양식 "+generated.file.count()+"행" : "신규 등록 양식"));
@@ -169,7 +175,7 @@ public final class SettingsWorkbookService {
     private DraftSheets.Result draft(String menu,Upload upload,String reason) {
         var store=drafts.get(menu);
         // 압축 파일은 환경 잠금을 잡기 전에 처리한다. 잠금 이후 원본·권한·시각은 다시 읽는다.
-        var owner=guard.readScoped(menu+":import",actor->actor);
+        var owner=guard.readScoped(owner(menu)+":import",actor->actor);
         var form=RelatedSheets.parse(store.shape(owner,active.current()),menu,upload.file(),limits(),owner.environment());
         java.util.function.Function<ManagementActor,DraftSheets.Result> run=actor->{
             if (!owner.environment().equals(actor.environment()) || !owner.sessionId().equals(actor.sessionId())
@@ -182,16 +188,16 @@ public final class SettingsWorkbookService {
                     .reason(reason).summary("편집 자료 "+result.ids().size()+"건 저장"));
             return result;
         };
-        return reason==null?guard.readScoped(menu+":import",run):guard.changeObject(menu+":import",run);
+        return reason==null?guard.readScoped(owner(menu)+":import",run):guard.changeObject(owner(menu)+":import",run);
     }
 
     private Prepared review(String menu,Upload upload) {
         var template = template(menu);
         boolean code = "common-codes".equals(menu);
-        String environment = guard.readScoped(menu+":import",value -> value.environment());
+        String environment = guard.readScoped(owner(menu)+":import",value -> value.environment());
         var form = template==null ? CatalogForm.parse(upload.file(),limits(),menu,environment) : null;
         var related = template==null ? null : RelatedSheets.parse(template,upload.file(),limits(),environment);
-        return guard.readScoped(menu+":import",actor -> {
+        return guard.readScoped(owner(menu)+":import",actor -> {
             if (!environment.equals(actor.environment())) throw SafeFailure.forbidden();
             WorkbookRows rows = template==null ? new CatalogRows(form,code,actor,reader) :
                     new RelatedRows(related,template.forWorkbook(actor),actor,reader);
@@ -239,7 +245,7 @@ public final class SettingsWorkbookService {
         var rows = review.issues().stream().map(i -> List.of(i.sheet(),Integer.toString(i.row()),i.column(),i.cause(),i.fix())).toList();
         var sheet = CatalogForm.tab("ERRORS",List.of("시트","행","열","원인","해결 방법"),List.of(16,10,24,65,55),rows,1);
         var file = new CatalogExport.File(ExcelTable.workbook(List.of(sheet),output()),rows.size());
-        return guard.changeObject(menu+":import",actor -> {
+        return guard.changeObject(owner(menu)+":import",actor -> {
             audit.record(actor, AuditEntry.of(AuditAction.EXPORT,menu,null,menu)
                     .summary("설정 양식 검증 오류 "+rows.size()+"건"));
             return file;
@@ -255,7 +261,7 @@ public final class SettingsWorkbookService {
         var prepared = review(menu,upload);
         if (!prepared.review().issues().isEmpty() || prepared.evidence()==null || !prepared.review().validationId().equals(upload.validationId()))
             throw SafeFailure.conflict("EXCEL.STALE","파일이나 설정이 변경되었습니다. 다시 검증하세요.");
-        return guard.changeObject(menu+":import",actor -> {
+        return guard.changeObject(owner(menu)+":import",actor -> {
             var result = batch.save(actor,prepared.inputs(),prepared.evidence(),true,reason,submission,Boolean.TRUE.equals(upload.immediate()));
             var ids = result.saved().stream().map(value -> value.code()).toList();
             audit.record(actor,AuditEntry.of(AuditAction.IMPORT,menu,null,menu).reason(reason)

@@ -80,6 +80,9 @@ public interface SettingsTemplate<T extends ConfigurationDocument> extends Workb
 
     /** 업무 유형과 메뉴, 스키마의 권위다. */
     ConfigurationType<T> type();
+    /** 탭마다 양식을 구별해도 행위 권한은 저장 유형의 소유 메뉴로 판단한다. */
+    default String workbookId() { return type().menu(); }
+
     /** 유형이 여러 개인 메뉴도 권한·승인·자료형이 같은 정의만 한 양식으로 다룬다. */
     default ConfigurationType<T> typeFor(Row row) { return type(); }
 

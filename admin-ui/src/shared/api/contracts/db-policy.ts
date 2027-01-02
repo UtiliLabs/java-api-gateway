@@ -59,7 +59,15 @@ export interface RetentionImpact {
    */
   digest: string;
 }
+/** 확인 창을 열 때 서버가 계산한 결재 조건과 같은 입력의 검증 증거다. */
+export interface LogDecision {
+  evidence:import('./value-item').ValueEvidence;
+  reason:string;
+  immediate:boolean;
+}
 export interface DbLogSnapshot {
+  result?:string;
+  sync?:boolean;
   id: 'LOG-DEFAULT';
   revision: number;
   active: DbLogValues;
@@ -69,12 +77,14 @@ export interface DbLogSnapshot {
   cleanup?: DbLogCleanup;
 }
 export interface DbLogCommand {
+  decision?:LogDecision;
   revision: number;
   values: DbLogValues;
   /** 보존 단축 저장일 때 확인한 미리보기의 digest. 없거나 다르면 서버가 409로 거절한다. */
   previewDigest?: string;
 }
 export interface DbLogPort {
+  prepare?(command: DbLogCommand): Promise<LogDecision>;
   read(): Promise<DbLogSnapshot>;
   validate(command: DbLogCommand): Promise<void>;
   save(command: DbLogCommand): Promise<DbLogSnapshot>;

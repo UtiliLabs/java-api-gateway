@@ -1,3 +1,5 @@
+import type {LogDecision} from '../../../shared/api/contracts/db-policy';
+import {LogDecisionFields,decisionLabel} from './LogDecisionFields';
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
@@ -30,6 +32,7 @@ interface Props {
   onClose: () => void;
   /** 상세 아래 '등록 및 수정 정보' 섹션(서버 감사 값). */
   metadata?: React.ReactNode;
+  syncItem?:(kind:string,code:string,revision:number)=>React.ReactNode;
   port: DbLogPort;
   onGuard: (dirty: boolean, saving: boolean) => void;
   requestLeave: (action: () => void) => void;
@@ -39,6 +42,7 @@ interface State {
   impact: RetentionImpact | null;
   /** 예상 삭제 대상을 확인했다는 체크. */
   ack: boolean;
+  decision?:LogDecision;
   snapshot: DbLogSnapshot | null;
   values: DbLogValues | null;
   busy: boolean;
@@ -179,7 +183,7 @@ export class DbLogPolicy extends React.Component<Props, State> {
     this.locked = true;
     this.props.onGuard(true, true);
     this.setState({busy: true, error: '', message: ''});
-    const cmd: DbLogCommand = {revision: s.revision, values: {...v}, ...(this.state.impact ? {previewDigest: this.state.impact.digest} : {})};
+    const cmd: DbLogCommand = {...(this.state.decision && save ? {decision:this.state.decision}:{}),revision: s.revision, values: {...v}, ...(this.state.impact ? {previewDigest: this.state.impact.digest} : {})};
     try {
       if (save) {
         const snapshot = await this.props.port.save(cmd);
@@ -192,7 +196,7 @@ export class DbLogPolicy extends React.Component<Props, State> {
             confirm: false,
             busy: false,
             attempted: null,
-            message: '저장했습니다. 적용하기 전까지는 현재 설정으로 운영합니다.'
+            message: snapshot.result ?? '저장했습니다. 적용 상태를 확인하세요.'
           });
         }
       } else {
@@ -221,12 +225,13 @@ export class DbLogPolicy extends React.Component<Props, State> {
     const s = this.state.snapshot,
       v = this.state.values;
     if (!s || !v || this.locked) return;
-    if (!retentionShortened(s.active, v)) return this.setState({confirm: true, impact: null, ack: false, error: ''});
     this.locked = true;
-    this.setState({busy: true, error: ''});
+    this.setState({busy: true, error: '',decision:undefined});
     try {
-      const impact = await this.props.port.previewRetention({revision: s.revision, values: {...v}});
-      if (this.alive) this.setState({busy: false, confirm: true, impact, ack: false});
+      const command={revision:s.revision,values:{...v}};
+      const decision=await this.props.port.prepare?.(command);
+      const impact=retentionShortened(s.active,v)?await this.props.port.previewRetention(command):null;
+      if (this.alive) this.setState({busy:false,confirm:true,impact,ack:false,decision});
     } catch (e) {
       if (this.alive) this.setState({busy: false, error: e instanceof Error ? e.message : '삭제 대상을 계산하지 못했습니다.'});
     } finally {
@@ -297,6 +302,9 @@ export class DbLogPolicy extends React.Component<Props, State> {
             />
           </Section>
         ))}
+        {s.sync && this.props.syncItem && <Section title="변경·적용 처리">
+          {this.props.syncItem('LOG',s.id,s.revision)}
+        </Section>}
         {this.props.metadata}
       </>
     );
@@ -372,7 +380,7 @@ export class DbLogPolicy extends React.Component<Props, State> {
             />
             <label>
               정리 시간 (KST)
-              <input type="time" aria-required="true" value={v.cleanupTime} onChange={e => this.change('cleanupTime', e.target.value)} />
+              <input className="time-minute" type="time" aria-required="true" value={v.cleanupTime} onChange={e => this.change('cleanupTime', e.target.value)} />
               <small className="fine">매일 이 시각에 한 번 실행합니다.</small>
             </label>
           </FormSection>
@@ -447,9 +455,12 @@ export class DbLogPolicy extends React.Component<Props, State> {
                     ? '보존 기간이 짧아집니다. 적용되면 아래 기간의 기록이 정리 시간에 지워집니다.'
                     : '저장 후 적용 상태를 확인하세요. 지난 기록은 바뀌지 않습니다.'
                 }
-                confirmDetails={this.state.impact ? this.impactView(this.state.impact) : undefined}
-                confirmBlocked={!!this.state.impact && !this.state.ack}
-                confirmLabel="저장"
+                confirmDetails={this.state.impact || this.state.decision ? <>
+                  {this.state.impact && this.impactView(this.state.impact)}
+                  {this.state.decision && <LogDecisionFields value={this.state.decision} change={decision=>this.setState({decision})}/>}
+                </> : undefined}
+                confirmBlocked={(!!this.state.impact && !this.state.ack) || (!!this.state.decision && !this.state.decision.reason.trim())}
+                confirmLabel={decisionLabel(this.state.decision)}
                 recovery={
                   <button type="button" onClick={() => this.props.requestLeave(() => void this.load())}>
                     최신 설정 조회

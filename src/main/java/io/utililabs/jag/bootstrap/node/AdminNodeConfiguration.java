@@ -49,6 +49,7 @@ import org.springframework.core.env.Environment;
         io.utililabs.jag.policy.assignment.management.AssignmentWorkbookTemplate.class,
         io.utililabs.jag.policy.validation.management.ValidationImportRule.class,
         io.utililabs.jag.policy.communication.management.CommunicationManagementConfiguration.class,
+        io.utililabs.jag.logconfig.management.LogManagementConfiguration.class,
         io.utililabs.jag.traffic.management.TrafficQuery.class,
         io.utililabs.jag.traffic.management.TrafficManagement.class,
         io.utililabs.jag.traffic.management.web.TrafficController.class,

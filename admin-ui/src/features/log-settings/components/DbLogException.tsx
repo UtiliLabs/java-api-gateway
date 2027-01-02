@@ -1,4 +1,7 @@
 import * as React from 'react';
+import type {LogDecision} from '../../../shared/api/contracts/db-policy';
+import {PolicyPicker} from '../../../shared/ui/forms/PolicyPicker';
+import {LogDecisionFields,decisionLabel} from './LogDecisionFields';
 import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {CodeBookContext, type CodeBook} from '../../../shared/codes/code-book';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
@@ -29,8 +32,10 @@ interface Props {
   initialCopy?: boolean;
   /** 상세 아래 '등록 및 수정 정보' 섹션(서버 감사 값). */
   metadata?: React.ReactNode;
+  syncItem?:(kind:string,code:string,revision:number)=>React.ReactNode;
 }
 interface State {
+  decision?:LogDecision;
   snapshot: ExceptionSnapshot | null;
   values: ExceptionValues | null;
   mode: 'detail' | 'create' | 'copy' | 'edit';
@@ -79,7 +84,7 @@ export class DbLogException extends React.Component<Props, State> {
     this.locked = true;
     this.setState({busy: true, error: ''});
     try {
-      const snapshot = await this.props.port.read();
+      const snapshot = await this.props.port.read(this.props.id);
       const item = this.props.id ? snapshot.records.find(r => r.values.id === this.props.id) : null;
       if (this.props.id && !item) throw new DbLogError(409, '예외 정책을 찾지 못했습니다. 목록에서 다시 조회하세요.');
       const values = item ? {...item.values} : emptyException();
@@ -128,7 +133,7 @@ export class DbLogException extends React.Component<Props, State> {
       if (this.props.id) void this.load();
       else this.props.onClose();
     });
-  private execute = async (save: boolean) => {
+  private execute = async (save: boolean, prepare=false) => {
     const s = this.state.snapshot,
       v = this.state.values;
     if (!s || !v || this.locked || this.state.uncertain) return;
@@ -136,13 +141,20 @@ export class DbLogException extends React.Component<Props, State> {
     this.props.onGuard(this.dirty(v), true);
     this.setState({busy: true, error: '', message: ''});
     const command: ExceptionCommand = {
+      ...(save && this.state.decision ? {decision:this.state.decision}:{}),
       revision: s.revision,
       commonRevision: s.common.revision,
       previousId: this.state.mode === 'edit' ? this.props.id : null,
       values: {...v}
     };
     try {
-      if (save) {
+      if (prepare) {
+        const decision=await this.props.port.prepare?.(command);
+        if (this.alive) {
+          this.props.onGuard(this.dirty(v),false);
+          this.setState({decision,confirm:true,busy:false});
+        }
+      } else if (save) {
         await this.props.port.save(command);
         if (this.alive) {
           this.props.onGuard(false, false);
@@ -200,6 +212,9 @@ export class DbLogException extends React.Component<Props, State> {
         <Section title="기록 방식" caption="비운 항목은 공통 정책(LOG-DEFAULT)을 따릅니다.">
           <DetailTable label="기록 방식" columns={['항목', '이 정책', '실제 적용값']} rows={this.applied(s, v)} />
         </Section>
+        {s.sync && this.props.syncItem && <Section title="변경·적용 처리">
+          {this.props.syncItem('LOG',v.id,s.revision)}
+        </Section>}
         {this.props.metadata}
       </>
     );
@@ -214,7 +229,7 @@ export class DbLogException extends React.Component<Props, State> {
         noValidate
         onSubmit={ev => {
           ev.preventDefault();
-          if (!busy && !uncertain && canSave) this.setState({confirm: true, error: ''});
+          if (!busy && !uncertain && canSave) void this.execute(false,true);
         }}
       >
         <RequiredNote text="저장 후 적용 상태를 확인하세요." />
@@ -235,7 +250,8 @@ export class DbLogException extends React.Component<Props, State> {
                 <CodeOptions group="LOG_SCOPE" only={['ADAPTER', 'API']} />
               </select>
             </label>
-            <label>
+            {this.props.port.search ? <PolicyPicker label="대상" required key={v.kind} search={this.props.port.search}
+              direction={v.kind} disabled={fixed} value={v.targetId} change={targetId=>this.change({targetId})}/> : <label>
               대상
               <select value={v.targetId} aria-required={!fixed} disabled={fixed} onChange={ev => this.change({targetId: ev.target.value})}>
                 <option value="">선택하세요</option>
@@ -247,7 +263,7 @@ export class DbLogException extends React.Component<Props, State> {
                     </option>
                   ))}
               </select>
-            </label>
+            </label>}
           </FormSection>
           <FormSection title="기록 방식" note="상속을 고르거나 비워 두면 공통 정책(LOG-DEFAULT)을 따릅니다.">
             <LogModeField label="요청 저장" inherit value={v.requestMode} onChange={value => this.change({requestMode: value})} />
@@ -337,7 +353,10 @@ export class DbLogException extends React.Component<Props, State> {
                 saveLabel="저장"
                 confirmTitle={`${title.split(' · ')[0]} 확인`}
                 confirmMessage="저장 후 적용 상태를 확인하세요. 지난 로그는 바뀌지 않습니다."
-                confirmLabel="저장"
+                confirmDetails={this.state.decision && <LogDecisionFields value={this.state.decision}
+                  change={decision=>this.setState({decision})}/>}
+                confirmBlocked={!!this.state.decision && !this.state.decision.reason.trim()}
+                confirmLabel={decisionLabel(this.state.decision)}
                 recovery={
                   <button type="button" onClick={this.cancel}>
                     최신 내용 조회
