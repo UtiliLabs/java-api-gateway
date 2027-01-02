@@ -92,10 +92,10 @@ public final class ActivationCoordinator {
     public record Destination(String name,UUID boot) {}
 
     /** 미리보기와 확정에서 같은 대상을 계산한다. 확정 호출은 환경 잠금 다음에 노드 잠금을 얻는다. */
-    public List<Destination> destinations(String environment,boolean gatewayOnly,boolean lock) {
+    public List<Destination> destinations(String environment,boolean lock) {
         if (ledger.running(environment).isPresent() || ledger.waiting(environment).isPresent())
             throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.BUSY","진행 중인 적용이 끝나면 다시 확인하세요.");
-        return ledger.targets(environment,gatewayOnly,lock).stream().map(t->new Destination(t.name(),t.boot())).toList();
+        return ledger.targets(environment,lock).stream().map(t->new Destination(t.name(),t.boot())).toList();
     }
 
     /** 실제 작업에 배정된 기동 목록과 사전 확인 목록이 다르면 접수 트랜잭션을 취소한다. */
@@ -142,7 +142,7 @@ public final class ActivationCoordinator {
     /** 대기 작업을 시작한다. 대상이 없으면 저장된 변경을 적용 대기로 남기고 끝낸다. 진행 중이 되면 참이다. */
     private boolean start(String environment, Job job) {
         // 거래 자원을 열지 않는 관리 전용 노드는 거래 배포의 준비·전환 확인 대상이 아니다.
-        var targets = ledger.targets(environment, job.plan().needsGateway());
+        var targets = ledger.targets(environment,true);
         if (targets.isEmpty()) {
             ledger.finish(job.id(), JobState.FAILED, "NO_TARGET");
             return false;
@@ -179,21 +179,22 @@ public final class ActivationCoordinator {
         var failed = results.stream().filter(result -> result.state() == NodeResult.FAILED).findFirst().orElse(null);
         boolean ready = !results.isEmpty() && results.stream().allMatch(result -> result.state() == NodeResult.RUNNING);
         boolean lost = results.isEmpty() || results.stream().anyMatch(Result::gone);
-        if (ready && !lost && !job.expired()) {
+        boolean insufficient=ready && !lost && !job.expired() && !ledger.enough(environment,job);
+        if (ready && !lost && !job.expired() && !insufficient) {
             releases.activate(environment, active, job.plan().release(), changes(job.plan()));
             ledger.extend(job.id(),job.plan().policy()==null ? DeploymentPolicy.read(db,environment).confirmSeconds()
                     : job.plan().policy().confirmSeconds());
             wake(environment);
             return false;
         }
-        if (failed == null && !lost && !job.expired()) {
+        if (failed == null && !lost && !job.expired() && !insufficient) {
             return false;
         }
         // 하나라도 준비하지 못하면 아무도 바꾸지 않는다. 저장된 변경은 적용 대기로 남는다.
         ledger.abandon(job.id(), NodeResult.PENDING, NodeResult.TIMEOUT, "NOT_PREPARED");
         ledger.abandon(job.id(), NodeResult.RUNNING, NodeResult.FAILED, "CANCELLED");
         releases.state(job.plan().release(), ReleaseState.FAILED);
-        ledger.finish(job.id(), JobState.FAILED, failed != null ? failed.reason() : lost ? "NODE_LOST" : "TIMEOUT");
+        ledger.finish(job.id(), JobState.FAILED, insufficient ? "MINIMUM_NOT_READY" : failed != null ? failed.reason() : lost ? "NODE_LOST" : "TIMEOUT");
         return true;
     }
 

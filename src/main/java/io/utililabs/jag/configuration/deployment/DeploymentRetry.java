@@ -55,7 +55,7 @@ public final class DeploymentRetry {
             var decision = select(actor,job,releases.lock(actor.environment()),true);
             if (!decision.preview().equals(command.expected())) throw SafeFailure.conflict();
             var old = decision.source().plan();
-            var plan = new DeploymentPlan(DeploymentPlan.Cause.RETRY,text,old.changes(),old.base(),old.from(),old.release(),old.mode());
+            var plan = new DeploymentPlan(DeploymentPlan.Cause.RETRY,text,old.changes(),old.base(),old.from(),old.release(),old.mode(),null,old.minimum());
             var id = coordinator.retry(actor.environment(),actor.userId(),job,plan,decision.source().digest(),
                     decision.selected().stream().map(Selected::target).toList());
             audit.record(actor,AuditEntry.of(AuditAction.SYNC_ALL,"deployment-history",job,job.toString())
@@ -80,7 +80,7 @@ public final class DeploymentRetry {
                         JsonMapper.shared().readValue(row.getString(1),DeploymentPlan.class),row.getBytes(2)))
                 .optional().orElseThrow(()->SafeFailure.conflict("CONFIG.RETRY_STALE","현재 운영 세대의 최신 미확인 작업을 선택하세요."));
         var selected=db.sql("""
-                SELECT n.node_id,n.boot_id,n.node_name,n.lease_until>clock_timestamp() AND n.boot_id IS NOT NULL AS alive
+                SELECT n.node_id,n.boot_id,n.node_name,n.lease_until>clock_timestamp() AND n.boot_id IS NOT NULL AND n.service_port IS NOT NULL AND n.state<>'EXCLUDED' AS alive
                   FROM node_instance n
                  WHERE n.environment=:env AND EXISTS (
                        SELECT 1 FROM node_deployment_status s JOIN operation_job j ON j.job_id=s.job_id

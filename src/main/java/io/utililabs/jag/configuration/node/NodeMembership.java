@@ -134,7 +134,8 @@ public final class NodeMembership implements AutoCloseable {
         db.sql("""
                 UPDATE node_instance
                    SET boot_id = :boot, boot_generation = :generation, txid_hwm = CAST(:reserved AS bigint[]),
-                       software_version = :version, state = 'STARTING', ready = false, drain_state = NULL,
+                       software_version = :version, state = 'STARTING', ready = false,
+                       last_sync_attempt_at = NULL, last_sync_success_at = NULL,
                        applied_snapshot_id = NULL, applied_generation = NULL, last_error = NULL,
                        advertised_ip = CAST(:address AS inet), service_port = :gateway, management_port = :admin,
                        context_path = :context, business_connectors = CAST(:connectors AS jsonb),
@@ -168,9 +169,16 @@ public final class NodeMembership implements AutoCloseable {
                 .update() == 1;
     }
 
+    /** 중지 상태에서 재기동한 업무 서버는 명시적으로 복귀하기 전까지 신규 유입을 받지 않는다. */
+    public boolean drained(NodeIdentity identity) {
+        return db.sql("SELECT drain_state IS NOT NULL FROM node_instance WHERE node_id=:node AND boot_id=:boot")
+                .param("node",identity.id()).param("boot",identity.boot()).query(Boolean.class)
+                .optional().orElseThrow(NodeMembership::inUse);
+    }
+
     /** 정상 종료를 알린다. 다른 인스턴스가 하트비트 만료를 기다리지 않게 한다. */
     public void leave(NodeIdentity identity) {
-        db.sql("UPDATE node_instance SET state = 'OFFLINE', ready = false, lease_until = clock_timestamp()"
+        db.sql("UPDATE node_instance SET state = CASE WHEN state='EXCLUDED' THEN state ELSE 'OFFLINE' END, ready = false, lease_until = clock_timestamp()"
                 + " WHERE node_id = :node AND boot_id = :boot").param("node", identity.id()).param("boot", identity.boot()).update();
     }
 

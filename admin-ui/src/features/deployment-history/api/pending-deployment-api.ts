@@ -41,8 +41,8 @@ export function pendingDeploymentApi(http:AdminHttp,source:ListSource<PendingGro
       if (!plan?.evidence) throw Error('적용 계획을 확인할 수 없습니다.');
       return plan;
     },
-    execute:(scope,plan,reason,requestId,mode,schedule)=>http.send<{deployment?:string;approval?:string;cancelled:boolean}>(
-      'POST','deployments/pending/execute',{scope,expected:plan.evidence,reason,mode,schedule},{requestId}),
+    execute:(scope,plan,reason,requestId,mode,schedule,minimum)=>http.send<{deployment?:string;approval?:string;cancelled:boolean}>(
+      'POST','deployments/pending/execute',{scope,expected:plan.evidence,reason,mode,schedule,minimum},{requestId}),
     async result(id) {
       return (await http.get<{done:boolean}>(route`changes/${id}`)).done;
     }

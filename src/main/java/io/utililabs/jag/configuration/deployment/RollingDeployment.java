@@ -44,14 +44,19 @@ final class RollingDeployment {
     void advance(String environment,Job job,ReleaseStore.Active active,List<Result> results,int prepare,int confirm) {
         boolean moved=active.release().equals(job.plan().release());
         var current=results.stream().filter(r->r.node().equals(job.current())).findFirst().orElse(null);
+        boolean confirmed=current!=null && current.state()==NodeResult.SUCCESS && current.healthy();
         if (current==null || current.gone() || current.state()==NodeResult.FAILED || current.state()==NodeResult.UNKNOWN
-                || current.state()==NodeResult.TIMEOUT || job.expired()) {
+                || current.state()==NodeResult.TIMEOUT || job.expired() && !confirmed) {
             String reason=current==null || current.gone() ? "NODE_LOST" : job.expired() ? "TIMEOUT" : current.reason();
             fail(job,moved,reason==null?"NOT_CONFIRMED":reason);
             return;
         }
         if (!moved) {
             if (current.state()!=NodeResult.RUNNING) return;
+            if (!ledger.enough(environment,job)) {
+                fail(job,false,"MINIMUM_NOT_READY");
+                return;
+            }
             var changes=job.plan().changes().stream().map(c->new ReleaseStore.Change(c.object(),c.version(),c.menu())).toList();
             releases.activate(environment,active,job.plan().release(),changes);
             ledger.extend(job.id(),confirm);
@@ -63,8 +68,10 @@ final class RollingDeployment {
         if (next==null) {
             releases.state(job.plan().release(),ReleaseStore.ReleaseState.ACTIVE);
             ledger.finish(job.id(),JobState.SUCCESS,null);
+        } else if (!ledger.enough(environment,job)) {
+            fail(job,true,"MINIMUM_NOT_READY");
         } else if (next.gone()) {
-            fail(job,true,"NODE_LOST");
+            fail(job,true,"NEXT_NODE_LOST");
         } else {
             db.sql("UPDATE operation_job SET node_id=:node WHERE job_id=:job")
                     .param("node",next.node()).param("job",job.id()).update();
@@ -85,10 +92,9 @@ final class RollingDeployment {
         db.sql("""
                 UPDATE node_deployment_status SET status='UNKNOWN',reason_code='HEALTH_UNCONFIRMED'
                  WHERE job_id=:job AND node_id=:node AND status='SUCCESS'
-                   AND NOT EXISTS (SELECT 1 FROM node_instance n WHERE n.node_id=:node AND n.ready
-                        AND n.state='READY' AND n.boot_id=node_deployment_status.boot_id
-                        AND n.heartbeat_at>=node_deployment_status.acked_at AND n.lease_until>clock_timestamp())
-                """).param("job",job.id()).param("node",job.current()).update();
+                   AND :uncertain
+                """).param("job",job.id()).param("node",job.current())
+                .param("uncertain",!"MINIMUM_NOT_READY".equals(reason) && !"NEXT_NODE_LOST".equals(reason)).update();
         ledger.abandon(job.id(),NodeResult.PENDING,NodeResult.UNKNOWN,"ROLLING_HELD");
         ledger.abandon(job.id(),NodeResult.RUNNING,NodeResult.UNKNOWN,"NOT_CONFIRMED");
         releases.state(job.plan().release(),ReleaseStore.ReleaseState.PARTIAL);

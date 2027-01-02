@@ -21,6 +21,8 @@ export interface DeploymentEvidence {
   kind?: DeploymentKind;
   /** 예약 적용의 실행 예정 시각(ISO-8601). 실행 전에는 인스턴스 결과가 모두 대기다. */
   scheduledAt?: string;
+  /** 요청 시 고정한 최소 정상 업무 서버 수다. */
+  minimum?: number;
   /** 예약이 실행 전에 취소됐으면 true(새 적용이 먼저 실행되면 서버가 자동 취소한다). */
   cancelled?: boolean;
   /** RETRY: 다시 적용한 원래 적용 ID. ROLLBACK: 내용을 가져온 설정 버전. */

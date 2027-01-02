@@ -18,7 +18,7 @@ public final class InstanceRecovery {
     /** 기동 이력을 지우고 지금까지의 시각을 모두 쓴 것으로 기록한다. 이후 번호는 이전 번호보다 항상 뒤에 온다. */
     private static final String RELEASE = """
             UPDATE node_instance
-               SET boot_id = NULL, state = 'OFFLINE', ready = false, boot_generation = (boot_generation + :step) % 30000,
+               SET boot_id = NULL, state = CASE WHEN state='EXCLUDED' THEN state ELSE 'OFFLINE' END, ready = false, boot_generation = (boot_generation + :step) % 30000,
                    txid_hwm = (SELECT array_agg(GREATEST(used, CAST(extract(epoch FROM clock_timestamp()) * 1000 AS bigint))
                                                 ORDER BY slot)
                                  FROM unnest(txid_hwm) WITH ORDINALITY AS reserved(used, slot))

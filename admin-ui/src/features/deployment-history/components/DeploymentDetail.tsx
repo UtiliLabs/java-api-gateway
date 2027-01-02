@@ -41,6 +41,7 @@ export function DeploymentDetail({row, evidence, environment, serverView}: {row:
               .map((c, i) => [c, i === 4 && nodes && !serverView ? formatTimestamp(view[i]) : view[i]] as const)
               .filter(([c]) => c !== '적용 결과'),
             ['적용 구분', kind],
+            ...(evidence?.minimum ? [['요청 최소 정상 노드 수', evidence.minimum+'대'] as const] : []),
             ...(evidence?.scheduledAt ? [['예약 시각', formatTimestamp(evidence.scheduledAt)] as const] : []),
             ['적용 방식', evidence?.kind==='NODE_RESYNC'?'선택 인스턴스 재적재':rolling ? '순차 적용 (한 대씩 확인 후 다음)' : '전체 동시 적용'],
             ...(evidence?.fromVersion ? [['운영 설정 버전', `${evidence.fromVersion} → ${row[1]}`] as const] : [])

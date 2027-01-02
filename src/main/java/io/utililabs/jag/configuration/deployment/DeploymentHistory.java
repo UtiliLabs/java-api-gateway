@@ -70,7 +70,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
 
     /** 목표 세대가 아직 없으면 version은 null이다. 실패한 준비 작업은 운영 세대를 바꾸지 않는다. */
     public record Row(UUID id,String changes,Long version,String owner,OffsetDateTime requested,
-                      String state,int total,int done,int failed,int pending,int unknown,String reason,OffsetDateTime scheduled,String mode) {}
+                      String state,int total,int done,int failed,int pending,int unknown,String reason,OffsetDateTime scheduled,String mode,Integer minimum) {}
     private record Entry(Row row,UUID owner) {}
 
     /** 적용 작업과 대상 결과는 같은 환경과 권한 안에서만 읽는다. */
@@ -83,15 +83,16 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
                 .and("j.scope=:env AND j.kind='SYNC'","env",actor.environment());
         if (id!=null) query.and("j.job_id=:job","job",id);
         var page = query.pageOrExport(db,"j.job_id,"+SUMMARY+","+VERSION+",j.owner,j.created_at,"+STATE+
-                ",x.total,x.done,x.failed,x.pending,x.uncertain,j.last_error,j.scheduled_at,COALESCE(j.payload->>'mode','ALL')",SOURCE,
+                ",x.total,x.done,x.failed,x.pending,x.uncertain,j.last_error,j.scheduled_at,COALESCE(j.payload->>'mode','ALL'),"+
+                "CAST(COALESCE(j.payload->>'minimum',j.payload->'evidence'->>'minimum') AS integer)",SOURCE,
                 (r,i)->new Entry(new Row(r.getObject(1,UUID.class),r.getString(2),r.getObject(3,Long.class),null,
                         r.getObject(5,OffsetDateTime.class),r.getString(6),r.getInt(7),r.getInt(8),r.getInt(9),
-                        r.getInt(10),r.getInt(11),r.getString(12),r.getObject(13,OffsetDateTime.class),r.getString(14)),r.getObject(4,UUID.class)),maximum);
+                        r.getInt(10),r.getInt(11),r.getString(12),r.getObject(13,OffsetDateTime.class),r.getString(14),r.getObject(15,Integer.class)),r.getObject(4,UUID.class)),maximum);
         var labels = directory.labels(page.items().stream().map(Entry::owner).filter(Objects::nonNull).distinct().toList());
         return page.map(e -> {
             var r=e.row();
             return new Row(r.id(),r.changes(),r.version(),e.owner()==null?"SYSTEM":labels.getOrDefault(e.owner(),"확인 불가"),
-                    r.requested(),r.state(),r.total(),r.done(),r.failed(),r.pending(),r.unknown(),r.reason(),r.scheduled(),r.mode());
+                    r.requested(),r.state(),r.total(),r.done(),r.failed(),r.pending(),r.unknown(),r.reason(),r.scheduled(),r.mode(),r.minimum());
         });
     }
 
@@ -137,7 +138,8 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
                 column("설정 버전",16,Row::version),column("적용 요청자",25,Row::owner),
                 column("요청일시",23,r->ListReport.time(r.requested().toInstant())),
                 column("예약 시각",23,r->r.scheduled()==null?null:ListReport.time(r.scheduled().toInstant())),
-                column("적용 방식",20,r->label.apply("APPLY_MODE",r.mode())),column("처리 사유 코드",28,Row::reason),
+                column("적용 방식",20,r->label.apply("APPLY_MODE",r.mode())),column("요청 최소 정상 노드 수",23,Row::minimum),
+                column("처리 사유 코드",28,Row::reason),
                 column("적용 결과",46,r->r.total()==0?label.apply("DEPLOY_STATE",r.state()):"완료 "+r.done()+"/"+r.total()+" · 실패 "+r.failed()+" · 대기 "+r.pending()+" · 미확인 "+r.unknown()),
                 column("전체 대상",14,Row::total),column("적용 완료",14,Row::done),column("실패",12,Row::failed),
                 column("대기",12,Row::pending),column("미확인",12,Row::unknown),

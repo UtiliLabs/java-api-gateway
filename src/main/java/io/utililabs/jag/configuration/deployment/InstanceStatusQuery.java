@@ -32,9 +32,10 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
             CASE WHEN o.service_port IS NULL THEN 'NONE' WHEN NOT o.alive OR o.applied_generation IS NULL THEN 'UNKNOWN'
                  WHEN o.aligned THEN 'MATCH' ELSE 'MISMATCH' END
             """;
+    private static final String MANAGED="CASE WHEN o.state='EXCLUDED' THEN 'N' ELSE 'Y' END";
     private static final String STATE="""
             CASE WHEN NOT o.alive OR o.state='OFFLINE' THEN 'FAULT'
-                 WHEN o.state='DRAINING' OR o.drain_state IS NOT NULL THEN 'MAINTENANCE'
+                 WHEN o.service_port IS NOT NULL AND (o.state='DRAINING' OR o.drain_state IS NOT NULL) THEN 'MAINTENANCE'
                  WHEN o.aligned IS NOT TRUE OR o.state='STARTING' THEN 'SYNC_WAIT'
                  WHEN o.ready AND o.state='READY' THEN 'NORMAL' ELSE 'FAULT' END
             """;
@@ -44,7 +45,7 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
             """;
     private static final ListSchema SCHEMA=new ListSchema("name","o.object_id",
             ListField.text("name","o.node_name"),ListField.text("address","o.address"),
-            ListField.exact("state",STATE),ListField.text("generation","CAST(o.applied_generation AS text)"),
+            ListField.exact("managed",MANAGED),ListField.exact("state",STATE),ListField.text("generation","CAST(o.applied_generation AS text)"),
             ListField.exact("match",MATCH),ListField.exact("role",ROLE),ListField.exact("environment","o.environment"),
             ListField.order("target","o.generation"),ListField.time("heartbeat","o.heartbeat_at"));
     private static final String COLUMNS="o.*,"+STATE+" AS health,"+MATCH+" AS alignment,"+ROLE+" AS role";
@@ -60,11 +61,11 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
     /** 목표는 순차 배정을 포함한다. operating은 환경의 운영 세대다. */
     public record Row(String name,String address,String state,String match,String role,String environment,
                       Long generation,long target,long operating,OffsetDateTime heartbeat,OffsetDateTime applied,
-                      String software,Integer servicePort,Integer managementPort) {}
+                      String software,Integer servicePort,Integer managementPort,boolean managed) {}
     /** 실행 근거로 사용자가 본 기동과 운영 설정을 고정한다. */
     public record Evidence(UUID boot,long generation,String digest,Long observed,String observedDigest) {}
     /** 적용 상태와 조치 가능 여부는 해당 노드의 최신 자료로 계산한다. */
-    public record Detail(Row row,Evidence evidence,boolean allowed,String blocked,UUID lastJob,String lastState) {}
+    public record Detail(Row row,Evidence evidence,boolean allowed,String blocked,UUID lastJob,String lastState,String membershipBlock) {}
     private record Status(UUID id,Row row,Evidence evidence,boolean alive) {}
 
     /** 설정 적용에 필요한 운영 상태와 관측 시각만 노출한다. */
@@ -74,6 +75,7 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
 
     private PageResult<Row> select(ManagementActor actor,Map<String,List<String>> params,Integer limit) {
         var query=actor.scope(VIEW).filterConfiguration(SCHEMA.read(params).bind("env",actor.environment()));
+        if (!params.getOrDefault("managed",List.of()).contains("N")) query.and("o.state<>:excluded","excluded","EXCLUDED");
         return query.pageOrExport(db,COLUMNS,SOURCE,(r,i)->status(r).row(),limit);
     }
 
@@ -94,7 +96,7 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
                     .param("boot",status.evidence().boot(),java.sql.Types.OTHER)
                     .query((r,i)->Map.entry(r.getObject(1,UUID.class),r.getString(2))).optional();
             return new Detail(status.row(),status.evidence(),allowed,blocked(actor,status),
-                    result.map(Map.Entry::getKey).orElse(null),result.map(Map.Entry::getValue).orElse(null));
+                    result.map(Map.Entry::getKey).orElse(null),result.map(Map.Entry::getValue).orElse(null),allowed?membershipBlock(status):null);
         });
     }
 
@@ -111,12 +113,50 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
                 r.getString("alignment"),r.getString("role"),r.getString("environment"),
                 r.getObject("applied_generation",Long.class),r.getLong("generation"),r.getLong("active_generation"),
                 r.getObject("heartbeat_at",OffsetDateTime.class),r.getObject("last_sync_success_at",OffsetDateTime.class),
-                r.getString("software_version"),r.getObject("service_port",Integer.class),r.getObject("management_port",Integer.class));
+                r.getString("software_version"),r.getObject("service_port",Integer.class),r.getObject("management_port",Integer.class),!"EXCLUDED".equals(r.getString("state")));
         return new Status(r.getObject("object_id",UUID.class),row,new Evidence(r.getObject("boot_id",UUID.class),
                 row.target(),r.getString("digest"),row.generation(),r.getString("actual_digest")),r.getBoolean("alive"));
     }
 
+    private String membershipBlock(Status s) {
+        if (s.alive()) return "연결이 살아 있는 서버는 관리 대상에서 제외할 수 없습니다.";
+        if (!s.row().managed()) return null;
+        boolean busy=db.sql("""
+                SELECT EXISTS (SELECT 1 FROM operation_job j
+                   WHERE j.scope=:env AND (
+                    (j.kind='SYNC' AND j.state='SCHEDULED' AND EXISTS (
+                        SELECT 1 FROM jsonb_array_elements(j.payload->'evidence'->'evidence'->'targets') t
+                         WHERE t->>'name'=:name))
+                    OR (j.state IN ('RUNNING','PENDING','SCHEDULED') AND j.node_id=:node)
+                    OR (j.kind='SYNC' AND (j.state IN ('PENDING','RUNNING') OR
+                        (j.state='PARTIAL' AND j.payload->>'cause'<>'NODE_RESYNC' AND EXISTS (
+                            SELECT 1 FROM active_release a WHERE a.environment=j.scope
+                               AND a.snapshot_id=CAST(j.payload->>'release' AS uuid))
+                         AND NOT EXISTS (SELECT 1 FROM operation_job child WHERE child.parent_job_id=j.job_id)))
+                         AND EXISTS (SELECT 1 FROM node_deployment_status d WHERE d.job_id=j.job_id
+                              AND d.node_id=:node AND d.status<>'SUCCESS'))))
+                """).param("env",s.row().environment()).param("name",s.row().name()).param("node",s.id())
+                .query(Boolean.class).single();
+        return busy?"이 서버에 남은 예약·진행 작업 또는 미확인 적용을 먼저 정리하세요.":null;
+    }
+
+    /** 환경을 잠근 후 같은 기동의 마지막 관측과 관리 상태를 다시 확인한다. */
+    UUID requireMembership(ManagementActor actor,String name,InstanceMembership.Command command) {
+        var node=db.sql("SELECT node_id FROM node_instance WHERE environment=:env AND node_name=:name FOR UPDATE")
+                .param("env",actor.environment()).param("name",name).query(UUID.class).optional().orElseThrow(SafeFailure::missing);
+        actor.requireObject("instances:operate",node);
+        var status=lookup(actor,name);
+        if (!node.equals(status.id()) || status.row().managed()==command.managed()
+                || !Objects.equals(status.evidence().boot(),command.boot())
+                || !Objects.equals(status.row().heartbeat()==null?null:status.row().heartbeat().toInstant(),command.heartbeat()))
+            throw SafeFailure.conflict();
+        var reason=membershipBlock(status);
+        if (reason!=null) throw SafeFailure.conflict("INSTANCE.MEMBERSHIP_BLOCKED",reason);
+        return node;
+    }
+
     private String blocked(ManagementActor actor,Status s) {
+        if (!s.row().managed()) return "관리 대상에서 제외된 서버입니다.";
         if (s.row().servicePort()==null) return "관리 전용 인스턴스에는 업무 설정 재적재가 필요하지 않습니다.";
         if (!s.alive()) return "연결을 복구하고 기동 상태를 다시 확인하세요.";
         if (s.row().target()!=s.row().operating() || RollingDeployment.unfinished(db,actor.environment()))
@@ -145,9 +185,9 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
         return select(actor,params,maximum).items();
     }
     @Override public List<ExcelTable.Column<Row>> columns(BiFunction<String,String,String> label) {
-        return List.of(column("인스턴스 ID",24,Row::name),column("서버 주소",38,Row::address),
-                column("운영 상태",17,r->label.apply("NODE_STATE",r.state())),column("설정 버전",16,Row::generation),
-                column("목표 버전",16,Row::target),column("환경 운영 버전",19,Row::operating),
+        return List.of(column("인스턴스 ID",24,Row::name),column("관리 대상",16,r->label.apply("USE_YN",r.managed()?"Y":"N")),column("서버 주소",38,Row::address),
+                column("운영 상태",17,r->label.apply("NODE_STATE",r.state())),column("설정 버전",16,r->"ADMIN".equals(r.role())?null:r.generation()),
+                column("목표 버전",16,r->"ADMIN".equals(r.role())?null:r.target()),column("환경 운영 버전",19,Row::operating),
                 column("설정 일치",16,r->label.apply("NODE_MATCH",r.match())),
                 column("실행 역할",23,r->label.apply("NODE_ROLE",r.role())),
                 column("운영 모드",16,r->label.apply("ENV",r.environment())),

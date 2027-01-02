@@ -59,11 +59,12 @@ public final class PendingScheduleWorker implements SmartLifecycle {
             tx.executeWithoutResult(status->{
                 db.sql("SET LOCAL lock_timeout='2s'").update();
                 var actor=access.resolve(job.owner(),env,job.id());
-                PendingDeploymentService.Evidence evidence;
+                PendingDeploymentService.Reservation evidence;
                 Mode mode;
                 try {
                     evidence=java.util.Objects.requireNonNull(JsonMapper.shared().readValue(job.evidence(),
-                            PendingDeploymentService.Evidence.class));
+                            PendingDeploymentService.Reservation.class));
+                    java.util.Objects.requireNonNull(evidence.evidence());
                     mode=Mode.valueOf(job.mode());
                 } catch (RuntimeException invalid) {
                     throw SafeFailure.conflict();

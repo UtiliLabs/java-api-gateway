@@ -14,7 +14,7 @@ interface Props {
   plan?:DeploymentPreview;
   busy:boolean;
   close:()=>void;
-  execute:(reason:string,mode:ApplyMode,schedule?:DeploymentSchedule)=>void;
+  execute:(reason:string,mode:ApplyMode,schedule?:DeploymentSchedule,minimum?:number)=>void;
 }
 
 /** 계획에 포함되는 실제 설정과 기동을 확인한 뒤에만 사유가 있는 요청을 보낸다. */
@@ -26,6 +26,11 @@ export function PendingPlanDialog({rows,plan,busy,title,close,execute}:Props) {
   const zones=useContext(CodeBookContext).TIME_ZONE;
   const [chosen,setZone]=useState('');
   const zone=chosen || zones?.[0]?.code || '';
+  const [requested,setRequested]=useState<string>();
+  const availability=plan?.availability;
+  const minimum=availability ? Number(requested??availability.minimum) : undefined;
+  const unavailable=availability && (minimum===undefined || !Number.isInteger(minimum)
+    || minimum<availability.minimum || minimum>availability.ready);
   const evidence=plan?.evidence;
   const cancel=evidence?.cancel;
   const renewal=evidence?.renewal;
@@ -42,6 +47,15 @@ export function PendingPlanDialog({rows,plan,busy,title,close,execute}:Props) {
           <label>적용 방식 <select value={mode} disabled={busy} onChange={e=>setMode(e.target.value as ApplyMode)}>
             <CodeOptions group="APPLY_MODE" disabled={plan.rollingBlockers.length?['ROLLING']:undefined}/>
           </select></label>
+          {availability && <>
+            <p>업무 서버 {availability.total}대 중 정상 {availability.ready}대 · 승인 최소 {availability.minimum}대</p>
+            <label>최소 정상 노드 수 <input type="number" aria-required="true" disabled={busy}
+              value={requested??availability.minimum} min={availability.minimum} max={availability.ready}
+              onChange={e=>setRequested(e.target.value)}/></label>
+            {unavailable && <Feedback kind="warning">{availability.ready<availability.minimum
+              ?'정상 서버가 부족합니다. 인스턴스 관리에서 서버 상태를 확인하세요.'
+              :'승인 최소 수 이상, 정상 업무 서버 수 이하의 정수를 입력하세요.'}</Feedback>}
+          </>}
           {!renewal && <div className="form-grid">
             <label className="wide"><input type="checkbox" disabled={busy} checked={reserve}
               onChange={e=>setReserve(e.target.checked)}/> 예약 적용</label>
@@ -69,6 +83,6 @@ export function PendingPlanDialog({rows,plan,busy,title,close,execute}:Props) {
         <input aria-required="true" maxLength={500} disabled={busy} value={reason} onChange={e=>setReason(e.target.value)}/>
       </label></div>}
     </>}
-    confirmLabel={plan?confirm:'확인'} busy={busy} confirmDisabled={!!plan && (!reason.trim() || blocked || (reserve && (!local || !zones?.some(z=>z.code===zone))))}
-    onCancel={close} onConfirm={()=>plan?execute(reason.trim(),mode,reserve?{local,zone}:undefined):close()}/>;
+    confirmLabel={plan?confirm:'확인'} busy={busy} confirmDisabled={!!plan && (!reason.trim() || blocked || unavailable || (reserve && (!local || !zones?.some(z=>z.code===zone))))}
+    onCancel={close} onConfirm={()=>plan?execute(reason.trim(),mode,reserve?{local,zone}:undefined,minimum):close()}/>;
 }

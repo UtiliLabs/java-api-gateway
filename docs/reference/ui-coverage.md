@@ -26,7 +26,7 @@
 | Client 관리 | `clients` | 등록·Secret·차단 | `app/router/record-specs` |
 | 토큰 관리 | `tokens` | 조회·폐기 | `app/router/record-specs` |
 | 인증 이력 | `auth-history` | 기간 조회·상세 | `features/history-query` |
-| 인스턴스 관리 | `instances` | 상태·기동 확인·재적재·적용 대기 연결·Drain·복귀·용량 | `features/deployment-history/components/InstanceSettingsPage`, `review/DesignWorkspace(nodesView)` |
+| 인스턴스 관리 | `instances` | 상태·기동 확인·재적재·적용 대기 연결·관리 대상 제외/복원·Drain·복귀·용량 | `features/deployment-history/components/InstanceSettingsPage`, `review/DesignWorkspace(nodesView)` |
 | 서비스 통제 관리 | `service-controls` | 통제·해제 | `app/router/record-specs` |
 | 알림 설정 관리 | `notifications` | 규칙·수신 그룹 탭 | `features/notifications` |
 | 로그 설정 관리 | `log-settings` | DB 로그·파일 로그 탭 | `features/log-settings` |

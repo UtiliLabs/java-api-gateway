@@ -135,20 +135,24 @@ final class DeploymentLedger {
                 .optional();
     }
 
-    /** 설정을 적재하고 살아 있는 인스턴스다. 기동 중인 인스턴스는 운영 버전을 따라오므로 대상에 넣지 않는다. */
-    List<Target> targets(String environment, boolean gatewayOnly) {
-        return targets(environment,gatewayOnly,true);
-    }
-
-    List<Target> targets(String environment,boolean gatewayOnly,boolean lock) {
+    /** 업무 서버만 적용 확인 대상이다. 관리 전용은 운영 포인터를 따라 관리 설정을 별도로 읽는다. */
+    List<Target> targets(String environment,boolean lock) {
         return db.sql("""
                 SELECT node_id, boot_id, node_name FROM node_instance
                  WHERE environment = :env AND lease_until > clock_timestamp() AND applied_generation IS NOT NULL
-                   AND boot_id IS NOT NULL AND (NOT :gatewayOnly OR service_port IS NOT NULL)
+                   AND boot_id IS NOT NULL AND service_port IS NOT NULL AND state<>'EXCLUDED'
                  ORDER BY node_name
-                """+(lock ? " FOR SHARE" : "")).param("env", environment).param("gatewayOnly", gatewayOnly)
+                """+(lock ? " FOR SHARE" : "")).param("env", environment)
                 .query((row, n) -> new Target(row.getObject("node_id", UUID.class),
                         row.getObject("boot_id", UUID.class),row.getString("node_name"))).list();
+    }
+
+    /** 실제 배정 기동에 한해 확인한다. 재적용은 새 세대를 만들지 않고 이미 전환한 노드도 정상 수에 포함한다. */
+    boolean enough(String environment,Job job) {
+        if (!job.plan().needsGateway()) return true;
+        var status=io.utililabs.jag.configuration.DeploymentAvailability.read(db,environment,
+                job.plan().cause()==DeploymentPlan.Cause.RETRY?null:job.id());
+        return status.ready()>=Math.max(status.minimum(),java.util.Objects.requireNonNullElse(job.plan().minimum(),0));
     }
 
     void begin(UUID job, DeploymentPlan plan, byte[] digest, Collection<Target> targets, int seconds) {

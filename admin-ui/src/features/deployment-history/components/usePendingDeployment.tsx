@@ -60,12 +60,12 @@ export function usePendingDeployment({port,rows,loading,query,title,reload,resul
     finally {working(false);}
   };
   const usePicked=(cancel:boolean)=>void previewScope({cancel,all:false,selected:selected.map(({id,digest})=>({id,digest}))});
-  const execute=async(reason:string,mode:'ALL'|'ROLLING',schedule?:DeploymentSchedule)=>{
+  const execute=async(reason:string,mode:'ALL'|'ROLLING',schedule?:DeploymentSchedule,minimum?:number)=>{
     if (!preview || !reason || busy || unknown) return;
     const key=crypto.randomUUID();
     working(true);fail('');
     try {
-      const receipt=await port.execute(preview.scope,preview.plan,reason,key,mode,schedule);
+      const receipt=await port.execute(preview.scope,preview.plan,reason,key,mode,schedule,minimum);
       if (!receipt) {
         notify('요청이 처리되었습니다. 최신 적용 대기와 이력을 확인하세요.');
       } else if (receipt.deployment) {
@@ -110,6 +110,6 @@ export function usePendingDeployment({port,rows,loading,query,title,reload,resul
     {notice && <Feedback kind="success">{notice}
       {job && result && <button onClick={()=>result(job)}>적용 결과 보기</button>}</Feedback>}
     {(preview || detail) && <PendingPlanDialog plan={preview?.plan} rows={preview?.plan.rows??[detail!]} title={title}
-      busy={busy} close={()=>{show(undefined);ask(undefined);}} execute={(reason,mode,schedule)=>void execute(reason,mode,schedule)}/>}
+      busy={busy} close={()=>{show(undefined);ask(undefined);}} execute={(reason,mode,schedule,minimum)=>void execute(reason,mode,schedule,minimum)}/>}
   </>};
 }

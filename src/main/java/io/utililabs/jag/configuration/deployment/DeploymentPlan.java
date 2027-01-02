@@ -14,18 +14,19 @@ import io.utililabs.jag.configuration.ConfigurationKind;
  * @param changes 이번에 바뀌는 설정
  * @param base 기준이 된 운영 구성. 승인 적용은 대기 중에도 고정한다
  * @param from 기준 세대. 승인 적용은 대기 중에도 고정한다
+ * @param minimum 적용 요청에서 지정한 최소 정상 업무 서버 수다. 지정하지 않으면 승인 설치 기준을 따른다.
  * @param policy 접수한 작업의 준비·확인 기한
  * @param mode 순차 적용은 최초 대상과 순서를 작업에 고정한다
  * @param release 새로 만든 구성. 대기 중이면 null이다
  */
-public record DeploymentPlan(Cause cause, String reason, List<Change> changes, UUID base, Long from, UUID release, Mode mode, DeploymentPolicy policy) {
+public record DeploymentPlan(Cause cause, String reason, List<Change> changes, UUID base, Long from, UUID release, Mode mode, DeploymentPolicy policy,Integer minimum) {
     /** 대기 중인 요청은 실제 시작할 때 제한 시간을 결정한다. */
     public DeploymentPlan(Cause cause,String reason,List<Change> changes,UUID base,Long from,UUID release,Mode mode) {
-        this(cause,reason,changes,base,from,release,mode,null);
+        this(cause,reason,changes,base,from,release,mode,null,null);
     }
 
     DeploymentPlan timed(DeploymentPolicy limits) {
-        return new DeploymentPlan(cause,reason,changes,base,from,release,mode,limits);
+        return new DeploymentPlan(cause,reason,changes,base,from,release,mode,limits,minimum);
     }
 
 
@@ -47,7 +48,7 @@ public record DeploymentPlan(Cause cause, String reason, List<Change> changes, U
 
     /** 기준 구성과 새 구성이 정해진 내용이다. */
     DeploymentPlan opened(UUID baseRelease, long generation, UUID opened) {
-        return new DeploymentPlan(cause, reason, changes, baseRelease, generation, opened,mode);
+        return new DeploymentPlan(cause, reason, changes, baseRelease, generation, opened,mode,null,minimum);
     }
 
     /** 게이트웨이 인스턴스가 있어야 하는 변경이 들어 있는지 알려 준다. */

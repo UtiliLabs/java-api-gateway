@@ -83,6 +83,7 @@ public final class NodeKeeper implements SmartLifecycle {
         try {
             long now = System.currentTimeMillis();
             long start = membership.start(now);
+            drain(settings.gateway() && membership.drained(identity));
             node.join(identity, new TransactionIdGenerator(identity.name(), identity.generation(), settings.zone(), start,
                     System::currentTimeMillis, membership::reserve));
             if (start - now > SKEW_WARNING) {

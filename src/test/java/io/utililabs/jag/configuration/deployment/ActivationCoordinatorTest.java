@@ -23,13 +23,80 @@ class ActivationCoordinatorTest {
         var node = new NodeIdentity(UUID.randomUUID(), name, UUID.randomUUID(), 1);
         db.sql("""
                 INSERT INTO node_instance(node_id, node_name, environment, software_version, boot_id, state,
-                                          applied_snapshot_id, applied_generation, service_port, lease_until)
-                SELECT :node, :name, environment, 'it', :boot, 'STARTING', snapshot_id, generation,
-                       CASE WHEN :gateway THEN 8443 END, clock_timestamp() + interval '5 minutes'
+                                          applied_snapshot_id, applied_generation, service_port, lease_until,ready)
+                SELECT :node, :name, environment, 'it', :boot, 'READY', snapshot_id, generation,
+                       CASE WHEN :gateway THEN 8443 END, clock_timestamp() + interval '5 minutes',true
                   FROM active_release WHERE environment = 'TEST'
                 """).param("node", node.id()).param("name", name).param("boot", node.boot())
                 .param("gateway", gateway).update();
         return node;
+    }
+
+    @Test
+    void retiringRequiresTheConfirmedBootAndOfflineLease() throws SQLException {
+        try (var pg=new PostgresInstallation()) {
+            pg.install(false,false,()->{});
+            var db=pg.owner();
+            var node=join(db,"RETIRE",true);
+            var query=new InstanceStatusQuery(null,db);
+            var actor=new io.utililabs.jag.shared.ManagementActor(UUID.randomUUID(),"operator",null,"TEST",
+                    java.util.Set.of("instances:view","instances:operate"),"test");
+            var command=new InstanceMembership.Command(node.boot(),null,false,true,"철거 확인");
+            pg.transactions().executeWithoutResult(tx->{
+                db.sql("UPDATE node_instance SET heartbeat_at=NULL WHERE node_id=:node").param("node",node.id()).update();
+                assertThrows(io.utililabs.jag.shared.SafeFailure.class,()->query.requireMembership(actor,node.name(),command));
+                db.sql("UPDATE node_instance SET lease_until=clock_timestamp(),ready=false WHERE node_id=:node")
+                        .param("node",node.id()).update();
+                assertEquals(node.id(),query.requireMembership(actor,node.name(),command));
+                db.sql("UPDATE node_instance SET boot_id=:newBoot WHERE node_id=:node")
+                        .param("newBoot",UUID.randomUUID()).param("node",node.id()).update();
+                assertThrows(io.utililabs.jag.shared.SafeFailure.class,()->query.requireMembership(actor,node.name(),command));
+            });
+        }
+    }
+
+    @Test
+    void expansionAndRoleChangesDoNotRewriteEarlierTargets() throws SQLException {
+        try (var pg=new PostgresInstallation()) {
+            pg.install(false,false,()->{});
+            var db=pg.owner();
+            var ledger=new DeploymentLedger(db);
+            var admin=join(db,"ADMIN",false);
+            var gateway=join(db,"GATEWAY",true);
+            db.sql("UPDATE node_instance SET management_port=9443 WHERE node_id=:id").param("id",admin.id()).update();
+            var before=ledger.targets("TEST",false);
+            assertEquals(List.of(gateway.id()),before.stream().map(DeploymentLedger.Target::node).toList());
+            var combined=join(db,"BOTH",true);
+            db.sql("UPDATE node_instance SET management_port=9443 WHERE node_id=:id").param("id",combined.id()).update();
+            assertEquals(2,ledger.targets("TEST",false).size());
+            assertEquals(1,before.size());
+            db.sql("UPDATE node_instance SET state='EXCLUDED',lease_until=clock_timestamp(),ready=false WHERE node_id=:id")
+                    .param("id",gateway.id()).update();
+            assertEquals(List.of(combined.id()),ledger.targets("TEST",false).stream().map(DeploymentLedger.Target::node).toList());
+            db.sql("UPDATE node_instance SET service_port=NULL,boot_id=:boot WHERE node_id=:id")
+                    .param("id",combined.id()).param("boot",UUID.randomUUID()).update();
+            assertTrue(ledger.targets("TEST",false).isEmpty());
+        }
+    }
+
+    @Test
+    void onlyReadyGatewaysCountAndOperatorsCannotLowerTheFloor() throws SQLException {
+        try (var pg=new PostgresInstallation()) {
+            pg.install(false,false,()->{});
+            var db=pg.owner();
+            var gateway=join(db,"WORK",true);
+            join(db,"ADMIN",false);
+            var status=io.utililabs.jag.configuration.DeploymentAvailability.read(db,"TEST",null);
+            assertEquals(1,status.total());
+            assertEquals(1,status.ready());
+            assertDoesNotThrow(()->status.require(1));
+            assertThrows(io.utililabs.jag.shared.SafeFailure.class,()->status.require(0));
+            assertThrows(io.utililabs.jag.shared.SafeFailure.class,()->status.require(2));
+            db.sql("UPDATE node_instance SET ready=false WHERE node_id=:id").param("id",gateway.id()).update();
+            var unavailable=io.utililabs.jag.configuration.DeploymentAvailability.read(db,"TEST",null);
+            assertEquals(0,unavailable.ready());
+            assertThrows(io.utililabs.jag.shared.SafeFailure.class,()->unavailable.require(1));
+        }
     }
 
     @Test

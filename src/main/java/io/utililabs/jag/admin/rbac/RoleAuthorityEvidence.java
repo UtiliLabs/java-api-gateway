@@ -22,7 +22,7 @@ public final class RoleAuthorityEvidence implements SecurityAuthorityObserver {
     private static final String NODES = """
             FROM node_instance n LEFT JOIN node_cache_state c
               ON c.node_id = n.node_id AND c.boot_id = n.boot_id AND c.domain_code = 'RBAC:' || r.role_code
-            WHERE n.environment = r.environment AND n.management_port IS NOT NULL
+            WHERE n.environment = r.environment AND n.management_port IS NOT NULL AND n.state<>'EXCLUDED'
             """;
     /** 등록된 관리 노드가 없거나 응답이 없으면 전체 적용으로 표시하지 않는다. */
     static final String APPLICATION = """

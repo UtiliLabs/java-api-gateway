@@ -27,6 +27,7 @@ import {createApprovalStore} from './approval-store';
 import {createWorkStore} from './work-store';
 import {createDetailReader} from './detail-store';
 import {createAccountAdminStore} from './account-admin-store';
+import {instanceStore} from './instance-store';
 import {createPermissionStore} from './permission-store';
 import {createSessionStore} from './session-store';
 import {apiReferenceTables} from './api-references';
@@ -90,6 +91,7 @@ export function createReviewPort(): UiPort {
     modules: reviewModules(),
     onReset: () => {
       rows = fresh();
+      instances.reset();
       accounts.reset();
       menus.reset();
       dbLog.reset();
@@ -104,6 +106,7 @@ export function createReviewPort(): UiPort {
     if (!who()) throw new Error('세션이 종료되었습니다. 다시 로그인하세요.');
   };
   const has = (k: string) => keys().includes(k);
+  const instances=instanceStore(()=>rows.instances,assertSession,has,()=>new Date().toISOString());
   reviewEvents.choices = perms.currentChoices;
   reviewEvents.confirmChannel = value => has('adapters:operate') && signed.confirms(value);
   reviewEvents.verifyControl = value => has('instances:operate') && signed.confirms(value);
@@ -236,6 +239,7 @@ export function createReviewPort(): UiPort {
     ], () => ['proc.read', ...(has('log-settings:edit') ? ['proc.create', 'proc.edit'] : []), ...(has('log-settings:edit') ? ['proc.validate'] : [])]);
   return {
     review: true,
+    instanceSettings:instances.api,
     // 검토 전용: ?purpose=MCI 로 서버 설정값 주입을 대신해 용도 표기를 확인한다.
     purpose: new URLSearchParams(window.location.search).get('purpose') ?? undefined,
     signInPrefill: signed.prefill,
@@ -343,6 +347,7 @@ export function createReviewPort(): UiPort {
     },
     async list(screen) {
       assertSession();
+      if (screen==='instances') return instances.list();
       if (screen === 'log-settings') return [...rows[screen].map(r => [...r]), ...(await dbException.listRows())];
       if (screen === 'notification-recipients') return recipientRows.map(r => [...r]);
       // 행위자·신청자·요청자 열(공통): 계정 ID나 이름만 보이지 않게 '이름 (로그인 ID)'로 보인다. ID·이름 어느 쪽으로 검색해도 찾는다.

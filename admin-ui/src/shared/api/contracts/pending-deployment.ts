@@ -26,6 +26,7 @@ export interface PendingScope {
 export interface DeploymentPreview {
   rows:readonly PendingGroup[];
   affected:number;
+  availability?:{minimum:number;ready:number;total:number};
   rollingBlockers:readonly string[];
   evidence:{
     generation:number;
@@ -41,7 +42,7 @@ export interface PendingDeploymentPort {
   group(row:Row):PendingGroup|undefined;
   filters(query:ListQuery):Record<string,string[]>;
   preview(scope:PendingScope):Promise<DeploymentPreview>;
-  execute(scope:PendingScope,plan:DeploymentPreview,reason:string,requestId:string,mode:'ALL'|'ROLLING',schedule?:DeploymentSchedule):
+  execute(scope:PendingScope,plan:DeploymentPreview,reason:string,requestId:string,mode:'ALL'|'ROLLING',schedule?:DeploymentSchedule,minimum?:number):
     Promise<{deployment?:string;approval?:string;cancelled:boolean}|undefined>;
   result(requestId:string):Promise<boolean>;
 }

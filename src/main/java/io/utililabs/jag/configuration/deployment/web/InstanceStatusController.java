@@ -1,6 +1,7 @@
 package io.utililabs.jag.configuration.deployment.web;
 
 import io.utililabs.jag.configuration.deployment.InstanceReload;
+import io.utililabs.jag.configuration.deployment.InstanceMembership;
 import io.utililabs.jag.configuration.deployment.InstanceStatusQuery;
 import io.utililabs.jag.shared.ManagementApi;
 import io.utililabs.jag.shared.PageResult;
@@ -12,8 +13,10 @@ import org.springframework.web.bind.annotation.*;
 public class InstanceStatusController {
     private final InstanceStatusQuery query;
     private final InstanceReload reload;
+    private final InstanceMembership membership;
 
-    InstanceStatusController(InstanceStatusQuery query,InstanceReload reload) {
+    InstanceStatusController(InstanceStatusQuery query,InstanceReload reload,InstanceMembership membership) {
+        this.membership=membership;
         this.query=query;
         this.reload=reload;
     }
@@ -26,6 +29,11 @@ public class InstanceStatusController {
     @GetMapping("/instances/{name}")
     InstanceStatusQuery.Detail detail(@PathVariable String name) {
         return query.detail(name);
+    }
+
+    @PostMapping("/instances/{name}/membership")
+    boolean membership(@PathVariable String name,@RequestBody InstanceMembership.Command command) {
+        return membership.change(name,command);
     }
 
     @PostMapping("/instances/{name}/resync")

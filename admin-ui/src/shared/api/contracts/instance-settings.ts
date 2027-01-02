@@ -1,6 +1,7 @@
 /** 실제 하트비트와 설정 적재 결과다. 관측되지 않은 세대·시각을 운영값으로 대체하지 않는다. */
 export interface InstanceRow {
   name:string;
+  managed:boolean;
   address?:string;
   state:string;
   match:string;
@@ -22,6 +23,7 @@ export interface InstanceStatus {
   evidence:{boot?:string;generation:number;digest:string;observed?:number;observedDigest?:string};
   allowed:boolean;
   blocked?:string;
+  membershipBlock?:string;
   lastJob?:string;
   lastState?:string;
 }
@@ -30,5 +32,6 @@ export interface InstanceStatus {
 export interface InstanceSettingsPort {
   read(name:string):Promise<InstanceStatus>;
   reload(detail:InstanceStatus,reason:string,id:string):Promise<string|undefined>;
+  membership(detail:InstanceStatus,retired:boolean,reason:string,id:string):Promise<void>;
   result(requestId:string):Promise<boolean>;
 }

@@ -7,6 +7,7 @@ export interface DeploymentRecord {
   state:string;
   requested:string;
   scheduled?:string;
+  minimum?:number;
   owner:string;
   changes:string;
   total:number;

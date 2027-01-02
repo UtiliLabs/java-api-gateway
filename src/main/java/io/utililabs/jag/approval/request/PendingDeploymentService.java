@@ -4,6 +4,7 @@ import io.utililabs.jag.approval.request.PendingDeploymentQuery.*;
 import io.utililabs.jag.audit.*;
 import io.utililabs.jag.configuration.CandidateAuthority.Candidate;
 import io.utililabs.jag.configuration.PendingConfiguration;
+import io.utililabs.jag.configuration.DeploymentAvailability;
 import io.utililabs.jag.configuration.PendingConfiguration.Expected;
 import io.utililabs.jag.configuration.DeploymentPolicy.Mode;
 import io.utililabs.jag.shared.*;
@@ -41,9 +42,11 @@ public final class PendingDeploymentService {
     public record Evidence(long generation,boolean cancel,List<Selection> selected,
                            List<PendingConfiguration.Destination> targets,TradeApprovalService.Preview renewal) {}
     /** 화면은 범위를 확정하기 전에 실제 포함된 모든 설정과 영향 거래 수를 표시한다. */
-    public record Plan(Evidence evidence,List<Row> rows,int affected,List<String> rollingBlockers) {}
+    public record Plan(Evidence evidence,List<Row> rows,int affected,List<String> rollingBlockers,DeploymentAvailability availability) {}
     /** 실행 요청에는 문서나 자격 증명이 들어가지 않는다. */
-    public record Command(Scope scope,Evidence expected,String reason,Mode mode,Schedule schedule) {}
+    public record Command(Scope scope,Evidence expected,String reason,Mode mode,Schedule schedule,Integer minimum) {}
+    /** 예약에 봉인하는 승인 근거와 요청자가 확인한 최소 정상 수다. */
+    record Reservation(Evidence evidence,Integer minimum) {}
     /** 시간대 코드는 서버에서 현재 사용 중인 IANA 이름으로 변환한다. */
     public record Schedule(LocalDateTime local,String zone) {}
     /** 재신청된 경우에만 approval을 반환한다. */
@@ -68,6 +71,7 @@ public final class PendingDeploymentService {
             var mode=command.mode()==null ? Mode.ALL : command.mode();
             if (mode==Mode.ROLLING && !action.plan().rollingBlockers().isEmpty())
                 throw SafeFailure.conflict("ROLLING_NOT_ALLOWED",action.plan().rollingBlockers().getFirst());
+            requireAvailability(action.plan(),command.minimum());
             UUID job=null;
             if (command.schedule()!=null) {
                 if (evidence.cancel() || evidence.renewal()!=null || evidence.targets().isEmpty()) throw SafeFailure.conflict();
@@ -80,7 +84,7 @@ public final class PendingDeploymentService {
                         """).param("env",actor.environment()).param("zone",Objects.toString(schedule.zone(),""))
                         .query(String.class).optional().orElseThrow(()->SafeFailure.invalid("zone","사용할 시간대를 선택하세요."));
                 job=pending.reserve(actor,action.configuration(),mode,reason,execution(schedule.local(),zone),zone,
-                        JsonMapper.shared().writeValueAsString(evidence));
+                        JsonMapper.shared().writeValueAsString(new Reservation(evidence,command.minimum())));
             } else if (evidence.cancel()) {
                 pending.cancel(actor,action.expected());
             } else {
@@ -94,6 +98,7 @@ public final class PendingDeploymentService {
                     job=pending.apply(actor,action.configuration(),reason,mode);
                 }
                 pending.requireDestinations(job,evidence.targets());
+                pending.minimum(job,command.minimum());
             }
             for (var row : action.plan().rows()) {
                 var entry=row.entries().getFirst();
@@ -105,6 +110,11 @@ public final class PendingDeploymentService {
         });
     }
 
+    private static void requireAvailability(Plan plan,Integer minimum) {
+        if (plan.availability()!=null) plan.availability().require(minimum);
+        else if (minimum!=null) throw SafeFailure.invalid("minimum","업무 서버 대상에만 최소 정상 수를 지정하세요.");
+    }
+
     static OffsetDateTime execution(LocalDateTime local,String zone) {
         if (local!=null && ZoneId.getAvailableZoneIds().contains(zone)) {
             var offsets=ZoneId.of(zone).getRules().getValidOffsets(local);
@@ -114,11 +124,14 @@ public final class PendingDeploymentService {
     }
 
     /** 실행기 트랜잭션에서 신청 범위·기동·권한을 다시 검사한다. 변경된 예약은 자동 갱신하지 않는다. */
-    void start(ManagementActor actor,UUID job,Evidence evidence,Mode mode,String reason) {
+    void start(ManagementActor actor,UUID job,Reservation reservation,Mode mode,String reason) {
+        var evidence=reservation.evidence();
         var action=prepare(actor,new Scope(evidence.selected(),null,null,false,false),true);
         if (!evidence.equals(action.plan().evidence())) throw SafeFailure.conflict();
+        requireAvailability(action.plan(),reservation.minimum());
         pending.startReserved(actor,job,action.configuration(),mode,reason);
         pending.requireDestinations(job,evidence.targets());
+        pending.minimum(job,reservation.minimum());
         audit.record(actor,AuditEntry.of(AuditAction.SYNC_ALL,"deployment-history",job,job.toString())
                 .linked(null,null,job).reason(reason).summary("예약 적용 실행"));
     }
@@ -175,7 +188,7 @@ public final class PendingDeploymentService {
         var targets=pending.destinations(actor,config,lock);
         var evidence=new Evidence(active.generation(),scope.cancel(),rows.stream()
                 .map(r->new Selection(r.id(),r.digest())).toList(),targets,renewal);
-        return new Prepared(new Plan(evidence,rows,config.affected(),config.rollingBlockers()),expected,config);
+        return new Prepared(new Plan(evidence,rows,config.affected(),config.rollingBlockers(),pending.availability(actor,config)),expected,config);
     }
 
     private static TradeApprovalService.Selection selection(Row row) {

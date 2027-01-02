@@ -84,7 +84,7 @@ const dayScale = (iso: string) => {
 export function createStatsStore(rows: () => Rows, enabled = true, can: (action: 'view' | 'export') => boolean = () => true): StatisticsPort {
   const apis = () => rows().apis || [];
   const name = (list: string, id: string) => (rows()[list] || []).find(r => r[0] === id)?.[1] || id;
-  const nodes = () => (rows().instances || []).filter(r => String(r[6]).includes('게이트웨이')).map(r => r[0]);
+  const nodes = () => (rows().instances || []).filter(r => r[6]==='게이트웨이 전용' || r[6]==='겸용').map(r => r[0]);
   const clientsOf = (apiId: string) => {
     const all = (rows().clients || []).filter(r => r[5] !== '미사용').map(r => r[0]);
     return all.filter(c => hash(apiId + c) % 4 === 0).slice(0, 3).concat(all.length ? [all[hash(apiId) % all.length]] : []);

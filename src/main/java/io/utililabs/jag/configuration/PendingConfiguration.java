@@ -29,6 +29,21 @@ public final class PendingConfiguration {
         this.db=db;
     }
 
+    /** 승인된 최소 정상 수와 가용한 업무 서버 수를 적용 확인창에 제공한다. */
+    public DeploymentAvailability availability(ManagementActor actor,Prepared config) {
+        return config.changes().stream().anyMatch(DeploymentPlan.Change::gateway)
+                ? DeploymentAvailability.read(db,actor.environment(),null) : null;
+    }
+
+    /** 적용 접수와 같은 트랜잭션에서 준비 작업에 사용자 지정 하한을 고정한다. */
+    public void minimum(UUID job,Integer value) {
+        if (value==null) return;
+        if (db.sql("""
+                UPDATE operation_job SET payload=jsonb_set(payload,'{minimum}',to_jsonb(CAST(:value AS integer)))
+                 WHERE job_id=:job AND kind='SYNC' AND state='RUNNING' AND payload->>'cause'='APPLY'
+                """).param("job",job).param("value",value).update()!=1) throw SafeFailure.conflict();
+    }
+
     /** 승인에서 변경 직전 대조할 불변 운영 기준이다. */
     public record Basis(UUID release,long generation) {}
     /** 인스턴스 이름과 기동을 동시에 고정한다. */
@@ -43,7 +58,7 @@ public final class PendingConfiguration {
     /** 실제로 배정할 대상만 반환한다. 관리 전용 노드는 업무 설정의 재적재 대상에서 제외한다. */
     public List<Destination> destinations(ManagementActor actor,Prepared config,boolean lock) {
         if (config.changes().isEmpty()) return List.of();
-        return coordinator.destinations(actor.environment(),config.changes().stream().anyMatch(DeploymentPlan.Change::gateway),lock)
+        return coordinator.destinations(actor.environment(),lock)
                 .stream().map(t->new Destination(t.name(),t.boot())).toList();
     }
 

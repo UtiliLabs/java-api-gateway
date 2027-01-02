@@ -50,7 +50,28 @@ final class NodeAssignments {
 
     /** 후보를 준비했다. 전환할 때까지 지금 구성을 계속 쓴다. */
     void prepared(NodeIdentity node, UUID job) {
-        report(node, job, NodeResult.RUNNING, null, null);
+        transaction.executeWithoutResult(tx->{
+            // 순차 작업의 두 번째 서버부터는 준비 보고 자체가 전환 지시다. 준비 중 다른 서버가 이탈했는지 다시 확인한다.
+            var rolling=db.sql("""
+                    SELECT j.node_id IS NOT NULL AND j.node_id=:node
+                           AND j.payload->>'mode'='ROLLING' AND CAST(j.payload->>'release' AS uuid)=a.snapshot_id
+                      FROM active_release a JOIN operation_job j ON j.scope=a.environment
+                     WHERE j.job_id=:job AND j.kind='SYNC' AND j.state='RUNNING' AND a.environment=:env
+                     FOR SHARE OF a
+                    """).param("job",job).param("node",node.id()).param("env",environment)
+                    .query((r,i)->r.getBoolean(1)).optional();
+            if (rolling.isEmpty()) return;
+            if (rolling.get()) {
+                var ledger=new DeploymentLedger(db);
+                var current=ledger.running(environment).orElseThrow();
+                if (!job.equals(current.id())) return;
+                if (!ledger.enough(environment,current)) {
+                    failed(node,job,"MINIMUM_NOT_READY","최소 정상 업무 서버 수가 부족합니다.");
+                    return;
+                }
+            }
+            report(node, job, NodeResult.RUNNING, null, null);
+        });
     }
 
     /** 준비하지 못했다. 설명은 화면에 보이므로 비밀과 내부 주소를 넣지 않는다. */
