@@ -64,13 +64,6 @@ public final class DeploymentRetry {
         });
     }
 
-    /** 이력 상세와 재적용 요청 모두 변경 묶음 전체의 현재 권한을 요구한다. */
-    static boolean permitted(ManagementActor actor,List<DeploymentPlan.Change> changes) {
-        return actor.can(SYNC) && actor.can("deployment-history:view") && !changes.isEmpty()
-                && changes.stream().allMatch(change->actor.scope(change.menu()+":view").allows(change.object())
-                && actor.scope(change.menu()+":sync").allows(change.object()));
-    }
-
     private Decision select(ManagementActor actor,UUID job,ReleaseStore.Active active,boolean lock) {
         actor.require("deployment-history:view");
         // 원 작업과 같은 환경·운영 세대에서 아직 다른 재시도로 넘기지 않은 노드만 조회한다.
@@ -87,7 +80,7 @@ public final class DeploymentRetry {
                         JsonMapper.shared().readValue(row.getString(1),DeploymentPlan.class),row.getBytes(2)))
                 .optional(), ()->SafeFailure.conflict("CONFIG.RETRY_STALE","현재 운영 세대의 최신 미확인 작업을 선택하세요."));
         // 이력 재적용도 대상별 동기화 권한이 회수되면 실행할 수 없다.
-        if (!permitted(actor,source.plan().changes())) throw SafeFailure.forbidden();
+        if (!DeploymentPlan.permitted(actor,source.plan().changes())) throw SafeFailure.forbidden();
         var selected=db.sql("""
                 SELECT n.node_id,n.boot_id,n.node_name,n.lease_until>clock_timestamp() AND n.boot_id IS NOT NULL AND (n.service_port IS NOT NULL OR (:management AND n.management_port IS NOT NULL)) AND n.state NOT IN ('OFFLINE','EXCLUDED') AS alive
                   FROM node_instance n

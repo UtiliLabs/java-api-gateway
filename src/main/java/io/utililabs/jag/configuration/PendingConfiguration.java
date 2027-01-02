@@ -29,6 +29,18 @@ public final class PendingConfiguration {
         this.db=db;
     }
 
+    /** 취소 트랜잭션에서 예약 원본을 잠근다. 실행이 먼저 확정됐거나 권한이 회수된 묶음은 변경하지 않는다. */
+    public void requireWithdrawal(ManagementActor actor,UUID job) {
+        var changes=JdbcRows.required(db.sql("""
+                SELECT payload->'changes' FROM operation_job
+                 WHERE job_id=:job AND scope=:env AND kind='SYNC' AND state='SCHEDULED' FOR UPDATE
+                """).param("job",job).param("env",actor.environment())
+                .query((row,_)->tools.jackson.databind.json.JsonMapper.shared()
+                        .readValue(row.getString(1),DeploymentPlan.Change[].class))
+                .optional(),SafeFailure::conflict);
+        if (!DeploymentPlan.permitted(actor,List.of(changes))) throw SafeFailure.forbidden();
+    }
+
     /** 승인된 최소 정상 수와 가용한 업무 서버 수를 적용 확인창에 제공한다. */
     public DeploymentAvailability availability(ManagementActor actor,Prepared config) {
         return config.changes().stream().anyMatch(element -> element.gateway())

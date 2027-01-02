@@ -123,7 +123,7 @@ public final class PendingDeploymentService {
     /** 실행기 트랜잭션에서 신청 범위·기동·권한을 다시 검사한다. 변경된 예약은 자동 갱신하지 않는다. */
     void start(ManagementActor actor,UUID job,Reservation reservation,Mode mode,String reason) {
         var evidence=reservation.evidence();
-        var action=prepare(actor,new Scope(evidence.selected(),null,null,false,false),true);
+        var action=prepare(actor,new Scope(evidence.selected(),null,null,false,false),true,job);
         if (!evidence.equals(action.plan().evidence())) throw SafeFailure.conflict();
         requireAvailability(action.plan(),reservation.minimum());
         pending.startReserved(actor,job,action.configuration(),mode,reason);
@@ -140,6 +140,7 @@ public final class PendingDeploymentService {
             var input=InputDocument.of(body);
             var reason=input.text("reason",500);
             input.finish();
+            pending.requireWithdrawal(actor,job);
             if (!withdraw(actor.environment(),job,"WITHDRAWN")) throw SafeFailure.conflict();
             audit.record(actor,withdrawal(job).reason(reason));
             return job;
@@ -162,10 +163,14 @@ public final class PendingDeploymentService {
     }
 
     private Prepared prepare(ManagementActor actor,Scope scope,boolean lock) {
+        return prepare(actor,scope,lock,null);
+    }
+
+    private Prepared prepare(ManagementActor actor,Scope scope,boolean lock,UUID reservation) {
         if (scope==null || scope.all()==(scope.selected()!=null) || scope.cancel() && scope.all())
             throw SafeFailure.invalid("selected","취소할 때는 대상 묶음을 직접 선택하세요.");
         var active=pending.begin(actor,lock);
-        var rows=query.resolve(actor,scope.selected(),scope.menu(),scope.filters());
+        var rows=query.resolve(actor,scope.selected(),scope.menu(),scope.filters(),reservation);
         // 미리보기·접수·예약 실행이 같은 경로를 사용한다. 정책 변경으로 막힌 대기 건은 취소할 수 있다.
         if (!scope.cancel()) approvals.requireManaged(actor,rows);
         var expected=new ArrayList<Expected>();

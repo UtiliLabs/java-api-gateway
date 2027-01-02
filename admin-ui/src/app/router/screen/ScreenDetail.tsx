@@ -8,6 +8,8 @@ import {transactionColumns, transactionDisplay} from '../../../features/history-
 import {DeploymentEvidence} from '../../../features/deployment-history/model/deployment-display';
 import {GidOrderPage} from '../../../features/configuration-management/components/GidOrderPage';
 import {ValidationPage} from '../../../features/configuration-management/components/validation/ValidationPage';
+import {ResponsePage} from '../../../features/configuration-management/components/response/ResponsePage';
+import {AssignmentPage} from '../../../features/configuration-management/components/assignment/AssignmentPage';
 import {ValueItemPage} from '../../../features/configuration-management/components/ValueItemPage';
 import {OAuthPolicyPage,ScopePage,ClientPage} from '../../../features/configuration-management';
 import {codeOf} from '../../../shared/codes/built-in-codes';
@@ -100,6 +102,17 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   const defaultPolicy = isDb && d?.mode === 'detail' && d.row?.[0] === 'LOG-DEFAULT';
   if (d?.gidOrder && screen.id==='value-extraction' && port.gidOrder) {
     return <GidOrderPage port={port.gidOrder} syncItem={syncItem} guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
+  if (d && screen.id==='response-mapping' && port.responses) {
+    if (d.row && !d.row.responseKind) return <p role="alert">정책 유형을 확인할 수 없습니다. 목록에서 다시 선택하세요.</p>;
+    return <ResponsePage key={d.row?.objectId??'create'} id={d.row?.[0]} type={d.row?.responseKind} port={port.responses}
+      syncItem={syncItem} guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
+  if (d && screen.id==='value-assignment' && port.assignments) {
+    return <AssignmentPage key={d.row?.[0]??'create'} id={d.row?.[0]} port={port.assignments} syncItem={syncItem}
+      guard={props.onGuard} leave={props.requestLeave}
       close={message=>{close();if(message) update({message});void load();}}/>;
   }
   if (d && screen.id==='value-validation' && port.validations) {

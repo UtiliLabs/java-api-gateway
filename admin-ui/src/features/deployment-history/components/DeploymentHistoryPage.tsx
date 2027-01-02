@@ -77,7 +77,7 @@ export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
     } finally {cancel();setBusy(false);}
   };
   const cancelSchedule=async()=>{
-    if (busy || !reason.trim() || !canSync || unknown || detail?.record.state!=='SCHEDULED') return;
+    if (busy || !reason.trim() || !canSync || unknown || !detail?.withdrawAllowed || detail.record.state!=='SCHEDULED') return;
     const key=crypto.randomUUID();
     setBusy(true);
     try {
@@ -118,14 +118,14 @@ export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
       {instances && accessible.length>0 && <Section title="인스턴스 관리">
         {accessible.map(n=><button key={n.id} onClick={()=>instances(n.id)}>{n.id} · 현재 상태 보기</button>)}
       </Section>}
-      {canSync && !resync && r.state!=='CANCELLED' && <Section title="업무 조치">
+      {canSync && !resync && r.state!=='CANCELLED' && (r.state!=='SCHEDULED'||detail.withdrawAllowed||unknown) && <Section title="업무 조치">
         {unknown ? <button disabled={busy} onClick={()=>void result()}>작업 요청 결과 조회</button> :
           r.state==='SCHEDULED'?<button disabled={busy} onClick={()=>withdraw(true)}>예약 취소</button>:
           <>{detail.retryAllowed && <button disabled={busy || !!retryBlock} title={retryBlock || undefined} onClick={()=>void inspect(true)}>실패 인스턴스만 재적용</button>}
           <button disabled={busy || !!blocked} title={blocked || undefined} onClick={()=>void inspect()}>이 버전으로 롤백</button></>}
       </Section>}
     </>}
-    {withdrawing && canSync && <ConfirmDialog title="예약 취소" busy={busy} confirmDisabled={!reason.trim()}
+    {withdrawing && canSync && detail?.withdrawAllowed && <ConfirmDialog title="예약 취소" busy={busy} confirmDisabled={!reason.trim()}
       message="실행 전인 예약만 취소합니다. 승인본은 유지됩니다." confirmLabel="예약 취소"
       details={<label>취소 사유 <input aria-required="true" disabled={busy} maxLength={500} value={reason}
         onChange={e=>setReason(e.target.value)}/></label>} onCancel={cancel} onConfirm={()=>void cancelSchedule()}/>}

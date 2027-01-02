@@ -11,6 +11,8 @@ import io.utililabs.jag.configuration.ConfigurationItem;
 import io.utililabs.jag.configuration.SnapshotDraft;
 import io.utililabs.jag.policy.RequestTracePlan;
 import io.utililabs.jag.policy.ValidationPlans;
+import io.utililabs.jag.policy.AssignmentPlans;
+import io.utililabs.jag.policy.AssignmentDocument;
 import io.utililabs.jag.policy.ValidationDocument;
 import io.utililabs.jag.policy.ValueItemDocument.Direction;
 import java.net.URI;
@@ -25,6 +27,7 @@ import java.util.Set;
 public final class TradeLinkValidator {
     private static final int MAX_DEPTH = 8;
     private final SnapshotDraft draft;
+    private final io.utililabs.jag.policy.response.ResponsePlans responses;
     private final List<io.utililabs.jag.configuration.TraceBinding> defaultGids;
     private final Map<HttpServerChannel,RequestTracePlan> traces=new HashMap<>();
     private final Map<HttpServerChannel, SourceNetworks> networks = new HashMap<>();
@@ -32,6 +35,7 @@ public final class TradeLinkValidator {
     /** 스냅샷 준비 작업마다 하나를 생성한다. 다른 후보와 공유하지 않는다. */
     public TradeLinkValidator(SnapshotDraft draft) {
         this.draft = draft;
+        responses=new io.utililabs.jag.policy.response.ResponsePlans(draft);
         defaultGids=io.utililabs.jag.policy.GidOrderDocument.resolve(draft);
     }
 
@@ -60,6 +64,10 @@ public final class TradeLinkValidator {
         }
         var request=validation(trade.requestValidation(),Direction.REQUEST,trade.transfer()==TradeDocument.Transfer.UPLOAD);
         var response=validation(trade.responseValidation(),Direction.RESPONSE,trade.transfer()==TradeDocument.Transfer.DOWNLOAD);
+        var outbound=assignment(trade.requestAssignment(),Direction.REQUEST,trade.transfer()==TradeDocument.Transfer.UPLOAD);
+        var inbound=assignment(trade.responseAssignment(),Direction.RESPONSE,trade.transfer()==TradeDocument.Transfer.DOWNLOAD);
+        var responseInputs=RequestTracePlan.EMPTY.combined(response,inbound);
+        var mapping=responses.forTrade(item.code(),trade.target());
         var plans = new ArrayList<ExecutionPlan>();
         for (var ref : trade.sources()) {
             var origin = adapter(ref);
@@ -69,8 +77,8 @@ public final class TradeLinkValidator {
             plans.add(new ExecutionPlan(item.code(), item.version(), trade, ref, origin.version(),
                     receiver, networks.computeIfAbsent(receiver, key -> new SourceNetworks(key.allowedNetworks())),
                     destination.version(), sender,traces.computeIfAbsent(receiver,
-                    this::tracePlan).combined(request),
-                    origin.document().enabled(),destination.document().enabled(),request,response));
+                    this::tracePlan).combined(request,outbound),
+                    origin.document().enabled(),destination.document().enabled(),request,response,outbound,inbound,responseInputs,mapping));
         }
         return plans;
     }
@@ -83,6 +91,17 @@ public final class TradeLinkValidator {
             throw new IllegalArgumentException("검증 규칙의 사용 여부와 요청·응답 방향을 확인하세요.");
         if (streaming && plan.inputs().needsBody())
             throw new IllegalArgumentException("파일을 흘려보내는 방향에는 본문 검증을 지정할 수 없습니다.");
+        return plan;
+    }
+
+    private AssignmentPlans.Bound assignment(String code,Direction direction,boolean streaming) {
+        if (code==null) return null;
+        var rule=draft.find(AssignmentDocument.TYPE,code).orElseThrow(()->new IllegalArgumentException("값 설정을 확인하세요."));
+        var plan=draft.part(AssignmentPlans.Compiled.class).plans().get(code);
+        if (plan==null || !rule.document().enabled() || rule.document().direction()!=direction)
+            throw new IllegalArgumentException("값 설정의 사용 여부와 요청·응답 방향을 확인하세요.");
+        if (streaming && plan.needsBody())
+            throw new IllegalArgumentException("파일을 흘려보내는 방향에는 본문 값 설정을 지정할 수 없습니다.");
         return plan;
     }
 

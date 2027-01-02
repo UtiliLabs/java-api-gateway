@@ -48,6 +48,23 @@ class PendingDeploymentQueryTest {
                         Map.<String,ObjectAccess>of(MESSAGES.menu()+action,new ObjectAccess(true,Set.of(entries.getLast().object()))));
                 assertThrows(SafeFailure.class,()->query.resolve(restricted,selection,null,null));
             }
+            var scheduled=pg.transactions().execute(_->{
+                var active=releases.lock("TEST");
+                var plan=new DeploymentPlan(DeploymentPlan.Cause.APPLY,"예약",entries,active.release(),active.generation(),null);
+                var evidence=new PendingDeploymentService.Evidence(active.generation(),false,selection,List.of(),null);
+                return coordinator.reserve("TEST",user,plan,java.time.OffsetDateTime.now(java.time.ZoneOffset.UTC).plusHours(1),
+                        "UTC",tools.jackson.databind.json.JsonMapper.shared().writeValueAsString(
+                                new PendingDeploymentService.Reservation(evidence,null)));
+            });
+            // 상세 선택·검색 전체·다른 예약 모두 제외한다. 실행기는 봉인된 자기 묶음만 재검사할 수 있다.
+            assertNotNull(scheduled);
+            assertThrows(SafeFailure.class,()->query.resolve(actor,selection,null,null));
+            assertThrows(SafeFailure.class,()->query.resolve(actor,null,null,Map.of("code",List.of("FIRST"))));
+            assertThrows(SafeFailure.class,()->query.resolve(actor,selection,null,null,UUID.randomUUID()));
+            assertEquals(1,query.resolve(actor,selection,null,null,scheduled).size());
+            assertEquals(1,db.sql("UPDATE operation_job SET state='CANCELLED',completed_at=clock_timestamp() "
+                    +"WHERE job_id=:job AND state='SCHEDULED'").param("job",scheduled).update());
+            assertEquals(1,query.resolve(actor,selection,null,null).size());
             assertTrue(store.move(entries.getLast().version(),List.of(VersionState.APPROVED),VersionState.WITHDRAWN,user));
             assertThrows(SafeFailure.class,()->query.resolve(actor,selection,null,null));
         }

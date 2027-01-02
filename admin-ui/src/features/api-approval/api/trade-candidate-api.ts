@@ -26,6 +26,7 @@ export function tradeCandidateApi(http: AdminHttp): TradePort {
     approval: () => http.get('apis/options/approval'),
     read: code => http.get(route`apis/${code}`),
     validations:(direction,keyword)=>http.get('apis/options/validations',new URLSearchParams({direction,keyword})),
+    assignments:(direction,keyword)=>http.get('apis/options/assignments',new URLSearchParams({direction,keyword})),
     scopes: keyword => http.get('apis/options/scopes', new URLSearchParams({keyword})),
     channels: keyword => http.get('apis/options/channels', new URLSearchParams({keyword})),
     preview: item => {

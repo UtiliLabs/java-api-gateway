@@ -10,6 +10,8 @@ import java.util.function.Function;
 
 /** 승인 전에 형식·항목·비용을 확인한 불변 프로그램이다. 평가 입력은 요청 스레드에만 남는다. */
 public final class ValidationExpression {
+    /** 단일 승인 문서가 소비할 수 있는 정적 연산량의 구조 상한이다. */
+    public static final int MAX_COST=ValidationCompiler.MAX_COST;
     private final Program program;
     private final Map<String,Function<ValidationValues,Object>> bindings;
     private final Set<String> items;
@@ -25,6 +27,12 @@ public final class ValidationExpression {
     /** 고급 식에서 허용한 등록 항목만 참조하며 식 내부의 목록 순회와 동적 함수는 거부한다. */
     public static ValidationExpression compile(String expression,Set<String> allowed,int budget) {
         return new ValidationCompiler(allowed,budget).compile(expression);
+    }
+
+    /** 값 설정의 적용 여부도 같은 비교 연산과 비용 검사를 사용한다. */
+    public static ValidationExpression condition(io.utililabs.jag.policy.ValidationDocument.Term term) {
+        return new ValidationCompiler(Set.of(term.item()),ValidationCompiler.MAX_COST,true)
+                .compile(StructuredValidation.term(term));
     }
 
     /** 사용처·권한·추출 계획에서 공통으로 쓰는 실제 참조 항목이다. */

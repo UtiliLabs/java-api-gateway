@@ -5,6 +5,7 @@ export interface ChannelChoice extends ChannelRef {function: 'SERVER' | 'CLIENT'
 export interface ScopeReference {serverId:string; server:string; scope:string}
 export interface Trade {
   requestValidation?:string|null;responseValidation?:string|null;
+  requestAssignment?:string|null;responseAssignment?:string|null;
   requiredScope?: ScopeReference | null;
   name: string; enabled: boolean; sources: ChannelRef[]; target: ChannelRef; methods: string[];
   inboundPath: string; targetPath: string | null; timeoutMillis: number; transfer: string;
@@ -30,6 +31,7 @@ export interface TradePort {
   approval(): Promise<{required:boolean; instant:boolean}>;
   read(code: string): Promise<TradeDetail>;
   validations:import('./validation').OptionSearch;
+  assignments:import('./validation').OptionSearch;
   scopes(keyword: string): Promise<ScopeReference[]>;
   channels(keyword: string): Promise<ChannelChoice[]>;
   preview(item: TradeDetail): Promise<ApplyPreview>;

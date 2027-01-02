@@ -9,7 +9,8 @@ final class ReferenceAccess {
 
     static void requireAccess(ManagementActor actor,ConfigurationSnapshot base,ConfigurationDocument document) {
         for (var link:document.links()) {
-            if (link.kind()!=ConfigurationKind.SCOPE && link.kind()!=ConfigurationKind.CEL) continue;
+            if (link.kind()!=ConfigurationKind.SCOPE && link.kind()!=ConfigurationKind.CEL
+                    && link.kind()!=ConfigurationKind.FORWARD) continue;
             var target=base.find(link.kind(),link.code()).orElseThrow(SafeFailure::missing);
             actor.requireObject(target.type().menu()+":view",target.id());
             if (link.kind()==ConfigurationKind.SCOPE) {

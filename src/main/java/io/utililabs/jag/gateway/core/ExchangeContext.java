@@ -37,6 +37,7 @@ public final class ExchangeContext implements AutoCloseable {
     BoundedBodyStream response;
     CollectedBody collected;
     Integer targetStatus;
+    java.util.UUID responsePolicyVersion;
     int status;
     String error;
     DispatchLedger.State outcome;

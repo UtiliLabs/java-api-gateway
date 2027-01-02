@@ -181,7 +181,8 @@ const http = (s: string) => /^\d{3}$/.test(s) && Number(s) >= 100 && Number(s) <
 const safe = (s: string) => !/[\x00-\x1f\x7f]/.test(s);
 const header = (s: string) => /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(s);
 // A deliberately conservative preview list; production uses approved HTTP protection catalog.
-const protectedHeader = (s: string) =>
+export const usesAssignmentValue = (action:string) => action === 'ADD' || action === 'SET';
+const protectedHeader = (s: string) => /^(x-forwarded-|x-jag-)/i.test(s) ||
   [
     'authorization',
     'proxy-authorization',
@@ -195,7 +196,9 @@ const protectedHeader = (s: string) =>
     'te',
     'trailer',
     'keep-alive',
-    'x-jag-virtual-response'
+    'proxy-connection','expect','proxy-authenticate','forwarded','x-real-ip','x-api-key','x-auth-token',
+    'traceparent','tracestate','baggage','password','access_token','refresh_token','private_key',
+    'content-encoding','content-type','content-range','content-md5','digest','signature','signature-input'
   ].includes(s.trim().toLowerCase());
 export function validatePolicy(kind: PolicyRoute, d: PolicyDraft): string[] {
   const e: string[] = [];
@@ -266,7 +269,9 @@ export function validatePolicy(kind: PolicyRoute, d: PolicyDraft): string[] {
         e.push(tag + '유효하고 보호 대상이 아닌 Header 필요.');
       if (r.destination === 'JSON Body' && (!r.selector.trim() || f.transfer !== '일반 HTTP'))
         e.push(tag + '제한 JSON 경로 및 일반 HTTP 본문에서만 가능.');
-      const noValue = ['DELETE', 'ALLOW', 'DENY', 'KEEP', 'REMOVE'].includes(r.action);
+      const noValue = !usesAssignmentValue(r.action);
+      if (r.action === 'RENAME' && (!header(r.rename||'') || protectedHeader(r.rename||'') ||
+          r.selector.toLowerCase()===r.rename?.toLowerCase())) e.push(tag+'보호 대상이 아닌 다른 새 이름을 입력하세요.');
       if (noValue && r.source !== '없음') e.push(tag + '값 불필요 동작의 출처는 없음.');
       if (!noValue && r.source === '없음') e.push(tag + '값 출처 필수.');
       if (r.source === '등록 항목' && !r.item) e.push(tag + '등록 항목 선택 필요.');

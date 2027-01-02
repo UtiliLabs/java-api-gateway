@@ -80,7 +80,7 @@ public final class DefaultExchangeEngine {
         context.outcome = State.REJECTED;
         context.error = code;
         context.status = status;
-        return settle(context, false) ? StepResult.reject(status) : StepResult.reject(503);
+        return gatewayError(context);
     }
 
     /** 허가된 거래를 한 번만 보낸다. URL의 호스트는 선택한 서버에서만 가져온다. */
@@ -98,8 +98,11 @@ public final class DefaultExchangeEngine {
         try {
             uri = destination.apply(endpoint.base());
             if (input != null) context.request = new BoundedBodyStream(input, arrival.length(), plan.requestLimit(), context.deadline);
-            String error=TraceBody.capture(context,headers,arrival.length(),budget);
-            if (error!=null) return reject(context,400,error);
+            var prepared=TraceBody.capture(context,headers,arrival.length(),budget);
+            if (prepared!=null) {
+                if (prepared.error()!=null) return reject(context,400,prepared.error());
+                if (prepared.result()!=null) headers=prepared.result().headers();
+            }
         } catch (BodyFailure failure) {
             return switch (failure.reason()) {
                 case CAPACITY -> reject(context,503,"REQUEST_CAPACITY");
@@ -127,7 +130,7 @@ public final class DefaultExchangeEngine {
         try {
             context.target = sender.send(new HttpTarget.Request(endpoint, uri, arrival.method(), headers,
                     context.traceBody==null?context.request:context.traceBody.replay(),
-                    arrival.length(), context::permitted), context.deadline::remainingNanos);
+                    context.traceBody==null?arrival.length():context.traceBody.bytes().length, context::permitted), context.deadline::remainingNanos);
             if (context.traceBody!=null) context.traceBody.close();
             return receive(context);
         } catch (HttpTarget.Withdrawn stopped) {
@@ -153,27 +156,40 @@ public final class DefaultExchangeEngine {
         context.targetStatus = target.status();
         context.status = context.targetStatus;
         context.outcome = context.status >= 400 ? State.FAILED : State.SUCCESS;
-        var headers = target.headers();
+        var original=target.headers();
+        var headers=original;
+        var mapping=context.plan.responses().target(context.targetStatus);
+        if (mapping!=null) {
+            context.responsePolicyVersion=mapping.version();
+            context.status=mapping.mapping().status();
+            if (context.status>=400) context.error=mapping.mapping().internal();
+        }
         context.response = new BoundedBodyStream(target.body(), target.length(), context.plan.trade().responseBytes(), context.deadline);
         var check=context.plan.responseCheck();
-        if (check!=null) {
-            // 응답 검증 실패는 송신이 끝난 거래다. 대상 상태는 유지하고 재송신하지 않는다.
-            if (check.inputs().needsBody()) {
+        var assignment=context.plan.responseAssignment();
+        if (check!=null || assignment!=null) {
+            // 대상의 실제 응답은 이미 도착했다. 검증·변경 실패 시에도 재송신하지 않는다.
+            if (check!=null && check.inputs().needsBody() || assignment!=null && assignment.needsBody()) {
                 if (TraceBody.encoded(headers)) return failure(context,502,State.FAILED,"VALIDATION_ENCODING");
                 context.checkedResponse=TraceBody.read(context.response,target.length(),budget,true);
                 context.consumed=true;
             }
-            var identity=context.identity();
-            var data=context.checkedResponse==null?null:context.checkedResponse.bytes();
-            String error=check.failure(headers,data,identity==null?null:identity.clientCode(),
-                    identity==null?Map.of():identity.claims());
-            if (error!=null) return failure(context,502,State.FAILED,error);
-            if (data!=null) {
-                context.written=data.length;
-                context.releaseTransport();
-                if (!settle(context,false)) return StepResult.reject(503);
-                return new StepResult(context.status,headers,context.checkedResponse::writeTo);
-            }
+            var prepared=TraceBody.prepare(context,headers,context.checkedResponse,false);
+            if (prepared.error()!=null) return failure(context,502,State.FAILED,prepared.error());
+            if (prepared.result()!=null) headers=prepared.result().headers();
+        }
+        StepResult replacement;
+        try {
+            headers=ResponseDelivery.headers(context,mapping,original,headers);
+            replacement=ResponseDelivery.replacement(context,mapping,headers);
+        } catch (IllegalArgumentException invalid) {
+            return failure(context,502,State.FAILED,"RESPONSE_POLICY");
+        }
+        if (replacement!=null || context.checkedResponse!=null) {
+            if (replacement==null) context.written=context.checkedResponse.bytes().length;
+            context.releaseTransport();
+            if (!settle(context,false)) return StepResult.reject(503);
+            return replacement!=null?replacement:new StepResult(context.status,headers,context.checkedResponse::writeTo);
         }
         if (context.plan.streamingResponse()) {
             context.download = true;
@@ -196,9 +212,17 @@ public final class DefaultExchangeEngine {
     private StepResult failure(ExchangeContext context, int status, State state, String error) {
         context.releaseTransport();
         context.status = status;
+        // 대상 변환이 끝나기 전에 실패하면 최종 오류에 적용된 정책만 기록한다.
+        context.responsePolicyVersion = null;
         context.error = error;
         context.outcome = state;
-        return StepResult.reject(settle(context, false) ? status : 503);
+        return gatewayError(context);
+    }
+
+    private StepResult gatewayError(ExchangeContext context) {
+        context.responsePolicyVersion=null;
+        var response=ResponseDelivery.gateway(context);
+        return settle(context,false)?response:StepResult.reject(503);
     }
 
     private boolean settle(ExchangeContext context, boolean delivered) {
@@ -207,7 +231,7 @@ public final class DefaultExchangeEngine {
         long received = context.request == null ? 0 : context.request.consumed();
         long sent = context.collected == null ? context.written : context.collected.size();
         var result = new DispatchLedger.Result(context.outcome, context.targetStatus, context.status, context.error,
-                now, delivered ? now : null, delivered ? context.elapsed() : null, received, sent);
+                now, delivered ? now : null, delivered ? context.elapsed() : null, received, sent,context.responsePolicyVersion);
         try {
             // 처리 제한 시각이 지나도 이미 접수한 거래의 마감은 유한한 별도 시간 안에 보존한다.
             ledger.settle(context.receipt, context.attempt, result, TimeUnit.SECONDS.toNanos(5));
@@ -242,7 +266,7 @@ public final class DefaultExchangeEngine {
                 if (context.checkedResponse!=null) context.checkedResponse.close();
                 var completion = new DispatchLedger.Result(result.state(), result.targetStatus(), result.status(),
                         result.error(), result.completedAt(), Instant.now(), context.elapsed(),
-                        result.requestBytes(), result.responseBytes());
+                        result.requestBytes(), result.responseBytes(),result.responsePolicyVersion());
                 try {
                     ledger.delivered(context.receipt, context.attempt, completion, TimeUnit.SECONDS.toNanos(5));
                 } catch (IOException unavailable) {

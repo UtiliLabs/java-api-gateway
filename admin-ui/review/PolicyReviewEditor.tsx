@@ -1,3 +1,4 @@
+import {usesAssignmentValue} from './policy-review-model';
 import {IdField} from '../src/shared/ui/forms/IdField';
 import * as React from 'react';
 import {CodeOptions} from '../src/shared/codes/CodeOptions';
@@ -71,7 +72,15 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
       a[index].item = '';
       a[index].fixed = '';
     }
+    if (key==='action' && this.props.kind==='value-assignment') {
+      const row=a[index];
+      row.rename='';
+      if (!usesAssignmentValue(value)) {
+        row.source='없음';row.item='';row.fixed='';
+      } else if (row.source==='없음') row.source='등록 항목';
+    }
     if (key === 'destination' && this.props.kind === 'value-assignment') {
+      a[index].rename='';
       a[index].action = 'SET';
       a[index].selector = '';
       a[index].item = '';
@@ -372,7 +381,8 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
             ? 'HEADER_ACTION'
             : 'BODY_ACTION'
         )}
-        {this.r(i, 'source', '값 출처', 'ASSIGN_SOURCE')}
+        {r.action==='RENAME' && this.r(i,'rename','새 Header 이름')}
+        {usesAssignmentValue(r.action) && this.r(i, 'source', '값 출처', 'ASSIGN_SOURCE',['ITEM','TRACE_ID','GID','UID','FIXED'])}
         {r.source === '등록 항목' && this.refField(i)}
         {r.source === '고정값' && this.r(i, 'fixed', '고정값')}
         {this.r(i, 'condition', '적용 조건')}

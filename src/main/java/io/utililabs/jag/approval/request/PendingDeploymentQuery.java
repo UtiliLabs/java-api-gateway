@@ -70,6 +70,12 @@ public final class PendingDeploymentQuery {
                 OR (a.requested_payload->>'decisionBy'='SYSTEM' AND a.requested_payload->>'deploymentId' IS NULL
                     AND jsonb_typeof(a.requested_payload->'changes')='array'))
             AND a.digest=sha256(convert_to(CAST(a.requested_payload AS text),'UTF8'))
+            AND NOT EXISTS (
+                SELECT 1 FROM operation_job scheduled_job
+                 WHERE scheduled_job.scope=a.environment AND scheduled_job.kind='SYNC' AND scheduled_job.state='SCHEDULED'
+                   AND scheduled_job.job_id IS DISTINCT FROM CAST(:reservation AS uuid)
+                   AND scheduled_job.payload#>'{evidence,evidence,selected}' @>
+                       jsonb_build_array(jsonb_build_object('id',a.approval_id)))
             """;
     private static final String COLUMNS = """
             a.approval_id,encode(a.digest,'hex'),a.decided_at,a.request_reason,g.entries,
@@ -121,9 +127,14 @@ public final class PendingDeploymentQuery {
 
     /** 선택, 지정 메뉴, 전체 범위 모두 같은 조건으로 실행 직전 다시 읽는다. */
     List<Row> resolve(ManagementActor actor,List<Selection> selected,String menu,Map<String,List<String>> filters) {
+        return resolve(actor,selected,menu,filters,null);
+    }
+
+    // 예약 번호는 DB에서 읽은 실행 작업만 전달한다. 사용자 필터에서 예약 제외 조건을 바꾸지 못한다.
+    List<Row> resolve(ManagementActor actor,List<Selection> selected,String menu,Map<String,List<String>> filters,UUID reservation) {
         var conditions=new java.util.HashMap<>(filters==null ? Map.<String,List<String>>of() : filters);
         var fresh=conditions.remove("newOnly");
-        var query=query(actor,conditions).and("g.executable");
+        var query=query(actor,conditions).bind("reservation",reservation).and("g.executable");
         if (fresh!=null) {
             if (!List.of("true").equals(fresh) || menu==null || selected!=null)
                 throw SafeFailure.invalid("newOnly","신규 적용 메뉴를 선택하세요.");
@@ -161,7 +172,7 @@ public final class PendingDeploymentQuery {
             return Map.of("menu",t.menu(),"kind",t.kind().name(),"view_all",view.all(),"view_ids",view.exceptions(),
                     "sync_all",sync.all(),"sync_ids",sync.exceptions());
         }).toList();
-        return SCHEMA.read(params).and(FILTER,"env",actor.environment()).bind("rights",JSON.writeValueAsString(rights));
+        return SCHEMA.read(params).and(FILTER,"env",actor.environment()).bind("rights",JSON.writeValueAsString(rights)).bind("reservation",null);
     }
 
     private static Row row(java.sql.ResultSet r,int index) throws java.sql.SQLException {

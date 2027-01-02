@@ -37,20 +37,21 @@ export function valueItemApi(http:AdminHttp):ValueItemPort {
 }
 
 /** 편집과 시험을 분리하고 설정의 저장 증거·요청 ID 처리는 같은 경로를 사용한다. */
-export function commands(http:AdminHttp,endpoint:string):Pick<GidPort,'check'|'save'|'result'> & Pick<ValueItemPort,'check'|'save'|'result'> & Pick<import('../../../shared/api/contracts/validation').ValidationPort,'check'|'save'|'result'> {
+export function commands(http:AdminHttp,endpoint:string) {
+  type Input={revision?:number;document:unknown};
   return {
-    async check(input) {
+    async check(input:Input) {
       const result=await http.send<ValueEvidence>('POST',endpoint+'/validate',input,{recorded:false});
       if (result?.checks.length!==1) throw Error('검증 결과를 확인하세요.');
       return result;
     },
-    async save(input,evidence,reason,immediate,requestId) {
+    async save(input:Input,evidence:ValueEvidence,reason:string,immediate:boolean,requestId:string) {
       const result=await http.send<Receipt>('POST',endpoint,{...input,evidence,reason,immediate},{revision:input.revision,requestId});
       if (!result?.approval) throw Error('저장 결과를 확인하세요.');
       return {message:result.pendingApproval?'승인을 신청했습니다. 신청 ID '+result.approval:
         result.deployment?'동기화를 요청했습니다. 적용 ID '+result.deployment:'승인되었습니다. 설정 적용 대기를 확인하세요.'};
     },
-    async result(requestId) {return (await http.get<{done:boolean}>(route`changes/${requestId}`)).done;}
+    async result(requestId:string) {return (await http.get<{done:boolean}>(route`changes/${requestId}`)).done;}
   };
 }
 

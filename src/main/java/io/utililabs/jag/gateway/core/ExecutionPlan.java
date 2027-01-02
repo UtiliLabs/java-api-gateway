@@ -5,6 +5,9 @@ import io.utililabs.jag.adapter.HttpServerChannel;
 import io.utililabs.jag.shared.SourceNetworks;
 import io.utililabs.jag.apicatalog.TradeDocument;
 import java.util.UUID;
+import io.utililabs.jag.policy.response.ResponsePlans;
+import io.utililabs.jag.policy.AssignmentPlans;
+import io.utililabs.jag.policy.RequestTracePlan;
 
 /**
  * 수신 설정 하나와 거래 하나가 공유하는 실행 계획이다. 코드·버전을 함께 고정해 처리 중 설정이 바뀌어도 같은 대상으로 보낸다.
@@ -15,9 +18,14 @@ public record ExecutionPlan(String code, UUID version, TradeDocument trade, Trad
                             UUID targetVersion, HttpClientChannel sender,io.utililabs.jag.policy.RequestTracePlan tracePlan,
                             boolean sourceEnabled,boolean targetEnabled,
                             io.utililabs.jag.policy.ValidationPlans.Bound requestCheck,
-                            io.utililabs.jag.policy.ValidationPlans.Bound responseCheck) {
+                            io.utililabs.jag.policy.ValidationPlans.Bound responseCheck,
+                            AssignmentPlans.Bound requestAssignment,AssignmentPlans.Bound responseAssignment,
+                            RequestTracePlan responseInputs,ResponsePlans.Bound responses) {
     /** 검증 참조가 하나라도 빠진 계획으로는 서비스할 수 없다. */
     public ExecutionPlan {
+        if ((trade.requestAssignment()==null)!=(requestAssignment==null)
+                || (trade.responseAssignment()==null)!=(responseAssignment==null) || responseInputs==null || responses==null)
+            throw new IllegalArgumentException("거래의 요청·응답 값 설정 계획을 확인하세요.");
         if ((trade.requestValidation()==null)!=(requestCheck==null) || (trade.responseValidation()==null)!=(responseCheck==null))
             throw new IllegalArgumentException("거래의 요청·응답 검증 계획을 확인하세요.");
     }
@@ -28,7 +36,7 @@ public record ExecutionPlan(String code, UUID version, TradeDocument trade, Trad
                          UUID targetVersion,HttpClientChannel sender,io.utililabs.jag.policy.RequestTracePlan tracePlan,
                          boolean sourceEnabled,boolean targetEnabled) {
         this(code,version,trade,source,sourceVersion,receiver,networks,targetVersion,sender,tracePlan,
-                sourceEnabled,targetEnabled,null,null);
+                sourceEnabled,targetEnabled,null,null,null,null,RequestTracePlan.EMPTY,ResponsePlans.Bound.EMPTY);
     }
 
     /** 일반 수신 경로와 같은 실행 계약을 사용하는 매핑 없는 호출이다. */

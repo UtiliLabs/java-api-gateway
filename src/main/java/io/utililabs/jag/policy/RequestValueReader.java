@@ -20,7 +20,7 @@ import tools.jackson.databind.json.JsonMapper;
 final class RequestValueReader {
     private static final JsonMapper JSON=JsonMapper.builder()
             .enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION)
-            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
+            .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS,DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS).build();
     static final Set<String> PROTECTED=Set.of("authorization","proxy-authorization","cookie",
             "set-cookie","x-api-key","x-auth-token","password","access_token","refresh_token","private_key");
     private final Map<String,List<String>> headers;
@@ -207,14 +207,26 @@ final class RequestValueReader {
         return values.size()==1?values.getFirst():fail(Issue.DUPLICATE);
     }
 
-    private String json(JsonPointer pointer) {
+    JsonNode writableJson() {
+        // 자동 문자셋 감지로 다른 인코딩의 원본이 UTF-8로 바뀌지 않게 한다.
+        if (body==null || decode(StandardCharsets.UTF_8)==null) return null;
+        for (byte value:body) if (value==0) return null;
+        return jsonRoot();
+    }
+
+    private JsonNode jsonRoot() {
         if (body==null) return null;
         if (!parsed) {
             parsed=true;
             try { json=JSON.readTree(body); }
-            catch (JacksonException invalid) { return fail(Issue.INVALID); }
+            catch (JacksonException invalid) { json=null; }
         }
-        if (json==null) return fail(Issue.INVALID);
+        return json;
+    }
+
+    private String json(JsonPointer pointer) {
+        if (body==null) return null;
+        if (jsonRoot()==null) return fail(Issue.INVALID);
         var value=json.at(pointer);
         if (value.isMissingNode()) return null;
         if (value.isNull()) return fail(Issue.NULL);

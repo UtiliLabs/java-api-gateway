@@ -194,7 +194,7 @@ export const builtInCodes: Readonly<Record<CodeGroupId, readonly (readonly [code
   LOGIC_OP: [['AND', '모두 만족 (AND)'], ['OR', '하나 이상 만족 (OR)']],
   HEADER_ACTION: [['ADD', 'ADD'], ['DELETE', 'DELETE'], ['RENAME', 'RENAME'], ['SET', 'SET'], ['ALLOW', 'ALLOW'], ['DENY', 'DENY']],
   BODY_ACTION: [['SET', 'SET'], ['KEEP', 'KEEP'], ['REMOVE', 'REMOVE']],
-  ASSIGN_SOURCE: [['ITEM', '등록 항목'], ['TRACE_ID', '대표 거래 ID'], ['UID', '내부 UID'], ['FIXED', '고정값'], ['NONE', '없음']],
+  ASSIGN_SOURCE: [['ITEM', '등록 항목'], ['TRACE_ID', '거래 ID(TID)'], ['UID', '내부 UID'], ['FIXED', '고정값'], ['NONE', '없음'], ['GID', 'GID']],
   ASSIGN_CONFLICT: [['KEEP', '기존 값 유지'], ['CHANGE', '명시 변경'], ['FAIL', '실패']],
   FORWARD_BASE: [['SAFE', '안전 기본 전달'], ['ALLOWLIST', '허용 목록 전달']],
   BODY_TRANSFER: [['HTTP', '일반 HTTP'], ['FILE', '파일'], ['STREAM', 'Streaming'], ['ENCRYPTED', '암호화 본문']],

@@ -10,6 +10,7 @@ import io.utililabs.jag.shared.ObjectAccess;
 import java.util.*;
 import org.jspecify.annotations.NonNull;
 import static io.utililabs.jag.configuration.SettingsTemplate.flag;
+import static io.utililabs.jag.policy.RuleSheet.*;
 
 /** 검증 규칙의 업무 ID와 두 단계 순서를 분리한다. 허용값과 식의 문자열은 구분자로 분할하지 않는다. */
 public final class ValidationWorkbookTemplate implements SettingsTemplate<@NonNull ValidationDocument> {
@@ -110,26 +111,6 @@ public final class ValidationWorkbookTemplate implements SettingsTemplate<@NonNu
         }
         return new ValidationDocument(parent.required("name"),parent.flag("enabled"),parent.choice("direction",Direction.class),
                 optional(parent,"description"),optional(parent,"command"),parent.integer("cost"),rules);
-    }
-
-    private static List<Row> ordered(List<Row> rows,String key) {
-        var result=new TreeMap<Integer,Row>();
-        for (var row:rows) {
-            int position=row.integer(key);
-            if (position<1 || position>rows.size() || result.putIfAbsent(position,row)!=null)
-                throw row.error(key,"1부터 중복이나 누락 없이 입력하세요.");
-        }
-        return List.copyOf(result.values());
-    }
-
-    private static String optional(Row row,String key) { return row.get(key).isEmpty()?null:row.get(key); }
-
-    private static void empty(Row row,String... keys) {
-        for (var key:keys) if (!row.get(key).isEmpty()) throw row.error(key,"이 조건에서는 사용하지 않는 열입니다.");
-    }
-
-    private static Term term(Row row,String key) {
-        return new Term(row.required(key),row.choice("op",Operator.class),optional(row,"value"));
     }
 
     private static Condition condition(Row row,List<Row> parts) {

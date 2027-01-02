@@ -2,6 +2,7 @@ package io.utililabs.jag.policy;
 
 import io.utililabs.jag.configuration.*;
 import io.utililabs.jag.transaction.FlowId;
+import io.utililabs.jag.policy.assignment.AssignmentPlan;
 import io.utililabs.jag.transaction.TraceInfo;
 import java.util.*;
 
@@ -51,10 +52,18 @@ public final class RequestTracePlan {
 
     /** 추적과 업무 검증에서 같은 XML 문서를 두 번 해석하지 않도록 적용 시점에 경로를 병합한다. */
     public RequestTracePlan combined(ValidationPlans.Bound request) {
-        if (request==null || !body || !request.inputs().needsBody()) return this;
+        return combined(request,null);
+    }
+
+    /** 1회 파싱에 필요한 요청 또는 응답의 전체 경로를 같은 세대에서 고정한다. */
+    public RequestTracePlan combined(ValidationPlans.Bound request,AssignmentPlans.Bound assignment) {
+        int consumers=(body?1:0)+(request!=null && request.inputs().needsBody()?1:0)
+                +(assignment!=null && assignment.inputs().needsBody()?1:0);
+        if (consumers<2) return this;
         var xml=new XmlValuePlan();
         for (var step:steps) if (step.selector().format()==ValueItemDocument.Format.XML) xml.register(step.selector());
-        request.inputs().registerXml(xml);
+        if (request!=null) request.inputs().registerXml(xml);
+        if (assignment!=null) assignment.inputs().registerXml(xml);
         return new RequestTracePlan(steps,xml);
     }
 
@@ -83,6 +92,26 @@ public final class RequestTracePlan {
         var input=new RequestValueReader(headers,bytes,client,verified);
         input.useXml(sharedXml);
         return new Checked(capture(input,fallback),validation==null?null:validation.failure(input));
+    }
+
+    /** 실패해도 원본에서 확정한 추적값은 유지한다. 변경 중인 일부 결과는 송신하지 않는다. */
+    public record Delivery(Captured captured,String error,AssignmentPlan.Result result) {}
+
+    /** 추출·검증이 끝난 뒤에만 결과를 만든다. 응답은 빈 추적 계획으로 최초 GID를 보존한다. */
+    public Delivery prepare(Map<String,List<String>> headers,byte[] bytes,FlowId fallback,String client,
+                            Map<String,String> verified,ValidationPlans.Bound validation,AssignmentPlans.Bound assignment,
+                            String tid,java.util.UUID uid,long headerLimit,long bodyLimit) {
+        var input=new RequestValueReader(headers,bytes,client,verified);
+        input.useXml(sharedXml);
+        var captured=capture(input,fallback);
+        var error=validation==null?null:validation.failure(input);
+        if (error!=null || assignment==null) return new Delivery(captured,error,null);
+        try {
+            var ids=new AssignmentPlan.Identifiers(tid,captured.gid().value(),uid.toString());
+            return new Delivery(captured,null,assignment.apply(input,headers,bytes,ids,headerLimit,bodyLimit));
+        } catch (IllegalArgumentException invalid) {
+            return new Delivery(captured,"VALUE_ASSIGNMENT",null);
+        }
     }
 
     private Captured capture(RequestValueReader input,FlowId fallback) {

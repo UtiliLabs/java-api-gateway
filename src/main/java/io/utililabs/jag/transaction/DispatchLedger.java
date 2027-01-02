@@ -58,7 +58,15 @@ public interface DispatchLedger {
 
     /** 대상 결과와 호출자 응답을 구분한다. 응답이 완료되지 않았다면 응답 완료 시각과 소요는 모두 null이다. */
     record Result(State state, Integer targetStatus, int status, String error, Instant completedAt,
-                  Instant responseCompletedAt, Long elapsedMillis, long requestBytes, long responseBytes) {
+                  Instant responseCompletedAt, Long elapsedMillis, long requestBytes, long responseBytes,
+                  @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                  UUID responsePolicyVersion) {
+        /** 매핑하지 않은 응답과 기존 저널에는 별도의 정책 버전이 없다. */
+        public Result(State state,Integer targetStatus,int status,String error,Instant completedAt,
+                      Instant responseCompletedAt,Long elapsedMillis,long requestBytes,long responseBytes) {
+            this(state,targetStatus,status,error,completedAt,responseCompletedAt,elapsedMillis,requestBytes,responseBytes,null);
+        }
+
         /** 오류 응답 코드만으로 대상 처리 결과를 추측하지 않는다. */
         public Result {
             if ((responseCompletedAt == null) != (elapsedMillis == null) || requestBytes < 0 || responseBytes < 0

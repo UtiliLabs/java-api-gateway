@@ -79,6 +79,10 @@ export function TradeCandidateForm({port, code, locked, canStatus, trade: t, set
           value={t.requestValidation} change={code=>change({requestValidation:code||null})}/>
         <PolicyPicker label="응답 검증 ID" direction="RESPONSE" search={port.validations}
           value={t.responseValidation} change={code=>change({responseValidation:code||null})}/>
+        <PolicyPicker label="요청 값 설정 ID" direction="REQUEST" search={port.assignments}
+          value={t.requestAssignment} change={code=>change({requestAssignment:code||null})}/>
+        <PolicyPicker label="응답 값 설정 ID" direction="RESPONSE" search={port.assignments}
+          value={t.responseAssignment} change={code=>change({responseAssignment:code||null})}/>
         <ChannelPicker port={port} trade={t} change={change}/>
         <label>HTTP Method<select multiple required aria-required value={t.methods}
           onChange={e => change({methods: Array.from(e.target.selectedOptions, o => o.value)})}><CodeOptions group="HTTP_METHOD"/></select></label>

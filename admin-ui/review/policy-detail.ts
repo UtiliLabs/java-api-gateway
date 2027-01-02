@@ -86,7 +86,7 @@ export function policySeed(screen: string, r: Row): {description: string; rules:
         description: `${r[1]} · 대상 시스템으로 보내기 전에 ${r[3]} 값을 설정합니다.`,
         rules: [
           id === 'FWD-COM-001'
-            ? {destination: 'HTTP Header', selector: 'X-Trace-ID', action: 'SET', source: '대표 거래 ID', item: '', fixed: '', condition: '항상', conflict: '명시 변경'}
+            ? {destination: 'HTTP Header', selector: 'X-Trace-ID', action: 'SET', source: 'GID', item: '', fixed: '', condition: '항상', conflict: '명시 변경'}
             : {destination: 'JSON Body', selector: '$.header.systemCode', action: 'SET', source: '등록 항목', item: 'SYSTEM_CODE', fixed: '', condition: '항상', conflict: '기존 값 유지'}
         ]
       };

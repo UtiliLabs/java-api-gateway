@@ -307,7 +307,8 @@ public final class ConfigurationBatch {
     private static void checkPrevious(ManagementActor actor,ConfigurationSnapshot base,Input input,
                                       ConfigurationItem<?> active,ConfigurationItem<?> latest) {
         if (latest==null) return;
-        if (input.kind()!=ConfigurationKind.CLIENT && input.kind()!=ConfigurationKind.CEL) {
+        if (input.kind()!=ConfigurationKind.CLIENT && input.kind()!=ConfigurationKind.CEL
+                    && input.kind()!=ConfigurationKind.FORWARD && input.kind()!=ConfigurationKind.RESPONSE) {
             ReferenceAccess.requireAccess(actor,base,latest.document());
             return;
         }

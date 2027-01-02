@@ -4,6 +4,7 @@ import io.utililabs.jag.configuration.DeploymentPolicy;
 import io.utililabs.jag.configuration.DeploymentPolicy.Mode;
 import java.util.List;
 import java.util.UUID;
+import io.utililabs.jag.shared.ManagementActor;
 import io.utililabs.jag.configuration.ConfigurationKind;
 
 /**
@@ -20,6 +21,13 @@ import io.utililabs.jag.configuration.ConfigurationKind;
  * @param release 새로 만든 구성. 대기 중이면 null이다
  */
 public record DeploymentPlan(Cause cause, String reason, List<Change> changes, UUID base, Long from, UUID release, Mode mode, DeploymentPolicy policy,Integer minimum) {
+    /** 예약 취소·이력 상세·재적용 요청 모두 변경 묶음 전체의 현재 권한을 요구한다. */
+    public static boolean permitted(ManagementActor actor,List<Change> changes) {
+        return actor.can("deployment-history:sync") && actor.can("deployment-history:view") && !changes.isEmpty()
+                && changes.stream().allMatch(change->actor.scope(change.menu()+":view").allows(change.object())
+                && actor.scope(change.menu()+":sync").allows(change.object()));
+    }
+
     /** 대기 중인 요청은 실제 시작할 때 제한 시간을 결정한다. */
     public DeploymentPlan(Cause cause,String reason,List<Change> changes,UUID base,Long from,UUID release,Mode mode) {
         this(cause,reason,changes,base,from,release,mode,null,null);

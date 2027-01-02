@@ -18,7 +18,18 @@ public record TradeDocument(String name, boolean enabled, List<ChannelRef> sourc
                             long requestBytes, long responseBytes, int timeoutMillis,
                             @JsonInclude(JsonInclude.Include.NON_NULL) ScopeReference requiredScope,
                             @JsonInclude(JsonInclude.Include.NON_NULL) String requestValidation,
-                            @JsonInclude(JsonInclude.Include.NON_NULL) String responseValidation) implements ConfigurationDocument {
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String responseValidation,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String requestAssignment,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String responseAssignment) implements ConfigurationDocument {
+    /** 값 설정이 없는 기존 거래의 승인 해시를 유지한다. */
+    public TradeDocument(String name,boolean enabled,List<ChannelRef> sources,ChannelRef target,
+                         String inboundPath,Set<String> methods,String targetPath,Transfer transfer,
+                         long requestBytes,long responseBytes,int timeoutMillis,ScopeReference requiredScope,
+                         String requestValidation,String responseValidation) {
+        this(name,enabled,sources,target,inboundPath,methods,targetPath,transfer,requestBytes,responseBytes,
+                timeoutMillis,requiredScope,requestValidation,responseValidation,null,null);
+    }
+
     /** 검증 규칙을 지정하지 않은 거래의 승인 해시는 그대로 유지한다. */
     public TradeDocument(String name,boolean enabled,List<ChannelRef> sources,ChannelRef target,
                          String inboundPath,Set<String> methods,String targetPath,Transfer transfer,
@@ -56,7 +67,9 @@ public record TradeDocument(String name, boolean enabled, List<ChannelRef> sourc
     /** 크기는 원본 바이트, 전체 제한은 밀리초다. 경로를 생략한 대상은 호출 URI를 이어받는다. */
     public TradeDocument {
         if (requestValidation!=null) io.utililabs.jag.configuration.ConfigurationCode.require(requestValidation);
+        if (requestAssignment!=null) io.utililabs.jag.configuration.ConfigurationCode.require(requestAssignment);
         if (responseValidation!=null) io.utililabs.jag.configuration.ConfigurationCode.require(responseValidation);
+        if (responseAssignment!=null) io.utililabs.jag.configuration.ConfigurationCode.require(responseAssignment);
         sources = List.copyOf(sources);
         methods = Set.copyOf(methods);
         if (name.isBlank() || name.length()>200 || sources.size()>256 || inboundPath.length()>2048
@@ -89,7 +102,9 @@ public record TradeDocument(String name, boolean enabled, List<ChannelRef> sourc
         refs.add(target.link("TGT", ""));
         if (requiredScope!=null) refs.add(requiredScope.link());
         if (requestValidation!=null) refs.add(new ConfigurationLink("VALIDATE","REQUEST",ConfigurationKind.CEL,requestValidation,null));
+        if (requestAssignment!=null) refs.add(new ConfigurationLink("ASSIGN","REQUEST_FORWARD",ConfigurationKind.FORWARD,requestAssignment,null));
         if (responseValidation!=null) refs.add(new ConfigurationLink("VALIDATE","RESPONSE",ConfigurationKind.CEL,responseValidation,null));
+        if (responseAssignment!=null) refs.add(new ConfigurationLink("ASSIGN","RESPONSE_FORWARD",ConfigurationKind.FORWARD,responseAssignment,null));
         return List.copyOf(refs);
     }
 }

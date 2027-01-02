@@ -20,7 +20,7 @@ import java.util.function.Function;
 /** 승인된 구문만 CEL의 형식 검사기로 넘긴다. 등록 항목 ID는 식 텍스트에 삽입하지 않는다. */
 final class ValidationCompiler {
     // 핵심 엔진 §2.6.1의 문서 비용·구문 보호 상한이다. 개별 정책은 이 범위 안에서 낮출 수 있다.
-    private static final int MAX_COST=10_000;
+    static final int MAX_COST=10_000;
     private static final int MAX_DEPTH=64;
     private static final int MAX_LENGTH=2_000;
     private static final int MAX_PATTERN=256;

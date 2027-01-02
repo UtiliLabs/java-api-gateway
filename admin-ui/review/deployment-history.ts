@@ -46,7 +46,9 @@ export function reviewDeploymentHistory(records:RecordPort,history:()=>readonly 
       const {row,item,current}=lookup(id);
       const count=(state:string)=>item.results.filter(n=>n.state===state).length;
       const retryAllowed=can(menu+':sync') && item.targets.some(t=>visible(t.id));
-      return {current,retryAllowed,restorable:!rollbackBlocked(row,history()) && !incompleteRelease(row,history()),
+      // 검토 자료의 예약 대상은 거래 설정이다. 운영 응답에서는 변경 묶음 전체를 서버가 판정한다.
+      const withdrawAllowed=states[row[5]]==='SCHEDULED' && can(menu+':sync') && can('apis:view') && can('apis:sync');
+      return {current,retryAllowed,withdrawAllowed,restorable:!rollbackBlocked(row,history()) && !incompleteRelease(row,history()),
         retryable:retryAllowed && !retryBlocked(row,history()) && unappliedNodes(row,history()).some(visible),
         evidence:{...item,targets:item.targets.map(t=>({...t,canViewInstance:visible(t.id)}))},
         record:{id,version:Number(item.version),owner:item.requestedBy,requested:item.requestedAt,scheduled:item.scheduledAt,
@@ -60,7 +62,10 @@ export function reviewDeploymentHistory(records:RecordPort,history:()=>readonly 
         throw new ApiFailure(409,'UI.STALE','재적용 대상을 다시 확인하세요.');
       return act(id,'retry-failed',Object.fromEntries(expected.targets.map(t=>['retry:'+t.name,t.boot])),reason);
     },
-    async cancel(id,reason){await act(id,'cancel',{},reason);},
+    async cancel(id,reason){
+      if (!(await this.read(id)).withdrawAllowed) throw new ApiFailure(403,'UI.ACTION','예약 취소 권한을 확인하세요.');
+      await act(id,'cancel',{},reason);
+    },
     async impact(id){
       const {current,item}=lookup(id);
       if (incompleteRelease(lookup(id).row,history())) throw new ApiFailure(409,'UI.STALE','모든 서버의 적용을 확인하세요.');

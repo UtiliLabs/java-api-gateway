@@ -24,9 +24,10 @@ public final class TradeWorkbookTemplate implements SettingsTemplate<@NonNull Tr
             new Column("targetPath","TGT 경로",44),new Column("transfer","전송 유형",22),
             new Column("requestBytes","요청 상한(바이트)",24,true),new Column("responseBytes","응답 상한(바이트)",24,true),
             new Column("timeoutMillis","응답 제한(ms)",20,true),
-            new Column("requestValidation","요청 검증 ID",26),new Column("responseValidation","응답 검증 ID",26)),
-            List.of("TRX-ORD-0001","주문 조회","사용","/orders","GET","ADH-0010","out","/api/orders","GENERAL","1024","65536","3000","",""),
-            Set.of("id"),Set.of("targetPath","requestValidation","responseValidation")),
+            new Column("requestValidation","요청 검증 ID",26),new Column("responseValidation","응답 검증 ID",26),
+                    new Column("requestAssignment","요청 값 설정 ID",26),new Column("responseAssignment","응답 값 설정 ID",26)),
+            List.of("TRX-ORD-0001","주문 조회","사용","/orders","GET","ADH-0010","out","/api/orders","GENERAL","1024","65536","3000","","","",""),
+            Set.of("id"),Set.of("targetPath","requestValidation","responseValidation","requestAssignment","responseAssignment")),
         new Tab("SRC","거래마다 수신 통신 설정을 한 행 이상 입력합니다. 신규 참조 순서는 행 키로 정합니다.",List.<Column>of(
             new Column("id","거래 코드",24),new Column("adapter","SRC Adapter ID",26),new Column("channel","SRC 통신 설정 키",26)),
             List.of("TRX-ORD-0001","ADH-0001","in"),Set.of("id"),Set.of(),List.of("adapter","channel")),
@@ -57,7 +58,8 @@ public final class TradeWorkbookTemplate implements SettingsTemplate<@NonNull Tr
         var parent = List.of(id,doc.name(),flag(doc.enabled()),doc.inboundPath(),String.join(",",new TreeSet<>(doc.methods())),
                 doc.target().adapter(),doc.target().channel(),Objects.toString(doc.targetPath(),""),doc.transfer().name(),
                 Long.toString(doc.requestBytes()),Long.toString(doc.responseBytes()),Integer.toString(doc.timeoutMillis()),
-                Objects.toString(doc.requestValidation(),""),Objects.toString(doc.responseValidation(),""));
+                Objects.toString(doc.requestValidation(),""),Objects.toString(doc.responseValidation(),""),
+                Objects.toString(doc.requestAssignment(),""),Objects.toString(doc.responseAssignment(),""));
         var ref=doc.requiredScope();
         List<List<String>> scopes=ref==null?List.of():List.of(List.of(id,ref.server(),ref.scope()));
         return Map.of("DATA",List.of(parent),"SCOPE",scopes,"SRC",doc.sources().stream().map(r -> List.of(id,r.adapter(),r.channel())).toList());
@@ -89,6 +91,8 @@ public final class TradeWorkbookTemplate implements SettingsTemplate<@NonNull Tr
                 path.isBlank()?null:path,parent.choice("transfer",TradeDocument.Transfer.class),
                 parent.bytes("requestBytes"),parent.bytes("responseBytes"),parent.integer("timeoutMillis"),reference,
                 parent.get("requestValidation").isEmpty()?null:parent.get("requestValidation"),
-                parent.get("responseValidation").isEmpty()?null:parent.get("responseValidation"));
+                parent.get("responseValidation").isEmpty()?null:parent.get("responseValidation"),
+                parent.get("requestAssignment").isEmpty()?null:parent.get("requestAssignment"),
+                parent.get("responseAssignment").isEmpty()?null:parent.get("responseAssignment"));
     }
 }

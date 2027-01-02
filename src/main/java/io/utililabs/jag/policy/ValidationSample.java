@@ -11,7 +11,7 @@ public record ValidationSample(Protocol protocol,String method,String path,Integ
     public enum Protocol { HTTP, HTTPS, TCP, KAFKA, RABBITMQ }
 
     /** 편집 화면에만 돌려주는 결과로 샘플 원문과 인증 정보는 담지 않는다. */
-    public record Result(String digest,List<ValidationInputs.Observation> items,List<ValidationPlan.Preview> rules,
+    public record Result(String digest,List<PolicyInputs.Observation> items,List<ValidationPlan.Preview> rules,
                          List<String> states,ValidationPlan.Failure failure,String invalidItem,
                          boolean passed,boolean expected,String action,long elapsedMicros) {}
 
@@ -21,7 +21,7 @@ public record ValidationSample(Protocol protocol,String method,String path,Integ
         check(request);
         var plan=ValidationPlans.Bound.compile(document,items);
         var input=new RequestValueReader(sample.parseHeaders(),sample.encode());
-        var observations=new ArrayList<ValidationInputs.Observation>();
+        var observations=new ArrayList<PolicyInputs.Observation>();
         long start=System.nanoTime();
         var values=plan.inputs().extract(input,observations);
         var trial=values.invalidItem()==null?plan.rules().inspect(values):

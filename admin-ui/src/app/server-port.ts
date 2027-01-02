@@ -18,6 +18,8 @@ import {myAccountApi} from '../features/my-account/api/my-account-api';
 import {sessionApi, type Opening} from '../features/session/api/session-api';
 import {clientApi,clientList} from '../features/configuration-management/api/client-api';
 import {validationApi,validationList} from '../features/configuration-management/api/validation-api';
+import {responsePolicyApi,responsePolicyList} from '../features/configuration-management/api/response-policy-api';
+import {assignmentApi,assignmentList} from '../features/configuration-management/api/assignment-api';
 import {gidOrderApi,valueItemApi,valueItemList} from '../features/configuration-management/api/value-item-api';
 import {scopeApi,scopeList} from '../features/configuration-management/api/scope-api';
 import {policyApi,policyList} from '../features/configuration-management/api/oauth-policy-api';
@@ -104,7 +106,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     },
     transfer: transferApi(http),
     clients:clientApi(http),
-    validations:validationApi(http),valueItems:valueItemApi(http),gidOrder:gidOrderApi(http),
+    validations:validationApi(http),assignments:assignmentApi(http),responses:responsePolicyApi(http),valueItems:valueItemApi(http),gidOrder:gidOrderApi(http),
     scopes:scopeApi(http),
     policies:policyApi(http),
     maintenance:maintenanceApi(http),
@@ -115,11 +117,11 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     approvals: tradeApprovalApi(http),
     excel: listReportApi(http,{
       'service-controls':controlList,
-      clients:clientList,'value-validation':validationList,'value-extraction':valueItemList,scopes:scopeList,'auth-policies':policyList,instances:instanceList,'deployment-history':deploymentList,adapters:adapterList,apis:tradeList,'api-requests':approvalList(true),
+      clients:clientList,'response-mapping':responsePolicyList,'value-assignment':assignmentList,'value-validation':validationList,'value-extraction':valueItemList,scopes:scopeList,'auth-policies':policyList,instances:instanceList,'deployment-history':deploymentList,adapters:adapterList,apis:tradeList,'api-requests':approvalList(true),
       'admin-accounts':accountList,'role-groups':groups.source,'admin-audit':audit.source}),
     pages: createPagePort(http, {
       'service-controls':controlList,
-      clients:clientList,'value-validation':validationList,'value-extraction':valueItemList,scopes:scopeList,'auth-policies':policyList,instances:instanceList,'sync-management':pending,'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
+      clients:clientList,'response-mapping':responsePolicyList,'value-assignment':assignmentList,'value-validation':validationList,'value-extraction':valueItemList,scopes:scopeList,'auth-policies':policyList,instances:instanceList,'sync-management':pending,'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
       'admin-accounts': accountList, 'role-groups': groups.source, 'admin-audit': audit.source
     }),
     historyContext: audit.historyContext,
@@ -138,7 +140,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     },
     menus: menuApi(http, allowed),
     catalog: catalogApi(http, allowed),
-    workbook: settingsWorkbookApi(http,{'service-controls':controlList.fields,clients:clientList.fields,'value-validation':validationList.fields,'value-extraction':valueItemList.fields,scopes:scopeList.fields,'auth-policies':policyList.fields,adapters:adapterList.fields,apis:tradeList.fields,
+    workbook: settingsWorkbookApi(http,{'service-controls':controlList.fields,clients:clientList.fields,'response-mapping':responsePolicyList.fields,'value-assignment':assignmentList.fields,'value-validation':validationList.fields,'value-extraction':valueItemList.fields,scopes:scopeList.fields,'auth-policies':policyList.fields,adapters:adapterList.fields,apis:tradeList.fields,
       'common-codes':catalogFields,'common-messages':catalogFields}),
     account: {
       ...self,

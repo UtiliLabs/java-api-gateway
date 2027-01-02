@@ -33,7 +33,7 @@ interface Detail {
   rollbackTo?:number;
   retryOf?:string;
   retryable:boolean;
-  retryAllowed:boolean;
+  retryAllowed:boolean;withdrawAllowed:boolean;
   restorable:boolean;
   resync:boolean;
   mode:'ALL'|'ROLLING';
@@ -47,9 +47,9 @@ export function deploymentHistoryApi(http:AdminHttp,environment:()=>string):Depl
       await http.send('POST',route`deployments/${id}/cancel`,{reason},{requestId});
     },
     async read(id) {
-      const {row:r,current,rollbackTo,retryOf,retryable,retryAllowed,restorable,nodes,mode,resync}=await http.get<Detail>(route`deployments/${id}/history`);
+      const {row:r,current,rollbackTo,retryOf,retryable,retryAllowed,withdrawAllowed,restorable,nodes,mode,resync}=await http.get<Detail>(route`deployments/${id}/history`);
       const version=String(r.version ?? '—');
-      return {record:r,current,retryable,retryAllowed,restorable,evidence:{
+      return {record:r,current,retryable,retryAllowed,withdrawAllowed,restorable,evidence:{
         id:r.id,version,mode,minimum:r.minimum,cancelled:r.state==='CANCELLED',
         scheduledAt:['SCHEDULED','CANCELLED'].includes(r.state)?r.scheduled:undefined,environment:environment(),sample:false,changes:r.changes,
         kind:resync?'NODE_RESYNC':retryOf?'RETRY':rollbackTo!=null?'ROLLBACK':'APPLY',retryOf,rollbackTo:rollbackTo!=null?String(rollbackTo):undefined,

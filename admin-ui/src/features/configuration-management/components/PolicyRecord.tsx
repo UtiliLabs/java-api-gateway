@@ -9,10 +9,10 @@ import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
 import {useConfigurationChange} from './useConfigurationChange';
 
-interface Base {name:string;direction:string;enabled:boolean;description?:string|null}
+interface Base {name:string;direction?:string;enabled:boolean;description?:string|null}
 type Input<D>={code:string;revision?:number;document:D};
 type Detail<D>=Omit<ValueDetail,'document'>&{document:D};
-type Render<D>=(doc:D,update:(patch:Partial<D>)=>void,editing:boolean,disabled:boolean)=>React.ReactNode;
+type Render<D>=(doc:D,update:(patch:Partial<D>)=>void,editing:boolean,disabled:boolean,replace:(next:D)=>void)=>React.ReactNode;
 interface Port<D> {
   read:(code:string)=>Promise<Detail<D>>;
   check:(input:Input<D>)=>Promise<ValueEvidence>;
@@ -26,14 +26,15 @@ export interface PolicyProps<P> {
   guard:(dirty:boolean,busy:boolean)=>void;leave:(action:()=>void)=>void;
 }
 interface Props<D> extends PolicyProps<Port<D>> {
-  initial:D;title:string;subject:string;kind:string;fields:Render<D>;sections:Render<D>;
+  initial:D;title:string;subject:string;kind:string|((doc:D)=>string);hideDescription?:boolean;readTrial?:(doc:D)=>boolean;fields:Render<D>;sections:Render<D>;
   invalid?:(doc:D)=>string|undefined;
+  copyFields?:(doc:D)=>D;restore?:(doc:D)=>D;
   trial:(input:Input<D>,disabled:boolean,failure:(e:unknown)=>void)=>React.ReactNode;
 }
 
 /** 정책별 편집 필드와 별개로 상세·권한·변경 검증·신청·동기화·삭제의 흐름을 일치시킨다. */
 export function PolicyRecord<D extends Base>({port,id,guard,leave,close,syncItem,initial,title,subject,kind,
-  fields,sections,trial,invalid}:Props<D>) {
+  fields,sections,trial,invalid,hideDescription,readTrial,copyFields,restore}:Props<D>) {
   const [original,load]=useState<Detail<D>>();
   const [code,identify]=useState(id??'');
   const [doc,set]=useState(initial);
@@ -69,8 +70,11 @@ export function PolicyRecord<D extends Base>({port,id,guard,leave,close,syncItem
   return <RecordFrame label={title} title={title+' · '+(copy?'복사등록':id??'신규 등록')}
     actions={<>{!editing && <button disabled={busy} onClick={()=>leave(()=>close())}>목록으로</button>}
       {!editing && original?.create && <button disabled={disabled} onClick={()=>{
-        identify('');duplicate(true);edit(true);set({...doc,enabled:false});changed();
+        identify('');duplicate(true);edit(true);set({...(copyFields?copyFields(doc):doc),enabled:false});changed();
       }}>복사등록</button>}
+      {!editing && original?.edit && restore && <button disabled={disabled} onClick={()=>{
+        edit(true);set(restore(doc));changed();
+      }}>기본 복원</button>}
       {!editing && original?.edit && <button className="primary" disabled={disabled} onClick={()=>edit(true)}>수정</button>}</>}
     footer={editing && <>
       <button disabled={disabled} onClick={()=>leave(()=>{
@@ -88,20 +92,20 @@ export function PolicyRecord<D extends Base>({port,id,guard,leave,close,syncItem
           <label>{subject} ID<input required aria-required="true" maxLength={64} disabled={!!id && !copy} value={code}
             onChange={e=>{identify(e.target.value);changed();}}/></label>
           <label>{subject} 이름<input required aria-required="true" value={doc.name} onChange={e=>update({name:e.target.value})}/></label>
-          <label>방향<select required aria-required="true" value={doc.direction} onChange={e=>update({direction:e.target.value})}>
-            <option value="">선택하세요</option><CodeOptions group="VALUE_DIRECTION"/></select></label>
+          {doc.direction!==undefined && <label>방향<select required aria-required="true" value={doc.direction} onChange={e=>update({direction:e.target.value})}>
+            <option value="">선택하세요</option><CodeOptions group="VALUE_DIRECTION"/></select></label>}
           <label>사용 여부<select value={doc.enabled?'Y':'N'} disabled={!!original && !copy && !original.status}
             onChange={e=>update({enabled:e.target.value==='Y'})}><CodeOptions group="USE_YN"/></select></label>
-          {fields(doc,update,editing,disabled)}
-          <label>설명<input value={doc.description??''} onChange={e=>update({description:e.target.value})}/></label>
+          {fields(doc,update,editing,disabled,next=>{set(next);changed();})}
+          {!hideDescription && <label>설명<input value={doc.description??''} onChange={e=>update({description:e.target.value})}/></label>}
         </fieldset>
       </Section>
-      {sections(doc,update,editing,disabled)}
+      {sections(doc,update,editing,disabled,next=>{set(next);changed();})}
     </form>}
-    {(editing || original?.edit) && trial(input,disabled,failure)}
+    {(editing || original?.edit || original && readTrial?.(doc)) && trial(input,disabled,failure)}
     {!editing && original && <Section title="변경·적용 처리">
       <DetailFields fields={[[ '영향 거래',(original.impact.trades.join(', ')||'없음')+(original.impact.more?' 외 추가 대상':'') ]]}/>
-      {original.sync && syncItem?.(kind,original.code,original.revision)}
+      {original.sync && syncItem?.(typeof kind==='string'?kind:kind(doc),original.code,original.revision)}
     </Section>}
     {!editing && original?.delete && <Section title="업무 조치">
       <ActionTable><ActionRow name="삭제" blocked={[['삭제',blocked]]}>

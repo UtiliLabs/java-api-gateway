@@ -20,23 +20,48 @@ final class TraceBody implements AutoCloseable {
         this.blocks=blocks;
     }
 
-    static String capture(ExchangeContext context,Map<String,List<String>> headers,long length,BodyBudget budget)
+    static RequestTracePlan.Delivery capture(ExchangeContext context,Map<String,List<String>> headers,long length,BodyBudget budget)
             throws IOException {
         var plan=context.plan.tracePlan();
         var validation=context.plan.requestCheck();
-        if (plan==RequestTracePlan.EMPTY && validation==null) return null;
-        boolean required=validation!=null && validation.inputs().needsBody();
-        if (required && encoded(headers)) return "VALIDATION_ENCODING";
-        if (required && length>0 && context.request==null) return "VALIDATION_BODY";
+        var assignment=context.plan.requestAssignment();
+        if (plan==RequestTracePlan.EMPTY && validation==null && assignment==null) return null;
+        boolean required=validation!=null && validation.inputs().needsBody() || assignment!=null && assignment.needsBody();
+        if (required && encoded(headers)) return new RequestTracePlan.Delivery(null,"VALIDATION_ENCODING",null);
+        if (required && length>0 && context.request==null) return new RequestTracePlan.Delivery(null,"VALIDATION_BODY",null);
         // 추적만 필요하면 미상 길이·압축·예산 부족일 때 본문을 소비하지 않는다.
         if (context.request!=null && (required || plan.needsBody() && length>0 && length<=RequestTracePlan.MAX_BODY_BYTES
                 && context.plan.trade().transfer()==TradeDocument.Transfer.GENERAL && !encoded(headers)))
             context.traceBody=read(context.request,length,budget,required);
-        var identity=context.identity();
-        var checked=plan.inspect(headers,context.traceBody==null?null:context.traceBody.data,context.receipt.flow(),
-                identity==null?null:identity.clientCode(),identity==null?Map.of():identity.claims(),validation);
+        var checked=prepare(context,headers,context.traceBody,true);
         context.receipt=context.receipt.withFlow(checked.captured().gid(),checked.captured().info());
-        return checked.error();
+        return checked;
+    }
+
+    static RequestTracePlan.Delivery prepare(ExchangeContext context,Map<String,List<String>> headers,
+                                              TraceBody body,boolean request) throws BodyFailure {
+        var plan=context.plan;
+        var inputs=request?plan.tracePlan():plan.responseInputs();
+        var validation=request?plan.requestCheck():plan.responseCheck();
+        var assignment=request?plan.requestAssignment():plan.responseAssignment();
+        var limit=request?plan.requestLimit():plan.trade().responseBytes();
+        // 원본과 새 직렬화 버퍼·결과 배열이 동시에 존재하는 구간을 먼저 예약한다.
+        if (body!=null && assignment!=null && assignment.rules().writesBody()) {
+            long max=Math.min(limit,RequestTracePlan.MAX_BODY_BYTES);
+            int extra=body.budget.tryCapture(Math.max(1,3L*max));
+            if (extra==0) throw new BodyFailure(BodyFailure.Reason.CAPACITY);
+            body.blocks+=extra;
+        }
+        var identity=context.identity();
+        var receipt=context.receipt;
+        var checked=inputs.prepare(headers,body==null?null:body.data,receipt.flow(),
+                identity==null?null:identity.clientCode(),identity==null?Map.of():identity.claims(),
+                validation,assignment,receipt.correlation(),receipt.txId(),plan.receiver().maxHeaderBytes(),limit);
+        if (body!=null && checked.result()!=null && body.data!=checked.result().body()) {
+            Arrays.fill(body.data,(byte)0);
+            body.data=checked.result().body();
+        }
+        return checked;
     }
 
     static boolean encoded(Map<String,List<String>> headers) {

@@ -6,7 +6,7 @@ import java.nio.charset.*;
 import java.util.*;
 
 /** 설정 적용 때 추출 위치를 컴파일한다. 거래별 결과와 문자셋은 해당 호출에서만 보유한다. */
-public final class ValidationInputs {
+public final class PolicyInputs {
     private record Location(ValueItemDocument.Selector selector,RequestValueReader.Reader reader,Charset charset) {}
     private record Field(String id,ValueItemDocument item,List<Location> locations) {}
     private record Value(String text,Charset charset) {}
@@ -43,15 +43,15 @@ public final class ValidationInputs {
     private final boolean body;
 
     /** 같은 XML 문서의 모든 위치를 한 번에 읽을 수 있도록 경로를 모은다. */
-    public ValidationInputs(ValidationDocument document,Map<String,ValueItemDocument> items) {
+    public PolicyInputs(io.utililabs.jag.configuration.ConfigurationDocument document,Map<String,ValueItemDocument> items) {
         var xml=new XmlValuePlan();
         var compiled=new ArrayList<Field>();
         boolean requiredBody=false;
         for (var link:document.links()) {
             var item=items.get(link.code());
-            if (item==null || !item.direction().equals(link.detail()) || !item.purposes().contains("VALIDATE")
+            if (item==null || !item.direction().equals(link.detail()) || !item.purposes().contains(link.relation())
                     || document.enabled() && !item.enabled())
-                throw new IllegalArgumentException("값 추출 항목의 사용 여부·방향·검증 용도를 확인하세요.");
+                throw new IllegalArgumentException("값 추출 항목의 사용 여부·방향·허용 용도를 확인하세요.");
             var positions=new ArrayList<Location>();
             for (var selector:item.selectors()) {
                 requiredBody|=selector.format()!=ValueItemDocument.Format.HEADER && selector.format()!=ValueItemDocument.Format.IDENTITY;

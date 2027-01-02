@@ -3,6 +3,9 @@ package io.utililabs.jag.bootstrap.node;
 import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.adapter.AdapterDocument;
 import io.utililabs.jag.policy.ValueItemDocument;
+import io.utililabs.jag.policy.response.ResponseDocument;
+import io.utililabs.jag.policy.response.ResponseSetting;
+import io.utililabs.jag.policy.AssignmentDocument;
 import io.utililabs.jag.policy.ValidationDocument;
 import io.utililabs.jag.policy.ValidationPlans;
 import io.utililabs.jag.policy.GidOrderDocument;
@@ -21,6 +24,50 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 @org.springframework.context.annotation.Import(io.utililabs.jag.oauth.PolicyConfiguration.class)
 class HttpPlanConfiguration {
+    @Bean
+    ConfigurationType<@NonNull ResponseSetting> responsePolicyType() {
+        return ResponseSetting.CODE;
+    }
+
+    @Bean
+    ConfigurationType<@NonNull ResponseSetting> errorMessageType() {
+        return ResponseSetting.MESSAGE;
+    }
+
+    @Bean
+    CodeGroupBinding errorStages() {
+        return CodeGroupBinding.of("ERROR_STAGE",ResponseDocument.Stage.class);
+    }
+
+    @Bean
+    ConfigurationType<@NonNull AssignmentDocument> assignmentType() { return AssignmentDocument.TYPE; }
+
+    @Bean
+    io.utililabs.jag.policy.AssignmentPlans assignmentPlans() { return new io.utililabs.jag.policy.AssignmentPlans(); }
+
+    @Bean
+    CodeGroupBinding assignmentTargets() { return CodeGroupBinding.of("ASSIGN_TARGET",AssignmentDocument.Target.class); }
+
+    @Bean
+    CodeGroupBinding headerActions() { return actions("HEADER_ACTION",AssignmentDocument.Target.HEADER); }
+
+    @Bean
+    CodeGroupBinding bodyActions() { return actions("BODY_ACTION",AssignmentDocument.Target.JSON_BODY); }
+
+    private static CodeGroupBinding actions(String group,AssignmentDocument.Target target) {
+        return new CodeGroupBinding(group,AssignmentDocument.Action.allowed(target).stream()
+                .map(action->action.name()).collect(java.util.stream.Collectors.toSet()));
+    }
+
+    @Bean
+    CodeGroupBinding assignmentSources() { return CodeGroupBinding.of("ASSIGN_SOURCE",AssignmentDocument.Source.class); }
+
+    @Bean
+    CodeGroupBinding assignmentBase() { return CodeGroupBinding.of("FORWARD_BASE",AssignmentDocument.Base.class); }
+
+    @Bean
+    CodeGroupBinding assignmentConflicts() { return CodeGroupBinding.of("ASSIGN_CONFLICT",AssignmentDocument.Conflict.class); }
+
     @Bean
     ConfigurationType<@NonNull ValidationDocument> validationType() { return ValidationDocument.TYPE; }
 
