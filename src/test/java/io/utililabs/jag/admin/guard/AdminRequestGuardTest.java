@@ -36,7 +36,7 @@ class AdminRequestGuardTest {
             db.sql("UPDATE admin_user SET password_expires_at = NULL").update();
             var sessions = new AdminSessionService(db);
             var csrf = UUID.randomUUID().toString();
-            var ticket = pg.transactions().execute(status -> sessions.issue(user, csrf,
+            var ticket = pg.transactions().execute(_ -> sessions.issue(user, csrf,
                     AdminSessionService.Proof.PASSWORD_ONLY, false, SessionDevice.from(null)));
             var credential = SessionCredential.of(ticket.raw(), csrf);
             var authenticated = mock(AdminAuthentication.class);
@@ -57,14 +57,14 @@ class AdminRequestGuardTest {
                         AuditEntry.of(AuditAction.PERMISSION, "role-groups", null, "OPS").summary("권한 변경")));
                 assertTrue(ledger.done(user, key));
                 assertFalse(ledger.done(UUID.randomUUID(), key));
-                assertThrows(SafeFailure.class, () -> guard.change("role-groups:grant", actor -> fail("중복 실행")));
+                assertThrows(SafeFailure.class, () -> guard.change("role-groups:grant", _ -> fail("중복 실행")));
                 assertTrue(guard.download("common-codes", true, false, scope -> scope.create()).booleanValue());
                 assertThrows(SafeFailure.class, () -> guard.download("common-codes", false, true,
-                        scope -> fail("민감 권한 없는 양식")));
+                        _ -> fail("민감 권한 없는 양식")));
                 var other = new org.springframework.transaction.support.TransactionTemplate(pg.transactions().getTransactionManager());
                 other.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-                assertThrows(SafeFailure.class, () -> guard.read("role-groups:view", actor -> {
-                    other.executeWithoutResult(status -> sessions.revoke(ticket.id()));
+                assertThrows(SafeFailure.class, () -> guard.read("role-groups:view", _ -> {
+                    other.executeWithoutResult(_ -> sessions.revoke(ticket.id()));
                     return "회수 후 응답 금지";
                 }));
             } finally {

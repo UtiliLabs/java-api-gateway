@@ -37,7 +37,7 @@ public final class ReleaseStore {
     private Active pointer(String environment, String lock) {
         return db.sql("SELECT snapshot_id, generation FROM active_release WHERE environment = :env" + lock)
                 .param("env", environment)
-                .query((row, n) -> new Active(row.getObject("snapshot_id", UUID.class), row.getLong("generation"))).single();
+                .query((row, _) -> new Active(row.getObject("snapshot_id", UUID.class), row.getLong("generation"))).single();
     }
 
     /**
@@ -70,7 +70,7 @@ public final class ReleaseStore {
                 """).param("id", id).param("env", environment).param("base", base)
                 .param("objects", changes.stream().map(change -> change.object().toString()).toArray(String[]::new))
                 .param("versions", changes.stream().map(change -> Objects.toString(change.version(), null)).toArray(String[]::new))
-                .query((row, n) -> new Opened(id, row.getBytes("manifest_hash"))).single();
+                .query((row, _) -> new Opened(id, row.getBytes("manifest_hash"))).single();
     }
 
     /**

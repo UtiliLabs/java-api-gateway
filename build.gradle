@@ -100,6 +100,7 @@ tasks.register('resolveDependencies') {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
+    // 관리 API가 요청 인자 이름을 읽도록 컴파일된 메서드에 이름을 보존한다.
     options.compilerArgs.add('-parameters')
 }
 tasks.withType(Javadoc).configureEach {

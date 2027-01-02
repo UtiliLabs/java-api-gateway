@@ -13,7 +13,8 @@ public final class InvalidEngine {
     private HttpClient http;
 
     void violations() throws InterruptedException {
-        System.out.println(new LinkedBlockingQueue<>());
+        // 세 종류의 계층 위반을 구조 검사 입력 바이트코드에 모두 남긴다.
+        System.out.println(java.util.Arrays.asList(internal, database, http, new LinkedBlockingQueue<>()));
         Executors.newCachedThreadPool();
         Thread.sleep(1);
     }

@@ -45,7 +45,7 @@ public final class InstanceRecovery {
                        COALESCE(n.lease_until > clock_timestamp(), false) AS alive, n.drain_state, a.generation
                   FROM node_instance n LEFT JOIN active_release a ON a.environment = n.environment
                  WHERE n.environment = :env ORDER BY n.node_name
-                """).param("env", environment).query((row, n) -> new Instance(row.getString("node_name"),
+                """).param("env", environment).query((row, _) -> new Instance(row.getString("node_name"),
                 row.getString("software_version"), row.getString("state"), row.getBoolean("alive"), row.getBoolean("ready"),
                 row.getString("drain_state"), row.getString("context_path"),
                 row.getBoolean("same_release") && row.getObject("applied_generation", Long.class) != null
@@ -58,13 +58,13 @@ public final class InstanceRecovery {
      * @throws IllegalStateException 등록되지 않았거나 아직 실행 중이다
      */
     public void takeover(String name, String reason, String operator) {
-        transaction.executeWithoutResult(status -> {
+        transaction.executeWithoutResult(_ -> {
             var row = db.sql("""
                     SELECT node_id, COALESCE(lease_until > clock_timestamp(), false) AS alive FROM node_instance
                      WHERE environment = :env AND lower(node_name COLLATE "C") = lower(CAST(:name AS varchar) COLLATE "C")
                        FOR UPDATE
                     """).param("env", environment).param("name", name)
-                    .query((found, n) -> new Registered(found.getObject("node_id", UUID.class), found.getBoolean("alive")))
+                    .query((found, _) -> new Registered(found.getObject("node_id", UUID.class), found.getBoolean("alive")))
                     .optional().orElseThrow(() -> new IllegalStateException("등록된 인스턴스가 아닙니다."));
             if (row.alive()) {
                 throw new IllegalStateException("아직 실행 중인 인스턴스입니다. 이전 서버를 중지하고 20초 뒤에 다시 실행하십시오.");
@@ -83,7 +83,7 @@ public final class InstanceRecovery {
      * @throws IllegalStateException 실행 중인 인스턴스가 있다
      */
     public long restored(String backup, String reason, String operator, Runnable alongside) {
-        return transaction.execute(status -> {
+        return transaction.execute(_ -> {
             db.sql("LOCK TABLE node_instance IN SHARE ROW EXCLUSIVE MODE").update();
             if (db.sql("SELECT EXISTS (SELECT 1 FROM node_instance WHERE lease_until > clock_timestamp())")
                     .query(Boolean.class).single()) {

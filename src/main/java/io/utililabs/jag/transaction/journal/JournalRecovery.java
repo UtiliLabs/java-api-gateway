@@ -92,7 +92,7 @@ public final class JournalRecovery {
         }
         // 대조 오류가 적재 중단으로 번지지 않게 유휴 시간에만 한 쪽씩 확인한다.
         try {
-            var page = transaction.execute(status -> scan.read(marked));
+            var page = transaction.execute(_ -> scan.read(marked));
             scan.advance(page);
             if (page.done()) next = System.nanoTime() + TimeUnit.HOURS.toNanos(1);
         } catch (org.springframework.dao.DataAccessException unavailable) {
@@ -103,7 +103,7 @@ public final class JournalRecovery {
 
     /** 현 소유권이 유지되는 동안 이전 회차에서 송신만 확정된 건을 제한된 묶음으로 격리한다. */
     int quarantine(NodeIdentity owner) {
-        return transaction.execute(status -> {
+        return transaction.execute(_ -> {
             var params = java.util.Map.of("node", owner.id(), "boot", owner.boot(), "generation", owner.generation());
             var locked = db.queryForList("""
                     SELECT node_id FROM node_instance WHERE node_id=:node AND boot_id=:boot

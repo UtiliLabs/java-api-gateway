@@ -75,7 +75,7 @@ public final class DeploymentRetry {
                    AND NOT EXISTS (SELECT 1 FROM operation_job later WHERE later.kind='SYNC' AND later.scope=j.scope
                        AND (later.parent_job_id=j.job_id OR later.state IN ('RUNNING','PENDING')))
                 """).param("env",actor.environment()).param("job",job).param("generation",active.generation())
-                .param("release",active.release()).query((row,n)->new Source(
+                .param("release",active.release()).query((row,_)->new Source(
                         JsonMapper.shared().readValue(row.getString(1),DeploymentPlan.class),row.getBytes(2)))
                 .optional().orElseThrow(()->SafeFailure.conflict("CONFIG.RETRY_STALE","현재 운영 세대의 최신 미확인 작업을 선택하세요."));
         var selected=db.sql("""
@@ -89,7 +89,7 @@ public final class DeploymentRetry {
                             IN ('FAILED','TIMEOUT','UNKNOWN'))
                  ORDER BY n.node_name
                 """+(lock?" FOR SHARE OF n":"")).param("env",actor.environment()).param("job",job)
-                .query((row,n)->new Selected(new DeploymentLedger.Target(row.getObject(1,UUID.class),
+                .query((row,_)->new Selected(new DeploymentLedger.Target(row.getObject(1,UUID.class),
                         row.getObject(2,UUID.class)),row.getString(3),row.getBoolean(4))).list();
         if (selected.isEmpty()) throw SafeFailure.conflict("CONFIG.NO_RETRY","재적용할 인스턴스가 없습니다.");
         if (selected.stream().anyMatch(item->!item.alive()))

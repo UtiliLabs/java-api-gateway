@@ -43,7 +43,7 @@ final class NodeAssignments {
                                       WHERE s.job_id = j.job_id AND s.node_id = :node AND s.boot_id = :boot) s ON true
                  WHERE a.environment = :env
                 """).param("node", node.id()).param("boot", node.boot()).param("env", environment)
-                .query((row, n) -> new Assignment(row.getObject("snapshot_id", UUID.class), row.getLong("generation"),
+                .query((row, _) -> new Assignment(row.getObject("snapshot_id", UUID.class), row.getLong("generation"),
                         row.getLong("epoch"), row.getObject("job_id", UUID.class), row.getObject("candidate", UUID.class),
                         row.getString("status") == null ? null : NodeResult.valueOf(row.getString("status")),
                         row.getBoolean("expired"), row.getBoolean("owner"), row.getBoolean("live"), row.getBoolean("confirmed"),row.getBoolean("reload"))).single();
@@ -51,7 +51,7 @@ final class NodeAssignments {
 
     /** 후보를 준비했다. 전환할 때까지 지금 구성을 계속 쓴다. */
     void prepared(NodeIdentity node, UUID job) {
-        transaction.executeWithoutResult(tx->{
+        transaction.executeWithoutResult(_->{
             // 순차 작업의 두 번째 서버부터는 준비 보고 자체가 전환 지시다. 준비 중 다른 서버가 이탈했는지 다시 확인한다.
             var rolling=db.sql("""
                     SELECT j.node_id IS NOT NULL AND j.node_id=:node
@@ -60,7 +60,7 @@ final class NodeAssignments {
                      WHERE j.job_id=:job AND j.kind='SYNC' AND j.state='RUNNING' AND a.environment=:env
                      FOR SHARE OF a
                     """).param("job",job).param("node",node.id()).param("env",environment)
-                    .query((r,i)->r.getBoolean(1)).optional();
+                    .query((r,_)->r.getBoolean(1)).optional();
             if (rolling.isEmpty()) return;
             if (rolling.get()) {
                 var ledger=new DeploymentLedger(db);
@@ -103,7 +103,7 @@ final class NodeAssignments {
     /** 재적재 작업은 직접 다시 읽은 작업 번호와 일치할 때만 확인한다. */
     boolean applied(NodeIdentity node,UUID release,long generation,String digest,Collection<String> menus,UUID reload) {
         // 세대 다음 노드를 잠근다. 준비 도중 임대가 끝났으면 하트비트가 돌아올 때까지 적용 확인을 보류한다.
-        return Boolean.TRUE.equals(transaction.execute(status -> {
+        return Boolean.TRUE.equals(transaction.execute(_ -> {
             boolean active = db.sql("""
                     SELECT true FROM active_release a JOIN node_instance n ON n.environment=a.environment
                           AND n.node_id=:node AND n.boot_id=:boot

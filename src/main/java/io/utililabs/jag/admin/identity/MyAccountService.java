@@ -73,7 +73,7 @@ public final class MyAccountService {
                        last_login_at, password_changed_at, password_expires_at,
                 """ + RowRevision.column("u") + " AS revision FROM admin_user u WHERE user_id = :id")
                 .param("id", user)
-                .query((r, n) -> new Profile(actor.login(),
+                .query((r, _) -> new Profile(actor.login(),
                         personal.open(Field.NAME, user, r.getBytes(1)),
                         personal.open(Field.EMPLOYEE_NO, user, r.getBytes(2)),
                         personal.open(Field.ORGANIZATION, user, r.getBytes(3)),

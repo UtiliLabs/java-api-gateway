@@ -49,10 +49,10 @@ class HttpExchangeTest {
             prepared.published();
             var ledger = mock(DispatchLedger.class);
             var releases = new AtomicInteger();
-            when(ledger.reserve()).thenAnswer(call -> {
+            when(ledger.reserve()).thenAnswer(_ -> {
                 var slot = mock(DispatchLedger.Reservation.class);
                 when(slot.admit()).thenReturn(true);
-                doAnswer(ignored -> releases.incrementAndGet()).when(slot).close();
+                doAnswer(_ -> releases.incrementAndGet()).when(slot).close();
                 return slot;
             });
             var engine = new DefaultExchangeEngine(HttpExchangeFixture.node(), "TEST", ledger, channels, new BodyBudget(8192));
@@ -63,7 +63,7 @@ class HttpExchangeTest {
             var reads = new AtomicInteger();
             var decision = new AtomicReference<>(TradeAccess.Decision.DENIED);
             var clientId = java.util.UUID.randomUUID();
-            TradeAccess authority = (api, source, peer, certificate) -> decision.get() == TradeAccess.Decision.GRANTED
+            TradeAccess authority = (_, _, _, _) -> decision.get() == TradeAccess.Decision.GRANTED
                     ? new TradeAccess.Result(decision.get(), clientId, () -> decision.get() == TradeAccess.Decision.GRANTED)
                     : TradeAccess.Result.reject(decision.get());
             var router = new SnapshotRouterFunction(() -> {

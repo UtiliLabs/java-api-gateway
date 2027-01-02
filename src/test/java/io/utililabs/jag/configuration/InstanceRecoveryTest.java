@@ -19,7 +19,7 @@ class InstanceRecoveryTest {
             var restored = new RestoredSessions(pg.installationSource());
             var sessions = new AdminSessionService(db);
             var user = db.sql("SELECT user_id FROM admin_user").query(UUID.class).single();
-            String token = pg.transactions().execute(status -> sessions.issueSetup(user));
+            String token = pg.transactions().execute(_ -> sessions.issueSetup(user));
             db.sql("""
                     INSERT INTO node_instance (node_id, node_name, environment, software_version, boot_id, state, lease_until)
                     VALUES (:id, 'JAG1', 'TEST', 'it', :boot, 'STARTING', clock_timestamp() + interval '2 minutes')

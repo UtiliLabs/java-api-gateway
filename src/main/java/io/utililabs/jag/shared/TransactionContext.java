@@ -62,7 +62,7 @@ public record TransactionContext(String id, String external, String execution, S
     /** 다른 스레드로 넘길 작업에 같은 추적 값을 붙인다. */
     public Runnable wrap(Runnable task) {
         return () -> {
-            try (var scope = attach()) {
+            try (var _ = attach()) {
                 task.run();
             }
         };
@@ -71,7 +71,7 @@ public record TransactionContext(String id, String external, String execution, S
     /** 결과가 있는 작업에 같은 추적 값을 붙인다. */
     public <T> Callable<T> wrap(Callable<T> task) {
         return () -> {
-            try (var scope = attach()) {
+            try (var _ = attach()) {
                 return task.call();
             }
         };

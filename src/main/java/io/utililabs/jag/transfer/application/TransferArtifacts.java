@@ -64,7 +64,7 @@ final class TransferArtifacts {
                  WHERE job_id=:job AND scope=:env AND kind='TRANSFER' AND owner=:owner
                    AND payload->>'direction'='EXPORT' AND state='SUCCESS' AND expires_at>clock_timestamp() AND digest IS NOT NULL
                 """).param("job",job).param("env",actor.environment()).param("owner",actor.userId())
-                .query((r,i) -> new Manifest(r.getInt(1),r.getBytes(2))).optional().orElseThrow(SafeFailure::missing);
+                .query((r,_) -> new Manifest(r.getInt(1),r.getBytes(2))).optional().orElseThrow(SafeFailure::missing);
         if (manifest.size()<1 || manifest.size()>MAX_BYTES) throw invalid();
         TransferLimits.current().check(manifest.size(),0);
         var result = new byte[manifest.size()];
@@ -92,7 +92,7 @@ final class TransferArtifacts {
                  WHERE c.job_id=:job AND c.part_no=0 AND c.chunk_no=:idx AND c.plain_bytes=:size
                    AND c.expires_at>clock_timestamp() AND k.purpose='TRANSFER' AND k.state='ACTIVE'
                    AND k.retired_at IS NULL AND k.external_ref=c.key_id
-                """).param("job",job).param("idx",index).param("size",size).query((r,i) -> {
+                """).param("job",job).param("idx",index).param("size",size).query((r,_) -> {
                     byte[] bytes = protection.open(r.getString(1),new Position(actor.environment(),job,0,index,size),r.getBytes(2));
                     try {
                         if (bytes.length!=size || !MessageDigest.isEqual(digest(bytes),r.getBytes(3))) throw invalid();

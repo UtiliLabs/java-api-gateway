@@ -85,7 +85,7 @@ public final class AdminAccessQuery {
                 """).param("user", user).param("env", environment).query(row -> {
                     var key = row.getString("action_code");
                     if (disabledMenus.contains(key.substring(0, key.indexOf(':')))) return;
-                    rules.computeIfAbsent(key, ignored -> new ObjectRules()).add("ALLOW".equals(row.getString("effect")),
+                    rules.computeIfAbsent(key, _ -> new ObjectRules()).add("ALLOW".equals(row.getString("effect")),
                             row.getString("scope_type"), row.getObject("scope_id", UUID.class),
                             row.getString("scope_kind"), row.getString("scope_ref"));
                 });
@@ -111,7 +111,7 @@ public final class AdminAccessQuery {
     public List<Group> groups(UUID user) {
         return db.sql("SELECT r.role_id, r.role_code, r.name " + ASSIGNED + " ORDER BY r.role_code")
                 .param("user", user).param("env", environment)
-                .query((r, n) -> new Group(r.getObject(1, UUID.class), r.getString(2), r.getString(3))).list();
+                .query((r, _) -> new Group(r.getObject(1, UUID.class), r.getString(2), r.getString(3))).list();
     }
 
     /** 권한 그룹의 표시 정보다. */

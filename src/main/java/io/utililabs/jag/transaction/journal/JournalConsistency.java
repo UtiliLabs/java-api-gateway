@@ -79,7 +79,7 @@ final class JournalConsistency {
         var groups = new HashMap<Boot, java.util.Set<Long>>();
         for (var row : records) {
             var boot = new Boot(row.nodeId(), row.bootId());
-            groups.computeIfAbsent(boot, key -> new java.util.HashSet<>()).add(row.sequence());
+            groups.computeIfAbsent(boot, _ -> new java.util.HashSet<>()).add(row.sequence());
         }
         groups.forEach((boot, sequences) -> {
             var params = java.util.Map.of("node", boot.node(), "boot", boot.id(), "seqs", sequences);

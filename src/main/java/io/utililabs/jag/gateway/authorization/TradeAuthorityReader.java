@@ -32,7 +32,7 @@ final class TradeAuthorityReader {
     record Data(long revision, OperatingChoices choices, List<Asset> assets, List<Caller> callers, List<Permit> grants) {}
 
     Data read(NodeIdentity node, ConfigurationSnapshot snapshot, long knownRevision) {
-        return read.execute(status -> {
+        return read.execute(_ -> {
             var environment = db.sql("""
                     SELECT n.environment FROM node_instance n JOIN active_release a USING(environment)
                     """ + io.utililabs.jag.configuration.AssignedRelease.JOIN + """
@@ -54,7 +54,7 @@ final class TradeAuthorityReader {
                        AND p.state='ACTIVE' AND p.purpose IN ('INBOUND_CLIENT_CERT','INBOUND_CLIENT_CA')
                      LIMIT 4097
                     """).param("env", environment).param("release", snapshot.release())
-                    .query((r,i) -> new Asset(r.getObject(1,UUID.class), r.getString(2), r.getBytes(3),
+                    .query((r,_) -> new Asset(r.getObject(1,UUID.class), r.getString(2), r.getBytes(3),
                             r.getTimestamp(4).toInstant())).list();
             var callers = db.sql("""
                     SELECT c.object_id,c.client_id,c.client_identifier,c.auth_epoch FROM oauth_client c
@@ -64,7 +64,7 @@ final class TradeAuthorityReader {
                        AND c.client_identifier=o.object_code AND c.state='ACTIVE'
                      LIMIT 4097
                     """).param("env", environment).param("release", snapshot.release())
-                    .query((r,i) -> new Caller(r.getObject(1,UUID.class), r.getObject(2,UUID.class),
+                    .query((r,_) -> new Caller(r.getObject(1,UUID.class), r.getObject(2,UUID.class),
                             r.getString(3), r.getLong(4))).list();
             var grants = grants(environment, snapshot.release());
             if (assets.size()>4096 || callers.size()>4096 || grants.size()>16384) {
@@ -116,7 +116,7 @@ final class TradeAuthorityReader {
                        +octet_length(CAST(g.conditions AS text))<=16384
                  LIMIT 16385
                 """).param("env", environment).param("release", release)
-                .query((r,i) -> new Permit(r.getObject(1,UUID.class), r.getObject(2,UUID.class),
+                .query((r,_) -> new Permit(r.getObject(1,UUID.class), r.getObject(2,UUID.class),
                         r.getObject(3,UUID.class), r.getObject(4,UUID.class), r.getTimestamp(5).toInstant(),
                         r.getTimestamp(6).toInstant(), r.getString(7), r.getString(8), r.getString(9))).list();
     }

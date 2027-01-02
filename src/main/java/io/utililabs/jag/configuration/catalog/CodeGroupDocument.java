@@ -21,6 +21,14 @@ public record CodeGroupDocument(String name, boolean locked, List<Entry> codes) 
         return true;
     }
 
+    /** 정책 작성자는 노출된 Audience 코드만 선택한다. 코드 그룹 자체의 관리 권한을 부여하지 않는다. */
+    @Override public boolean selectable(io.utililabs.jag.configuration.ConfigurationKind source,
+                                        io.utililabs.jag.configuration.ConfigurationLink link) {
+        return source==io.utililabs.jag.configuration.ConfigurationKind.ACCESS_POLICY
+                && "AUDIENCE".equals(link.code()) && "AUDIENCE".equals(link.relation()) && link.detail()!=null
+                && codes.stream().anyMatch(entry->entry.enabled() && entry.code().equals(link.detail()));
+    }
+
     /** 코드 하나다. 코드 값은 한번 등록하면 바꾸거나 지우지 않는다. 과거 기록이 그 값을 가리키기 때문이다. */
     public record Entry(String code, String name, String description, boolean enabled) {}
 }

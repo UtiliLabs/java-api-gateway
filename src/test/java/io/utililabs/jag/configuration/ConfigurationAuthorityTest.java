@@ -44,8 +44,8 @@ class ConfigurationAuthorityTest {
             String key = "CUSTOM.CHECK";
             var first = ConfigurationChange.create(MESSAGES, key, message("점검 중입니다."));
             assertThrows(IllegalStateException.class, () -> authority.apply(actor, null, List.of(first)));
-            assertThrows(SafeFailure.class, () -> pg.runtime(sql -> authority.apply(actor, null, List.of(first, first))));
-            pg.runtime(sql -> {
+            assertThrows(SafeFailure.class, () -> pg.runtime(_ -> authority.apply(actor, null, List.of(first, first))));
+            pg.runtime(_ -> {
                 var preview = authority.validate(actor, first);
                 assertTrue(reader.latest("TEST", MESSAGES, key).isEmpty());
                 assertEquals(active.generation(),preview.generation());
@@ -56,7 +56,7 @@ class ConfigurationAuthorityTest {
                 assertThrows(SafeFailure.class, () -> authority.requireValidated(actor,first,stale));
             });
             var invalid = ConfigurationChange.create(MESSAGES, "CUSTOM.INVALID", message("<html>"));
-            assertThrows(SafeFailure.class, () -> pg.runtime(sql -> authority.apply(actor, null, List.of(first, invalid))));
+            assertThrows(SafeFailure.class, () -> pg.runtime(_ -> authority.apply(actor, null, List.of(first, invalid))));
             assertTrue(reader.latest("TEST", MESSAGES, key).isEmpty());
             pg.runtime(sql -> {
                 var receipt = authority.apply(actor, null, List.of(first));
@@ -78,11 +78,11 @@ class ConfigurationAuthorityTest {
             var saved = reader.latest("TEST", MESSAGES, key).orElseThrow();
             assertEquals(1L, saved.revision());
             var retry = ConfigurationChange.edit(MESSAGES, key, 1, first.document());
-            pg.runtime(sql -> authority.apply(actor, null, List.of(retry)));
+            pg.runtime(_ -> authority.apply(actor, null, List.of(retry)));
             assertEquals(saved.version(), reader.latest("TEST", MESSAGES, key).orElseThrow().version());
             var edit = ConfigurationChange.edit(MESSAGES, key, 1, message("점검을 마쳤습니다."));
-            pg.runtime(sql -> authority.apply(actor, null, List.of(edit)));
-            assertThrows(SafeFailure.class, () -> pg.runtime(sql -> authority.apply(actor, null, List.of(retry))));
+            pg.runtime(_ -> authority.apply(actor, null, List.of(edit)));
+            assertThrows(SafeFailure.class, () -> pg.runtime(_ -> authority.apply(actor, null, List.of(retry))));
             assertEquals(2L, reader.latest("TEST", MESSAGES, key).orElseThrow().revision());
             assertEquals(active, releases.active("TEST"));
         }

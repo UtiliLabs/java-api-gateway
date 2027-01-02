@@ -79,7 +79,7 @@ final class TrialHttpPlan {
         var adapter = id.substring(0, id.lastIndexOf('-'));
         var ref = new TradeDocument.ChannelRef(adapter, channel.key());
         if (channels.putIfAbsent(id, ref) != null) throw new IllegalArgumentException();
-        adapters.computeIfAbsent(adapter, ignored -> new ArrayList<>()).add(channel);
+        adapters.computeIfAbsent(adapter, _ -> new ArrayList<>()).add(channel);
     }
 
     /** 최초 계정·설치 표시와 같은 트랜잭션에서만 후보를 저장한다. */

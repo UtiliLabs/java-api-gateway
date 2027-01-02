@@ -113,7 +113,7 @@ public final class ActivationCoordinator {
 
     /** 대상의 보고나 시간 초과를 반영해 나아갈 수 있는 만큼 나아간다. 여러 인스턴스가 동시에 불러도 한 번만 처리한다. */
     public void advance(String environment) {
-        transaction.executeWithoutResult(status -> {
+        transaction.executeWithoutResult(_ -> {
             releases.lock(environment);
             step(environment);
         });
@@ -135,7 +135,7 @@ public final class ActivationCoordinator {
     /** 인스턴스가 할 일이 생겼을 때만 깨운다. 커밋해야 전달되므로 저장이 취소되면 알림도 나가지 않는다. */
     private void wake(String environment) {
         db.sql("SELECT pg_notify(:channel, :env)").param("channel", CHANNEL).param("env", environment)
-                .query((row, n) -> true).single();
+                .query((_, _) -> true).single();
     }
 
     /** 대기 작업을 시작한다. 대상이 없으면 저장된 변경을 적용 대기로 남기고 끝낸다. 진행 중이 되면 참이다. */

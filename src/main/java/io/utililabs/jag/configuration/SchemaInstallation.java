@@ -120,7 +120,7 @@ public final class SchemaInstallation {
             }
             flyway.migrate();
             var transaction = new TransactionTemplate(new JdbcTransactionManager(migration));
-            transaction.executeWithoutResult(status -> new AdministrationAudit(JdbcClient.create(migration))
+            transaction.executeWithoutResult(_ -> new AdministrationAudit(JdbcClient.create(migration))
                     .record(environment.name(), null, UUID.randomUUID().toString(),
                             AuditEntry.of(AuditAction.SETUP, "installation", null, "DATABASE")
                                     .summary("DB 업그레이드 · 백업 " + backup + " · 인스턴스 " + drain)

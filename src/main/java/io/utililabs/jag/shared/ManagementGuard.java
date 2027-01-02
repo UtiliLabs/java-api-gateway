@@ -25,6 +25,9 @@ public interface ManagementGuard {
     /** 로그인 주체와 객체 범위가 필요한 보고서는 조회 전후 두 정보를 모두 대조한다. */
     <T> T report(String menu, Function<ManagementActor,T> query);
 
+    /** 빈 등록 양식도 내려받기 동시 한도를 공유한다. 신규 등록에 필요한 전체 대상 권한을 검사한다. */
+    <T> T registrationForm(String menu,Function<ManagementActor,T> query);
+
     /** 특정 대상의 변경이다. 호출자는 같은 트랜잭션에서 권위 ID를 조회하고 requireObject로 대조한다. */
     <T> T changeObject(String permission, Function<ManagementActor, T> command);
 

@@ -33,7 +33,7 @@ public final class MenuService {
 
     /** 저장하지 않고 명령을 적용한 결과를 돌려준다. 규칙에 어긋나면 저장할 때와 같은 사유로 거절한다. */
     public MenuQuery.Snapshot preview(long version, MenuCommand command) {
-        return guard.read(EDIT, actor -> {
+        return guard.read(EDIT, _ -> {
             var tree = menus.tree();
             RowRevision.require(tree.version(), version);
             return menus.snapshot(tree.apply(command).tree());
@@ -50,7 +50,7 @@ public final class MenuService {
             var before = tree.nodes().stream().collect(Collectors.toMap(MenuNode::id, Function.identity()));
             var after = change.tree().nodes().stream().collect(Collectors.toMap(MenuNode::id, Function.identity()));
             String origin = switch (command) {
-                case MenuCommand.Create create -> null;
+                case MenuCommand.Create _ -> null;
                 case MenuCommand.Edit edit -> edit.id();
                 case MenuCommand.Show show -> show.id();
                 case MenuCommand.Remove remove -> remove.id();

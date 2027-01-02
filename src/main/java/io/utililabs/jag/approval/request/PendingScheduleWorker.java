@@ -47,7 +47,7 @@ public final class PendingScheduleWorker implements SmartLifecycle {
                       FROM operation_job WHERE scope=:env AND kind='SYNC' AND state='SCHEDULED'
                        AND scheduled_at<=statement_timestamp()
                      ORDER BY scheduled_at,job_id LIMIT 1
-                    """).param("env",env).query((r,n)->new Due(r.getObject(1,UUID.class),r.getObject(2,UUID.class),
+                    """).param("env",env).query((r,_)->new Due(r.getObject(1,UUID.class),r.getObject(2,UUID.class),
                             r.getString(3),r.getString(4),r.getString(5))).optional().ifPresent(this::dispatch);
         } catch (RuntimeException failure) {
             LoggerFactory.getLogger(getClass()).warn("예약 적용 확인 실패. 다음 주기에 재확인합니다. 유형 {}",failure.getClass().getSimpleName());
@@ -56,7 +56,7 @@ public final class PendingScheduleWorker implements SmartLifecycle {
 
     private void dispatch(Due job) {
         try {
-            tx.executeWithoutResult(status->{
+            tx.executeWithoutResult(_->{
                 db.sql("SET LOCAL lock_timeout='2s'").update();
                 var actor=access.resolve(job.owner(),env,job.id());
                 PendingDeploymentService.Reservation evidence;
@@ -74,7 +74,7 @@ public final class PendingScheduleWorker implements SmartLifecycle {
         } catch (SafeFailure failure) {
             // 일시 장애는 다음 주기에 재확인한다. 실행·취소 경합 시 상태 조건으로 먼저 확정된 결과를 유지한다.
             if (failure.kind().status()>=500 || "CONFIG.BUSY".equals(failure.code())) return;
-            tx.executeWithoutResult(status->service.reject(env,job.id(),
+            tx.executeWithoutResult(_->service.reject(env,job.id(),
                     failure.kind().status()==403?"AUTHORITY_CHANGED":"RESERVATION_STALE"));
         }
     }

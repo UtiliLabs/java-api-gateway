@@ -71,7 +71,7 @@ public final class JournalStore {
     /** 연결 장애 시 소비를 재개하기 전에 실제 적재 연결이 살아 있는지 확인한다. */
     boolean reachable() {
         try {
-            return Boolean.TRUE.equals(transaction.execute(status ->
+            return Boolean.TRUE.equals(transaction.execute(_ ->
                     db.getJdbcTemplate().queryForObject("SELECT true", Boolean.class)));
         } catch (RuntimeException unavailable) {
             return false;
@@ -81,7 +81,7 @@ public final class JournalStore {
     /** 재전달 순서와 관계없이 같은 묶음의 송신 시도를 결과보다 먼저 저장한다. */
     public void load(List<JournalRecord> records) {
         JournalConsistency.check(records);
-        transaction.executeWithoutResult(status -> {
+        transaction.executeWithoutResult(_ -> {
             var roots = new LinkedHashMap<UUID, MapSqlParameterSource>();
             var results = new LinkedHashMap<UUID, JournalRecord>();
             var deliveries = new LinkedHashMap<UUID, JournalRecord>();
@@ -201,5 +201,7 @@ public final class JournalStore {
     }
 
     /** 지연 재전달 중인 송신 확정 메시지를 기다려야 한다. 영구 오류로 분류하지 않는다. */
-    static final class MissingDispatch extends RuntimeException {}
+    static final class MissingDispatch extends RuntimeException {
+        @java.io.Serial private static final long serialVersionUID = 1L;
+    }
 }

@@ -100,7 +100,7 @@ public final class PostgresInstallation implements AutoCloseable {
 
     /** 설치 소유자 권한으로 제품 코드를 시험하지 않도록 현재 트랜잭션 안에서 실행 역할로 바꾼다. */
     public void runtime(java.util.function.Consumer<JdbcClient> work) {
-        transaction.executeWithoutResult(status -> {
+        transaction.executeWithoutResult(_ -> {
             admin.sql("SET LOCAL ROLE " + role).update();
             work.accept(admin);
         });

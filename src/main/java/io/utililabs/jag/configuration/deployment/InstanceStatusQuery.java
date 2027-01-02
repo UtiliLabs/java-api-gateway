@@ -78,7 +78,7 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
     private PageResult<Row> select(ManagementActor actor,Map<String,List<String>> params,Integer limit) {
         var query=actor.scope(VIEW).filterConfiguration(SCHEMA.read(params).bind("env",actor.environment()));
         if (!params.getOrDefault("managed",List.of()).contains("N")) query.and("o.state<>:excluded","excluded","EXCLUDED");
-        return query.pageOrExport(db,COLUMNS,SOURCE,(r,i)->status(r).row(),limit);
+        return query.pageOrExport(db,COLUMNS,SOURCE,(r,_)->status(r).row(),limit);
     }
 
     /** 운영 권한이 없는 경우 안내만 제공하고 작업을 노출하지 않는다. */
@@ -96,7 +96,7 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
                     """).param("env",actor.environment()).param("actor",actor.userId())
                     .param("history",actor.can("deployment-history:view")).param("node",status.id())
                     .param("boot",status.evidence().boot(),java.sql.Types.OTHER)
-                    .query((r,i)->Map.entry(r.getObject(1,UUID.class),r.getString(2))).optional();
+                    .query((r,_)->Map.entry(r.getObject(1,UUID.class),r.getString(2))).optional();
             return new Detail(status.row(),status.evidence(),allowed,blocked(actor,status),
                     result.map(Map.Entry::getKey).orElse(null),result.map(Map.Entry::getValue).orElse(null),allowed?membershipBlock(status):null,
                     actor.can("deployment-history:view")?latest(actor.environment(),status.id()):null);
@@ -111,13 +111,13 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
                  WHERE s.node_id=:node AND j.scope=:env AND j.kind='SYNC'
                  ORDER BY s.requested_at DESC,s.job_id DESC LIMIT 1
                 """).param("node",node).param("env",environment)
-                .query((r,i)->new Application(r.getObject(1,UUID.class),r.getObject(2,UUID.class),
+                .query((r,_)->new Application(r.getObject(1,UUID.class),r.getObject(2,UUID.class),
                         r.getObject(3,Long.class),r.getObject(4,OffsetDateTime.class))).optional().orElse(null);
     }
 
     private Status lookup(ManagementActor actor,String name) {
         var found=db.sql("SELECT "+COLUMNS+" FROM "+SOURCE+" WHERE o.node_name=:name")
-                .param("name",name).param("env",actor.environment()).query((r,i)->status(r)).optional()
+                .param("name",name).param("env",actor.environment()).query((r,_)->status(r)).optional()
                 .filter(s->actor.scope(VIEW).allows(s.id())).orElseThrow(SafeFailure::missing);
         actor.requireObject(VIEW,found.id());
         return found;

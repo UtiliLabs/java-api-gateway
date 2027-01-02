@@ -46,7 +46,7 @@ class TransactionIdGeneratorTest {
         var parent = TransactionContext.received("outer", "NODE01").external("source");
         var child = TransactionContext.received("inner", "NODE02");
         var before = MDC.getCopyOfContextMap();
-        try (var scope = parent.attach()) {
+        try (var _ = parent.attach()) {
             Runnable task = child.wrap((Runnable) () -> {
                 assertEquals("inner", MDC.get("TX"));
                 assertEquals("NODE02", MDC.get("INST"));

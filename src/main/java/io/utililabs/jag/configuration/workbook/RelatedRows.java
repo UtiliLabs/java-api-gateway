@@ -17,9 +17,11 @@ final class RelatedRows extends WorkbookRows {
         issues.addAll(form.issues());
         if (!issues.isEmpty()) return;
         boolean edit = CatalogForm.EDIT.equals(form.kind());
-        var type = template.type();
         for (var row : form.parents()) {
             try {
+                var type=template.typeFor(row);
+                if (!type.menu().equals(template.type().menu()) || type.approval()!=template.type().approval()
+                        || type.document()!=template.type().document()) throw SafeFailure.forbidden();
                 var id = row.required("id");
                 ConfigurationCode.require(id);
                 var latest = reader.latest(actor.environment(),type,id).orElse(null);

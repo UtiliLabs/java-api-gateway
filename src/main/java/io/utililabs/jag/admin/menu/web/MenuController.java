@@ -43,7 +43,7 @@ public class MenuController {
     /** 숨긴 메뉴까지 전체 트리를 돌려준다. */
     @GetMapping("/menus")
     Snapshot tree() {
-        return guard.read("menu-management:view", actor -> menus.snapshot());
+        return guard.read("menu-management:view", _ -> menus.snapshot());
     }
 
     /** 저장하지 않고 변경 결과를 확인한다. */

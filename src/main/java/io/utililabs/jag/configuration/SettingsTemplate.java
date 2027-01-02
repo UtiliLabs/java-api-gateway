@@ -79,16 +79,25 @@ public interface SettingsTemplate<T extends ConfigurationDocument> {
 
     /** 업무 유형과 메뉴, 스키마의 권위다. */
     ConfigurationType<T> type();
+    /** 유형이 여러 개인 메뉴도 권한·승인·자료형이 같은 정의만 한 양식으로 다룬다. */
+    default ConfigurationType<T> typeFor(Row row) { return type(); }
+
+    /** 조회한 저장 유형과 업무 ID를 함께 유지한다. 업무 ID 접두사로 저장 유형을 추측하지 않는다. */
+    record Selection<T extends ConfigurationDocument>(ConfigurationType<T> type,String code) {}
+
     /** 양식에 표시하는 한글 메뉴 이름이다. */
     String title();
     /** 부모 및 자식의 표 정의를 순서대로 제공한다. */
     List<Tab> tabs();
     /** 내려받을 수 있는 설정만 기존 화면과 같은 검색·정렬로 선택한다. */
-    List<String> select(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> query,int limit);
+    List<Selection<T>> select(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> query,int limit);
     /** 비밀·내부 권한을 포함하지 않는 편집용 행을 만든다. */
     Map<String,List<List<String>>> flatten(String id,T document);
     /** ID 하나에 속한 모든 행을 단건과 동일한 설정 문서로 조립한다. */
     T assemble(Row parent, Map<String,List<Row>> children);
+
+    /** 수정 양식에 공개하지 않는 필드가 있으면 서버에서 읽은 같은 revision의 값만 유지한다. */
+    default T mergeProtected(T incoming,T current) { return incoming; }
 
     /** 공통 사용 여부의 한글 표현이다. */
     static String flag(boolean value) { return value ? "사용" : "미사용"; }

@@ -73,7 +73,7 @@ public final class CertificateTradeAccess implements TradeAccess, SecurityAuthor
                     var entry = ChannelPermission.compile(grant.grant(), grant.approval(), grant.from(),
                             grant.until(), grant.channels(), grant.networks(), grant.conditions());
                     var key = new Key(grant.client(), grant.version());
-                    var group = byTrade.computeIfAbsent(key, k -> new ArrayList<>());
+                    var group = byTrade.computeIfAbsent(key, _ -> new ArrayList<>());
                     if (group.size() >= MAX_PER_PAIR) overflow.add(key);
                     else group.add(entry);
                 } catch (IllegalArgumentException | tools.jackson.core.JacksonException malformed) {
@@ -86,7 +86,7 @@ public final class CertificateTradeAccess implements TradeAccess, SecurityAuthor
                 overflow.forEach(byTrade::remove);
                 LoggerFactory.getLogger(getClass()).warn("거래별 권한 상한 초과 {}건을 제외했습니다.", overflow.size());
             }
-            byTrade.replaceAll((k,v) -> List.copyOf(v));
+            byTrade.replaceAll((_,v) -> List.copyOf(v));
             if (loss != readiness.authorityLoss() || snapshot != active.current() || !readiness.manageable() || expired(start)) {
                 disconnected();
                 return;

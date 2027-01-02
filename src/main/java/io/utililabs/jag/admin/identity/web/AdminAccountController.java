@@ -59,7 +59,7 @@ public class AdminAccountController {
     /** 계정 등록과 비밀번호 초기화 전에 표시할 설치 정책이다. */
     @GetMapping("/admin-setup-policy")
     AccountSetupLinks.Policy policy() {
-        return guard.read(VIEW, actor -> service.policy());
+        return guard.read(VIEW, _ -> service.policy());
     }
 
     /** 직접 전달 설치에서만 링크를 한 번 보여 준다. 메일 채널 장애 시 이 경로로 우회할 수 없다. */

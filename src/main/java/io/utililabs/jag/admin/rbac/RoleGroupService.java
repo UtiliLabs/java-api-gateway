@@ -298,7 +298,7 @@ public final class RoleGroupService {
                 .param("env", environment).param("code", code).query(UUID.class).optional().orElseThrow(SafeFailure::missing);
         return db.sql("SELECT r.name, r.description, r.enabled, " + RoleGroupQuery.ACCOUNTS + " AS accounts, "
                         + RowRevision.column("r") + " AS revision FROM admin_role r WHERE r.role_id = :id").param("id", id)
-                .query((r, n) -> new Stored(id, r.getString(1), r.getString(2), r.getBoolean(3), r.getInt(4), r.getLong(5)))
+                .query((r, _) -> new Stored(id, r.getString(1), r.getString(2), r.getBoolean(3), r.getInt(4), r.getLong(5)))
                 .single();
     }
 

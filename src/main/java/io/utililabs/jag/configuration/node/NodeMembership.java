@@ -57,7 +57,7 @@ public final class NodeMembership implements AutoCloseable {
     public NodeIdentity join(String checkedVersion) {
         UUID boot = UUID.randomUUID();
         try {
-            transaction.executeWithoutResult(status -> register(boot, checkedVersion));
+            transaction.executeWithoutResult(_ -> register(boot, checkedVersion));
         } catch (DuplicateKeyException raced) {
             throw inUse();
         }
@@ -78,12 +78,12 @@ public final class NodeMembership implements AutoCloseable {
             throw new NodeRefused("SCHEMA_CHANGED", "설치가 진행 중이거나 스키마 버전이 바뀌었습니다. 설치 완료 후 다시 기동하십시오.");
         }
         // 여러 대가 동시에 처음 기동해도 한 대씩 판정한다.
-        db.sql("SELECT pg_advisory_xact_lock(hashtextextended('jag.node.join', 0))").query((row, n) -> true).single();
+        db.sql("SELECT pg_advisory_xact_lock(hashtextextended('jag.node.join', 0))").query((_, _) -> true).single();
         refuseAnonymous();
         var registered = db.sql("SELECT node_id, boot_id, boot_generation, txid_hwm, "
                         + "COALESCE(lease_until > clock_timestamp(), false) AS alive FROM node_instance WHERE " + SAME_NAME
                         + " FOR UPDATE").param("env", settings.environment()).param("name", settings.name())
-                .query((row, n) -> new Registered(row.getObject("node_id", UUID.class), row.getObject("boot_id", UUID.class),
+                .query((row, _) -> new Registered(row.getObject("node_id", UUID.class), row.getObject("boot_id", UUID.class),
                         row.getInt("boot_generation"), slots(row.getArray("txid_hwm")), row.getBoolean("alive"))).optional();
         int generation = (Math.max(record.generation(), registered.map(Registered::generation).orElse(-1)) + 1) % GENERATIONS;
         var node = registered.map(row -> claim(row)).orElse(record.node());

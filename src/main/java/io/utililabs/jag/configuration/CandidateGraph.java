@@ -23,7 +23,7 @@ final class CandidateGraph {
         for (var item : active.items().values()) {
             for (var link : item.document().links()) {
                 active.find(link.kind(), link.code()).ifPresent(target ->
-                        parents.computeIfAbsent(target.id(), key -> new ArrayList<>()).add(item.id()));
+                        parents.computeIfAbsent(target.id(), _ -> new ArrayList<>()).add(item.id()));
             }
         }
         return roots -> impacted(active,roots,parents);

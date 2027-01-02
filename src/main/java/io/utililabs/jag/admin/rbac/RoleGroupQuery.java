@@ -156,7 +156,7 @@ public final class RoleGroupQuery implements ListReport<RoleGroupQuery.Row> {
                   FROM admin_role r WHERE r.environment = :env AND r.state = 'ACTIVE'
                  ORDER BY r.role_code
                 """).param("mine", mine.toArray(String[]::new)).param("env", environment)
-                .query((row, n) -> new Option(row.getString("role_code"), row.getString("name"),
+                .query((row, _) -> new Option(row.getString("role_code"), row.getString("name"),
                         row.getBoolean("enabled"), row.getBoolean("assignable"))).list();
     }
 

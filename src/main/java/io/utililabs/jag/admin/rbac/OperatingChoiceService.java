@@ -26,7 +26,7 @@ public final class OperatingChoiceService {
 
     /** 역할명과 무관하게 권한표를 볼 수 있는 사용자에게 현재 환경의 정책과 버전을 돌려준다. */
     public OperatingChoices read() {
-        return guard.read("role-groups:view", actor -> OperatingChoices.read(db));
+        return guard.read("role-groups:view", _ -> OperatingChoices.read(db));
     }
 
     /** 변경 사유와 실제 수정 전후 값을 함께 확정한다. 동시 변경·미인가·감사 실패 시 전체가 취소된다. */

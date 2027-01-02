@@ -35,13 +35,13 @@ class NodeMembershipTest {
                 first = original.join(version);
                 long now = System.currentTimeMillis();
                 assertEquals(now + 60_000, original.reserve(now));
-                database.runtime(sql -> assertTrue(original.beat(first, NodeMembership.State.READY, true, null)));
+                database.runtime(_ -> assertTrue(original.beat(first, NodeMembership.State.READY, true, null)));
                 Path copy = Files.createDirectory(directory.resolve("copy"));
                 Files.copy(directory.resolve("node.json"), copy.resolve("node.json"));
                 try (var clone = open(database, copy)) {
                     assertThrows(NodeRefused.class, () -> clone.join(version));
                 }
-                database.runtime(sql -> original.leave(first));
+                database.runtime(_ -> original.leave(first));
             }
             try (var next = open(database, directory)) {
                 assertTrue(next.known());

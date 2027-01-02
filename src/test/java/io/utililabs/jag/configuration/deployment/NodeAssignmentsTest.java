@@ -39,7 +39,7 @@ class NodeAssignmentsTest {
             assertFalse(ledger.read(node).confirmed());
             assertEquals(0, db.sql("SELECT count(*) FROM node_cache_state").query(Integer.class).single());
             db.sql("ALTER TABLE node_cache_state DROP CONSTRAINT it_fail").update();
-            pg.runtime(sql -> assertTrue(ledger.applied(node, release, generation, digest, menus)));
+            pg.runtime(_ -> assertTrue(ledger.applied(node, release, generation, digest, menus)));
             assertTrue(ledger.read(node).confirmed());
             assertTrue(ledger.applied(node, release, generation, digest, menus));
             assertEquals(2, db.sql("SELECT count(*) FROM node_cache_state").query(Integer.class).single());

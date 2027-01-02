@@ -26,7 +26,7 @@ public final class AccountSetupLinks {
                   FROM system_setting WHERE setting_key = 'admin.authentication'
                    AND safe_value ->> 'setupLink' IN ('EMAIL', 'HANDOVER')
                    AND safe_value ->> 'mfa' IN ('REQUIRED', 'OPTIONAL')
-                """).query((r, n) -> new Policy("HANDOVER".equals(r.getString(1)),
+                """).query((r, _) -> new Policy("HANDOVER".equals(r.getString(1)),
                         "OPTIONAL".equals(r.getString(2)))).optional()
                 .orElseThrow(() -> SafeFailure.unavailable("ACCOUNT.POLICY_UNAVAILABLE", "설치 인증 정책을 확인하세요."));
     }

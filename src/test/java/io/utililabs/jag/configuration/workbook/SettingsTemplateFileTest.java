@@ -18,8 +18,9 @@ class SettingsTemplateFileTest {
 
     @Test
     void emptyFormsKeepExamplesOutsideEditableRows() {
-        for (SettingsTemplate<?> template:List.of(new TradeWorkbookTemplate(null),new AdapterWorkbookTemplate(null))) {
-            var file=RelatedSheets.generate(template,false,actor,null,Map.of(),null,limits,limits.bytes(),doc->{});
+        for (SettingsTemplate<?> template:List.of(new TradeWorkbookTemplate(null),new AdapterWorkbookTemplate(null),
+                new io.utililabs.jag.oauth.internal.policy.PolicyWorkbookTemplate(null))) {
+            var file=RelatedSheets.generate(template,false,actor,null,Map.of(),null,limits,limits.bytes(),(_,_)->{});
             var names=template.tabs().stream().map(SettingsTemplate.Tab::name).collect(Collectors.toSet());
             names.addAll(Set.of("META","GUIDE"));
             var sheets=ExcelInput.read(file.data(),names,limits);

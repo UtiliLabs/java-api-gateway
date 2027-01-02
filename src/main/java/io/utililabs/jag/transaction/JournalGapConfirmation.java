@@ -40,7 +40,7 @@ public final class JournalGapConfirmation {
     /** 중지된 인스턴스 한 대의 확정을 직렬화하고 증거와 감사 중 하나라도 실패하면 함께 취소한다. */
     public void confirm(String environment, String instance, Range gap, String operator, String reason) {
         if (operator.isBlank() || reason.isBlank()) throw new IllegalArgumentException("담당자와 대조 근거가 필요합니다.");
-        transaction.executeWithoutResult(status -> {
+        transaction.executeWithoutResult(_ -> {
             var node = db.sql("""
                     SELECT node_id FROM node_instance WHERE node_name=:name AND environment=:env
                      AND (lease_until IS NULL OR lease_until<=clock_timestamp())

@@ -44,10 +44,10 @@ public final class ConfigurationSnapshot {
     private static Map<ConfigurationKind, Map<String, ConfigurationItem<?>>> index(Collection<ConfigurationItem<?>> items) {
         var sorted = new EnumMap<ConfigurationKind, Map<String, ConfigurationItem<?>>>(ConfigurationKind.class);
         for (var item : items) {
-            sorted.computeIfAbsent(item.type().kind(), kind -> new TreeMap<>()).put(item.code(), item);
+            sorted.computeIfAbsent(item.type().kind(), _ -> new TreeMap<>()).put(item.code(), item);
         }
         // 찾기는 해시로 하고 순회는 업무 ID 순서를 유지한다.
-        sorted.replaceAll((kind, values) -> Collections.unmodifiableMap(new LinkedHashMap<>(values)));
+        sorted.replaceAll((_, values) -> Collections.unmodifiableMap(new LinkedHashMap<>(values)));
         return Collections.unmodifiableMap(sorted);
     }
 

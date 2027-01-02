@@ -30,7 +30,7 @@ class TrialHttpPlanTest {
                     SELECT count(*) FROM config_reference r JOIN config_version v ON v.version_id=r.from_version_id
                      WHERE v.kind='TRADE' AND v.state='DRAFT' AND r.detail_key IS NOT NULL
                     """).query(Integer.class).single());
-            assertThrows(IllegalStateException.class, () -> pg.transactions().executeWithoutResult(status ->
+            assertThrows(IllegalStateException.class, () -> pg.transactions().executeWithoutResult(_ ->
                     plan.install(pg.installationSource(), DeploymentEnvironment.PROD)));
         }
     }

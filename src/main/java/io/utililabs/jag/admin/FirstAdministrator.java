@@ -44,7 +44,7 @@ public final class FirstAdministrator {
         try {
             // 메모리 비용이 큰 연산은 DB 행을 잠그기 전에 끝낸다.
             String encoded = passwords.encode(initial);
-            transaction.executeWithoutResult(status -> {
+            transaction.executeWithoutResult(_ -> {
                 insertAdministrator(environment, encoded, optionalMfa, handover);
                 alongside.run();
             });

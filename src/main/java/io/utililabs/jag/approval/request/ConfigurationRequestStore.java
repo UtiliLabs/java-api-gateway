@@ -101,7 +101,7 @@ final class ConfigurationRequestStore {
                    AND a.requested_payload->>'applicant'=CAST(a.actor AS text)
                    AND a.requested_payload->'candidate'->>'version'=CAST(v.version_id AS text)
                 """ + (lock ? " FOR UPDATE OF a" : "")).param("id",id).param("env",actor.environment()).param("digest",digest)
-                .query((r,i) -> new Request(id, r.getObject(1, UUID.class), JSON.readValue(r.getString(2), Candidate.class),
+                .query((r,_) -> new Request(id, r.getObject(1, UUID.class), JSON.readValue(r.getString(2), Candidate.class),
                         digest, r.getString(3),List.of(JSON.readValue(r.getString(4),Candidate[].class)))).optional().orElseThrow(SafeFailure::conflict);
     }
 
@@ -118,7 +118,7 @@ final class ConfigurationRequestStore {
                  GROUP BY o.object_id,o.object_type,o.object_code ORDER BY o.object_type,o.object_code
                 """).param("old", JSON.writeValueAsString(before.dependencies()))
                 .param("new", JSON.writeValueAsString(after.dependencies())).param("env", actor.environment())
-                .query((r,i) -> new TradeApprovalService.ReferenceChange(r.getString(1), r.getString(2),
+                .query((r,_) -> new TradeApprovalService.ReferenceChange(r.getString(1), r.getString(2),
                         r.getObject(3, Long.class), r.getObject(4, Long.class))).list();
     }
 

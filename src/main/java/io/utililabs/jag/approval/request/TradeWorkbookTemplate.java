@@ -30,8 +30,8 @@ public final class TradeWorkbookTemplate implements SettingsTemplate<TradeDocume
     @Override public ConfigurationType<TradeDocument> type() { return TradeDocument.TYPE; }
     @Override public String title() { return query.title(); }
     @Override public List<Tab> tabs() { return TABS; }
-    @Override public List<String> select(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> filters,int limit) {
-        return query.select(actor,scope,filters,limit).items().stream().map(TradeCandidateQuery.Row::code).toList();
+    @Override public List<Selection<TradeDocument>> select(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> filters,int limit) {
+        return query.select(actor,scope,filters,limit).items().stream().map(row->new Selection<>(type(),row.code())).toList();
     }
     @Override public Map<String,List<List<String>>> flatten(String id,TradeDocument doc) {
         var parent = List.of(id,doc.name(),flag(doc.enabled()),doc.inboundPath(),String.join(",",new TreeSet<>(doc.methods())),

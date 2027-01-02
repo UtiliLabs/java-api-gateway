@@ -98,6 +98,16 @@ final class AdminRequestGuard implements ManagementGuard {
         return downloads.run(request.authentication().subject().user(), () -> readScoped(menu + ":export", query));
     }
 
+    /** 원본 자료 없이 빈 양식만 만드는 경로다. 기존 설정과 보고서는 별도 내려받기 권한을 요구한다. */
+    @Override
+    public <T> T registrationForm(String menu,Function<ManagementActor,T> query) {
+        var request=AdminRequest.current();
+        return downloads.run(request.authentication().subject().user(),()->readScoped(menu+":edit",actor->{
+            actor.requireObject(menu+":edit",null);
+            return query.apply(actor);
+        }));
+    }
+
     /** 다른 메뉴의 대상 범위와 사용자까지 결과에 영향을 주는 승인 조회를 보호한다. */
     @Override
     public <T> T readScoped(String permission, Function<ManagementActor, T> query) {
@@ -113,11 +123,11 @@ final class AdminRequestGuard implements ManagementGuard {
                                Function<S,T> query,TransactionTemplate transaction) {
         var request = AdminRequest.current();
         record ScopedResult<A,V>(A scope, V value) {}
-        var result = transaction.execute(status -> {
+        var result = transaction.execute(_ -> {
             var scope = evaluate.apply(objectActor(request, Hold.NONE, permission, request.trace()));
             return new ScopedResult<>(scope, withPaging(() -> query.apply(scope)));
         });
-        reading.executeWithoutResult(status -> {
+        reading.executeWithoutResult(_ -> {
             var current = evaluate.apply(objectActor(request, Hold.NONE, permission, request.trace()));
             if (!result.scope().equals(current)) throw SafeFailure.forbidden();
         });
@@ -166,8 +176,8 @@ final class AdminRequestGuard implements ManagementGuard {
     /** 일관된 목록을 만드는 도중에도 로그아웃이나 권한 회수가 가능하다. 이전 스냅샷을 벗어나 응답 직전에 확인한다. */
     private <T> T guardedRead(AdminRequest request, String permission, TransactionTemplate transaction,
                               Function<ManagementActor, T> query) {
-        var result = transaction.execute(status -> withPaging(() -> query.apply(actor(request, Hold.NONE, permission, request.trace()))));
-        reading.executeWithoutResult(status -> actor(request, Hold.NONE, permission, request.trace()));
+        var result = transaction.execute(_ -> withPaging(() -> query.apply(actor(request, Hold.NONE, permission, request.trace()))));
+        reading.executeWithoutResult(_ -> actor(request, Hold.NONE, permission, request.trace()));
         return result;
     }
 
@@ -182,7 +192,7 @@ final class AdminRequestGuard implements ManagementGuard {
         try {
             // 권한이 없는 요청은 비밀번호 비교와 실패 횟수 기록까지 가지 않게 먼저 거절한다.
             try {
-                reading.executeWithoutResult(status -> actor(request, Hold.NONE, permission, request.trace()));
+                reading.executeWithoutResult(_ -> actor(request, Hold.NONE, permission, request.trace()));
             } catch (SafeFailure refusal) {
                 // 실제 변경 트랜잭션에 도달하지 않은 권한 거절도 감사 대상이다.
                 if (refusal.kind() == SafeFailure.Kind.FORBIDDEN) ledger.rejected(request, permission, refusal);
@@ -199,7 +209,7 @@ final class AdminRequestGuard implements ManagementGuard {
 
     private <T> T execute(AdminRequest request, String permission, Function<ManagementActor, T> command, boolean scoped) {
         try {
-            return writing.execute(status -> {
+            return writing.execute(_ -> {
                 serialize(permission);
                 String key = request.idempotencyKey();
                 // 본인 계정 변경은 자기 행을 바꾸므로 처음부터 쓰기 잠금을 잡아 잠금 승격 교착을 막는다.
@@ -224,7 +234,7 @@ final class AdminRequestGuard implements ManagementGuard {
     private void serialize(String permission) {
         if (permission != null && SERIALIZED.contains(menu(permission))) {
             db.sql("SELECT pg_advisory_xact_lock(hashtextextended('jag.admin.authority', 0))")
-                    .query((r, n) -> true).single();
+                    .query((_, _) -> true).single();
         }
     }
 

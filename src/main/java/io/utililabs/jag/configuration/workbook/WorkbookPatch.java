@@ -68,7 +68,8 @@ final class WorkbookPatch {
             rows.putAll(added);
             combined.put(tab.name(),List.copyOf(rows.values()));
         }
-        return template.assemble(parent,combined);
+        var assembled=template.assemble(parent,combined);
+        return latest==null?assembled:template.mergeProtected(assembled,latest.document());
     }
 
     private static Row merge(Tab tab,Row row,List<String> original) {

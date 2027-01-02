@@ -115,7 +115,7 @@ public final class DatabaseTarget {
                            has_database_privilege(current_database(), 'CREATE') AS database_create
                       FROM pg_catalog.pg_roles r LEFT JOIN pg_catalog.pg_namespace ns ON ns.nspname = :schema
                      WHERE r.rolname = current_user
-                    """).param("schema", schema).query((row, n) -> new Session(row.getString("database_name"),
+                    """).param("schema", schema).query((row, _) -> new Session(row.getString("database_name"),
                     row.getString("server"), row.getInt("version"), row.getString("encoding"), row.getBoolean("writable"),
                     row.getBoolean("tls"), row.getBoolean("elevated"), row.getBoolean("present"), row.getBoolean("creates"),
                     row.getBoolean("owns"), row.getBoolean("database_create"))).single();

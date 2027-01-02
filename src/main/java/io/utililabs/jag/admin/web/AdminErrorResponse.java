@@ -66,17 +66,17 @@ final class AdminErrorResponse {
     private static SafeFailure translate(Exception failure) {
         return switch (failure) {
             case SafeFailure safe -> safe;
-            case HttpMessageNotReadableException unreadable -> malformed();
-            case ServletRequestBindingException missing -> malformed();
-            case TypeMismatchException mismatch -> malformed();
-            case DuplicateKeyException duplicate ->
+            case HttpMessageNotReadableException _ -> malformed();
+            case ServletRequestBindingException _ -> malformed();
+            case TypeMismatchException _ -> malformed();
+            case DuplicateKeyException _ ->
                     SafeFailure.conflict("API.EXISTS", "이미 등록된 값입니다. 다시 조회한 뒤 시도하세요.");
-            case PessimisticLockingFailureException busy ->
+            case PessimisticLockingFailureException _ ->
                     SafeFailure.conflict("API.BUSY", "다른 변경과 겹쳤습니다. 다시 조회한 뒤 시도하세요.");
-            case QueryTimeoutException slow -> timeout();
-            case TransactionTimedOutException slow -> timeout();
-            case DataAccessException database -> unavailable();
-            case TransactionException database -> unavailable();
+            case QueryTimeoutException _ -> timeout();
+            case TransactionTimedOutException _ -> timeout();
+            case DataAccessException _ -> unavailable();
+            case TransactionException _ -> unavailable();
             default -> SafeFailure.unavailable("API.INTERNAL", "요청을 처리하지 못했습니다. 추적 값으로 서버 로그를 확인하세요.");
         };
     }

@@ -116,7 +116,7 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
             actor.require("api-requests:view");
             query.and("a.actor=:self","self",actor.userId());
         }
-        return query.pageOrExport(db,COLUMNS,SOURCE,(r,i) -> row(actor,r),maximum);
+        return query.pageOrExport(db,COLUMNS,SOURCE,(r,_) -> row(actor,r),maximum);
     }
 
     /** 신청자 전용 경로에서 다른 신청자의 신청 번호를 지정해도 본문을 반환하지 않는다. */
@@ -139,7 +139,7 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
                                                WHERE other->>'version'=ref.value)) AS changed_refs FROM
                     """ + SOURCE + " WHERE " + VISIBLE + " AND a.approval_id=:id AND (:allRows OR a.actor=:self)")
                     .param("env",actor.environment()).param("id",id).param("allRows",!mine).param("self",actor.userId())
-                    .query((r,i) -> detail(actor, mine, r)).optional().orElseThrow(SafeFailure::missing);
+                    .query((r,_) -> detail(actor, mine, r)).optional().orElseThrow(SafeFailure::missing);
         });
     }
 
@@ -197,7 +197,7 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
                    AND v.secret_cipher IS NULL AND b.secret_cipher IS NULL AND v.digest=decode(item->>'digest','hex')
                    AND a.digest=sha256(convert_to(CAST(a.requested_payload AS text),'UTF8'))
                  ORDER BY seq
-                """).param("id",id).param("env",actor.environment()).query((r,i) -> {
+                """).param("id",id).param("env",actor.environment()).query((r,_) -> {
                     actor.requireObject(r.getString(2)+":view",r.getObject(1,UUID.class));
                     return new Member(r.getString(2),r.getString(3),r.getLong(4),
                             r.getString(5)==null ? null : json.readTree(r.getString(5)),json.readTree(r.getString(6)));

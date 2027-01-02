@@ -24,6 +24,7 @@ public final class HttpRouteIndex<T> {
 
     /** 설정을 고칠 수 있도록 실제 충돌한 실행 계획을 보존한다. 경로 변수 값은 예외에 넣지 않는다. */
     public static final class Conflict extends IllegalArgumentException {
+        @java.io.Serial private static final long serialVersionUID = 1L;
         private final transient Object plan;
 
         private Conflict(Object plan, String message) {
@@ -77,9 +78,9 @@ public final class HttpRouteIndex<T> {
             for (var entry : entries) {
                 String key = entry.template().literalAt(best);
                 if (key == null) fallback.add(entry);
-                else fixed.computeIfAbsent(key, ignored -> new ArrayList<>()).add(entry);
+                else fixed.computeIfAbsent(key, _ -> new ArrayList<>()).add(entry);
             }
-            fixed.replaceAll((key, value) -> List.copyOf(value));
+            fixed.replaceAll((_, value) -> List.copyOf(value));
             return new SegmentIndex<>(best, Map.copyOf(fixed), List.copyOf(fallback));
         }
 
@@ -111,7 +112,7 @@ public final class HttpRouteIndex<T> {
         var paths = new HashMap<PathKey, Map<String, T>>();
         for (var route : routes) {
             var key = new PathKey(route.source(), route.path());
-            if (paths.computeIfAbsent(key, ignored -> new HashMap<>()).putIfAbsent(route.method(), route.plan()) != null) {
+            if (paths.computeIfAbsent(key, _ -> new HashMap<>()).putIfAbsent(route.method(), route.plan()) != null) {
                 throw new Conflict(route.plan(), "같은 수신 설정에 동일한 호출 경로와 메서드가 있습니다.");
             }
         }
@@ -124,7 +125,7 @@ public final class HttpRouteIndex<T> {
                 return;
             }
             var bucket = new Bucket(key.source(), template.depth());
-            var entries = buckets.computeIfAbsent(bucket, ignored -> new ArrayList<>());
+            var entries = buckets.computeIfAbsent(bucket, _ -> new ArrayList<>());
             for (var other : entries) {
                 if (template.variables() == other.template().variables() && template.overlaps(other.template())) {
                     for (var method : methods.keySet()) {

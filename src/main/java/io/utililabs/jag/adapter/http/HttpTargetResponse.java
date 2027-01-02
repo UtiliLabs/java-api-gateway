@@ -32,7 +32,7 @@ final class HttpTargetResponse implements HttpTarget.Response {
     public Map<String, List<String>> headers() {
         var result = new TreeMap<String, List<String>>(String.CASE_INSENSITIVE_ORDER);
         for (var header : response.getHeaders()) {
-            result.computeIfAbsent(header.getName(), ignored -> new ArrayList<>()).add(header.getValue());
+            result.computeIfAbsent(header.getName(), _ -> new ArrayList<>()).add(header.getValue());
         }
         return result;
     }

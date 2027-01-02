@@ -44,8 +44,8 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<AdapterDo
     @Override public ConfigurationType<AdapterDocument> type() { return AdapterDocument.TYPE; }
     @Override public String title() { return query.title(); }
     @Override public List<Tab> tabs() { return TABS; }
-    @Override public List<String> select(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> filters,int limit) {
-        return query.select(actor,scope,filters,limit).items().stream().map(AdapterManagementQuery.Row::code).toList();
+    @Override public List<Selection<AdapterDocument>> select(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> filters,int limit) {
+        return query.select(actor,scope,filters,limit).items().stream().map(row->new Selection<>(type(),row.code())).toList();
     }
     @Override public Map<String,List<List<String>>> flatten(String id,AdapterDocument doc) {
         var rows = new LinkedHashMap<String,List<List<String>>>();
@@ -82,7 +82,7 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<AdapterDo
             String key = row.required("key");
             var detail = details.get(key);
             if (detail==null || !"CLIENT".equals(detail.sheet())) throw row.error("key","송신 통신 설정을 찾을 수 없습니다.");
-            var list = endpoints.computeIfAbsent(key,k -> new ArrayList<>());
+            var list = endpoints.computeIfAbsent(key,_ -> new ArrayList<>());
             // 검증과 저장에서 같은 빈 ID를 동일하게 해석한다. 파일은 서버 저장 전에만 변환한다.
             try {
                 UUID endpoint = row.get("endpoint").isBlank()

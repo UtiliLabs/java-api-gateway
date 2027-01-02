@@ -50,7 +50,7 @@ public class CommonCatalogController {
     /** 이 인스턴스에 적용된 코드와 문구다. 메뉴 권한과 관계없이 로그인하면 읽는다. DB를 다시 조회하지 않는다. */
     @GetMapping("/active-catalog")
     ActiveCatalog active() {
-        return guard.signedIn(actor -> {
+        return guard.signedIn(_ -> {
             var snapshot = active.current();
             var choices = new LinkedHashMap<String, List<Choice>>();
             snapshot.part(CodeBook.class).groups().forEach((group, found) -> choices.put(group, found.codes().stream()

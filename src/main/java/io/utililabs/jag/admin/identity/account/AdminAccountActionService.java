@@ -182,7 +182,7 @@ public final class AdminAccountActionService {
     private String open(Stored stored, Field field, String column) {
         UUID id = stored.id();
         return db.sql("SELECT " + column + "_enc FROM admin_user WHERE user_id = :id").param("id", id)
-                .query((r, n) -> Optional.ofNullable(personal.open(field, id, r.getBytes(1)))).single().orElse(null);
+                .query((r, _) -> Optional.ofNullable(personal.open(field, id, r.getBytes(1)))).single().orElse(null);
     }
 
     /**

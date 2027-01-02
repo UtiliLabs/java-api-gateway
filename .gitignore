@@ -26,7 +26,11 @@
 /.idea/
 .classpath
 .project
+# Eclipse·VS Code의 Java 컴파일 결과와 개인 설정은 공유하지 않는다.
 .settings/
+/bin/main/
+/bin/test/
+/bin/default/
 .gradle/
 **/build/
 **/target/

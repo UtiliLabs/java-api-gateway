@@ -34,7 +34,7 @@ public final class AdminChangeLedger {
     void claim(UUID user, String key) {
         // 저장 확인도 사용자별이다. 다른 사용자가 같은 요청 키를 보내도 서로 대기하지 않는다.
         db.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))").param("key", user + ":" + key)
-                .query((r, n) -> true).single();
+                .query((_, _) -> true).single();
         if (done(user, key)) {
             throw SafeFailure.conflict("API.DUPLICATE", "이미 처리한 요청입니다. 최신 상태를 다시 조회하세요.");
         }
@@ -58,7 +58,7 @@ public final class AdminChangeLedger {
         String menu = permission == null ? "account" : permission.substring(0, permission.indexOf(':'));
         var entry = AuditEntry.of(action(permission), menu, null, request.path())
                 .failed(AuditOutcome.FAIL, refusal.code()).summary(refusal.getMessage());
-        separate.executeWithoutResult(status -> audit.record(environment, subject.user(), request.trace(), entry));
+        separate.executeWithoutResult(_ -> audit.record(environment, subject.user(), request.trace(), entry));
     }
 
     /** 권한 키의 행위를 이력에서 찾을 수 있는 종류로 바꾼다. */

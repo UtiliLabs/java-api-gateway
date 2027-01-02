@@ -11,6 +11,7 @@ import {DbLogPort, unavailableDbLog} from './contracts/db-policy';
 import {HistoryContext} from './contracts/history-query';
 import {MenuPort, unavailableMenu} from './contracts/menu';
 import type {DetailView} from '../ui/pages/detail-view';
+import type {PolicyPort} from './contracts/oauth-policy';
 import type {AdapterPort} from './contracts/adapter-management';
 import type {TransferPort} from './contracts/config-transfer';
 import type {TradePort} from './contracts/trade-candidate';
@@ -72,6 +73,7 @@ export interface UiPort {
   readonly dbLog: DbLogPort;
   readonly dbException: DbExceptionPort;
   /** 거래 신청 승인 판단 정보·처리. 미제공 시 상세는 기본 필드만 표시한다. */
+  readonly policies?: PolicyPort;
   readonly adapters?: AdapterPort;
   readonly transfer?: TransferPort;
   readonly trades?: TradePort;

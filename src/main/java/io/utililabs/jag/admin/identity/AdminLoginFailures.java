@@ -36,7 +36,7 @@ public final class AdminLoginFailures {
 
     /** 등록된 계정의 실패를 남긴다. 이미 잠긴 계정은 기록하지 않아 반복 시도로 이력이 불어나지 않는다. */
     void record(UUID user, String login, AuditAction action, String code, String trace) {
-        transaction.executeWithoutResult(status -> {
+        transaction.executeWithoutResult(_ -> {
             if (accounts.recordFailure(user)) {
                 audit.record(environment, null, trace,
                         AuditEntry.of(action, "admin-accounts", user, login).failed(AuditOutcome.FAIL, code));

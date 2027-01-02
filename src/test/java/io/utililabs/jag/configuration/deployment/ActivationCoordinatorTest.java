@@ -42,7 +42,7 @@ class ActivationCoordinatorTest {
             var actor=new io.utililabs.jag.shared.ManagementActor(UUID.randomUUID(),"operator",null,"TEST",
                     java.util.Set.of("instances:view","instances:operate"),"test");
             var command=new InstanceMembership.Command(node.boot(),null,false,true,"철거 확인");
-            pg.transactions().executeWithoutResult(tx->{
+            pg.transactions().executeWithoutResult(_->{
                 db.sql("UPDATE node_instance SET heartbeat_at=NULL WHERE node_id=:node").param("node",node.id()).update();
                 assertThrows(io.utililabs.jag.shared.SafeFailure.class,()->query.requireMembership(actor,node.name(),command));
                 db.sql("UPDATE node_instance SET lease_until=clock_timestamp(),ready=false WHERE node_id=:node")
@@ -115,7 +115,7 @@ class ActivationCoordinatorTest {
             var plan=new DeploymentPlan(DeploymentPlan.Cause.NODE_RESYNC,"재적재",changes,
                     active.release(),active.generation()-1,active.release());
             var coordinator=new ActivationCoordinator(db,pg.transactions(),releases);
-            var job=pg.transactions().execute(tx->{
+            var job=pg.transactions().execute(_->{
                 releases.lock("TEST");
                 return coordinator.retry("TEST",actor,null,plan,digest,
                         List.of(new DeploymentLedger.Target(node.id(),node.boot(),"RELOAD")));
@@ -161,7 +161,7 @@ class ActivationCoordinatorTest {
             var first = new ActivationCoordinator(db, pg.transactions(), releases);
             var second = new ActivationCoordinator(db, pg.transactions(), releases);
             var store = new RevisionStore(db, new DocumentCodec(List.of(MESSAGES)));
-            var plan = pg.transactions().execute(status -> {
+            var plan = pg.transactions().execute(_ -> {
                 releases.lock("TEST");
                 var id = store.register("TEST", MESSAGES.kind(), "CUSTOM.DEPLOY", actor).orElseThrow();
                 var item = store.append(MESSAGES, id, "CUSTOM.DEPLOY", 1,
@@ -189,13 +189,13 @@ class ActivationCoordinatorTest {
             second.advance("TEST");
             assertEquals(before, releases.active("TEST"));
             assertNull(assignments.read(gateway).job());
-            pg.runtime(sql -> {
+            pg.runtime(_ -> {
                 releases.lock("TEST");
                 second.request("TEST", actor, plan, pending.job());
             });
             var retry = assignments.read(gateway);
             assignments.prepared(gateway, retry.job());
-            pg.runtime(sql -> first.advance("TEST"));
+            pg.runtime(_ -> first.advance("TEST"));
             second.advance("TEST");
             var active = releases.active("TEST");
             assertEquals(retry.candidate(), active.release());
@@ -224,7 +224,7 @@ class ActivationCoordinatorTest {
             var nodes = new NodeAssignments(db,"TEST",pg.transactions());
             var store = new RevisionStore(db,new DocumentCodec(List.of(MESSAGES)));
             var ledger = new DeploymentLedger(db);
-            var start = pg.transactions().execute(status -> {
+            var start = pg.transactions().execute(_ -> {
                 releases.lock("TEST");
                 var object = store.register("TEST",MESSAGES.kind(),"CUSTOM.RETRY",actor).orElseThrow();
                 var item = store.append(MESSAGES,object,"CUSTOM.RETRY",1,
@@ -249,7 +249,7 @@ class ActivationCoordinatorTest {
             assertTrue(history.stream().anyMatch(r -> r.node().equals(second.id()) && r.state()==NodeResult.UNKNOWN));
             // 지연 도착한 확인도 완료된 이력의 증거를 바꿀 수 없다.
             assertTrue(nodes.applied(second,active.release(),active.generation(),hash,plan.menus()));
-            var retry = pg.transactions().execute(status -> {
+            var retry = pg.transactions().execute(_ -> {
                 releases.lock("TEST");
                 return coordinator.retry("TEST",actor,start,new DeploymentPlan(DeploymentPlan.Cause.RETRY,
                         "미확인 재시도",plan.changes(),plan.base(),plan.from(),plan.release()),digest,
@@ -281,7 +281,7 @@ class ActivationCoordinatorTest {
             var coordinator=new ActivationCoordinator(db,pg.transactions(),releases);
             var nodes=new NodeAssignments(db,"TEST",pg.transactions());
             var actor=db.sql("SELECT user_id FROM admin_user").query(UUID.class).single();
-            var job=pg.transactions().execute(status -> {
+            var job=pg.transactions().execute(_ -> {
                 releases.lock("TEST");
                 var store=new RevisionStore(db,new DocumentCodec(List.of(MESSAGES)));
                 var id=store.register("TEST",MESSAGES.kind(),"CUSTOM.ROLLING",actor).orElseThrow();

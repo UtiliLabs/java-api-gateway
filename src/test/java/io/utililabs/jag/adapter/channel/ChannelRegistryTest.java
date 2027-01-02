@@ -38,7 +38,7 @@ class ChannelRegistryTest {
         var next = mock(HttpTarget.class);
         var aborted = mock(HttpTarget.class);
         var opened = new java.util.ArrayDeque<>(List.of(old, aborted, next));
-        try (var registry = new ChannelRegistry(channel -> opened.remove())) {
+        try (var registry = new ChannelRegistry(_ -> opened.remove())) {
             var first = snapshot(1, 4);
             var prepared = registry.prepare(ConfigurationSnapshot.EMPTY, first);
             prepared.activate();

@@ -23,7 +23,7 @@ public final class DeploymentQuery {
                 SELECT state, last_error, created_at, completed_at, owner FROM operation_job
                  WHERE job_id = :id AND kind = 'SYNC' AND scope = :env
                 """).param("id", id).param("env", actor.environment())
-                .query((row, n) -> new Job(row.getString("state"), row.getString("last_error"),
+                .query((row, _) -> new Job(row.getString("state"), row.getString("last_error"),
                         row.getObject("created_at", OffsetDateTime.class), row.getObject("completed_at", OffsetDateTime.class),
                         row.getObject("owner", UUID.class)))
                 .optional().filter(found -> actor.userId().equals(found.owner()) || actor.can(HISTORY))
@@ -37,7 +37,7 @@ public final class DeploymentQuery {
                   JOIN node_instance n ON n.node_id = s.node_id
                  WHERE s.job_id = :id GROUP BY j.job_id,s.node_id,s.boot_id,n.node_name ORDER BY n.node_name
                 """).param("id", id)
-                .query((row, n) -> new Target(row.getString("node_name"), row.getString("state"), row.getString("reason"),
+                .query((row, _) -> new Target(row.getString("node_name"), row.getString("state"), row.getString("reason"),
                         row.getString("error"), row.getObject("acked_at", OffsetDateTime.class))).list();
         return new Progress(id, job.state(), job.reason(), job.requestedAt(), job.completedAt(), targets);
     }

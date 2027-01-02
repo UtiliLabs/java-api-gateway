@@ -61,7 +61,7 @@ export function RecordsToolbar({props, state, update, shown, columns, identity, 
             엑셀 다운로드
           </button>
         )}
-        {props.onExport && !!props.exportOptions?.length && (
+        {!!props.exportOptions?.length && (
           <div
             className="export-menu"
             // 메뉴 밖으로 초점이 나가면 닫는다(바깥 클릭·Tab 이동).
@@ -70,8 +70,8 @@ export function RecordsToolbar({props, state, update, shown, columns, identity, 
             <button
               aria-haspopup="menu"
               aria-expanded={state.exportOpen}
-              disabled={!!props.exportDisabled}
-              title={props.exportDisabled || '목록(조회용) 또는 설정 전체·신규 등록 양식(올리기용)을 고릅니다.'}
+              disabled={!!props.onExport && !!props.exportDisabled}
+              title={!props.onExport ? '신규 등록용 빈 양식을 받습니다.' : props.exportDisabled || '목록(조회용) 또는 설정 전체·신규 등록 양식(올리기용)을 고릅니다.'}
               onClick={() => update(s => ({exportOpen: !s.exportOpen}))}
               onKeyDown={e => e.key === 'Escape' && update({exportOpen: false})}
             >
@@ -79,7 +79,7 @@ export function RecordsToolbar({props, state, update, shown, columns, identity, 
             </button>
             {state.exportOpen && (
               <div className="export-menu-pop" role="menu" onKeyDown={e => e.key === 'Escape' && update({exportOpen: false})}>
-                <button
+                {props.onExport && <button
                   role="menuitem"
                   disabled={!total}
                   title={!total ? '내려받을 검색 결과가 없습니다.' : undefined}
@@ -90,7 +90,7 @@ export function RecordsToolbar({props, state, update, shown, columns, identity, 
                 >
                   <b>목록 ({total.toLocaleString()}건)</b>
                   <small>보이는 열 그대로 · 조회·보고용(올릴 수 없음)</small>
-                </button>
+                </button>}
                 {props.exportOptions.map(o => (
                   <button
                     key={o.label}

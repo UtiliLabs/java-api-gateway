@@ -85,7 +85,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
         var page = query.pageOrExport(db,"j.job_id,"+SUMMARY+","+VERSION+",j.owner,j.created_at,"+STATE+
                 ",x.total,x.done,x.failed,x.pending,x.uncertain,j.last_error,j.scheduled_at,COALESCE(j.payload->>'mode','ALL'),"+
                 "CAST(COALESCE(j.payload->>'minimum',j.payload->'evidence'->>'minimum') AS integer)",SOURCE,
-                (r,i)->new Entry(new Row(r.getObject(1,UUID.class),r.getString(2),r.getObject(3,Long.class),null,
+                (r,_)->new Entry(new Row(r.getObject(1,UUID.class),r.getString(2),r.getObject(3,Long.class),null,
                         r.getObject(5,OffsetDateTime.class),r.getString(6),r.getInt(7),r.getInt(8),r.getInt(9),
                         r.getInt(10),r.getInt(11),r.getString(12),r.getObject(13,OffsetDateTime.class),r.getString(14),r.getObject(15,Integer.class)),r.getObject(4,UUID.class)),maximum);
         var labels = directory.labels(page.items().stream().map(Entry::owner).filter(Objects::nonNull).distinct().toList());
@@ -108,7 +108,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
             var item = select(actor,Map.of(),null,id).items().stream().findFirst().orElseThrow(SafeFailure::missing);
             var nodes = db.sql("SELECT n.node_name,x.* FROM operation_job j CROSS JOIN LATERAL ("+NODES+
                     ") x JOIN node_instance n ON n.node_id=x.node_id WHERE j.job_id=:job AND j.scope=:env ORDER BY n.node_name")
-                    .param("env",actor.environment()).param("job",id).query((r,i)->{
+                    .param("env",actor.environment()).param("job",id).query((r,_)->{
                         var at = r.getObject("observed",OffsetDateTime.class);
                         var start = r.getObject("requested",OffsetDateTime.class);
                         return new Node(r.getString("node_name"),r.getObject("boot_id",UUID.class),r.getString("result"),
@@ -125,7 +125,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
                       LEFT JOIN operation_job p ON p.job_id=j.parent_job_id AND p.scope=j.scope
                      WHERE j.job_id=:job AND j.scope=:env
                     """).param("env",actor.environment()).param("job",id)
-                    .query((r,i)->new Detail(item,r.getLong(1),r.getObject(2,Long.class),r.getObject(3,UUID.class),r.getBoolean(4),nodes,r.getString(5),r.getBoolean(6))).single();
+                    .query((r,_)->new Detail(item,r.getLong(1),r.getObject(2,Long.class),r.getObject(3,UUID.class),r.getBoolean(4),nodes,r.getString(5),r.getBoolean(6))).single();
         });
     }
 

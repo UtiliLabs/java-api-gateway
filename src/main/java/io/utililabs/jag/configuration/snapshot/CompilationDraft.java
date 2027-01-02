@@ -126,7 +126,7 @@ final class CompilationDraft implements SnapshotDraft {
         }
         var users = new HashMap<UUID, List<UUID>>();
         next.items().values().forEach(item -> item.document().links().forEach(link -> next.find(link.kind(), link.code())
-                .ifPresent(target -> users.computeIfAbsent(target.id(), id -> new ArrayList<>()).add(item.id()))));
+                .ifPresent(target -> users.computeIfAbsent(target.id(), _ -> new ArrayList<>()).add(item.id()))));
         var queue = new ArrayDeque<>(reached);
         while (!queue.isEmpty()) {
             for (UUID user : users.getOrDefault(queue.poll(), List.of())) {

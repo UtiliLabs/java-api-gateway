@@ -41,7 +41,7 @@ class RollbackPlanTest {
             var codec = new DocumentCodec(List.of(MESSAGES));
             var store = new RevisionStore(db,codec);
             var actor = db.sql("SELECT user_id FROM admin_user").query(UUID.class).single();
-            pg.transactions().executeWithoutResult(status -> {
+            pg.transactions().executeWithoutResult(_ -> {
                 var key = store.register("TEST",MESSAGES.kind(),"CUSTOM.BACK",actor).orElseThrow();
                 var old = store.append(MESSAGES,key,"CUSTOM.BACK",1,message("전"),null,VersionState.APPROVED,actor);
                 var next = store.append(MESSAGES,key,"CUSTOM.BACK",2,message("후"),null,VersionState.APPROVED,actor);

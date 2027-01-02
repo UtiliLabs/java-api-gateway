@@ -53,7 +53,7 @@ public final class RevisionStore {
                    AND lower(o.object_code COLLATE "C") = lower(CAST(:code AS varchar) COLLATE "C") AND o.object_code = :code
                    FOR UPDATE OF o
                 """).param("env", environment).param("kind", kind.name()).param("code", code)
-                .query((row, n) -> new Head(row.getObject("object_id", UUID.class), ObjectState.valueOf(row.getString("state")),
+                .query((row, _) -> new Head(row.getObject("object_id", UUID.class), ObjectState.valueOf(row.getString("state")),
                         row.getObject("current_version_id", UUID.class), row.getObject("version_id", UUID.class),
                         row.getLong("revision"), VersionState.valueOf(row.getString("stage")), row.getString("digest")))
                 .optional();
@@ -108,7 +108,7 @@ public final class RevisionStore {
                 .param("id", version).param("object", object).param("revision", revision)
                 .param("kind", type.kind().name()).param("schema", type.schema()).param("document", codec.write(document))
                 .param("secret", secret, Types.BINARY).param("state", state.name()).param("actor", actor, Types.OTHER)
-                .query((row,n) -> new ConfigurationItem<>(object,version,row.getLong(2),type,code,document,secret,
+                .query((row,_) -> new ConfigurationItem<>(object,version,row.getLong(2),type,code,document,secret,
                         row.getString(1))).single();
         db.sql("UPDATE config_object SET updated_by = :actor, updated_at = " + RowRevision.TOUCHED + " WHERE object_id = :id")
                 .param("actor", actor, Types.OTHER).param("id", object).update();

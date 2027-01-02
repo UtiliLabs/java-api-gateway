@@ -37,7 +37,7 @@ interface Props {
    * 서버가 내려받기·검증·저장 직전에 다시 판정한다.
    * - canEdit: 등록·수정(없으면 신규 양식 받기·올리기·저장이 없다)
    * - canImport: 엑셀 업로드(없으면 파일 선택·검증·저장이 없다)
-   * - canExport: 엑셀 다운로드(없으면 양식 받기 단계가 없다)
+   * - canExport: 기존 설정 내려받기(빈 양식은 등록 권한으로 판정)
    */
   canEdit: boolean;
   /** 대상별 수정만 위임받은 사용자는 신규 등록 양식을 숨긴다. */
@@ -106,7 +106,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
         .catch(e => this.alive && this.setState({error: this.message(e)}));
     // 권한이 없으면 넘겨받은 파일·내려받기도 실행하지 않는다(목록 버튼과 같은 판정).
     if (this.state.file && p.canImport && p.canEdit) void this.validate(this.state.file);
-    if (p.initialDownload && p.canExport && (p.initialDownload !== 'NEW' || (p.canEdit && p.canCreate !== false))) void this.download(p.initialDownload);
+    if (p.initialDownload && this.permitted(p.initialDownload)) void this.download(p.initialDownload);
   }
   componentWillUnmount() {
     this.alive = false;
@@ -114,9 +114,10 @@ export class SettingsWorkbook extends React.Component<Props, State> {
   }
   private message = (e: unknown) => (e instanceof Error ? e.message : '처리 중 오류가 발생했습니다.');
   private unknown = () => this.state.result?.state === 'UNKNOWN';
+  private permitted = (kind:WorkbookKind) => this.props.canEdit && (kind==='NEW' ? this.props.canCreate!==false : this.props.canExport);
   private download = async (kind: WorkbookKind) => {
     const p = this.props;
-    if (!p.port.available || this.state.busy) return;
+    if (!this.permitted(kind) || !p.port.available || this.state.busy) return;
     this.setState({busy: 'download', error: '', notice: ''});
     try {
       const r = await p.port.download(p.route, p.environment, kind, kind === 'EDIT' ? p.ids : [], p.query);
@@ -301,7 +302,8 @@ export class SettingsWorkbook extends React.Component<Props, State> {
     const saveable = !!v && !issues.length && v.summary.create + v.summary.update > 0 && s.result?.state !== 'SAVED';
     // 권한이 없는 단계는 보이지 않으므로(04 U88) 단계 번호를 보이는 단계 기준으로 다시 센다.
     const upload = p.canImport && p.canEdit;
-    const step = (n: number) => (p.canExport ? n : n - 1);
+    const download=this.permitted('NEW') || this.permitted('EDIT');
+    const step = (n: number) => (download ? n : n - 1);
     return (
       <RecordFrame
         label={`${p.title} 엑셀 등록·수정`}
@@ -314,17 +316,17 @@ export class SettingsWorkbook extends React.Component<Props, State> {
       >
         <div className="workbook-steps">
           {!p.port.available && <Feedback kind="warning">엑셀 서버에 연결되지 않아 사용할 수 없습니다.</Feedback>}
-          {p.canExport && (
+          {download && (
           <Section title="1. 양식 받기" caption="고치거나 등록할 때는 이 양식을 씁니다. 목록 내려받기 파일은 올릴 수 없습니다.">
             <div className="workbook-actions">
-              <button
+              {this.permitted('EDIT') && <button
                 disabled={locked || !p.port.available || (!p.ids.length && !s.layout?.editScope) || !!p.port.editUnavailable(p.route)}
                 title={p.port.editUnavailable(p.route) || (!p.ids.length && !s.layout?.editScope ? '목록 검색 결과가 없습니다.' : undefined)}
                 onClick={() => void this.download('EDIT')}
               >
                 설정 전체 내려받기 ({s.layout?.editScope || (p.query ? '수정 가능한 검색 결과 전체' : p.ids.length.toLocaleString() + '건')})
-              </button>
-              {p.canEdit && p.canCreate !== false && (
+              </button>}
+              {this.permitted('NEW') && (
                 <button disabled={locked || !p.port.available} onClick={() => void this.download('NEW')}>
                   신규 등록 양식 내려받기
                 </button>

@@ -20,7 +20,7 @@ public final class JdbcAdminAccountRepository {
                        AND (locked_until IS NULL OR locked_until <= CURRENT_TIMESTAMP) AS available,
                        mfa_enabled, COALESCE(password_expires_at <= CURRENT_TIMESTAMP, false) AS expired
                   FROM admin_user WHERE login_id = :login
-                """).param("login", login).query((r, n) -> new LoginAccount(r.getObject(1, UUID.class),
+                """).param("login", login).query((r, _) -> new LoginAccount(r.getObject(1, UUID.class),
                 r.getString(2), r.getBoolean(3), r.getBoolean(4), r.getBoolean(5))).optional();
     }
 
@@ -33,14 +33,14 @@ public final class JdbcAdminAccountRepository {
                    AND (locked_until IS NULL OR locked_until <= CURRENT_TIMESTAMP)
                  FOR UPDATE
                 """).param("id", user.id()).param("hash", user.hash())
-                .query((r, n) -> new LoginAccount(user.id(), null, true, r.getBoolean(1), r.getBoolean(2)))
+                .query((r, _) -> new LoginAccount(user.id(), null, true, r.getBoolean(1), r.getBoolean(2)))
                 .optional();
     }
 
     /** 비교할 현재 검증값이다. 초기화된 계정은 null이며 어떤 비밀번호와도 일치하지 않는다. */
     public String passwordHash(UUID user) {
         return db.sql("SELECT password_hash FROM admin_user WHERE user_id = :id")
-                .param("id", user).query((r, n) -> Optional.ofNullable(r.getString(1))).single().orElse(null);
+                .param("id", user).query((r, _) -> Optional.ofNullable(r.getString(1))).single().orElse(null);
     }
 
     /** 새 해시와 만료 시각을 반영하고 모든 기존 인증 세대를 무효화한다. */
@@ -84,7 +84,7 @@ public final class JdbcAdminAccountRepository {
     /** 화면 표시 이름의 보호 값이다. 이름을 등록하지 않은 계정은 null이다. */
     public byte[] protectedName(UUID user) {
         return db.sql("SELECT employee_name_enc FROM admin_user WHERE user_id = :id").param("id", user)
-                .query((r, n) -> new Protected(r.getBytes(1))).single().value();
+                .query((r, _) -> new Protected(r.getBytes(1))).single().value();
     }
 
     private record Protected(byte[] value) {}

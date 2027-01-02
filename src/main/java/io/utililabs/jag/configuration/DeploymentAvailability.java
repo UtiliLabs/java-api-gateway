@@ -26,7 +26,7 @@ public record DeploymentAvailability(int minimum,int ready,int total) {
                    AND n.lease_until>statement_timestamp() AND n.applied_generation IS NOT NULL
                 """+scope).param("env",environment);
         if (job!=null) query=query.param("job",job);
-        return query.query((r,i)->{
+        return query.query((r,_)->{
             int minimum;
             try { minimum=Integer.parseInt(r.getString(1)); }
             catch (NumberFormatException invalid) { minimum=0; }

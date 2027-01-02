@@ -49,7 +49,7 @@ final class JournalSequenceScan {
         var params = Map.of("node", owner.id(), "current", owner.boot(),
                 "boot", cursor.boot(), "seq", cursor.sequence(), "limit", PAGE);
         List<Span> rows = db.query(PAGE_QUERY, params,
-                (rs, i) -> new Span(rs.getObject(1, UUID.class), rs.getLong(2), rs.getLong(3)));
+                (rs, _) -> new Span(rs.getObject(1, UUID.class), rs.getLong(2), rs.getLong(3)));
         Position previous = cursor;
         int missing = 0;
         for (var row : rows) {

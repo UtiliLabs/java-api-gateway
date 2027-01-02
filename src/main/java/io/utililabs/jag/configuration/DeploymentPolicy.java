@@ -28,6 +28,6 @@ public record DeploymentPolicy(int prepareSeconds,int confirmSeconds,int maxItem
                  WHERE o.environment=:env AND o.object_type='COMMON_CODE' AND o.object_code='DEPLOYMENT_POLICY'
                    AND item->>'enabled'='true'
                 """).param("env",environment)
-                .query((row,n)->new DeploymentPolicy(row.getInt(1),row.getInt(2),row.getInt(3))).single();
+                .query((row,_)->new DeploymentPolicy(row.getInt(1),row.getInt(2),row.getInt(3))).single();
     }
 }

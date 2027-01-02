@@ -72,9 +72,9 @@ public final class ConfigurationBatch {
     }
 
     /** 편집 양식 한 건의 참조 권한을 같은 운영 세대에서 확인한다. 미적용 참조는 권한 확인 전까지 내보내지 않는다. */
-    public java.util.function.Consumer<ConfigurationDocument> referenceGuard(ManagementActor actor,ConfigurationKind source) {
+    public java.util.function.BiConsumer<ConfigurationKind,ConfigurationDocument> referenceGuard(ManagementActor actor) {
         var base = authority.base(releases.active(actor.environment()));
-        return document -> {
+        return (source,document) -> {
             for (var link : document.links()) {
                 var ref = base.find(link.kind(),link.code()).orElseThrow(SafeFailure::forbidden);
                 if (!ref.document().selectable(source,link)) actor.requireObject(ref.type().menu()+":view",ref.id());
@@ -209,7 +209,7 @@ public final class ConfigurationBatch {
             }
         }
         if (!errors.isEmpty()) throw SafeFailure.invalid(errors);
-        // 거래 편집 양식의 통신 키만 단건 선택기와 같은 범위로 처리한다. 이관 파일에는 적용하지 않는다.
+        // 통신 키·Audience처럼 소유 메뉴에서 허용한 양식 참조만 단건 선택기와 같은 범위로 처리한다. 이관 파일에는 적용하지 않는다.
         boolean workbook = inputs.stream().allMatch(Input::workbook);
         for (var change : changes) {
             for (var link : change.document().links()) {

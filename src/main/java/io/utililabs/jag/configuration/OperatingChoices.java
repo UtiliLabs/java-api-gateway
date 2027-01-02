@@ -22,7 +22,7 @@ public record OperatingChoices(long revision, boolean realTest, boolean immediat
                    AND jsonb_typeof(safe_value->'immediateApproval')='boolean'
                    AND jsonb_typeof(safe_value->'sharedRestart')='boolean'
                    AND jsonb_typeof(safe_value->'blockNode')='boolean'
-                """).param("key", KEY).query((rs, i) -> new OperatingChoices(rs.getLong(1),
+                """).param("key", KEY).query((rs, _) -> new OperatingChoices(rs.getLong(1),
                         rs.getBoolean(2), rs.getBoolean(3), rs.getBoolean(4), rs.getBoolean(5))).single();
     }
 }

@@ -88,7 +88,7 @@ public final class CatalogContributor implements SnapshotContributor<CodeBook> {
         var sizes = groups.get(PAGE_SIZES);
         var choices = sizes == null ? Set.<String>of() : sizes.codes().stream().filter(CodeBook.Code::enabled)
                 .map(CodeBook.Code::name).collect(Collectors.toSet());
-        draft.find(CODES, PAGE_SIZES).filter(item -> choices.isEmpty() || !choices.stream().allMatch(CatalogContributor::size))
+        draft.find(CODES, PAGE_SIZES).filter(_ -> choices.isEmpty() || !choices.stream().allMatch(CatalogContributor::size))
                 .ifPresent(item -> draft.reject(item, "사용하는 선택지의 표시 이름은 5~100의 숫자여야 합니다."));
         draft.find(CODES, PAGE_DEFAULTS).filter(item -> !groups.containsKey(PAGE_DEFAULTS)
                 || !groups.get(PAGE_DEFAULTS).active().containsAll(Set.of("DEFAULT","CHART"))

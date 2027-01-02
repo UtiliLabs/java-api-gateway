@@ -207,7 +207,7 @@ public final class AdminAccountService {
             return entry;
         }
         byte[] before = db.sql("SELECT " + column + "_enc FROM admin_user WHERE user_id = :id").param("id", user)
-                .query((r, n) -> Optional.ofNullable(r.getBytes(1))).single().orElse(null);
+                .query((r, _) -> Optional.ofNullable(r.getBytes(1))).single().orElse(null);
         if (Objects.equals(personal.open(field, user, before), value)) {
             return entry;
         }
@@ -249,7 +249,7 @@ public final class AdminAccountService {
                              ORDER BY ur.valid_from DESC, r.role_code, ur.assignment_id LIMIT 1) g ON true
                          WHERE u.user_id = :id
                         """).param("env", environment).param("id", locked)
-                .query((r, n) -> new Stored(locked, r.getBoolean("enabled"), r.getBoolean("locked"),
+                .query((r, _) -> new Stored(locked, r.getBoolean("enabled"), r.getBoolean("locked"),
                         r.getObject("assignment_id", UUID.class), r.getObject("role_id", UUID.class), r.getString("role_code"),
                         r.getObject("valid_from", OffsetDateTime.class), r.getObject("valid_to", OffsetDateTime.class),
                         r.getLong("revision")))

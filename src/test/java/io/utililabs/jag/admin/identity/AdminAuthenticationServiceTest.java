@@ -69,7 +69,7 @@ class AdminAuthenticationServiceTest {
         var first = auth.login("admin", "admin".toCharArray(), csrf, trace, device);
         assertEquals(Stage.CHANGE_PASSWORD, first.stage());
         var limited = credential(first);
-        var subject = pg.transactions().execute(status -> sessions.current(limited, Hold.NONE));
+        var subject = pg.transactions().execute(_ -> sessions.current(limited, Hold.NONE));
         assertFalse(subject.complete());
         auth.changePassword(subject, limited, "admin".toCharArray(), password, password.clone(), trace);
         assertTrue(sessions.authenticate(limited).isEmpty());
@@ -83,7 +83,7 @@ class AdminAuthenticationServiceTest {
             var signedIn = login();
             assertEquals(Stage.AUTHENTICATED, signedIn.stage());
             assertTrue(sessions.authenticate(credential(signedIn)).orElseThrow().passwordOnly());
-            var token = pg.transactions().execute(status -> sessions.issueSetup(user));
+            var token = pg.transactions().execute(_ -> sessions.issueSetup(user));
             var next = MfaProtection.newToken().toCharArray();
             assertThrows(SafeFailure.class, () -> auth.setup(token, next, password, trace));
             auth.setup(token, next, next.clone(), trace);

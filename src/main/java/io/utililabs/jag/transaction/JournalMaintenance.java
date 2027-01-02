@@ -50,7 +50,7 @@ public final class JournalMaintenance {
         }
         if (request.original() != null) checkIsolation(root, request.original());
         var reference = UUID.randomUUID().toString();
-        var node = transaction.execute(status -> {
+        var node = transaction.execute(_ -> {
             var id = db.sql("""
                     SELECT node_id FROM node_instance WHERE node_name=:name AND environment=:env
                       AND (lease_until IS NULL OR lease_until <= clock_timestamp())
@@ -65,10 +65,10 @@ public final class JournalMaintenance {
         try {
             counts = OfflineJournal.run(root, node, request.environment(), request.replay(), store);
         } catch (JMSException | RuntimeException failed) {
-            transaction.executeWithoutResult(status -> record(request, node, reference, "중단 · 잔여 기록 확인 필요"));
+            transaction.executeWithoutResult(_ -> record(request, node, reference, "중단 · 잔여 기록 확인 필요"));
             throw new IllegalStateException("저널 복구 중단");
         }
-        transaction.executeWithoutResult(status -> record(request, node, reference,
+        transaction.executeWithoutResult(_ -> record(request, node, reference,
                 "처리 " + counts.processed() + " · 대기 " + counts.pending() + " · 보류 " + counts.held()));
         return new Result(counts.processed(), counts.pending(), counts.held());
     }

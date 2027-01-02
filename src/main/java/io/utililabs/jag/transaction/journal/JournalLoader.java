@@ -200,5 +200,7 @@ public final class JournalLoader implements SmartLifecycle {
     }
 
     /** 파싱할 수 없는 원본은 예외 메시지에 포함하지 않는다. */
-    private static final class InvalidRecord extends RuntimeException {}
+    private static final class InvalidRecord extends RuntimeException {
+        @java.io.Serial private static final long serialVersionUID = 1L;
+    }
 }

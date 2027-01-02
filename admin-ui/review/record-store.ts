@@ -1,3 +1,4 @@
+import {codeName} from '../src/shared/codes/built-in-codes';
 import {excelLimits} from './excel-limits';
 import {executionAct, executionRow, executionValues, importCalendar} from './execution-store';
 import {readWorkbook} from './xlsx-reader';
@@ -117,6 +118,13 @@ export function createRecordStore(
     if (screen === 'auth-policies' && r[2] === '인증 서버') {
       v.signKey = (r[3].match(/KEY-[A-Z]+-\d+/) || ['KEY-JWT-001'])[0];
       v.issuer ||= 'https://auth.jag.corp.local';
+      v.defaultPolicy ||= 'TKN-COM-001';
+      v.window ||= codeName('OAUTH_POLICY_DEFAULT', 'WINDOW');
+      v.attempts ||= codeName('OAUTH_POLICY_DEFAULT', 'ATTEMPTS');
+      v.lock ||= codeName('OAUTH_POLICY_DEFAULT', 'LOCK');
+    }
+    if (screen === 'auth-policies' && r[2] === '토큰 정책' && v.refresh === '사용') {
+      v.renewals ||= '30';
     }
     if (screen === 'auth-policies' && r[2] === '업무 IdP') {
       // 목록 요약 'issuer · 사용자 식별 claim'에서 issuer를 읽는다. 표본은 수정 화면·엑셀 왕복이 그대로 통과해야 한다.

@@ -38,7 +38,7 @@ final class AdminHistoryLimit {
                 }
                 return query.get();
             } finally {
-                running.computeIfPresent(user, (id, held) -> held == 1 ? null : held - 1);
+                running.computeIfPresent(user, (_, held) -> held == 1 ? null : held - 1);
             }
         } finally {
             node.release();

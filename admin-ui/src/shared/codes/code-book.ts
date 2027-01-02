@@ -194,6 +194,7 @@ export const codeGroups = {
   TRANSFER_POLICY: {label:'설정 이관 제한', protected:false},
   STAT_POLICY: {label: '거래 통계 조회 설정', protected: false},
   STAT_PRESET: {label: '거래 통계 빠른 기간', protected: false},
+  OAUTH_POLICY_DEFAULT: {label: '인증 정책 등록 기본값', protected: false},
   DASHBOARD_POLICY: {label: '대시보드 관측 정책', protected: false},
   DASHBOARD_WINDOW: {label: '대시보드 관측 기간', protected: true},
   LIST_PAGE_SIZE: {label: '목록 페이지당 건수', protected: false},

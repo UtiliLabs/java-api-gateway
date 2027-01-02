@@ -101,7 +101,7 @@ public final class AdminMfaService {
     }
 
     private List<String> activate(UUID user, UUID session, byte[] pending, long step) {
-        List<String> codes = IntStream.range(0, RECOVERY_CODES).mapToObj(i -> RecoveryCode.generate()).toList();
+        List<String> codes = IntStream.range(0, RECOVERY_CODES).mapToObj(_ -> RecoveryCode.generate()).toList();
         byte[][] hashes = codes.stream().map(code -> RecoveryCode.digest(code).orElseThrow()).toArray(byte[][]::new);
         // 세대를 올려 이전 수단으로 만든 세션을 모두 무효로 한다.
         db.sql("""

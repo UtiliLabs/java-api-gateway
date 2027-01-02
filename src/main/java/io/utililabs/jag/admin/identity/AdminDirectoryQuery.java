@@ -38,7 +38,7 @@ final class AdminDirectoryQuery implements AdministratorDirectory {
         var labels = new HashMap<UUID, String>();
         db.sql("SELECT user_id, login_id, employee_name_enc FROM admin_user WHERE user_id = ANY(CAST(:ids AS uuid[]))")
                 .param("ids", ids.stream().map(UUID::toString).toArray(String[]::new))
-                .query((r, n) -> labels.put(r.getObject(1, UUID.class),
+                .query((r, _) -> labels.put(r.getObject(1, UUID.class),
                         label(r.getObject(1, UUID.class), r.getString(2), r.getBytes(3)))).list();
         return labels;
     }

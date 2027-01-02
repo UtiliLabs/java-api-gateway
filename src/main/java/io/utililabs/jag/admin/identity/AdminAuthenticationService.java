@@ -76,7 +76,7 @@ public final class AdminAuthenticationService {
             throw rejected();
         }
         var user = account.get();
-        var progress = user.hash() != null && matched && user.available() ? transaction.execute(status -> begin(user, login, csrf, trace, device))
+        var progress = user.hash() != null && matched && user.available() ? transaction.execute(_ -> begin(user, login, csrf, trace, device))
                 : Optional.<Progress>empty();
         return progress.orElseThrow(() -> {
             failures.record(user.id(), login, AuditAction.LOGIN, matched ? "AUTH.STATE" : "AUTH.PASSWORD", trace);
@@ -115,7 +115,7 @@ public final class AdminAuthenticationService {
      */
     public Progress verify(SessionCredential credential, String csrf, String code, boolean recovery, String trace,
                            SessionDevice device) {
-        Object result = transaction.execute(status -> {
+        Object result = transaction.execute(_ -> {
             var subject = sessions.current(credential, Hold.UPDATE);
             if (subject.passwordOnly() || subject.verified() || !subject.enrolled() && (subject.expired() || recovery)) {
                 throw SafeFailure.unauthenticated();
@@ -171,7 +171,7 @@ public final class AdminAuthenticationService {
             failures.record(subject.user(), subject.login(), AuditAction.PASSWORD, "AUTH.PASSWORD", trace);
             throw SafeFailure.invalid("current", "현재 비밀번호를 확인하세요.");
         }
-        transaction.executeWithoutResult(status -> {
+        transaction.executeWithoutResult(_ -> {
             if (!subject.equals(sessions.current(credential, Hold.UPDATE))) {
                 throw SafeFailure.unauthenticated();
             }
@@ -185,7 +185,7 @@ public final class AdminAuthenticationService {
 
     /** 현재 세션만 끝낸다. 추가 인증 단계에서 취소한 제한 세션도 폐기하며, 로그인을 마친 세션일 때만 이력에 남긴다. */
     public void logout(Subject subject, String trace) {
-        transaction.executeWithoutResult(status -> {
+        transaction.executeWithoutResult(_ -> {
             sessions.revoke(subject.session());
             if (subject.complete()) {
                 record(subject.user(), subject.login(), AuditAction.LOGOUT, "로그아웃", trace);
@@ -214,7 +214,7 @@ public final class AdminAuthenticationService {
         UUID user = sessions.pendingSetup(token).orElseThrow(AdminAuthenticationService::invalidLink);
         String login = accounts.login(user);
         String encoded = prepare(login, null, next, confirmation);
-        transaction.executeWithoutResult(status -> {
+        transaction.executeWithoutResult(_ -> {
             if (sessions.consumeSetup(token).filter(user::equals).isEmpty()) {
                 throw invalidLink();
             }

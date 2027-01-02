@@ -55,7 +55,7 @@ public final class SnapshotRouterFunction implements RouterFunction<ServerRespon
         var match = snapshot.part(HttpRoutePlans.Routes.class).index().lookup(connector, arrival.method(), arrival.rawPath());
         var context = engine.prepare(arrival, snapshot, match.plan());
         if (context == null) return ServerResponse.status(503).build();
-        try (var ignored = context.attach()) {
+        try (var _ = context.attach()) {
             http.setAttribute(HttpExchange.KEY, new HttpExchange(arrival, match, context));
             return handler.handle(request);
         } catch (Exception | Error failure) {

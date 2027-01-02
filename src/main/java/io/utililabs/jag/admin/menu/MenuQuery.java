@@ -50,7 +50,7 @@ public final class MenuQuery {
                   FROM admin_menu m LEFT JOIN admin_role_permission p ON p.menu_code = m.menu_code
                  GROUP BY m.menu_code
                 """)
-                .query((r, n) -> new Mark(r.getString(1), time(r, 2), r.getObject(3, UUID.class), time(r, 4),
+                .query((r, _) -> new Mark(r.getString(1), time(r, 2), r.getObject(3, UUID.class), time(r, 4),
                         r.getObject(5, UUID.class), r.getInt(6))).list().stream().collect(Collectors.toMap(Mark::id, Function.identity()));
         var names = directory.labels(marks.values().stream().flatMap(mark -> Stream.of(mark.creator(), mark.editor()))
                 .filter(Objects::nonNull).collect(Collectors.toSet()));

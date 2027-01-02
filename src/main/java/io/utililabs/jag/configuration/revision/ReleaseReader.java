@@ -80,7 +80,7 @@ public final class ReleaseReader {
                   ) v ON true
                  WHERE o.environment = :env AND o.object_type = :kind AND o.object_code = :code AND o.state <> 'RETIRED'
                 """).param("env", environment).param("kind", type.kind().name()).param("code", code)
-                .query((row, n) -> item(type, row)).optional();
+                .query((row, _) -> item(type, row)).optional();
     }
 
     /** 구성의 요약값이다. 구성을 만들 때 DB가 계산한 식과 같다. */

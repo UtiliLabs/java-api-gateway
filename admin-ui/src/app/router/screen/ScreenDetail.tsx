@@ -6,6 +6,8 @@ import {Row} from '../../../shared/api/ui-port';
 import {eventDisplay} from '../../../features/history-query/model/history-query';
 import {transactionColumns, transactionDisplay} from '../../../features/history-query/model/transaction-display';
 import {DeploymentEvidence} from '../../../features/deployment-history/model/deployment-display';
+import {OAuthPolicyPage} from '../../../features/configuration-management';
+import {codeOf} from '../../../shared/codes/built-in-codes';
 import {InstanceSettingsPage} from '../../../features/deployment-history/components/InstanceSettingsPage';
 import {DeploymentHistoryPage} from '../../../features/deployment-history/components/DeploymentHistoryPage';
 import {DeploymentDetail} from '../../../features/deployment-history/components/DeploymentDetail';
@@ -84,6 +86,12 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   const exceptionDetail = isDb && d?.row && d.row[0] !== 'LOG-DEFAULT';
   // 환경 공통 정책(LOG-DEFAULT)은 저장 방식·보존·적재 설정을 가진 전용 상세·수정 화면이다.
   const defaultPolicy = isDb && d?.mode === 'detail' && d.row?.[0] === 'LOG-DEFAULT';
+  if (d && screen.id==='auth-policies' && port.policies) {
+    return <OAuthPolicyPage key={d.row?.[0]??'create'} id={d.row?.[0]} port={port.policies}
+      kind={codeOf('AUTH_POLICY_TYPE',d.row?.[2]??'')==='AUTH_SERVER'?'AUTH_SERVER':'ACCESS_POLICY'}
+      guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
   if (d?.row && screen.id==='instances' && port.instanceSettings) {
     return <InstanceSettingsPage key={d.row[0]} name={d.row[0]} port={port.instanceSettings}
       pending={props.tabAvailable?.('sync-management') ? ()=>props.route('sync-management') : undefined}

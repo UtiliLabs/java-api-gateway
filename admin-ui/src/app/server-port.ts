@@ -15,6 +15,7 @@ import {listReportApi} from '../shared/api/http/list-report-api';
 import {createPagePort} from '../shared/api/http/list-http';
 import {myAccountApi} from '../features/my-account/api/my-account-api';
 import {sessionApi, type Opening} from '../features/session/api/session-api';
+import {policyApi,policyList} from '../features/configuration-management/api/oauth-policy-api';
 import {settingsWorkbookApi} from '../features/configuration-management/api/settings-workbook-api';
 import {catalogApi,catalogFields} from '../features/catalog-management/api/catalog-api';
 import {menuApi} from '../features/menu-management/api/menu-api';
@@ -97,16 +98,17 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
         role:(c.receiving ? familyChannels.HTTP.in : familyChannels.HTTP.out)[1],receiving:c.receiving,preferred:c.preferred,inspect:c.inspect}));
     },
     transfer: transferApi(http),
+    policies:policyApi(http),
     instanceSettings:instanceSettingsApi(http),
     pendingDeployment:pendingDeploymentApi(http,pending),
     deployments: deploymentHistoryApi(http,()=>environment),
     trades: tradeCandidateApi(http),
     approvals: tradeApprovalApi(http),
     excel: listReportApi(http,{
-      instances:instanceList,'deployment-history':deploymentList,adapters:adapterList,apis:tradeList,'api-requests':approvalList(true),
+      'auth-policies':policyList,instances:instanceList,'deployment-history':deploymentList,adapters:adapterList,apis:tradeList,'api-requests':approvalList(true),
       'admin-accounts':accountList,'role-groups':groups.source,'admin-audit':audit.source}),
     pages: createPagePort(http, {
-      instances:instanceList,'sync-management':pending,'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
+      'auth-policies':policyList,instances:instanceList,'sync-management':pending,'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
       'admin-accounts': accountList, 'role-groups': groups.source, 'admin-audit': audit.source
     }),
     historyContext: audit.historyContext,
@@ -125,7 +127,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     },
     menus: menuApi(http, allowed),
     catalog: catalogApi(http, allowed),
-    workbook: settingsWorkbookApi(http,{adapters:adapterList.fields,apis:tradeList.fields,
+    workbook: settingsWorkbookApi(http,{'auth-policies':policyList.fields,adapters:adapterList.fields,apis:tradeList.fields,
       'common-codes':catalogFields,'common-messages':catalogFields}),
     account: {
       ...self,

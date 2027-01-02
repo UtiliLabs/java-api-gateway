@@ -87,7 +87,7 @@ public final class TradeCandidateQuery implements ListReport<TradeCandidateQuery
                    AND child.requested_payload->>'decisionBy'='SYSTEM' AND child.status='APPROVED'
                  ORDER BY child.decided_at DESC,child.approval_id DESC LIMIT 10
                 """).param("env",environment).param("object",object)
-                .query((r,i) -> new Revalidation(r.getLong(1),r.getObject(2,UUID.class),r.getObject(3,UUID.class),
+                .query((r,_) -> new Revalidation(r.getLong(1),r.getObject(2,UUID.class),r.getObject(3,UUID.class),
                         r.getTimestamp(4).toInstant(),r.getString(5))).list();
     }
 
@@ -130,7 +130,7 @@ public final class TradeCandidateQuery implements ListReport<TradeCandidateQuery
     PageResult<Row> select(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> params,
                                    Integer maximum) {
         return scope.filterConfiguration(SCHEMA.read(params))
-                .and(FILTER).bind("env",actor.environment()).pageOrExport(db,COLUMNS,FROM,(r,i) ->
+                .and(FILTER).bind("env",actor.environment()).pageOrExport(db,COLUMNS,FROM,(r,_) ->
                         new Row(r.getString(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5),
                                 r.getString(6),r.getInt(7),r.getString(8),r.getString(9)),maximum);
     }
@@ -151,7 +151,7 @@ public final class TradeCandidateQuery implements ListReport<TradeCandidateQuery
                        AND strpos(lower(concat_ws(' ',o.object_code,c->>'key')),lower(:keyword))>0
                      ORDER BY o.object_code,c->>'key' LIMIT 101
                     """).param("env",actor.environment()).param("keyword",keyword.strip())
-                    .query((r,i) -> new Channel(r.getString(1),r.getString(2),r.getString(3))).list();
+                    .query((r,_) -> new Channel(r.getString(1),r.getString(2),r.getString(3))).list();
         });
     }
 
@@ -184,7 +184,7 @@ public final class TradeCandidateQuery implements ListReport<TradeCandidateQuery
                       AND a.kind='CONFIG' AND a.status='APPROVED' AND a.requested_payload->'candidate' IS NOT NULL
                 WHERE
                 """ + FILTER + " AND o.object_code=:code")
-                .param("env",actor.environment()).param("code",code).query((r,i) -> {
+                .param("env",actor.environment()).param("code",code).query((r,_) -> {
                     var object = r.getObject(1,UUID.class);
                     actor.requireObject("apis:view",object);
                     var json = JsonMapper.shared();

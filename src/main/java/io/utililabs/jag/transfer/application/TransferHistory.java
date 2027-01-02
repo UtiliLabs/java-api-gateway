@@ -64,7 +64,7 @@ public final class TransferHistory {
                      WHERE j.job_id=:id AND j.scope=:env AND j.owner=:actor AND j.kind='TRANSFER'
                      ORDER BY s.kind,s.code
                     """).param("id",id).param("env",actor.environment()).param("actor",actor.userId())
-                    .query((r,i) -> actor.scope(r.getString(4)+":view").allows(r.getObject(5,UUID.class))
+                    .query((r,_) -> actor.scope(r.getString(4)+":view").allows(r.getObject(5,UUID.class))
                             ? new Saved(r.getString(1),r.getString(2),r.getLong(3)) : null)
                     .list().stream().filter(java.util.Objects::nonNull).toList();
             return new Row(row.id(),row.source(),row.destination(),row.created(),row.status(),row.direction(),

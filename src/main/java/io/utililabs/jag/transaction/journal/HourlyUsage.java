@@ -58,10 +58,10 @@ final class HourlyUsage {
     /** 여러 날짜가 섞인 묶음은 KST 일자를 오름차순으로 잠가 일 마감과의 교착을 피한다. */
     static void add(NamedParameterJdbcTemplate db, List<JournalRecord> records) {
         var totals = new HashMap<Key, HourlyUsage>();
-        for (var record : records) totals.computeIfAbsent(Key.from(record), ignored -> new HourlyUsage()).accept(record);
+        for (var record : records) totals.computeIfAbsent(Key.from(record), _ -> new HourlyUsage()).accept(record);
         totals.keySet().stream().map(key -> key.hour().atZone(KST).toLocalDate()).distinct().sorted().forEach(day ->
                 db.query("SELECT pg_advisory_xact_lock_shared(hashtextextended(:day, 0))",
-                        Map.of("day", "jag.usage.day." + day), (row, index) -> true));
+                        Map.of("day", "jag.usage.day." + day), (_, _) -> true));
         db.batchUpdate(UPSERT, totals.entrySet().stream().map(e -> e.getValue().parameters(e.getKey()))
                 .toArray(SqlParameterSource[]::new));
     }

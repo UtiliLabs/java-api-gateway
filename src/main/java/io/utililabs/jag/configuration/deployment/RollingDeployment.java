@@ -103,6 +103,6 @@ final class RollingDeployment {
 
     private void wake(String environment) {
         db.sql("SELECT pg_notify(:channel,:env)").param("channel",ActivationCoordinator.CHANNEL)
-                .param("env",environment).query((r,i)->true).single();
+                .param("env",environment).query((_,_)->true).single();
     }
 }

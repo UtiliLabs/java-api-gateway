@@ -22,7 +22,7 @@ class TraceConfigurationTest {
     void capturedFieldsAreRestoredAfterTask() {
         var decorator = new TraceConfiguration().transactionTaskDecorator();
         Runnable task;
-        try (var source = new TransactionContext("TX1", "EX1", "RUN", "P", "O", "J1", "R", "F").attach()) {
+        try (var _ = new TransactionContext("TX1", "EX1", "RUN", "P", "O", "J1", "R", "F").attach()) {
             task = decorator.decorate(() -> {
                 assertEquals("TX1", MDC.get("TX"));
                 assertEquals("R", MDC.get("REC"));
@@ -30,7 +30,7 @@ class TraceConfigurationTest {
                 assertEquals("EX1", MDC.get("EXT"));
             });
         }
-        try (var worker = TransactionContext.received("TX2", "J2").attach()) {
+        try (var _ = TransactionContext.received("TX2", "J2").attach()) {
             task.run();
             assertEquals("TX2", MDC.get("TX"));
             assertNull(MDC.get("REC"));

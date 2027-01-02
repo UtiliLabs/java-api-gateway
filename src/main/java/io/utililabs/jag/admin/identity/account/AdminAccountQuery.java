@@ -125,7 +125,7 @@ public final class AdminAccountQuery implements ListReport<AdminAccountQuery.Row
         protectedMatch(query, "phone", Field.PHONE, "phone_bidx");
         var page = query.pageOrExport(db, "u.user_id, u.login_id, u.employee_name_enc, g.role_code, g.name AS role_name, "
                 + STATE + " AS state, u.mfa_enabled, u.last_login_at, u.created_at, u.created_by, u.updated_at, u.updated_by",
-                SOURCE, (r,n) -> row(r,actor.userId()),maximum);
+                SOURCE, (r,_) -> row(r,actor.userId()),maximum);
         var names = directory.labels(page.items().stream().flatMap(row -> Stream.of(row.creator(), row.editor()))
                 .filter(Objects::nonNull).collect(Collectors.toSet()));
         return page.map(row -> row.named(names));
@@ -170,7 +170,7 @@ public final class AdminAccountQuery implements ListReport<AdminAccountQuery.Row
                         + "COALESCE(u.password_expires_at <= CURRENT_TIMESTAMP, false) OR u.password_hash IS NULL AS must_change, "
                         + RowRevision.column("u") + " AS revision FROM " + SOURCE
                         + " WHERE u.login_id = :login AND u.state = 'ACTIVE'")
-                .param("env", environment).param("login", login).query((row, index) -> detail(row, actor.userId())).optional()
+                .param("env", environment).param("login", login).query((row, _) -> detail(row, actor.userId())).optional()
                 .orElseThrow(SafeFailure::missing);
         return found.judged(sessions.live(found.id()).size(), found.id().equals(actor.userId()),
                 authority.lastAdministrator(found.id()),

@@ -78,7 +78,7 @@ class AdminAccessQueryTest {
             var target = scopes.search(actor, "OPS", "").getFirst();
             var role = db.sql("SELECT role_id FROM admin_role WHERE role_code = 'OPS'").query(UUID.class).single();
             String view = target.menu() + ":view";
-            pg.runtime(sql -> {
+            pg.runtime(_ -> {
                 var found = scopes.lock(actor, "OPS", target.id());
                 scopes.store(role, found, Set.of(), Set.of(view));
             });
@@ -91,7 +91,7 @@ class AdminAccessQueryTest {
             var effective = access.objectScopes(user).get(view);
             assertFalse(effective.allows(target.id()));
             assertTrue(effective.allows(UUID.randomUUID()));
-            assertThrows(SafeFailure.class, () -> pg.runtime(sql ->
+            assertThrows(SafeFailure.class, () -> pg.runtime(_ ->
                     scopes.store(role, target, Set.of("role-groups:grant"), Set.of())));
             assertTrue(scopes.search(actor, "OPS", target.code()).stream()
                     .anyMatch(row -> row.id().equals(target.id()) && row.denies().contains(view)));

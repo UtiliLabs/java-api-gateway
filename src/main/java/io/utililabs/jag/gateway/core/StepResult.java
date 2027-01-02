@@ -16,6 +16,6 @@ public record StepResult(int status, Map<String, List<String>> headers, Body bod
 
     /** 외부 오류 문구·주소·입력값을 응답에 포함하지 않는 기본 거절이다. */
     public static StepResult reject(int status) {
-        return new StepResult(status, Map.of("Cache-Control", List.of("no-store")), output -> {});
+        return new StepResult(status, Map.of("Cache-Control", List.of("no-store")), _ -> {});
     }
 }

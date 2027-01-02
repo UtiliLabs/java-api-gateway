@@ -104,7 +104,7 @@ public final class AdminSessionService {
                 SELECT s.session_id, u.user_id, u.login_id, u.mfa_enabled, s.mfa_verified,
                        COALESCE(u.password_expires_at <= clock_timestamp(), false) AS expired, s.password_only
                 """ + LIVE + lock).param("hash", credential.session()).param("csrf", credential.csrf())
-                .query((r, n) -> new Subject(r.getObject(1, UUID.class), r.getObject(2, UUID.class),
+                .query((r, _) -> new Subject(r.getObject(1, UUID.class), r.getObject(2, UUID.class),
                         r.getString(3), r.getBoolean(4), r.getBoolean(5), r.getBoolean(6), r.getBoolean(7)))
                 .optional();
     }
@@ -182,7 +182,7 @@ public final class AdminSessionService {
                    AND s.last_seen > clock_timestamp() - interval '30 minutes'
                  ORDER BY s.last_seen DESC, s.session_id LIMIT 100
                 """.formatted(OPTIONAL)).param("user", user)
-                .query((r, n) -> new LiveSession(r.getObject(1, UUID.class),
+                .query((r, _) -> new LiveSession(r.getObject(1, UUID.class),
                         r.getObject(2, OffsetDateTime.class).toInstant(), r.getObject(3, OffsetDateTime.class).toInstant(),
                         r.getString("device_label")))
                 .list();

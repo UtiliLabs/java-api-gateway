@@ -98,7 +98,7 @@ public final class AdapterManagementQuery implements ListReport<AdapterManagemen
             default -> throw SafeFailure.invalid("function","지원하는 통신 기능을 선택하세요.");
         }));
         return query.pageOrExport(db,"o.object_code,v.document->>'name',summary.servers,summary.clients,summary.keys," + HEALTH,
-                FROM,(r,i) -> new Row(r.getString(1),r.getString(2),r.getInt(3),r.getInt(4),r.getString(5),r.getString(6)),maximum);
+                FROM,(r,_) -> new Row(r.getString(1),r.getString(2),r.getInt(3),r.getInt(4),r.getString(5),r.getString(6)),maximum);
     }
 
     /** 업무 HTTPS 수신 설정에 필요한 값이다. 관리 접속 정보는 포함하지 않는다. */
@@ -119,7 +119,7 @@ public final class AdapterManagementQuery implements ListReport<AdapterManagemen
                   FROM nodes CROSS JOIN LATERAL jsonb_array_elements(business_connectors) c
                  WHERE c->>'scheme'='HTTPS' AND c->>'clientCertificate' IN ('OPTIONAL','REQUIRED')
                  GROUP BY 1,2,3,4 HAVING count(DISTINCT node_id)=(SELECT count(*) FROM nodes) ORDER BY 1,2
-                """).param("env",environment).query((r,i) ->
+                """).param("env",environment).query((r,_) ->
                 new Connector(r.getString(1),r.getInt(2),r.getString(3),r.getString(4))).list();
     }
 }

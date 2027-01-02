@@ -90,7 +90,7 @@ public final class RoleAuthorityEvidence implements SecurityAuthorityObserver {
                  WHERE r.environment = :env AND r.role_code = :code AND r.state = 'ACTIVE'
                  ORDER BY a.node_name
                 """.formatted(RowRevision.column("r"), OBSERVED, NODES))
-                .param("env", environment).param("code", code).query((rs, index) -> {
+                .param("env", environment).param("code", code).query((rs, _) -> {
                     var at = rs.getObject("last_success_at", OffsetDateTime.class);
                     return new Confirmation(rs.getLong("revision"), rs.getObject("min_epoch", Long.class),
                             rs.getObject("max_epoch", Long.class), rs.getLong("fenced"), rs.getString("node_name"),

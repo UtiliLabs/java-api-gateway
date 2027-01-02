@@ -63,7 +63,7 @@ final class CompletingServerResponse implements ServerResponse, ProxyExchange.Re
     public ModelAndView writeTo(HttpServletRequest request, HttpServletResponse response, Context context) throws IOException {
         if (!writing.claim()) throw new IllegalStateException("이미 처리한 거래 응답입니다.");
         boolean delivered = false;
-        try (var ignored = exchange.attach()) {
+        try (var _ = exchange.attach()) {
             try {
                 response.setStatus(result.status());
                 var safe = RelayHeaders.copy(headers, result.headers().entrySet().stream()

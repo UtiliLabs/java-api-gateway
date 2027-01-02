@@ -17,8 +17,8 @@ final class RelatedSheets {
 
     static <T extends ConfigurationDocument> CatalogExport.File generate(SettingsTemplate<T> template,boolean edit,
             ManagementActor actor, ObjectAccess scope,Map<String,List<String>> query,ReleaseReader reader,
-            ExcelInput.Limits limits,int maxBytes,java.util.function.Consumer<ConfigurationDocument> references) {
-        var keys = edit ? template.select(actor,scope,query,Math.min(limits.rows(),ConfigurationBatch.MAX_OBJECTS)) : List.<String>of();
+            ExcelInput.Limits limits,int maxBytes,java.util.function.BiConsumer<ConfigurationKind,ConfigurationDocument> references) {
+        var keys = edit ? template.select(actor,scope,query,Math.min(limits.rows(),ConfigurationBatch.MAX_OBJECTS)) : List.<Selection<T>>of();
         if (edit && keys.isEmpty()) throw CatalogForm.invalid("수정할 수 있는 검색 결과가 없습니다.");
         var tabs = new ArrayList<ExcelTable.SheetData<?>>();
         var meta = List.of(List.of("formVersion",CatalogForm.VERSION),List.of("environment",actor.environment()),
@@ -27,12 +27,13 @@ final class RelatedSheets {
         tabs.add(CatalogForm.tab("META",List.of("항목","값"),List.of(24,38),meta,1));
         tabs.add(TemplateGuide.sheet(template,edit));
         var all = new LinkedHashMap<String,List<List<String>>>();
-        for (String key : keys) {
-            var latest = reader.latest(actor.environment(),template.type(),key).orElseThrow(SafeFailure::missing);
+        for (var selected : keys) {
+            var key=selected.code();
+            var latest = reader.latest(actor.environment(),selected.type(),key).orElseThrow(SafeFailure::missing);
             if (!scope.allows(latest.id()) || latest.secret()!=null) throw SafeFailure.forbidden();
-            references.accept(latest.document());
+            references.accept(selected.type().kind(),latest.document());
             for (var entry : template.flatten(key,latest.document()).entrySet()) {
-                var rows = all.computeIfAbsent(entry.getKey(),k -> new ArrayList<>());
+                var rows = all.computeIfAbsent(entry.getKey(),_ -> new ArrayList<>());
                 var tab = template.tabs().stream().filter(t->t.name().equals(entry.getKey())).findFirst().orElseThrow();
                 int index = 0;
                 for (var cells : entry.getValue()) {
@@ -140,7 +141,7 @@ final class RelatedSheets {
                                 "DATA의 ID를 확인하고 상세 행의 ID와 일치시키세요."));
                         continue;
                     }
-                    children.get(id).computeIfAbsent(tab.name(),k->new ArrayList<>()).add(row);
+                    children.get(id).computeIfAbsent(tab.name(),_->new ArrayList<>()).add(row);
                 }
             }
         }

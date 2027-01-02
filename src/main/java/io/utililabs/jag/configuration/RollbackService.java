@@ -104,7 +104,7 @@ public final class RollbackService {
                  WHERE j.kind='SYNC' AND j.payload->>'cause'<>'NODE_RESYNC' AND j.state='SUCCESS' AND j.scope=:env AND j.job_id=:job
                    AND r.environment=:env AND r.state='RETIRED' AND r.manifest_hash=j.digest
                 """).param("job",job).param("env",actor.environment())
-                .query((row,n)->new Source(row.getObject(1,UUID.class),row.getLong(2)))
+                .query((row,_)->new Source(row.getObject(1,UUID.class),row.getLong(2)))
                 .optional().orElseThrow(SafeFailure::missing);
         if (source.generation()>=pointer.generation()) throw SafeFailure.conflict();
         var active = authority.base(pointer);

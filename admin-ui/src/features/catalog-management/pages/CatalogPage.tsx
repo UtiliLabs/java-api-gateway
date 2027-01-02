@@ -278,9 +278,9 @@ export class CatalogPage extends React.Component<Props, State> {
             }}
             exportHelp={excelDownloadHelp(route)}
             exportOptions={
-              canExport && canWrite && workbook
+              canWrite && workbook
                 ? [
-                    {label: '설정 전체', help: '항목 전체 · 고쳐서 [엑셀 업로드]', disabledReason: workbook.available ? undefined : excelUnavailableReason, onSelect: list => this.openWorkbook({workbookKind: 'EDIT', excelFile: null, workbookIds: list.map(r => r[0])})},
+                    ...(canExport ? [{label: '설정 전체', help: '항목 전체 · 고쳐서 [엑셀 업로드]', disabledReason: workbook.available ? undefined : excelUnavailableReason, onSelect: (list: readonly (readonly string[])[]) => this.openWorkbook({workbookKind: 'EDIT', excelFile: null, workbookIds: list.map(r => r[0])})}] : []),
                     // 등록 권한이 없으면 신규 양식 선택지는 보이지 않는다(04 U88).
                     ...(canCreate ? [{label: '신규 등록 양식', help: '빈 양식 · 여러 건을 한 번에 등록', disabledReason: workbook.available ? undefined : excelUnavailableReason, onSelect: (list: readonly (readonly string[])[]) => this.openWorkbook({workbookKind: 'NEW', excelFile: null, workbookIds: list.map(r => r[0])})}] : [])
                   ]

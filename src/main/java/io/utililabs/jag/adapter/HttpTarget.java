@@ -30,10 +30,13 @@ public interface HttpTarget extends AutoCloseable {
     }
 
     /** 실제 쓰기 전에 송신 허가가 사라졌다. 연결 오류나 대상 처리 결과 불명과 구별한다. */
-    final class Withdrawn extends IOException {}
+    final class Withdrawn extends IOException {
+        @java.io.Serial private static final long serialVersionUID = 1L;
+    }
 
     /** 실제 HTTP 송신 단계에 도달하지 못한 경우만 사용한다. 호출자는 이 예외만으로 재시도하지 않는다. */
     final class NotSent extends IOException {
+        @java.io.Serial private static final long serialVersionUID = 1L;
         private final boolean timedOut;
 
         /** 근거가 된 연결·풀 실패를 원인으로 보존하되 응답이나 기록에는 노출하지 않는다. */

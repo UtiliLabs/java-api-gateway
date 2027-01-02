@@ -33,7 +33,7 @@ final class CatalogRows extends WorkbookRows {
             if (!seen.add(line.id)) { issue(row,"식별 코드","같은 식별 코드가 두 번 있습니다."); return; }
             var key = codes ? line.group : line.id;
             locations.putIfAbsent(key,row);
-            groups.computeIfAbsent(key, ignored -> new ArrayList<>()).add(line);
+            groups.computeIfAbsent(key, _ -> new ArrayList<>()).add(line);
         });
         if (groups.size()>ConfigurationBatch.MAX_OBJECTS)
             issue(3,"식별 코드","그룹 또는 메시지를 "+ConfigurationBatch.MAX_OBJECTS+"개 이하로 나누세요.");

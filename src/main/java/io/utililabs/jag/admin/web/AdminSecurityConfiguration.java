@@ -54,9 +54,9 @@ class AdminSecurityConfiguration {
                         .referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER)))
                 // 로그인하지 않았거나 CSRF가 어긋났거나 인증 단계가 남은 요청을 구별해 알리지 않는다.
                 .exceptionHandling(refused -> refused
-                        .authenticationEntryPoint((request, response, failure) ->
+                        .authenticationEntryPoint((request, response, _) ->
                                 errors.write(SafeFailure.unauthenticated(), request, response))
-                        .accessDeniedHandler((request, response, failure) ->
+                        .accessDeniedHandler((request, response, _) ->
                                 errors.write(SafeFailure.unauthenticated(), request, response)))
                 .authorizeHttpRequests(paths -> paths
                         .requestMatchers(HttpMethod.GET, ManagementApi.ROOT + "/session").permitAll()

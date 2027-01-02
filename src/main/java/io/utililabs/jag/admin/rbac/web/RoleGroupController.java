@@ -63,31 +63,31 @@ public class RoleGroupController {
     /** 조건에 맞는 그룹 한 페이지를 돌려준다. */
     @GetMapping("/role-groups")
     PageResult<Row> list(@RequestParam MultiValueMap<String, String> request) {
-        return guard.read(VIEW, actor -> groups.list(request));
+        return guard.read(VIEW, _ -> groups.list(request));
     }
 
     /** 그룹 하나의 기본 정보를 돌려준다. */
     @GetMapping("/role-groups/{id}")
     Row find(@PathVariable String id) {
-        return guard.read(VIEW, actor -> groups.find(id));
+        return guard.read(VIEW, _ -> groups.find(id));
     }
 
     /** 권위 저장 버전과 인스턴스별 확인 결과를 읽는다. 별도의 배포를 실행하지 않는다. */
     @GetMapping("/role-groups/{id}/apply-status")
     List<RoleAuthorityEvidence.Confirmation> status(@PathVariable String id) {
-        return guard.read(VIEW, actor -> evidence.confirmations(id));
+        return guard.read(VIEW, _ -> evidence.confirmations(id));
     }
 
     /** 모든 그룹의 메뉴·버튼 권한을 돌려준다. */
     @GetMapping("/role-group-grants")
     List<Grants> grants() {
-        return guard.read(VIEW, actor -> groups.grants());
+        return guard.read(VIEW, _ -> groups.grants());
     }
 
     /** 그룹 하나의 메뉴·버튼 권한을 돌려준다. */
     @GetMapping("/role-groups/{id}/grants")
     Grants grants(@PathVariable String id) {
-        return guard.read(VIEW, actor -> groups.grants(id));
+        return guard.read(VIEW, _ -> groups.grants(id));
     }
 
     /** 계정에 배정할 그룹 선택지를 돌려준다. 그룹 관리 권한이 없어도 계정 화면에서 쓴다. */
@@ -158,7 +158,7 @@ public class RoleGroupController {
     }
 
     private Row found(String id) {
-        return guard.read(VIEW, actor -> groups.find(id));
+        return guard.read(VIEW, _ -> groups.find(id));
     }
 
     /** 삭제하는 관리자의 비밀번호와 사유다. */

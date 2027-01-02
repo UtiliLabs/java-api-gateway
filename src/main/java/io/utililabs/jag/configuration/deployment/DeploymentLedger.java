@@ -112,7 +112,7 @@ final class DeploymentLedger {
         return db.sql("""
                 SELECT DISTINCT n.node_name,s.boot_id FROM node_deployment_status s
                   JOIN node_instance n ON n.node_id=s.node_id WHERE s.job_id=:job ORDER BY n.node_name
-                """).param("job",job).query((r,i)->new DeploymentTarget(r.getString(1),
+                """).param("job",job).query((r,_)->new DeploymentTarget(r.getString(1),
                         r.getObject(2,UUID.class))).list();
     }
 
@@ -131,7 +131,7 @@ final class DeploymentLedger {
                 SELECT job_id, payload, node_id, expires_at <= clock_timestamp() AS expired FROM operation_job
                  WHERE kind = :kind AND scope = :env AND state = :state ORDER BY created_at, job_id LIMIT 1
                 """).param("kind", KIND).param("env", environment).param("state", state.name())
-                .query((row, n) -> new Job(row.getObject("job_id", UUID.class),
+                .query((row, _) -> new Job(row.getObject("job_id", UUID.class),
                         JsonMapper.shared().readValue(row.getString("payload"), DeploymentPlan.class), row.getBoolean("expired"),row.getObject("node_id",UUID.class)))
                 .optional();
     }
@@ -144,7 +144,7 @@ final class DeploymentLedger {
                    AND boot_id IS NOT NULL AND service_port IS NOT NULL AND state<>'EXCLUDED'
                  ORDER BY node_name
                 """+(lock ? " FOR SHARE" : "")).param("env", environment)
-                .query((row, n) -> new Target(row.getObject("node_id", UUID.class),
+                .query((row, _) -> new Target(row.getObject("node_id", UUID.class),
                         row.getObject("boot_id", UUID.class),row.getString("node_name"))).list();
     }
 
@@ -193,7 +193,7 @@ final class DeploymentLedger {
                   LEFT JOIN node_instance n ON n.node_id = s.node_id
                  WHERE s.job_id = :job GROUP BY j.job_id,s.node_id,s.boot_id,n.node_name ORDER BY n.node_name
                 """).param("job", job)
-                .query((row, n) -> new Result(row.getObject("node_id", UUID.class), NodeResult.valueOf(row.getString("status")),
+                .query((row, _) -> new Result(row.getObject("node_id", UUID.class), NodeResult.valueOf(row.getString("status")),
                         row.getString("reason"), row.getString("error"), row.getBoolean("gone"),row.getBoolean("healthy"))).list();
     }
 

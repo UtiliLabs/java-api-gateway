@@ -906,8 +906,8 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
     async download(route, env, kind, ids) {
       session();
       if (!d.can(permKey(route, 'view'))) throw Error('조회 권한이 없습니다.');
-      // 서버 2차 검증: 양식·설정 내려받기는 엑셀 다운로드 권한이 있어야 한다(목록 조회 권한과 별개).
-      if (!d.can(permKey(route, 'export'))) throw Error('엑셀 다운로드 권한이 없습니다. [권한 그룹 관리]에서 부여받으세요.');
+      if (!d.can(permKey(route,'edit'))) throw Error('설정 등록·수정 권한이 없습니다.');
+      if (kind==='EDIT' && !d.can(permKey(route, 'export'))) throw Error('엑셀 다운로드 권한이 없습니다. [권한 그룹 관리]에서 부여받으세요.');
       const f = familyOf(route);
       const codes = await d.codes();
       if (kind === 'EDIT' && f.editUnavailable) throw Error(f.editUnavailable);

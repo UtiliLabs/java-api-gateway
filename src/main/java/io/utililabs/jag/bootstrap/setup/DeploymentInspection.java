@@ -97,7 +97,7 @@ final class DeploymentInspection {
     /** 응답 코드를 돌려준다. 연결하지 못하면 이유를 항목으로 남기고 null을 준다. */
     private Integer call(String uri, String label) {
         try {
-            return client.get().uri(uri).exchange((request, response) -> response.getStatusCode().value());
+            return client.get().uri(uri).exchange((_, response) -> response.getStatusCode().value());
         } catch (ResourceAccessException failure) {
             report.add(failed("CONNECTOR", label + " 포트에 접속하지 못했습니다. " + reason(failure)));
             return null;

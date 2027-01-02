@@ -85,7 +85,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
     state.audit.get(
       trade || deployment || history ? shown.find(r => r[0] === row[trade ? transactionIdentity : 0]) || row : row
     );
-  const edit = screen.editable;
+  const edit = screen.editable || (screen.id==='auth-policies' && !!port.policies && !!props.permissions?.can(screen.id,'edit'));
   const isDb = screen.id === 'log-settings';
   return (
       <div hidden={!!d || state.exceptionCreate || state.excelOpen} className="list-region">
@@ -154,7 +154,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
                   <button onClick={() => open({mode: 'create',row: null})}>패키지 내보내기</button>
                   <button className="primary" onClick={() => open({mode: 'copy',row: null})}>가져오기</button>
                 </>}
-              {excelMode(screen.id) === 'both' && can('import') && (
+              {excelMode(screen.id) === 'both' && can('edit') && can('import') && (
                 <ExcelToolbar
                   disabledReason={workbook?.available ? undefined : excelUnavailableReason}
                   onFile={file => openWorkbook({excelFile: file, workbookKind: null, workbookIds: state.rows.map(r => r[0])})}
@@ -193,12 +193,12 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
           exportOptions={
             workbook && can('edit')
               ? [
-                  {
+                  ...(can('export') ? [{
                     label: '설정 전체',
                     help: '상세 설정·하위 설정(1:N) 전체 · 고쳐서 [엑셀 업로드]',
                     disabledReason: workbook.available ? workbook.editUnavailable(screen.id) || undefined : excelUnavailableReason,
-                    onSelect: rows => openWorkbook({workbookKind: 'EDIT', excelFile: null, workbookIds: rows.map(r => r[0])})
-                  },
+                    onSelect: (rows: readonly Row[]) => openWorkbook({workbookKind: 'EDIT', excelFile: null, workbookIds: rows.map(r => r[0])})
+                  }] : []),
                   ...((props.permissions?.can(screen.id,'edit') ?? can('edit'))
                     ? [
                         {

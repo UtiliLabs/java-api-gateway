@@ -36,7 +36,7 @@ public final class ArtemisJournal implements TransactionJournal, AutoCloseable {
         this.readiness = readiness;
         connection = localFactory(factory).createConnection();
         try {
-            connection.setExceptionListener(problem -> readiness.block("JOURNAL_CONNECTION", "거래 저널에 연결할 수 없습니다."));
+            connection.setExceptionListener(_ -> readiness.block("JOURNAL_CONNECTION", "거래 저널에 연결할 수 없습니다."));
             for (int i = 0; i < SESSIONS; i++) normal.add(new JournalSender(connection));
             refused = new JournalSender(connection);
             connection.start();

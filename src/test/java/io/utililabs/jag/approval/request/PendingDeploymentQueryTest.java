@@ -24,7 +24,7 @@ class PendingDeploymentQueryTest {
             var releases=new ReleaseStore(db);
             var coordinator=new ActivationCoordinator(db,pg.transactions(),releases);
             var entries=new ArrayList<DeploymentPlan.Change>();
-            pg.transactions().executeWithoutResult(status -> {
+            pg.transactions().executeWithoutResult(_ -> {
                 releases.lock("TEST");
                 for (String code:List.of("CUSTOM.FIRST","CUSTOM.SECOND")) {
                     var id=store.register("TEST",MESSAGES.kind(),code,user).orElseThrow();

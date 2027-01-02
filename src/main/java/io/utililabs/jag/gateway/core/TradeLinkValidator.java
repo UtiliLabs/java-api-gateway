@@ -64,11 +64,11 @@ public final class TradeLinkValidator {
         var edges = new HashMap<String, Set<String>>();
         for (var plan : plans) {
             var channel = plan.receiver();
-            listeners.computeIfAbsent(new Address(channel.host(), channel.port()), ignored -> new ArrayList<>()).add(plan);
+            listeners.computeIfAbsent(new Address(channel.host(), channel.port()), _ -> new ArrayList<>()).add(plan);
         }
         for (var plan : plans) {
             var trade = plan.trade();
-            var next = edges.computeIfAbsent(plan.code(), ignored -> new HashSet<>());
+            var next = edges.computeIfAbsent(plan.code(), _ -> new HashSet<>());
             for (var endpoint : plan.sender().endpoints()) {
                 if (!endpoint.enabled()) continue;
                 URI base = endpoint.base();
