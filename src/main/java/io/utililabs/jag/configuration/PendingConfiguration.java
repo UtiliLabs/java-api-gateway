@@ -1,0 +1,112 @@
+package io.utililabs.jag.configuration;
+
+import io.utililabs.jag.configuration.deployment.ActivationCoordinator;
+import io.utililabs.jag.configuration.deployment.DeploymentPlan;
+import io.utililabs.jag.configuration.revision.*;
+import io.utililabs.jag.shared.*;
+import java.util.*;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+/** 적용 대기 묶음을 현재 운영본 위에서 한 번만 컴파일한다. 모든 변경은 호출자의 관리 트랜잭션에 참여한다. */
+public final class PendingConfiguration {
+    private final ConfigurationAuthority authority;
+    private final DocumentCodec codec;
+    private final ReleaseReader reader;
+    private final RevisionStore revisions;
+    private final ActivationCoordinator coordinator;
+    private final JdbcClient db;
+
+    /** 승인과 관리 저장이 같은 설정 버전·실행 엔진을 사용한다. */
+    public PendingConfiguration(ConfigurationAuthority authority,DocumentCodec codec,ReleaseReader reader,
+                                RevisionStore revisions,ActivationCoordinator coordinator,JdbcClient db) {
+        this.authority=authority;
+        this.codec=codec;
+        this.reader=reader;
+        this.revisions=revisions;
+        this.coordinator=coordinator;
+        this.db=db;
+    }
+
+    /** 서버가 권한과 승인 묶음을 확인한 후 넘기는 항목이다. 폐기 요청만 version이 비어 있다. */
+    public record Expected(UUID object,ConfigurationKind kind,String code,long revision,UUID version,
+                           CandidateAuthority.Candidate approved) {}
+    /** 민감한 문서 없이 참조를 다시 확인할 승인 건과 배포할 항목만 돌려준다. */
+    public record Prepared(List<DeploymentPlan.Change> changes,List<UUID> changedReferences,int affected,List<String> rollingBlockers) {}
+
+    /** 잠금 순서는 환경, 신청, 객체 순이다. 취소는 구성 컴파일이 실패한 경우에도 허용한다. */
+    public Prepared prepare(ManagementActor actor,ReleaseStore.Active active,List<Expected> expected,boolean cancel,boolean lock) {
+        var base=cancel ? null : authority.base(active);
+        var items=cancel ? null : new HashMap<>(base.items());
+        var changes=new ArrayList<DeploymentPlan.Change>();
+        var ids=new HashSet<UUID>();
+        var blockers=new ArrayList<String>();
+        for (var e : expected) {
+            var type=codec.type(e.kind()).orElseThrow(SafeFailure::missing);
+            actor.requireObject(type.menu()+":sync",e.object());
+            if (!ids.add(e.object()) || type.approval() && e.approved()==null) throw SafeFailure.conflict();
+            if (lock) {
+                var h=revisions.lock(actor.environment(),e.kind(),e.code()).orElseThrow(SafeFailure::conflict);
+                if (!h.object().equals(e.object()) || h.revision()!=e.revision() || h.stage()!=VersionState.APPROVED
+                        || h.state()==RevisionStore.ObjectState.RETIRED || (e.version()==null
+                        ? !h.version().equals(h.active()) : !h.version().equals(e.version()) || h.version().equals(h.active())))
+                    throw SafeFailure.conflict();
+            }
+            if (cancel) continue;
+            var item=reader.latest(actor.environment(),type,e.code()).orElseThrow(SafeFailure::conflict);
+            if (!item.id().equals(e.object()) || item.revision()!=e.revision()) throw SafeFailure.conflict();
+            if (e.version()==null) {
+                if (type.approval() || item.document().enabled() || items.remove(item.id())==null) throw SafeFailure.conflict();
+            } else {
+                if (!item.version().equals(e.version()) || e.approved()!=null &&
+                        !CandidateAuthority.describe(item,e.approved().dependencies()).equals(e.approved()))
+                    throw SafeFailure.conflict();
+                items.put(item.id(),item);
+            }
+            var problem=rollingBlocker(e.kind(),e.version()==null || !item.document().enabled());
+            if (problem!=null) blockers.add(e.code()+" · "+problem);
+            changes.add(new DeploymentPlan.Change(item.id(),e.version(),e.kind(),item.code(),item.document().name(),
+                    type.menu(),type.gateway()));
+        }
+        if (cancel) return new Prepared(List.of(),List.of(),0,List.of());
+        var combined=authority.verified(base,items);
+        var changed=new ArrayList<UUID>();
+        for (var e : expected) {
+            if (e.approved()!=null && !e.approved().dependencies().equals(
+                    CandidateGraph.dependencies(combined,items.get(e.object())))) changed.add(e.object());
+        }
+        return new Prepared(List.copyOf(changes),List.copyOf(changed),CandidateGraph.impacted(base,ids).size(),List.copyOf(blockers));
+    }
+
+
+    /** 보안·한도·요청 처리가 노드마다 달라질 수 있는 변경은 전체 동시 적용만 허용한다. */
+    static String rollingBlocker(ConfigurationKind kind,boolean removed) {
+        return switch (kind) {
+            case TRAFFIC,CAPACITY_GROUP -> "전체 인스턴스가 같은 한도를 사용해야 합니다.";
+            case TIMEOUT,HEALTH,CB,RETRY,ASYNC -> "통신과 비동기 응답 처리 기준이 달라질 수 있습니다.";
+            case AUTH_SERVER,ACCESS_POLICY,REFRESH_POLICY,SCOPE,CLIENT,KEY_ASSET,BUSINESS_IDP,RBAC ->
+                    "인증과 접근 권한은 전체 인스턴스에 함께 반영합니다.";
+            case ADAPTER,TRADE -> removed?"사용 중지와 삭제는 전체 인스턴스에 함께 반영합니다.":null;
+            default -> null;
+        };
+    }
+
+    /** 참조가 승인 때와 같은 경우만 한 번의 전환으로 요청한다. */
+    public UUID apply(ManagementActor actor,Prepared prepared,String reason,DeploymentPlan.Mode mode) {
+        if (prepared.changes().isEmpty() || !prepared.changedReferences().isEmpty()) throw SafeFailure.conflict();
+        return coordinator.request(actor.environment(),actor.userId(),
+                new DeploymentPlan(DeploymentPlan.Cause.APPLY,reason,prepared.changes(),null,null,null,mode),null);
+    }
+
+    /** 완료된 승인 기록과 운영 버전은 보존한다. 폐기 요청은 객체 수정 시각으로 이전 접수를 닫는다. */
+    public void cancel(ManagementActor actor,List<Expected> expected) {
+        for (var item : expected) {
+            actor.requireObject(codec.type(item.kind()).orElseThrow(SafeFailure::missing).menu()+":sync",item.object());
+            if (item.version()!=null && !revisions.move(item.version(),List.of(VersionState.APPROVED),
+                    VersionState.WITHDRAWN,actor.userId())) throw SafeFailure.conflict();
+            int changed=db.sql("UPDATE config_object SET updated_by=:actor,updated_at="+RowRevision.TOUCHED
+                    +" WHERE object_id=:object AND environment=:env AND state<>'RETIRED'")
+                    .param("actor",actor.userId()).param("object",item.object()).param("env",actor.environment()).update();
+            if (changed!=1) throw SafeFailure.conflict();
+        }
+    }
+}

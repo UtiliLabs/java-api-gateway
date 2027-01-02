@@ -234,6 +234,7 @@ export const builtInCodes: Readonly<Record<CodeGroupId, readonly (readonly [code
   RETRY_SCOPE: [['FAILED_RECORDS', '실패 레코드'], ['UNKNOWN_CHECK', '결과 불명 확인(대사)'], ['SRC_UPDATE_ONLY', 'SRC 갱신만(후행 SQL만 재실행)'], ['FAILED_FILES', '실패 파일'], ['CHK_ONLY', 'CHK만 재생성'], ['RESUME', '중단 단계부터 재개']],
   DASHBOARD_POLICY: [['EXPORT_MULTI_MINUTES','60'], ['EXPORT_SINGLE_MINUTES','1440'], ['EXPORT_CELLS','500000'], ['STEP_5','5'], ['STEP_10','5'], ['STEP_30','30'], ['STEP_60','60'], ['STEP_HISTORY','300'], ['DEFAULT_MINUTES', '5'], ['MAX_MINUTES', '60'], ['HISTORY_MINUTES', '1440'], ['RETENTION_MONTHS', '3'], ['AUTO_CHART', '1'], ['AUTO_STATUS', '1'], ['REFRESH_SECONDS', '5'], ['STATUS_SECONDS','30'], ['NEW_CHANNEL', '1'], ['LEGEND_COUNT', '3']],
   LIST_PAGE_POLICY: [['SEARCH_LIMIT','5'], ['BELL_SECONDS','60'], ['BLOCK', '10'], ['TRADE_EXTRA', '3']],
+  DEPLOYMENT_POLICY: [['PREPARE_SECONDS','60'], ['CONFIRM_SECONDS','30'], ['MAX_ITEMS','100']],
   EXCEL_POLICY: [['LIST_ROWS', '5000'], ['EXPORT_MIB', '8'], ['UPLOAD_ROWS', '5000'], ['MAX_MIB', '5'], ['INFLATED_MIB', '32']],
   TRANSFER_POLICY: [['MAX_ITEMS','100'], ['MAX_MIB','8'], ['RETENTION_HOURS','24'], ['PARALLEL','2']],
   STAT_POLICY: [['HOUR', 'h0'], ['DAY', 'd14'], ['MONTH', 'm12'], ['YEAR', 'y3'], ['HOUR_DAYS', '7'], ['DAY_DAYS', '93'], ['MONTH_MONTHS', '36'], ['YEAR_YEARS', '10'], ['VIEW_ROWS', '100'], ['HOURLY_RETENTION', '35']],
@@ -246,6 +247,7 @@ export const builtInCodes: Readonly<Record<CodeGroupId, readonly (readonly [code
 
 /** 값 자체가 설정인 그룹의 설명(운영자가 무엇을 바꾸는지 바로 알게). */
 export const codeGuides: Partial<Record<CodeGroupId, string>> = {
+  DEPLOYMENT_POLICY: 'PREPARE_SECONDS 준비 시간(초) · CONFIRM_SECONDS 전환·상태 확인 시간(초) · MAX_ITEMS 여러 묶음 일괄 적용 시 설정 수',
   EXCEL_POLICY: 'LIST_ROWS 목록 최대 행 수 · EXPORT_MIB 엑셀 출력 최대 크기(MiB) · UPLOAD_ROWS 업로드 최대 행 수 · MAX_MIB 업로드 최대 크기(MiB) · INFLATED_MIB 압축 해제 합계 한도(MiB)',
   TRANSFER_POLICY: 'MAX_ITEMS 참조 포함 설정 수 · MAX_MIB 파일 크기(MiB) · RETENTION_HOURS 보존 시간 · PARALLEL 관리 노드별 동시 작업',
   STAT_POLICY: 'HOUR·DAY·MONTH·YEAR 기본 빠른 기간 코드와 단위별 조회 상한, HOURLY_RETENTION 보존 일수',

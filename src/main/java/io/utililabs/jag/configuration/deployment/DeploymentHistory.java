@@ -13,16 +13,16 @@ import static io.utililabs.jag.shared.excel.ListReport.column;
 public final class DeploymentHistory implements ListReport<DeploymentHistory.Row> {
     // 한 노드가 여러 메뉴를 보고한 경우 모든 메뉴의 세대·요약값이 맞아야 한 대를 완료로 센다.
     private static final String NODES = """
-            SELECT s.node_id,s.boot_id,
-                   CASE WHEN bool_or(s.status='FAILED') THEN 'FAILED'
-                        WHEN bool_and(s.status='SUCCESS' AND s.applied_generation IS NOT DISTINCT FROM s.target_generation
-                             AND s.applied_digest IS NOT DISTINCT FROM s.target_digest AND s.acked_at IS NOT NULL
-                             AND s.target_digest=j.digest AND s.target_generation=CAST(j.payload->>'from' AS bigint)+1)
-                             THEN 'APPLIED'
-                        WHEN bool_and(s.status IN ('PENDING','RUNNING')) THEN 'PENDING' ELSE 'UNKNOWN' END AS result,
-                   max(s.acked_at) AS observed,min(s.requested_at) AS requested,
-                   min(s.reason_code) AS reason
-              FROM node_deployment_status s WHERE s.job_id=j.job_id GROUP BY s.node_id,s.boot_id
+            SELECT node_id,boot_id,
+                   CASE status WHEN 'SUCCESS' THEN 'APPLIED' WHEN 'RUNNING' THEN 'PENDING'
+                               WHEN 'TIMEOUT' THEN 'UNKNOWN' ELSE status END AS result,
+                   observed,requested,reason
+              FROM (SELECT s.node_id,s.boot_id,
+            """ + NodeResult.STATE + """
+                       AS status,max(s.acked_at) AS observed,min(s.requested_at) AS requested,
+                       min(s.reason_code) AS reason
+                      FROM node_deployment_status s WHERE s.job_id=j.job_id GROUP BY s.node_id,s.boot_id
+                   ) checked
             """;
     private static final String SOURCE = """
             operation_job j CROSS JOIN LATERAL (
@@ -38,6 +38,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
     private static final String STATE = """
             CASE WHEN j.state='FAILED' THEN 'FAILED'
                  WHEN j.state IN ('PENDING','RUNNING') THEN 'RUNNING'
+                 WHEN j.state='PARTIAL' AND x.done>0 THEN 'PARTIAL'
                  WHEN x.failed>0 AND x.done>0 THEN 'PARTIAL'
                  WHEN x.failed>0 THEN 'FAILED'
                  WHEN x.total=0 OR x.total<>x.done THEN 'UNKNOWN'
@@ -45,7 +46,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
             """;
     private static final String VERSION = "(CAST(j.payload->>'from' AS bigint)+1)";
     private static final String SUMMARY = """
-            concat(CASE j.payload->>'cause' WHEN 'ROLLBACK' THEN '롤백' WHEN 'SAVE' THEN '관리 설정 저장' ELSE '승인 적용' END,
+            concat(CASE j.payload->>'cause' WHEN 'RETRY' THEN '재적용' WHEN 'ROLLBACK' THEN '롤백' WHEN 'SAVE' THEN '관리 설정 저장' ELSE '승인 적용' END,
                    ' · ',j.payload->'changes'->0->>'code',
                    CASE WHEN jsonb_array_length(j.payload->'changes')>1 THEN
                      concat(' 외 ',jsonb_array_length(j.payload->'changes')-1,'건') ELSE '' END)
@@ -97,7 +98,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
     /** 적용 성공일 때만 확인 시각과 실제 적용 버전을 표시한다. */
     public record Node(String id,UUID boot,String state,OffsetDateTime observed,Long durationMs,String reason) {}
     /** 현재 운영 세대는 페이지나 검색 결과에서 추론하지 않는다. */
-    public record Detail(Row row,long current,Long rollbackTo,List<Node> nodes) {}
+    public record Detail(Row row,long current,Long rollbackTo,UUID retryOf,boolean retryable,List<Node> nodes,String mode) {}
 
     /** 이력 상세는 방금 선택한 작업만 다시 읽는다. */
     public Detail detail(UUID id) {
@@ -112,12 +113,16 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
                                 at,at==null?null:java.time.Duration.between(start,at).toMillis(),r.getString("reason"));
                     }).list();
             return db.sql("""
-                    SELECT a.generation,CASE WHEN j.payload->>'cause'='ROLLBACK' THEN CAST(p.payload->>'from' AS bigint)+1 END
+                    SELECT a.generation,CASE WHEN j.payload->>'cause'='ROLLBACK' THEN CAST(p.payload->>'from' AS bigint)+1 END,
+                           CASE WHEN j.payload->>'cause'='RETRY' THEN p.job_id END,
+                           j.state='PARTIAL' AND CAST(j.payload->>'release' AS uuid)=a.snapshot_id
+                             AND NOT EXISTS (SELECT 1 FROM operation_job child WHERE child.kind='SYNC'
+                                 AND child.parent_job_id=j.job_id),COALESCE(j.payload->>'mode','ALL')
                       FROM operation_job j JOIN active_release a ON a.environment=j.scope
                       LEFT JOIN operation_job p ON p.job_id=j.parent_job_id AND p.scope=j.scope
                      WHERE j.job_id=:job AND j.scope=:env
                     """).param("env",actor.environment()).param("job",id)
-                    .query((r,i)->new Detail(item,r.getLong(1),r.getObject(2,Long.class),nodes)).single();
+                    .query((r,i)->new Detail(item,r.getLong(1),r.getObject(2,Long.class),r.getObject(3,UUID.class),r.getBoolean(4),nodes,r.getString(5))).single();
         });
     }
 

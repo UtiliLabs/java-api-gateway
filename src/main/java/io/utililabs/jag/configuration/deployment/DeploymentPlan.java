@@ -12,12 +12,32 @@ import io.utililabs.jag.configuration.ConfigurationKind;
  * @param changes 이번에 바뀌는 설정
  * @param base 기준이 된 운영 구성. 승인 적용은 대기 중에도 고정한다
  * @param from 기준 세대. 승인 적용은 대기 중에도 고정한다
+ * @param policy 접수한 작업의 준비·확인 기한
+ * @param mode 순차 적용은 최초 대상과 순서를 작업에 고정한다
  * @param release 새로 만든 구성. 대기 중이면 null이다
  */
-public record DeploymentPlan(Cause cause, String reason, List<Change> changes, UUID base, Long from, UUID release) {
+public record DeploymentPlan(Cause cause, String reason, List<Change> changes, UUID base, Long from, UUID release, Mode mode, DeploymentPolicy policy) {
+    /** 대기 중인 요청은 실제 시작할 때 제한 시간을 결정한다. */
+    public DeploymentPlan(Cause cause,String reason,List<Change> changes,UUID base,Long from,UUID release,Mode mode) {
+        this(cause,reason,changes,base,from,release,mode,null);
+    }
+
+    DeploymentPlan timed(DeploymentPolicy limits) {
+        return new DeploymentPlan(cause,reason,changes,base,from,release,mode,limits);
+    }
+
+    /** 공통 코드 APPLY_MODE에 대응한다. */
+    public enum Mode { ALL, ROLLING }
+
+    /** 관리 저장·기존 작업은 전체 동시 전환한다. */
+    public DeploymentPlan(Cause cause,String reason,List<Change> changes,UUID base,Long from,UUID release) {
+        this(cause,reason,changes,base,from,release,Mode.ALL);
+    }
+
     /** 목록은 호출 이후 바뀌지 않게 복사한다. */
     public DeploymentPlan {
         changes = List.copyOf(changes);
+        if (mode==null) mode=Mode.ALL;
     }
 
     /** 아직 시작하지 않은 작업의 내용을 만든다. */
@@ -27,7 +47,7 @@ public record DeploymentPlan(Cause cause, String reason, List<Change> changes, U
 
     /** 기준 구성과 새 구성이 정해진 내용이다. */
     DeploymentPlan opened(UUID baseRelease, long generation, UUID opened) {
-        return new DeploymentPlan(cause, reason, changes, baseRelease, generation, opened);
+        return new DeploymentPlan(cause, reason, changes, baseRelease, generation, opened,mode);
     }
 
     /** 게이트웨이 인스턴스가 있어야 하는 변경이 들어 있는지 알려 준다. */
@@ -47,7 +67,9 @@ public record DeploymentPlan(Cause cause, String reason, List<Change> changes, U
         /** 승인된 변경이나 적용하지 못한 변경을 사람이 적용했다. */
         APPLY,
         /** 이전 버전의 내용으로 되돌린다. */
-        ROLLBACK
+        ROLLBACK,
+        /** 운영 세대를 올리지 않고 누락된 인스턴스만 다시 확인한다. */
+        RETRY
     }
 
     /**

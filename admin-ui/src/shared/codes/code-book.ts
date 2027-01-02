@@ -189,6 +189,7 @@ export const codeGroups = {
   FILE_FORMAT: {label: '파일 형식', protected: true},
   RETRY_SCOPE: {label: '재처리 범위', protected: true},
   LIST_PAGE_POLICY: {label: '목록 표시 설정', protected: false},
+  DEPLOYMENT_POLICY: {label:'설정 적용 제한', protected:false},
   EXCEL_POLICY: {label:'엑셀 제한', protected:false},
   TRANSFER_POLICY: {label:'설정 이관 제한', protected:false},
   STAT_POLICY: {label: '거래 통계 조회 설정', protected: false},

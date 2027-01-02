@@ -29,10 +29,13 @@ public final class DeploymentQuery {
                 .optional().filter(found -> actor.userId().equals(found.owner()) || actor.can(HISTORY))
                 .orElseThrow(SafeFailure::missing);
         var targets = db.sql("""
-                SELECT n.node_name, min(s.status) AS state, min(s.reason_code) AS reason, min(s.safe_error) AS error,
+                SELECT n.node_name,
+                """ + NodeResult.STATE + """
+                       AS state, min(s.reason_code) AS reason, min(s.safe_error) AS error,
                        max(s.acked_at) AS acked_at
-                  FROM node_deployment_status s JOIN node_instance n ON n.node_id = s.node_id
-                 WHERE s.job_id = :id GROUP BY n.node_name ORDER BY n.node_name
+                  FROM node_deployment_status s JOIN operation_job j ON j.job_id=s.job_id
+                  JOIN node_instance n ON n.node_id = s.node_id
+                 WHERE s.job_id = :id GROUP BY j.job_id,s.node_id,s.boot_id,n.node_name ORDER BY n.node_name
                 """).param("id", id)
                 .query((row, n) -> new Target(row.getString("node_name"), row.getString("state"), row.getString("reason"),
                         row.getString("error"), row.getObject("acked_at", OffsetDateTime.class))).list();

@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.revision;
 
+import io.utililabs.jag.configuration.ConfigurationRows;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -74,9 +75,10 @@ public final class ReleaseReader {
         return db.sql("""
                 SELECT o.object_id, o.object_code, v.version_id, v.revision, v.schema_version, CAST(v.document AS text) AS document,
                        v.secret_cipher, encode(v.digest, 'hex') AS digest
-                  FROM config_object o JOIN config_version v ON v.object_id = o.object_id
+                  FROM config_object o JOIN LATERAL (
+                """ + ConfigurationRows.LATEST + """
+                  ) v ON true
                  WHERE o.environment = :env AND o.object_type = :kind AND o.object_code = :code AND o.state <> 'RETIRED'
-                 ORDER BY v.revision DESC LIMIT 1
                 """).param("env", environment).param("kind", type.kind().name()).param("code", code)
                 .query((row, n) -> item(type, row)).optional();
     }

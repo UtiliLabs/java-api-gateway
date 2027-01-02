@@ -1,5 +1,6 @@
 package io.utililabs.jag.adapter.management;
 
+import io.utililabs.jag.configuration.ConfigurationRows;
 import io.utililabs.jag.shared.excel.ListReport;
 import io.utililabs.jag.shared.excel.ExcelTable;
 import static io.utililabs.jag.shared.excel.ListReport.column;
@@ -19,8 +20,9 @@ public final class AdapterManagementQuery implements ListReport<AdapterManagemen
     private final ManagementGuard guard;
     private final JdbcClient db;
     private static final String FROM = """
-            config_object o JOIN LATERAL (SELECT * FROM config_version x WHERE x.object_id=o.object_id
-                 ORDER BY revision DESC LIMIT 1) v ON true
+            config_object o JOIN LATERAL (
+            """ + ConfigurationRows.LATEST + """
+                ) v ON true
             LEFT JOIN config_version live ON live.version_id=o.current_version_id
             CROSS JOIN LATERAL (
                 SELECT count(*) FILTER (WHERE c->>'function'='SERVER') servers,

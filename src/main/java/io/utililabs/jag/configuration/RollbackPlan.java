@@ -18,7 +18,7 @@ final class RollbackPlan {
         for (var id : ids) {
             var now = current.get(id);
             var old = previous.get(id);
-            if (old!=null && now!=null && now.version().equals(old.version())) continue;
+            if (old!=null && now!=null && now.digest().equals(old.digest())) continue;
             var item = old==null ? now : old;
             if (!eligible(item.type().kind()) || hasSecret(old) || hasSecret(now)) continue;
             if (now!=null && old!=null && (!now.type().equals(old.type()) || !now.code().equals(old.code())))

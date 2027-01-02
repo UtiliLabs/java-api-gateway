@@ -417,6 +417,7 @@ HTTP Client 통신 설정별로 연결 풀을 분리한다. `connectionsPerServe
 | LIST_PAGE_DEFAULT | DEFAULT 일반, CHART 일반 통계, TRADE 거래별 통계 | 초기 20·5·3건. 거래별은 공통 선택지와 거래별 추가 건수에서 고른다. |
 | LIST_PAGE_POLICY | BLOCK 번호 묶음 1~20, TRADE_EXTRA 거래별 추가 건수 1~100 | 초기 10개와 3건. SEARCH_LIMIT은 기본 검색 조건 수(1~5개, 초기 5), BELL_SECONDS는 상단 알림 갱신 간격(초, 10~3600, 초기 60)이다. 짧게 설정하면 접속자별 관리 조회가 늘어난다. 묶음이 크면 좁은 창에서 줄이 늘어난다. |
 | STAT_PRESET | 시간별 H, 일별 D, 월별 M, 연별 Y | 표시 이름과 사용 여부를 관리한다. 기간 단위와 숫자는 코드의 의미다. |
+| DEPLOYMENT_POLICY | PREPARE_SECONDS·CONFIRM_SECONDS·MAX_ITEMS | 준비 60초(10~600), 전환 확인 30초(15~300), 여러 묶음의 설정 수 100건(1~100). 순차 적용은 서버별로 확인하며 정상 하트비트를 기다린다. 기한을 늘리면 느린 서버를 더 오래 기다린다. 시작한 작업의 기한은 유지한다. 한 묶음은 한도를 낮춘 뒤에도 최대 100건까지 분리 없이 단독으로 처리한다. |
 | EXCEL_POLICY | LIST_ROWS·EXPORT_MIB·UPLOAD_ROWS·MAX_MIB·INFLATED_MIB | 일반 목록 5,000행, 출력 8MiB, 설정 업로드 시트당 5,000행, 입력 5MiB, 압축 해제 합계 32MiB가 각각 기본값이자 상한이다. 1부터 낮출 수 있다. 편집용 파일은 다시 올릴 수 있게 입출력 중 작은 제한을 적용한다. |
 | TRANSFER_POLICY | MAX_ITEMS·MAX_MIB·RETENTION_HOURS·PARALLEL | 참조 포함 최대 100개, .jagpkg 최대 8MiB, 생성 파일 보존 24시간, 관리 노드별 가져오기·내보내기 합계 동시 2건이다. 각 값은 1부터 기본 상한까지 낮출 수 있다. 메모리가 작으면 PARALLEL을 1로 줄인다. 기존 파일 만료 시각은 생성 당시 기준을 유지한다. |
 | STAT_POLICY | HOUR·DAY·MONTH·YEAR는 활성 빠른 기간 코드, HOUR_DAYS·DAY_DAYS·MONTH_MONTHS·YEAR_YEARS는 조회 상한 | 최대 7일·93일·36개월·10년. VIEW_ROWS는 구분별 상위 표시 건수(1~100, 기본 100)다. 기간 합계와 엑셀에는 전체 검색 결과가 반영된다. HOURLY_RETENTION은 시간 집계 보존 일수로 대시보드와 구분한다. |

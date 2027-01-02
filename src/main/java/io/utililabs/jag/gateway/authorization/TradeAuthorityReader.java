@@ -34,10 +34,11 @@ final class TradeAuthorityReader {
     Data read(NodeIdentity node, ConfigurationSnapshot snapshot, long knownRevision) {
         return read.execute(status -> {
             var environment = db.sql("""
-                    SELECT n.environment FROM node_instance n JOIN active_release r USING(environment)
+                    SELECT n.environment FROM node_instance n JOIN active_release a USING(environment)
+                    """ + io.utililabs.jag.configuration.deployment.AssignedRelease.JOIN + """
                      WHERE n.node_id=:node AND n.boot_id=:boot AND n.boot_generation=:generation
-                       AND n.lease_until>clock_timestamp() AND r.snapshot_id=:release
-                       AND n.applied_snapshot_id=r.snapshot_id AND n.applied_generation=r.generation
+                       AND n.lease_until>clock_timestamp() AND assigned.snapshot_id=:release
+                       AND n.applied_snapshot_id=assigned.snapshot_id AND n.applied_generation=assigned.generation
                     """).param("node", node.id()).param("boot", node.boot()).param("generation", node.generation())
                     .param("release", snapshot.release()).query(String.class).single();
             var choices = OperatingChoices.read(db);

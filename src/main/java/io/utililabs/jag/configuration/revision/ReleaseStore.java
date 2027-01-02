@@ -100,7 +100,8 @@ public final class ReleaseStore {
                      WHERE o.object_id = :object
                     """).param("env", environment).param("next", next).param("menu", change.menu())
                     .param("version", change.version(), Types.OTHER).param("object", change.object()).update();
-            db.sql("UPDATE config_object SET current_version_id = :version, state = :state WHERE object_id = :object")
+            db.sql("UPDATE config_object SET current_version_id = :version, state = :state, updated_at = "
+                            + io.utililabs.jag.shared.RowRevision.TOUCHED + " WHERE object_id = :object")
                     .param("version", change.version(), Types.OTHER).param("object", change.object())
                     .param("state", change.version() == null ? "RETIRED" : "ACTIVE").update();
         }

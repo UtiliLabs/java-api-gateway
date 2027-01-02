@@ -1,6 +1,7 @@
 package io.utililabs.jag.configuration.deployment.web;
 
 import java.util.UUID;
+import io.utililabs.jag.configuration.deployment.DeploymentRetry;
 import io.utililabs.jag.configuration.deployment.DeploymentHistory;
 import io.utililabs.jag.shared.PageResult;
 import org.springframework.util.MultiValueMap;
@@ -20,10 +21,12 @@ public class DeploymentController {
     private final ManagementGuard guard;
     private final DeploymentQuery deployments;
 
+    private final DeploymentRetry retry;
     private final DeploymentHistory history;
     private final RollbackService rollback;
 
-    DeploymentController(ManagementGuard guard, DeploymentQuery deployments,RollbackService rollback,DeploymentHistory history) {
+    DeploymentController(ManagementGuard guard, DeploymentQuery deployments,RollbackService rollback,DeploymentHistory history,DeploymentRetry retry) {
+        this.retry=retry;
         this.history=history;
         this.rollback=rollback;
         this.guard = guard;
@@ -38,6 +41,16 @@ public class DeploymentController {
     @GetMapping("/deployments/{id}/history")
     DeploymentHistory.Detail detail(@PathVariable UUID id) {
         return history.detail(id);
+    }
+
+    @GetMapping("/deployments/{id}/retry")
+    DeploymentRetry.Preview retryTargets(@PathVariable UUID id) {
+        return retry.preview(id);
+    }
+
+    @PostMapping("/deployments/{id}/retry")
+    Receipt retry(@PathVariable UUID id,@RequestBody DeploymentRetry.Command command) {
+        return new Receipt(retry.execute(id,command));
     }
 
     /** 이력의 성공 작업 한 건을 기준으로 복구 범위를 조회한다. */

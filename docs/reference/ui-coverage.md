@@ -31,7 +31,7 @@
 | 알림 설정 관리 | `notifications` | 규칙·수신 그룹 탭 | `features/notifications` |
 | 로그 설정 관리 | `log-settings` | DB 로그·파일 로그 탭 | `features/log-settings` |
 | 승인 관리 | `approvals` | 승인·반려·묶음 | `features/api-approval` + `review/DesignWorkspace(approvalView)` |
-| 설정 적용 관리 › 적용 대기 | `sync-management` | 대상 선택·적용·적용 결과 바로가기 | `review/DesignWorkspace(syncView)` |
+| 설정 적용 관리 › 적용 대기 | `sync-management` | 대상 선택·적용 대기 취소·전체 동시/순차 적용·결과 바로가기 | `features/deployment-history/components/usePendingDeployment`, `review/DesignWorkspace(syncView)` |
 | 승인 관리 › 설정 변경 승인 | `change-approvals` | 메뉴별 승인 대기 후보 선택 승인·반려 | `review/DesignWorkspace(changeApprovalView)` |
 | 설정 적용 이력 | `deployment-history` | 이력·재적용·롤백 | `features/deployment-history` |
 | 설정 이관 관리 | `config-transfer` | 내보내기·가져오기 | `app/router/record-specs` |

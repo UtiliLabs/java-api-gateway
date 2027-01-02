@@ -38,6 +38,9 @@ final class DisplayPolicyRules {
                     && valid(g,"REFRESH_SECONDS",5,3600) && valid(g,"STATUS_SECONDS",5,3600) && valid(g,"LEGEND_COUNT",1,6)
                     && valid(g,"NEW_CHANNEL",0,1) && valid(g,"RETENTION_MONTHS",0,99);
         });
+        check(draft,groups,"DEPLOYMENT_POLICY",g -> valid(g,"PREPARE_SECONDS",10,600)
+                && valid(g,"CONFIRM_SECONDS",15,300)
+                && valid(g,"MAX_ITEMS",1,io.utililabs.jag.configuration.ConfigurationBatch.MAX_OBJECTS));
         check(draft,groups,"EXCEL_POLICY",g -> valid(g,"LIST_ROWS",1,5000)
                 && valid(g,"EXPORT_MIB",1,8)
                 && valid(g,"UPLOAD_ROWS",1,5000)

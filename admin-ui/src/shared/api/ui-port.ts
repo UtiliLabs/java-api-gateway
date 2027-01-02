@@ -54,6 +54,7 @@ export interface ApiReference {
 }
 /** 관리 화면이 의존하는 업무별 포트의 조립 계약이다. 구현과 검토용 대역은 외부에서 주입한다. */
 export interface UiPort {
+  readonly pendingDeployment?: import('./contracts/pending-deployment').PendingDeploymentPort;
   readonly deployments?: import('./contracts/deployment-history').DeploymentHistoryPort;
   readonly review: boolean;
   /** 제품 용도 표시값(서버 yml `jag.instance.purpose` / 환경 변수 `JAG_INSTANCE_PURPOSE`). 표시 전용이며 미제공 시 빌드값·기본값 Gateway. */

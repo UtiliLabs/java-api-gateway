@@ -1,10 +1,12 @@
+import {usePendingDeployment} from '../../../features/deployment-history/components/usePendingDeployment';
+import type {ListQuery} from '../../../shared/api/list-query';
 import {useApprovalBatch} from '../../../features/api-approval/components/useApprovalBatch';
 import {searchDefaults} from '../../../shared/ui/tables/table-preferences';
 import {ExcelToolbar} from '../../../shared/ui/ExcelToolbar';
 import type {PermAction} from '../permissions';
 import {managedAuditScreens, logRegistrationScreens} from '../../../shared/ui/tables/audit-columns';
 import {ScreenTabs} from '../../../shared/ui/pages/ScreenTabs';
-import {screenTabs} from '../catalog';
+import {screenTabs,screens} from '../catalog';
 import {ChangeFlow} from '../../../shared/ui/pages/ChangeFlow';
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
@@ -34,6 +36,7 @@ interface ListProps {
   load: () => Promise<void>;
   applyHistory: (query: HistoryQuery, extra: SearchSlot[], redraw?: boolean) => void;
   /** 서버가 페이지 단위로 주는 목록이면 그 연결. 행은 이미 표시할 값이라 다시 거르거나 바꾸지 않는다. */
+  appliedQuery?:ListQuery;
   remote: RecordsTableProps['remote'] | null;
   openWorkbook: (patch: Pick<State, 'excelFile' | 'workbookKind' | 'workbookIds'>) => void;
   startException: (copy?: boolean) => void;
@@ -42,7 +45,7 @@ interface ListProps {
 }
 
 /** 목록 화면의 표시 행과 검색·이력·엑셀 조작을 연결한다. 숨겨진 목록은 상세 복귀 시에도 유지한다. */
-export function ScreenList({props, state, update, open, can, load, applyHistory, remote, openWorkbook,
+export function ScreenList({props, state, update, open, can, load, applyHistory, remote, appliedQuery, openWorkbook,
   startException, deploymentFor, exportIds}: ListProps) {
   const referenceFor = (row: Row) => state.references.find(r => r.apiId === row[0]);
   const searchExtra = (row: Row) => {
@@ -51,6 +54,11 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
   };
   const {screen, port} = props;
   const batch = useApprovalBatch(screen.id === 'approvals' ? port.approvals?.batch : undefined, state.rows, load);
+  const applying=screen.id==='sync-management' && !!port.pendingDeployment;
+  const pending=usePendingDeployment({port:applying?port.pendingDeployment:undefined,rows:state.rows,loading:state.busy,
+    query:appliedQuery,reload:load,title:id=>screens.find(s=>s.id===id)?.title ?? id,
+    result:props.tabAvailable?.('deployment-history') ? id=>props.route('deployment-history',undefined,id) : undefined});
+  const flow=applying && !appliedQuery?.conditions.length ? {...state.flow,apply:state.total} : state.flow;
   const workbook = port.workbook?.supports(screen.id) ? port.workbook : undefined;
   const d = state.dialog;
   const history = state.history,
@@ -68,7 +76,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
         ? shown.map(r => eventDisplay(r, history))
         : shown;
   const candidates = screen.id === 'apis' && port.trades;
-  const displayColumns = candidates ? [...screen.columns, '사용 상태', '진행 단계'] : trade ? transactionColumns : deployment ? deploymentColumns : screen.columns;
+  const displayColumns = applying ? ['신청 ID','메뉴','설정 ID','이름','승인 구분','변경 사유','승인일시','상태'] : candidates ? [...screen.columns, '사용 상태', '진행 단계'] : trade ? transactionColumns : deployment ? deploymentColumns : screen.columns;
   // 이력 화면의 추가 조건은 표시 열 + DB 저장 등록일시 열(마지막)에 결박한다.
   const historyFields = isHistory(screen.id) ? historyExtraFields(screen.id, [...displayColumns, '등록일시']) : undefined;
   const metadataFor = (row: Row) =>
@@ -80,10 +88,10 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
   return (
       <div hidden={!!d || state.exceptionCreate || state.excelOpen} className="list-region">
         {props.children?.(state.rows)}
-        {(screen.id === 'approvals' || screen.id === 'deployment-history') && (
+        {(applying || screen.id === 'approvals' || screen.id === 'deployment-history') && (
           <ChangeFlow
-            current={screen.id === 'approvals' ? 'approve' : 'result'}
-            counts={state.flow}
+            current={applying?'apply':screen.id === 'approvals' ? 'approve' : 'result'}
+            counts={flow}
             canGo={r => props.tabAvailable?.(r) ?? true}
             go={r => props.requestLeave(() => props.route(r))}
           />
@@ -93,7 +101,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
           tabs={screenTabs[screen.id]}
           route={id => props.route(id)}
           available={props.tabAvailable}
-          counts={{'sync-management': state.flow?.apply}}
+          counts={{'sync-management': flow?.apply}}
         />
         <SectionToolbar title={null} />
         {/* 로그 정책 상속·권한 설정 순서 같은 설명은 화면 도움말이 안내한다(화면은 항목만, 04 U95). */}
@@ -115,8 +123,8 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
             onClose={() => update({linkedRange: null})}
           />
         )}
-        {batch.feedback}
-        <RecordsTable selection={batch.selection}
+        {batch.feedback}{pending.feedback}
+        <RecordsTable selection={pending.selection??batch.selection}
           // 기간 필수 이력 화면(거래 로그 조회·인증 이력·관리자 작업 이력)도 다른 목록과 같은 자리(목록 패널 맨 위 검색 줄)에
           // 검색 조건을 둔다. 따로 떨어진 '검색 조건' 패널을 만들지 않는다(04 U90).
           searchControls={
@@ -138,7 +146,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
           leadAction={props.listAction}
           actions={
             <span className="toolbar-action-group">
-              {batch.actions}
+              {batch.actions}{pending.actions}
               {screen.id === 'config-transfer' && port.transfer && can('edit') &&
                 <>
                   <button onClick={() => open({mode: 'create',row: null})}>패키지 내보내기</button>
@@ -220,7 +228,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
           hideSearch={!!historyFields}
           externalConditions={historyFields ? state.historyExtra : undefined}
           initialConditions={historyFields ? undefined : listConditions(props)}
-          filters={screen.id === 'adapters' && port.adapters ? screen.filters?.map(f => f.column === 3 ? {...f,codeGroup: 'CHANNEL_STATE' as const} : f) : candidates ? [...(screen.filters ?? []),
+          filters={applying ? [{column:6,label:'승인일시',kind:'datetimeRange'}] : screen.id === 'adapters' && port.adapters ? screen.filters?.map(f => f.column === 3 ? {...f,codeGroup: 'CHANNEL_STATE' as const} : f) : candidates ? [...(screen.filters ?? []),
             {column: 6, label: '응답 제한 시간', kind: 'numberRange'},
             {column: 7, label: '사용 상태', kind: 'select', codeGroup: 'USE_STATE'},
             {column: 8, label: '진행 단계', kind: 'select', codeGroup: 'CANDIDATE_STAGE'}]
@@ -246,6 +254,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
           error={state.error}
           onSearch={() => void load()}
           onOpen={row => {
+            if (applying) {pending.open?.(row);return;}
             const source =
               trade || deployment || history ? shown.find(r => r[0] === row[trade ? transactionIdentity : 0]) : row;
             if (source) open({mode: 'detail', row: source});

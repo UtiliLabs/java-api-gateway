@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration;
 
+import io.utililabs.jag.configuration.deployment.DeploymentPlan.Mode;
 import io.utililabs.jag.configuration.deployment.ActivationCoordinator;
 import io.utililabs.jag.configuration.deployment.DeploymentPlan;
 import io.utililabs.jag.configuration.revision.DocumentCodec;
@@ -206,6 +207,11 @@ public final class CandidateAuthority {
 
     /** 승인 근거를 확인한 업무 서비스만 사용한다. 승인된 최신 버전을 다시 검증하고 기존 동기화 작업에 넘긴다. */
     public UUID apply(ManagementActor actor, ConfigurationType<?> type, Candidate expected, String reason) {
+        return apply(actor,type,expected,reason,Mode.ALL);
+    }
+
+    /** 승인 갱신을 거친 단건의 적용 방식도 다시 검사한다. */
+    public UUID apply(ManagementActor actor, ConfigurationType<?> type, Candidate expected, String reason,Mode mode) {
         var base = authority.base(releases.lock(actor.environment()));
         var head = lock(actor, type, expected.code(), expected.revision());
         requireSame(head, expected, VersionState.APPROVED);
@@ -213,10 +219,11 @@ public final class CandidateAuthority {
         actor.requireObject(type.menu() + ":sync", head.object());
         if (head.version().equals(head.active())) throw stale();
         var item = checked(actor, type, expected, base);
+        requireMode(item,mode);
         var plan = new DeploymentPlan.Change(item.id(), item.version(), type.kind(), item.code(),
                 item.document().name(), type.menu(), type.gateway());
         return coordinator.request(actor.environment(), actor.userId(),
-                DeploymentPlan.waiting(DeploymentPlan.Cause.APPLY, reason, List.of(plan)), null);
+                new DeploymentPlan(DeploymentPlan.Cause.APPLY,reason,List.of(plan),null,null,null,mode), null);
     }
 
     /** 묶음 신청의 전건 권한과 봉인 내용을 확인하고 한 트랜잭션에서 결정한다. */
@@ -251,13 +258,25 @@ public final class CandidateAuthority {
 
     /** 승인한 묶음을 하나의 작업으로만 접수한다. 일부 항목의 적용 실패는 전건에 영향을 준다. */
     public UUID applyGroup(ManagementActor actor,List<Candidate> members,String reason) {
+        return applyGroup(actor,members,reason,Mode.ALL);
+    }
+
+    private static void requireMode(ConfigurationItem<?> item,Mode mode) {
+        if (mode!=Mode.ROLLING) return;
+        var reason=PendingConfiguration.rollingBlocker(item.type().kind(),!item.document().enabled());
+        if (reason!=null) throw SafeFailure.conflict("ROLLING_NOT_ALLOWED",item.code()+" · "+reason);
+    }
+
+    /** 승인 갱신 때도 전체 변경의 순차 전환 가능 여부를 다시 확인한다. */
+    public UUID applyGroup(ManagementActor actor,List<Candidate> members,String reason,Mode mode) {
         var base = authority.base(releases.lock(actor.environment()));
         var items = group(actor,members,null,true);
         if (!refresh(base,items).equals(members)) throw stale();
+        items.forEach(item->requireMode(item,mode));
         var changes = items.stream().map(item -> new DeploymentPlan.Change(item.id(),item.version(),
                 item.type().kind(),item.code(),item.document().name(),item.type().menu(),item.type().gateway())).toList();
         return coordinator.request(actor.environment(),actor.userId(),
-                DeploymentPlan.waiting(DeploymentPlan.Cause.APPLY,reason,changes),null);
+                new DeploymentPlan(DeploymentPlan.Cause.APPLY,reason,changes,null,null,null,mode),null);
     }
 
     private List<ConfigurationItem<?>> group(ManagementActor actor,List<Candidate> members,Decision decision,boolean lock) {
@@ -267,7 +286,7 @@ public final class CandidateAuthority {
         var items = new java.util.ArrayList<ConfigurationItem<?>>();
         for (var member : members) {
             var type = codec.types().stream().filter(t -> t.menu().equals(member.menu())).findFirst().orElseThrow(SafeFailure::missing);
-            String action = !type.approval() ? ":view" : decision==null ? ":sync"
+            String action = decision==null ? ":sync" : !type.approval() ? ":view"
                     : decision==Decision.WITHDRAW ? ":request" : ":approve";
             actor.requireObject(type.menu()+action,member.object());
             if (lock) {

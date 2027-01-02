@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import type {DeploymentHistoryPort,RollbackImpact} from '../../../shared/api/contracts/deployment-history';
+import type {DeploymentHistoryPort,RollbackImpact,RetryPreview} from '../../../shared/api/contracts/deployment-history';
 import {ApiFailure} from '../../../shared/api/http/admin-http';
 import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
 import {Section} from '../../../shared/ui/pages/Section';
@@ -19,6 +19,7 @@ interface Props {
 export function DeploymentHistoryPage({port,id,canSync,close}:Props) {
   const [detail,setDetail]=useState<Awaited<ReturnType<DeploymentHistoryPort['read']>>>();
   const [impact,setImpact]=useState<RollbackImpact>();
+  const [retry,setRetry]=useState<RetryPreview>();
   const [busy,setBusy]=useState(false);
   const [reload,setReload]=useState(0);
   const [error,setError]=useState('');
@@ -38,21 +39,22 @@ export function DeploymentHistoryPage({port,id,canSync,close}:Props) {
     return ()=>{live=false;};
   },[port,id,reload]);
 
-  const cancel=()=>{setPassword('');setReason('');setChecked(false);setImpact(undefined);};
-  const inspect=async()=>{
+  const cancel=()=>{setPassword('');setReason('');setChecked(false);setImpact(undefined);setRetry(undefined);};
+  const inspect=async(reapply=false)=>{
     setBusy(true);setError('');
-    try {setImpact(await port.impact(id));}
+    try {if (reapply) setRetry(await port.retryTargets(id)); else setImpact(await port.impact(id));}
     catch(e) {failure(e);}
     finally {setBusy(false);}
   };
-  const ready=!!(checked && reason.trim() && password && !busy && canSync && !unknown);
+  const ready=!!((retry || (checked && password)) && reason.trim() && !busy && canSync && !unknown);
   const restore=async()=>{
-    if (!impact || !ready) return;
+    if ((!impact && !retry) || !ready) return;
     const key=crypto.randomUUID();
     setBusy(true);setPassword('');
     try {
-      const job=await port.restore(impact,reason.trim(),password,key);
-      close('롤백을 요청했습니다. 적용 ID '+job+'의 인스턴스별 결과를 확인하세요.');
+      const job=retry ? await port.retry(id,retry,reason.trim(),key) :
+        await port.restore(impact!,reason.trim(),password,key);
+      close((retry?'재적용':'롤백')+'을 요청했습니다. 적용 ID '+job+'의 인스턴스별 결과를 확인하세요.');
     } catch(e) {
       if (!(e instanceof ApiFailure) || !e.status || e.status>=500) setUnknown(key);
       failure(e);
@@ -61,7 +63,7 @@ export function DeploymentHistoryPage({port,id,canSync,close}:Props) {
   const result=async()=>{
     setBusy(true);
     try {
-      if (await port.result(unknown)) close('롤백 요청이 처리되었습니다. 새 적용 이력을 확인하세요.');
+      if (await port.result(unknown)) close('복구 요청이 처리되었습니다. 새 적용 이력을 확인하세요.');
       else setError('요청 결과가 아직 확인되지 않습니다. 잠시 후 결과를 다시 조회하세요.');
     } catch(e) {failure(e);}
     finally {setBusy(false);}
@@ -69,6 +71,8 @@ export function DeploymentHistoryPage({port,id,canSync,close}:Props) {
   const r=detail?.record;
   const blocked= !r || !['APPLIED','ROLLED_BACK'].includes(r.state)?'전체 적용을 확인한 이력만 선택하세요.':
     !r.version || r.version>=detail!.current?'현재 운영 버전보다 앞선 버전만 복구할 수 있습니다.':'';
+  const retryBlock=detail?.retryable?'':r?.state==='FAILED'?'준비에 실패했습니다. 적용 대기에서 다시 적용하세요.':
+    '현재 운영 버전의 최신 실패·미확인 인스턴스만 재적용할 수 있습니다.';
   return <RecordFrame label="설정 적용 이력" title={'설정 적용 이력 · '+id} recordId={id}
     actions={<>
       <button disabled={busy} onClick={()=>close()}>목록으로</button>
@@ -81,10 +85,18 @@ export function DeploymentHistoryPage({port,id,canSync,close}:Props) {
         evidence={detail.evidence} environment={detail.evidence.environment}/>
       {r.reason && <Feedback kind="warning">작업 사유 코드 · {r.reason}</Feedback>}
       {canSync && <Section title="업무 조치">
-        {unknown ? <button disabled={busy} onClick={()=>void result()}>롤백 요청 결과 조회</button> :
-          <button disabled={busy || !!blocked} title={blocked || undefined} onClick={()=>void inspect()}>이 버전으로 롤백</button>}
+        {unknown ? <button disabled={busy} onClick={()=>void result()}>복구 요청 결과 조회</button> :
+          <><button disabled={busy || !!retryBlock} title={retryBlock || undefined} onClick={()=>void inspect(true)}>실패 인스턴스만 재적용</button>
+          <button disabled={busy || !!blocked} title={blocked || undefined} onClick={()=>void inspect()}>이 버전으로 롤백</button></>}
       </Section>}
     </>}
+    {retry && canSync && <ConfirmDialog title="실패 인스턴스만 재적용" busy={busy} confirmDisabled={!ready}
+      confirmLabel="재적용" onCancel={cancel} onConfirm={()=>void restore()}
+      message={`운영 버전 ${retry.generation}을 실패·미확인 인스턴스 ${retry.targets.length}대에 다시 적용합니다. 이미 완료된 인스턴스는 유지합니다.`}
+      details={<>
+        <p>{retry.targets.map(t=>t.name).join(' · ')}</p>
+        <label>사유<input aria-required="true" value={reason} disabled={busy} maxLength={500} onChange={e=>setReason(e.target.value)}/></label>
+      </>}/>}
     {impact && canSync && <ConfirmDialog title="설정 롤백 확인" busy={busy} confirmDisabled={!ready}
       confirmLabel="롤백 실행" onCancel={cancel} onConfirm={()=>void restore()}
       message={`현재 운영 버전 ${impact.current}에서 버전 ${impact.target}의 내용으로 새 버전을 만듭니다. 모든 대상에 동시 적용하며 계정·권한·차단·키 폐기는 유지합니다.`}

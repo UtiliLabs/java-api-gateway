@@ -1,5 +1,6 @@
 package io.utililabs.jag.approval.request;
 
+import io.utililabs.jag.configuration.deployment.DeploymentPlan.Mode;
 import tools.jackson.databind.JsonNode;
 import io.utililabs.jag.configuration.ConfigurationType;
 import io.utililabs.jag.configuration.ConfigurationKind;
@@ -176,49 +177,53 @@ public final class TradeApprovalService implements io.utililabs.jag.configuratio
 
     /** 조회 전용 스냅샷에서 계산한다. 접수할 때는 환경 잠금을 잡고 다시 계산한다. */
     public Preview preview(Selection row) {
-        return guard.readScoped("apis:sync", actor -> {
-            var request = requests.select(actor, row.id(), row.digest(), false);
-            if (!"APPROVED".equals(request.status())) throw SafeFailure.conflict();
-            if (!request.members().isEmpty()) {
-                var refreshed = candidates.previewGroup(actor,request.members());
-                var changes = new java.util.LinkedHashSet<ReferenceChange>();
-                for (int i=0;i<refreshed.size();i++) changes.addAll(requests.changes(actor,request.members().get(i),refreshed.get(i)));
-                return new Preview(versions(refreshed),List.copyOf(changes),approvable(actor,refreshed));
-            }
-            var current = candidates.preview(actor, candidates.type(ConfigurationKind.TRADE), request.candidate());
-            return new Preview(current.dependencies(), requests.changes(actor, request.candidate(), current),
-                    actor.scope("apis:approve").allows(current.object()));
-        });
+        return guard.readScoped("apis:sync", actor -> preview(actor,row));
+    }
+
+    Preview preview(ManagementActor actor,Selection row) {
+        var request = requests.select(actor, row.id(), row.digest(), false);
+        if (!"APPROVED".equals(request.status())) throw SafeFailure.conflict();
+        if (!request.members().isEmpty()) {
+            var refreshed = candidates.previewGroup(actor,request.members());
+            var changes = new java.util.LinkedHashSet<ReferenceChange>();
+            for (int i=0;i<refreshed.size();i++) changes.addAll(requests.changes(actor,request.members().get(i),refreshed.get(i)));
+            return new Preview(versions(refreshed),List.copyOf(changes),approvable(actor,refreshed));
+        }
+        var current = candidates.preview(actor, candidates.type(ConfigurationKind.TRADE), request.candidate());
+        return new Preview(current.dependencies(), requests.changes(actor, request.candidate(), current),
+                actor.scope("apis:approve").allows(current.object()));
     }
 
     /** 적용 권한자가 별도 요청한 경우에만 적용 작업 번호를 돌려준다. 작업 접수는 노드 적용 성공과 다르다. */
     public Outcome apply(Selection row, String reason, List<UUID> confirmed) {
-        return guard.changeObject("apis:sync", actor -> {
-            candidates.begin(actor);
-            var request = requests.lock(actor, row.id(), row.digest());
-            if (!"APPROVED".equals(request.status())) throw SafeFailure.conflict();
-            var text = comment(reason, true);
-            if (!request.members().isEmpty()) return applyGroup(actor,request,text,confirmed);
-            var current = candidates.preview(actor, candidates.type(ConfigurationKind.TRADE), request.candidate());
-            if (!current.dependencies().equals(confirmed)) {
-                throw SafeFailure.conflict("CONFIG.REFERENCES_CHANGED", "참조 변경됨 · 다시 검증 필요");
-            }
-            if (!current.equals(request.candidate())) {
-                var renewed = candidates.renew(actor, candidates.type(ConfigurationKind.TRADE), request.candidate(), confirmed, request.applicant());
-                request = requests.submit(actor, renewed, text, request);
-                record(actor, renewed, AuditAction.REQUEST, request.id(), text, "참조 변경 재신청", null);
-                if (!actor.scope("apis:approve").allows(renewed.object())) {
-                    return outcome(request, request.status(), null);
-                }
-                decide(actor, request, Decision.APPROVE, text);
-            }
-            var job = candidates.apply(actor, candidates.type(ConfigurationKind.TRADE), request.candidate(), text);
-            record(actor, request.candidate(), AuditAction.SYNC_ALL, request.id(), text, "승인 거래 적용 요청", job);
-            return outcome(request, "APPROVED", job);
-        });
+        return guard.changeObject("apis:sync", actor -> apply(actor,row,reason,confirmed,Mode.ALL));
     }
 
-    private Outcome applyGroup(ManagementActor actor,Request request,String text,List<UUID> confirmed) {
+    Outcome apply(ManagementActor actor,Selection row,String reason,List<UUID> confirmed,Mode mode) {
+        candidates.begin(actor);
+        var request = requests.lock(actor, row.id(), row.digest());
+        if (!"APPROVED".equals(request.status())) throw SafeFailure.conflict();
+        var text = comment(reason, true);
+        if (!request.members().isEmpty()) return applyGroup(actor,request,text,confirmed,mode);
+        var current = candidates.preview(actor, candidates.type(ConfigurationKind.TRADE), request.candidate());
+        if (!current.dependencies().equals(confirmed)) {
+            throw SafeFailure.conflict("CONFIG.REFERENCES_CHANGED", "참조 변경됨 · 다시 검증 필요");
+        }
+        if (!current.equals(request.candidate())) {
+            var renewed = candidates.renew(actor, candidates.type(ConfigurationKind.TRADE), request.candidate(), confirmed, request.applicant());
+            request = requests.submit(actor, renewed, text, request);
+            record(actor, renewed, AuditAction.REQUEST, request.id(), text, "참조 변경 재신청", null);
+            if (!actor.scope("apis:approve").allows(renewed.object())) {
+                return outcome(request, request.status(), null);
+            }
+            decide(actor, request, Decision.APPROVE, text);
+        }
+        var job = candidates.apply(actor, candidates.type(ConfigurationKind.TRADE), request.candidate(), text,mode);
+        record(actor, request.candidate(), AuditAction.SYNC_ALL, request.id(), text, "승인 거래 적용 요청", job);
+        return outcome(request, "APPROVED", job);
+    }
+
+    private Outcome applyGroup(ManagementActor actor,Request request,String text,List<UUID> confirmed,Mode mode) {
         var refreshed = candidates.previewGroup(actor,request.members());
         if (!versions(refreshed).equals(confirmed)) throw SafeFailure.conflict();
         if (!refreshed.equals(request.members())) {
@@ -228,7 +233,7 @@ public final class TradeApprovalService implements io.utililabs.jag.configuratio
             if (!approvable(actor,renewed)) return outcome(request,request.status(),null);
             decide(actor,request,Decision.APPROVE,text);
         }
-        var job = candidates.applyGroup(actor,request.members(),text);
+        var job = candidates.applyGroup(actor,request.members(),text,mode);
         record(actor,request.candidate(),AuditAction.SYNC_ALL,request.id(),text,"설정 묶음 적용 요청",job);
         return outcome(request,"APPROVED",job);
     }

@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.revision;
 
+import io.utililabs.jag.configuration.ConfigurationRows;
 import java.sql.Types;
 import java.util.List;
 import java.util.Optional;
@@ -41,12 +42,13 @@ public final class RevisionStore {
 
     /** 대상과 최신 버전을 읽고 커밋할 때까지 다른 변경을 막는다. 업무 ID는 대소문자까지 같아야 한다. */
     public Optional<Head> lock(String environment, ConfigurationKind kind, String code) {
-        return db.sql("""
+        var head = db.sql("""
                 SELECT o.object_id, o.state, o.current_version_id, v.version_id, v.revision, v.state AS stage,
                        encode(v.digest, 'hex') AS digest
                   FROM config_object o
-                  JOIN LATERAL (SELECT version_id, revision, state, digest FROM config_version
-                                 WHERE object_id = o.object_id ORDER BY revision DESC LIMIT 1) v ON true
+                  JOIN LATERAL (
+            """ + ConfigurationRows.LATEST + """
+                ) v ON true
                  WHERE o.environment = :env AND o.object_type = :kind
                    AND lower(o.object_code COLLATE "C") = lower(CAST(:code AS varchar) COLLATE "C") AND o.object_code = :code
                    FOR UPDATE OF o
@@ -55,6 +57,14 @@ public final class RevisionStore {
                         row.getObject("current_version_id", UUID.class), row.getObject("version_id", UUID.class),
                         row.getLong("revision"), VersionState.valueOf(row.getString("stage")), row.getString("digest")))
                 .optional();
+        // 복구가 활성화되기 직전에 기존 코드에 새 후보를 쓰면 폐기 대상이 바뀌거나 후보가 숨겨진다.
+        if (head.isPresent() && db.sql("""
+                SELECT EXISTS (SELECT 1 FROM operation_job j WHERE j.kind='SYNC' AND j.scope=:env
+                  AND j.state='RUNNING' AND j.payload->>'cause'='ROLLBACK'
+                  AND j.payload->'changes' @> jsonb_build_array(jsonb_build_object('object',CAST(:object AS uuid))))
+                """).param("env",environment).param("object",head.get().object()).query(Boolean.class).single())
+            throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.BUSY","복구 중인 설정입니다. 적용 결과 확인 후 다시 시도하세요.");
+        return head;
     }
 
     /** 새 설정을 등록한다. 대소문자만 다른 ID나 폐기된 ID가 있으면 만들지 않고 비어 있는 값을 돌려준다. */
@@ -83,23 +93,26 @@ public final class RevisionStore {
                 .param("secret", secret, Types.BINARY).query(String.class).single();
     }
 
-    /** 새 버전을 더한다. revision은 잠근 최신 번호의 다음 값이다. */
+    /** 잠근 편집본의 다음 번호부터 할당한다. 롤백한 뒤에도 이미 쓴 이력 번호를 재사용하지 않는다. */
     public <T extends ConfigurationDocument> ConfigurationItem<T> append(ConfigurationType<T> type, UUID object, String code,
                                                                        long revision, T document, byte[] secret,
                                                                        VersionState state, UUID actor) {
         UUID version = TimeOrderedId.next();
-        String digest = db.sql("""
+        var written = db.sql("""
                 INSERT INTO config_version (version_id, object_id, revision, kind, schema_version, document,
                                             secret_cipher, digest, state, created_by)
-                VALUES (:id, :object, :revision, :kind, :schema, CAST(:document AS jsonb), :secret,
-                """ + DIGEST + ", :state, :actor) RETURNING encode(digest, 'hex')")
+                VALUES (:id, :object, greatest(:revision,
+                      (SELECT max(revision)+1 FROM config_version WHERE object_id=:object)),
+                        :kind, :schema, CAST(:document AS jsonb), :secret,
+                """ + DIGEST + ", :state, :actor) RETURNING encode(digest, 'hex'), revision")
                 .param("id", version).param("object", object).param("revision", revision)
                 .param("kind", type.kind().name()).param("schema", type.schema()).param("document", codec.write(document))
                 .param("secret", secret, Types.BINARY).param("state", state.name()).param("actor", actor, Types.OTHER)
-                .query(String.class).single();
+                .query((row,n) -> new ConfigurationItem<>(object,version,row.getLong(2),type,code,document,secret,
+                        row.getString(1))).single();
         db.sql("UPDATE config_object SET updated_by = :actor, updated_at = " + RowRevision.TOUCHED + " WHERE object_id = :id")
                 .param("actor", actor, Types.OTHER).param("id", object).update();
-        return new ConfigurationItem<>(object, version, revision, type, code, document, secret, digest);
+        return written;
     }
 
     /** 버전이 가리키는 대상을 기록한다. 사용처 조회와 삭제 차단이 이 표를 쓴다. */

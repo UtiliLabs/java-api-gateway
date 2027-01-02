@@ -87,4 +87,118 @@ class ActivationCoordinatorTest {
                     .param("id", retry.job()).query(String.class).single());
         }
     }
+
+    @Test
+    void retryConfirmsOnlyMissingNodeWithoutRewritingHistory() throws SQLException {
+        try (var pg = new PostgresInstallation()) {
+            pg.install(false, false, () -> {});
+            var db = pg.owner();
+            var releases = new ReleaseStore(db);
+            var coordinator = new ActivationCoordinator(db,pg.transactions(),releases);
+            var actor = db.sql("SELECT user_id FROM admin_user").query(UUID.class).single();
+            var first = join(db,"EXEC1",true);
+            var second = join(db,"EXEC2",true);
+            var nodes = new NodeAssignments(db,"TEST",pg.transactions());
+            var store = new RevisionStore(db,new DocumentCodec(List.of(MESSAGES)));
+            var ledger = new DeploymentLedger(db);
+            var start = pg.transactions().execute(status -> {
+                releases.lock("TEST");
+                var object = store.register("TEST",MESSAGES.kind(),"CUSTOM.RETRY",actor).orElseThrow();
+                var item = store.append(MESSAGES,object,"CUSTOM.RETRY",1,
+                        new MessageDocument("재확인","시험",true,false,List.of()),null,VersionState.APPROVED,actor);
+                var change = new DeploymentPlan.Change(object,item.version(),MESSAGES.kind(),item.code(),
+                        item.document().name(),MESSAGES.menu(),true);
+                return coordinator.request("TEST",actor,DeploymentPlan.waiting(DeploymentPlan.Cause.SAVE,
+                        "전체 적용",List.of(change)),null);
+            });
+            nodes.prepared(first,start);
+            nodes.prepared(second,start);
+            coordinator.advance("TEST");
+            var plan = ledger.running("TEST").orElseThrow().plan();
+            var active = releases.active("TEST");
+            var digest = db.sql("SELECT digest FROM operation_job WHERE job_id=:job").param("job",start)
+                    .query(byte[].class).single();
+            String hash = java.util.HexFormat.of().formatHex(digest);
+            assertTrue(nodes.applied(first,active.release(),active.generation(),hash,plan.menus()));
+            db.sql("UPDATE operation_job SET expires_at=clock_timestamp() WHERE job_id=:job").param("job",start).update();
+            coordinator.advance("TEST");
+            var history = ledger.results(start);
+            assertTrue(history.stream().anyMatch(r -> r.node().equals(second.id()) && r.state()==NodeResult.UNKNOWN));
+            // 지연 도착한 확인도 완료된 이력의 증거를 바꿀 수 없다.
+            assertTrue(nodes.applied(second,active.release(),active.generation(),hash,plan.menus()));
+            var retry = pg.transactions().execute(status -> {
+                releases.lock("TEST");
+                return coordinator.retry("TEST",actor,start,new DeploymentPlan(DeploymentPlan.Cause.RETRY,
+                        "미확인 재시도",plan.changes(),plan.base(),plan.from(),plan.release()),digest,
+                        List.of(new DeploymentLedger.Target(second.id(),second.boot())));
+            });
+            assertNull(nodes.read(first).state());
+            assertEquals(NodeResult.RUNNING,nodes.read(second).state());
+            assertTrue(nodes.applied(second,active.release(),active.generation(),hash,plan.menus()));
+            coordinator.advance("TEST");
+            assertEquals(active,releases.active("TEST"));
+            assertEquals(java.util.Set.copyOf(history),java.util.Set.copyOf(ledger.results(start)));
+            assertEquals(1,ledger.results(retry).size());
+            assertEquals(NodeResult.SUCCESS,ledger.results(retry).getFirst().state());
+            assertEquals("SUCCESS",db.sql("SELECT state FROM operation_job WHERE job_id=:job")
+                    .param("job",retry).query(String.class).single());
+        }
+    }
+
+    @Test
+    void rollingWaitsForHealthyHeartbeatAndStopsBeforeThirdNode() throws SQLException {
+        try (var pg = new PostgresInstallation()) {
+            pg.install(false,false,()->{});
+            var db=pg.owner();
+            var first=join(db,"EXEC1",true);
+            var second=join(db,"EXEC2",true);
+            var third=join(db,"EXEC3",true);
+            var releases=new ReleaseStore(db);
+            var previous=releases.active("TEST");
+            var coordinator=new ActivationCoordinator(db,pg.transactions(),releases);
+            var nodes=new NodeAssignments(db,"TEST",pg.transactions());
+            var actor=db.sql("SELECT user_id FROM admin_user").query(UUID.class).single();
+            var job=pg.transactions().execute(status -> {
+                releases.lock("TEST");
+                var store=new RevisionStore(db,new DocumentCodec(List.of(MESSAGES)));
+                var id=store.register("TEST",MESSAGES.kind(),"CUSTOM.ROLLING",actor).orElseThrow();
+                var item=store.append(MESSAGES,id,"CUSTOM.ROLLING",1,new MessageDocument("순차","시험",true,false,
+                        List.of()),null,VersionState.APPROVED,actor);
+                var change=new DeploymentPlan.Change(id,item.version(),MESSAGES.kind(),item.code(),
+                        item.document().name(),MESSAGES.menu(),true);
+                return coordinator.request("TEST",actor,new DeploymentPlan(DeploymentPlan.Cause.APPLY,"순차 전환",
+                        List.of(change),null,null,null,DeploymentPlan.Mode.ROLLING),null);
+            });
+            assertEquals(NodeResult.PENDING,nodes.read(first).state());
+            assertNull(nodes.read(second).state());
+            nodes.prepared(second,job);
+            nodes.prepared(first,job);
+            coordinator.advance("TEST");
+            var active=releases.active("TEST");
+            assertEquals(previous.generation()+1,active.generation());
+            assertEquals(previous.release(),nodes.read(second).release());
+            var digest=db.sql("SELECT encode(digest,'hex') FROM operation_job WHERE job_id=:id").param("id",job)
+                    .query(String.class).single();
+            assertFalse(nodes.applied(third,active.release(),active.generation(),digest,List.of(MESSAGES.menu())));
+            assertTrue(nodes.applied(first,active.release(),active.generation(),digest,List.of(MESSAGES.menu())));
+            coordinator.advance("TEST");
+            assertNull(nodes.read(second).state());
+            db.sql("UPDATE node_instance SET ready=true,state='READY',heartbeat_at=clock_timestamp() WHERE node_id=:node")
+                    .param("node",first.id()).update();
+            coordinator.advance("TEST");
+            assertEquals(NodeResult.PENDING,nodes.read(second).state());
+            nodes.failed(second,job,"INVALID","준비 실패");
+            coordinator.advance("TEST");
+            assertEquals("PARTIAL",db.sql("SELECT state FROM operation_job WHERE job_id=:id").param("id",job)
+                    .query(String.class).single());
+            assertEquals(active.release(),nodes.read(first).release());
+            assertEquals(previous.release(),nodes.read(second).release());
+            assertEquals(previous.release(),nodes.read(third).release());
+            var restarted=new NodeIdentity(third.id(),third.name(),UUID.randomUUID(),2);
+            db.sql("UPDATE node_instance SET boot_id=:boot WHERE node_id=:node")
+                    .param("boot",restarted.boot()).param("node",third.id()).update();
+            assertEquals(previous.release(),nodes.read(restarted).release());
+            assertTrue(RollingDeployment.unfinished(db,"TEST"));
+        }
+    }
 }

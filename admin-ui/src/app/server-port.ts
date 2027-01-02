@@ -4,6 +4,8 @@ import {accountDetail} from '../features/admin-accounts/model/account-detail';
 import {roleGroupApi} from '../features/admin-accounts/api/role-group-api';
 import {transferApi, transferList} from '../features/transfer';
 import {adapterApi, adapterList} from '../features/adapters';
+import {screens} from './router/catalog';
+import {pendingDeploymentApi,pendingList} from '../features/deployment-history/api/pending-deployment-api';
 import {deploymentHistoryApi,deploymentList} from '../features/deployment-history/api/deployment-history-api';
 import {tradeCandidateApi, tradeList} from '../features/api-approval/api/trade-candidate-api';
 import {approvalList, tradeApprovalApi} from '../features/api-approval/api/trade-approval-api';
@@ -24,6 +26,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
   let environment = '';
   let rights = new Set<string>();
   const allowed = (key: string) => rights.has(key);
+  const pending=pendingList(id=>screens.find(s=>s.id===id)?.title ?? id);
   const preferences = new TablePreferenceApi(http);
   let sessionEpoch = 0;
   const bind = async (user: Session | null) => {
@@ -93,6 +96,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
         role:(c.receiving ? familyChannels.HTTP.in : familyChannels.HTTP.out)[1],receiving:c.receiving,preferred:c.preferred,inspect:c.inspect}));
     },
     transfer: transferApi(http),
+    pendingDeployment:pendingDeploymentApi(http,pending),
     deployments: deploymentHistoryApi(http,()=>environment),
     trades: tradeCandidateApi(http),
     approvals: tradeApprovalApi(http),
@@ -100,7 +104,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
       'deployment-history':deploymentList,adapters:adapterList,apis:tradeList,'api-requests':approvalList(true),
       'admin-accounts':accountList,'role-groups':groups.source,'admin-audit':audit.source}),
     pages: createPagePort(http, {
-      'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
+      'sync-management':pending,'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
       'admin-accounts': accountList, 'role-groups': groups.source, 'admin-audit': audit.source
     }),
     historyContext: audit.historyContext,

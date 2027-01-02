@@ -274,7 +274,7 @@ export class ScreenPage extends React.Component<Props, State> {
         <ScreenList
           props={this.props} state={this.state} update={this.setState.bind(this)}
           open={this.open} can={this.can} load={this.load} deploymentFor={this.deploymentFor}
-          applyHistory={this.applyHistory} remote={this.remote && {total: this.state.total, ability: this.remote.ability, onQuery: this.ask}} openWorkbook={this.openWorkbook}
+          appliedQuery={this.remote?.appliedQuery} applyHistory={this.applyHistory} remote={this.remote && {total: this.state.total, ability: this.remote.ability, onQuery: this.ask}} openWorkbook={this.openWorkbook}
           startException={this.startException} exportIds={this.exportIds}
         />
         {this.state.exportAsk && (

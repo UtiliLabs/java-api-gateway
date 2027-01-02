@@ -4,6 +4,8 @@ import io.utililabs.jag.audit.*;
 import io.utililabs.jag.configuration.deployment.ActivationCoordinator;
 import io.utililabs.jag.configuration.deployment.DeploymentPlan;
 import io.utililabs.jag.configuration.revision.ReleaseReader;
+import io.utililabs.jag.configuration.revision.RevisionStore;
+import io.utililabs.jag.configuration.revision.VersionState;
 import io.utililabs.jag.configuration.revision.ReleaseStore;
 import io.utililabs.jag.shared.*;
 import java.util.*;
@@ -16,13 +18,15 @@ public final class RollbackService {
     private final ManagementGuard guard;
     private final ReleaseStore releases;
     private final ReleaseReader reader;
+    private final RevisionStore revisions;
     private final ConfigurationAuthority authority;
     private final ActivationCoordinator coordinator;
     private final AdministrationAudit audit;
 
     /** 변경 가드 및 설정 저장과 같은 DB 트랜잭션을 쓴다. */
     public RollbackService(JdbcClient db,ManagementGuard guard,ReleaseStore releases,ReleaseReader reader,
-                           ConfigurationAuthority authority,ActivationCoordinator coordinator,AdministrationAudit audit) {
+                           ConfigurationAuthority authority,ActivationCoordinator coordinator,AdministrationAudit audit,RevisionStore revisions) {
+        this.revisions=revisions;
         this.db=db;
         this.guard=guard;
         this.releases=releases;
@@ -40,7 +44,7 @@ public final class RollbackService {
     public record Command(long current,long target,boolean checked,String reason,char[] password) {
         @Override public String toString() { return "설정 복구 확인"; }
     }
-    private record Prepared(Impact impact,List<DeploymentPlan.Change> changes) {}
+    private record Prepared(Impact impact,RollbackPlan.Difference difference) {}
     private record Source(UUID release,long generation) {}
 
     /** 운영 중인 구성과 과거에 모든 대상이 확인한 구성의 차이를 읽는다. 저장·적용하지 않는다. */
@@ -63,16 +67,28 @@ public final class RollbackService {
                 if (pointer.generation()!=command.current()) throw SafeFailure.conflict();
                 var prepared = prepare(actor,job,pointer);
                 if (prepared.impact().target()!=command.target()) throw SafeFailure.conflict();
-                var plan = DeploymentPlan.waiting(DeploymentPlan.Cause.ROLLBACK,reason,prepared.changes());
+                var plan = DeploymentPlan.waiting(DeploymentPlan.Cause.ROLLBACK,reason,restoreVersions(actor,prepared));
                 var deployment = coordinator.request(actor.environment(),actor.userId(),plan,job);
                 audit.record(actor,AuditEntry.of(AuditAction.ROLLBACK,"deployment-history",job,job.toString())
                         .reason(reason).linked(null,null,deployment).summary("현재 세대 "+pointer.generation()+
-                                "에서 "+command.target()+"세대 내용으로 복구 요청 · "+prepared.changes().size()+"건"));
+                                "에서 "+command.target()+"세대 내용으로 복구 요청 · "+prepared.difference().changes().size()+"건"));
                 return deployment;
             });
         } finally {
             Arrays.fill(command.password(),(char)0);
         }
+    }
+
+    /** 과거 버전은 불변이다. 새 세대에서 그대로 참조해 실패한 복구가 승인 후보를 만들지 않게 한다. */
+    private List<DeploymentPlan.Change> restoreVersions(ManagementActor actor,Prepared prepared) {
+        for (var change : prepared.difference().changes()) {
+            var head = revisions.lock(actor.environment(),change.kind(),change.code()).orElseThrow(SafeFailure::conflict);
+            if (!head.object().equals(change.object())) throw SafeFailure.conflict();
+            if (change.version()==null && !head.version().equals(head.active())
+                    && head.stage()!=VersionState.REJECTED && head.stage()!=VersionState.WITHDRAWN)
+                throw SafeFailure.conflict("CONFIG.BATCH_PENDING","복구 시 제외되는 설정에 미처리 후보가 있습니다. 후보를 먼저 정리하세요.");
+        }
+        return prepared.difference().changes();
     }
 
     private Prepared prepare(ManagementActor actor,UUID job,ReleaseStore.Active pointer) {
@@ -97,6 +113,6 @@ public final class RollbackService {
         var affected = CandidateGraph.impacted(active,difference.changes().stream().map(DeploymentPlan.Change::object).toList());
         var impact = new Impact(job,pointer.generation(),source.generation(),visible,
                 difference.changes().size()-visible.size(),affected.size());
-        return new Prepared(impact,difference.changes());
+        return new Prepared(impact,difference);
     }
 }

@@ -23,17 +23,21 @@ final class NodeAssignments {
     /** 운영 버전과 이 인스턴스가 준비해야 할 후보를 한 번에 읽는다. */
     Assignment read(NodeIdentity node) {
         return db.sql("""
-                SELECT a.snapshot_id, a.generation, j.job_id, CAST(j.payload ->> 'release' AS uuid) AS candidate, s.status,
+                SELECT assigned.snapshot_id, assigned.generation, j.job_id, CAST(j.payload ->> 'release' AS uuid) AS candidate,
+                       CASE WHEN j.node_id IS NULL OR j.node_id=:node THEN s.status END AS status,
                        n.node_id IS NOT NULL AS owner,
-                       COALESCE(n.applied_generation = a.generation AND n.applied_snapshot_id = a.snapshot_id, false) AS confirmed,
+                       COALESCE(n.applied_generation = assigned.generation AND n.applied_snapshot_id = assigned.snapshot_id, false) AS confirmed,
                        COALESCE(j.expires_at <= clock_timestamp(), false) AS expired,
                        COALESCE((SELECT CAST(CAST(safe_value AS text) AS bigint) FROM system_setting
                                   WHERE setting_key = 'recovery.epoch'), 0) AS epoch
                   FROM active_release a
                   LEFT JOIN node_instance n ON n.environment = a.environment AND n.node_id = :node AND n.boot_id = :boot
+                """ + AssignedRelease.JOIN + """
                   LEFT JOIN operation_job j ON j.kind = 'SYNC' AND j.scope = a.environment AND j.state = 'RUNNING'
-                  LEFT JOIN LATERAL (SELECT min(status) AS status FROM node_deployment_status
-                                      WHERE job_id = j.job_id AND node_id = :node AND boot_id = :boot) s ON true
+                  LEFT JOIN LATERAL (SELECT
+                """ + NodeResult.STATE + """
+                                      AS status FROM node_deployment_status s
+                                      WHERE s.job_id = j.job_id AND s.node_id = :node AND s.boot_id = :boot) s ON true
                  WHERE a.environment = :env
                 """).param("node", node.id()).param("boot", node.boot()).param("env", environment)
                 .query((row, n) -> new Assignment(row.getObject("snapshot_id", UUID.class), row.getLong("generation"),
@@ -61,7 +65,7 @@ final class NodeAssignments {
                    AND EXISTS (SELECT 1 FROM node_instance WHERE node_id = :node AND boot_id = :boot
                                AND lease_until > clock_timestamp())
                    AND EXISTS (SELECT 1 FROM operation_job WHERE job_id = :job AND state = 'RUNNING'
-                               AND expires_at > clock_timestamp())
+                               AND (node_id IS NULL OR node_id=:node) AND expires_at > clock_timestamp())
                 """).param("state", state.name()).param("reason", reason, Types.VARCHAR).param("error", error, Types.VARCHAR)
                 .param("failed", state == NodeResult.FAILED).param("job", job).param("node", node.id())
                 .param("boot", node.boot()).update();
@@ -72,11 +76,14 @@ final class NodeAssignments {
         // 운영 세대, 다음 노드 순서로 잠가 전환과 교착하지 않는다. 세 기록은 함께 확정하거나 함께 취소한다.
         return Boolean.TRUE.equals(transaction.execute(status -> {
             boolean active = db.sql("""
-                    SELECT true FROM active_release a JOIN release_snapshot r ON r.snapshot_id = a.snapshot_id
-                     WHERE a.environment = :env AND a.snapshot_id = :release AND a.generation = :generation
+                    SELECT true FROM active_release a JOIN node_instance n ON n.environment=a.environment
+                          AND n.node_id=:node AND n.boot_id=:boot
+                    """ + AssignedRelease.JOIN + """
+                      JOIN release_snapshot r ON r.snapshot_id=assigned.snapshot_id
+                     WHERE a.environment = :env AND assigned.snapshot_id = :release AND assigned.generation = :generation
                        AND r.manifest_hash = decode(:digest, 'hex') FOR SHARE OF a
                     """).param("env", environment).param("release", release).param("generation", generation)
-                    .param("digest", digest).query(Boolean.class).optional().orElse(false);
+                    .param("digest", digest).param("node",node.id()).param("boot",node.boot()).query(Boolean.class).optional().orElse(false);
             if (!active) return false;
             int updated = db.sql("""
                     UPDATE node_instance SET applied_snapshot_id = :release, applied_generation = :generation,
@@ -112,7 +119,8 @@ final class NodeAssignments {
                   FROM operation_job j
                  WHERE j.job_id = s.job_id AND j.kind = 'SYNC' AND CAST(j.payload ->> 'release' AS uuid) = :release
                    AND s.target_generation = :generation AND s.target_digest = decode(:digest, 'hex')
-                   AND s.node_id = :node AND s.boot_id = :boot AND s.status IN ('RUNNING', 'UNKNOWN')
+                   AND s.node_id = :node AND s.boot_id = :boot AND s.status='RUNNING'
+                   AND (j.node_id IS NULL OR j.node_id=:node) AND j.state='RUNNING' AND j.expires_at>clock_timestamp()
                 """).param("generation", generation).param("digest", digest).param("release", release)
                 .param("node", node.id()).param("boot", node.boot()).update();
     }

@@ -294,6 +294,8 @@ public final class NodeReconciler implements SmartLifecycle {
             LOG.error("설정 버전 {}을(를) 적용하지 못했습니다.", seen.generation(), failure);
         }
         assignments.behind(node.identity(), seen.generation(), failure instanceof ConfigurationRejected ? "INVALID" : "RESOURCE");
+        // 모든 대상의 전환이 실패해도 작업 잠금이 영구히 남지 않도록 만료를 판정한다.
+        if (seen.expired()) coordinator.advance(environment);
     }
 
     private void drop() {

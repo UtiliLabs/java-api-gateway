@@ -30,6 +30,9 @@ interface Detail {
   row:DeploymentRecord;
   current:number;
   rollbackTo?:number;
+  retryOf?:string;
+  retryable:boolean;
+  mode:'ALL'|'ROLLING';
   nodes:{id:string;boot:string;state:DeploymentState;observed?:string;durationMs?:number;reason?:string}[];
 }
 
@@ -37,18 +40,25 @@ interface Detail {
 export function deploymentHistoryApi(http:AdminHttp,environment:()=>string):DeploymentHistoryPort {
   return {
     async read(id) {
-      const {row:r,current,rollbackTo,nodes}=await http.get<Detail>(route`deployments/${id}/history`);
+      const {row:r,current,rollbackTo,retryOf,retryable,nodes,mode}=await http.get<Detail>(route`deployments/${id}/history`);
       const version=String(r.version ?? '—');
-      return {record:r,current,evidence:{
-        id:r.id,version,environment:environment(),sample:false,changes:r.changes,
-        kind:rollbackTo!=null?'ROLLBACK':'APPLY',rollbackTo:rollbackTo!=null?String(rollbackTo):undefined,
+      return {record:r,current,retryable,evidence:{
+        id:r.id,version,mode,environment:environment(),sample:false,changes:r.changes,
+        kind:retryOf?'RETRY':rollbackTo!=null?'ROLLBACK':'APPLY',retryOf,rollbackTo:rollbackTo!=null?String(rollbackTo):undefined,
         requestedBy:r.owner,requestedAt:new Date(r.requested).toISOString(),
         fromVersion:r.version!=null?String(r.version-1):undefined,
         targets:nodes.map(({id,boot})=>({id,boot})),
-        results:nodes.map(n=>({...n,targetVersion:version,verified:n.state!=='UNKNOWN',
+        results:nodes.map((n,index)=>({...n,order:mode==='ROLLING'?index+1:undefined,targetVersion:version,verified:n.state!=='UNKNOWN',
           actualVersion:n.state==='APPLIED'?version:undefined,
           appliedAt:n.state==='APPLIED' && n.observed?new Date(n.observed).toISOString():undefined}))
       }};
+    },
+    retryTargets:id=>http.get(route`deployments/${id}/retry`),
+    async retry(id,expected,reason,requestId) {
+      const receipt=await http.send<{deployment:string}>('POST',route`deployments/${id}/retry`,
+        {expected,reason},{requestId});
+      if (!receipt?.deployment) throw Error('재적용 결과를 다시 확인하세요.');
+      return receipt.deployment;
     },
     impact:id=>http.get(route`deployments/${id}/rollback`),
     async restore({source,current,target},reason,password,requestId) {

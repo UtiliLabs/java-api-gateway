@@ -23,6 +23,11 @@ final class DeploymentLedger {
         // 롤백은 확인한 세대 전체가 기준이다. 앞선 작업 뒤에 대기시키면 중간 변경을 조용히 누락할 수 있다.
         if (plan.cause()==DeploymentPlan.Cause.ROLLBACK && (running(environment).isPresent() || waiting(environment).isPresent()))
             throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.BUSY","진행 중인 적용이 끝나면 다시 확인하세요.");
+        if (plan.mode()==DeploymentPlan.Mode.ROLLING && (running(environment).isPresent() || waiting(environment).isPresent()))
+            throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.BUSY","순차 적용 전 다른 적용 작업을 마쳐야 합니다.");
+        // 다른 저장이 미전환 노드를 건너뛰지 않게 한다. 복구와 미확인 재적용은 별도 경로로 허용한다.
+        if (plan.cause()!=DeploymentPlan.Cause.ROLLBACK && RollingDeployment.unfinished(db,environment))
+            throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.ROLLING_INCOMPLETE","순차 적용을 마치거나 이전 정상 구성으로 복구하세요.");
         boolean busy = db.sql("""
                 SELECT EXISTS (SELECT 1 FROM operation_job j
                     CROSS JOIN LATERAL jsonb_array_elements(j.payload->'changes') AS c(item)
@@ -66,6 +71,15 @@ final class DeploymentLedger {
         return id;
     }
 
+    /** 확인 후 대상의 신규 참여·만료가 발생한 경우 다른 인스턴스 집합을 그대로 적용하지 않는다. */
+    List<ActivationCoordinator.Destination> requested(UUID job) {
+        return db.sql("""
+                SELECT DISTINCT n.node_name,s.boot_id FROM node_deployment_status s
+                  JOIN node_instance n ON n.node_id=s.node_id WHERE s.job_id=:job ORDER BY n.node_name
+                """).param("job",job).query((r,i)->new ActivationCoordinator.Destination(r.getString(1),
+                        r.getObject(2,UUID.class))).list();
+    }
+
     /** 진행 중인 작업이다. 환경마다 하나뿐이다. */
     Optional<Job> running(String environment) {
         return first(environment, JobState.RUNNING);
@@ -78,24 +92,28 @@ final class DeploymentLedger {
 
     private Optional<Job> first(String environment, JobState state) {
         return db.sql("""
-                SELECT job_id, payload, expires_at <= clock_timestamp() AS expired FROM operation_job
+                SELECT job_id, payload, node_id, expires_at <= clock_timestamp() AS expired FROM operation_job
                  WHERE kind = :kind AND scope = :env AND state = :state ORDER BY created_at, job_id LIMIT 1
                 """).param("kind", KIND).param("env", environment).param("state", state.name())
                 .query((row, n) -> new Job(row.getObject("job_id", UUID.class),
-                        JsonMapper.shared().readValue(row.getString("payload"), DeploymentPlan.class), row.getBoolean("expired")))
+                        JsonMapper.shared().readValue(row.getString("payload"), DeploymentPlan.class), row.getBoolean("expired"),row.getObject("node_id",UUID.class)))
                 .optional();
     }
 
     /** 설정을 적재하고 살아 있는 인스턴스다. 기동 중인 인스턴스는 운영 버전을 따라오므로 대상에 넣지 않는다. */
     List<Target> targets(String environment, boolean gatewayOnly) {
+        return targets(environment,gatewayOnly,true);
+    }
+
+    List<Target> targets(String environment,boolean gatewayOnly,boolean lock) {
         return db.sql("""
-                SELECT node_id, boot_id FROM node_instance
+                SELECT node_id, boot_id, node_name FROM node_instance
                  WHERE environment = :env AND lease_until > clock_timestamp() AND applied_generation IS NOT NULL
                    AND boot_id IS NOT NULL AND (NOT :gatewayOnly OR service_port IS NOT NULL)
-                 ORDER BY node_name FOR SHARE
-                """).param("env", environment).param("gatewayOnly", gatewayOnly)
+                 ORDER BY node_name
+                """+(lock ? " FOR SHARE" : "")).param("env", environment).param("gatewayOnly", gatewayOnly)
                 .query((row, n) -> new Target(row.getObject("node_id", UUID.class),
-                        row.getObject("boot_id", UUID.class))).list();
+                        row.getObject("boot_id", UUID.class),row.getString("node_name"))).list();
     }
 
     void begin(UUID job, DeploymentPlan plan, byte[] digest, Collection<Target> targets, int seconds) {
@@ -105,13 +123,19 @@ final class DeploymentLedger {
                  WHERE job_id = :id
                 """).param("plan", JsonMapper.shared().writeValueAsString(plan)).param("digest", digest)
                 .param("seconds", seconds).param("id", job).update();
+        boolean rolling=plan.mode()==DeploymentPlan.Mode.ROLLING;
+        if (rolling) db.sql("UPDATE operation_job SET node_id=:node WHERE job_id=:id")
+                .param("node",targets.iterator().next().node()).param("id",job).update();
         for (var target : targets) {
+            boolean switchOnly=plan.cause()==DeploymentPlan.Cause.RETRY
+                    && (!rolling || RollingDeployment.switched(db,job,target.node()));
             for (String menu : plan.menus()) {
                 db.sql("""
                         INSERT INTO node_deployment_status (job_id, node_id, boot_id, domain_code, attempt_no,
                                                             target_generation, target_digest, status, requested_at)
-                        VALUES (:job, :node, :boot, :menu, 1, :generation, :digest, 'PENDING', clock_timestamp())
+                        VALUES (:job, :node, :boot, :menu, 1, :generation, :digest, :initial, clock_timestamp())
                         """).param("job", job).param("node", target.node()).param("boot", target.boot()).param("menu", menu)
+                        .param("initial",switchOnly ? "RUNNING" : "PENDING")
                         .param("generation", plan.from() + 1).param("digest", digest).update();
             }
         }
@@ -120,13 +144,17 @@ final class DeploymentLedger {
     /** 대상별 결과다. 한 인스턴스의 영역들은 함께 바뀌므로 하나로 본다. 하트비트가 끊기거나 다시 기동한 대상은 떠난 것으로 본다. */
     List<Result> results(UUID job) {
         return db.sql("""
-                SELECT s.node_id, min(s.status) AS status, min(s.reason_code) AS reason, min(s.safe_error) AS error,
+                SELECT s.node_id, bool_and(n.ready AND n.state='READY' AND n.heartbeat_at>=s.acked_at
+                            AND n.applied_generation=s.target_generation) IS TRUE AS healthy,
+                """ + NodeResult.STATE + """
+                       AS status, min(s.reason_code) AS reason, min(s.safe_error) AS error,
                        bool_or(n.boot_id IS DISTINCT FROM s.boot_id OR n.lease_until IS NULL OR n.lease_until <= clock_timestamp()) AS gone
-                  FROM node_deployment_status s LEFT JOIN node_instance n ON n.node_id = s.node_id
-                 WHERE s.job_id = :job GROUP BY s.node_id
+                  FROM node_deployment_status s JOIN operation_job j ON j.job_id=s.job_id
+                  LEFT JOIN node_instance n ON n.node_id = s.node_id
+                 WHERE s.job_id = :job GROUP BY j.job_id,s.node_id,s.boot_id,n.node_name ORDER BY n.node_name
                 """).param("job", job)
                 .query((row, n) -> new Result(row.getObject("node_id", UUID.class), NodeResult.valueOf(row.getString("status")),
-                        row.getString("reason"), row.getString("error"), row.getBoolean("gone"))).list();
+                        row.getString("reason"), row.getString("error"), row.getBoolean("gone"),row.getBoolean("healthy"))).list();
     }
 
     /** 아직 답하지 않은 대상을 정리한다. 결과를 모르는 것을 실패나 성공으로 적지 않는다. */
@@ -163,9 +191,11 @@ final class DeploymentLedger {
         FAILED
     }
 
-    record Job(UUID id, DeploymentPlan plan, boolean expired) {}
+    record Job(UUID id, DeploymentPlan plan, boolean expired, UUID current) {}
 
-    record Target(UUID node, UUID boot) {}
+    record Target(UUID node, UUID boot, String name) {
+        Target(UUID node,UUID boot) { this(node,boot,null); }
+    }
 
-    record Result(UUID node, NodeResult state, String reason, String error, boolean gone) {}
+    record Result(UUID node, NodeResult state, String reason, String error, boolean gone,boolean healthy) {}
 }

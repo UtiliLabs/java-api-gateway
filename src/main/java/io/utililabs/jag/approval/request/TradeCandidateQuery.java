@@ -1,5 +1,6 @@
 package io.utililabs.jag.approval.request;
 
+import io.utililabs.jag.configuration.ConfigurationRows;
 import io.utililabs.jag.shared.excel.ListReport;
 import io.utililabs.jag.shared.excel.ExcelTable;
 import static io.utililabs.jag.shared.excel.ListReport.column;
@@ -20,8 +21,9 @@ import tools.jackson.databind.json.JsonMapper;
 /** 거래 등록의 최신 작성본과 실제 운영본을 따로 읽는다. 신청 이력과 달리 설정 하나당 한 행이다. */
 public final class TradeCandidateQuery implements ListReport<TradeCandidateQuery.Row> {
     private static final String FROM = """
-            config_object o JOIN LATERAL (SELECT * FROM config_version x WHERE x.object_id=o.object_id
-                ORDER BY revision DESC LIMIT 1) v ON true
+            config_object o JOIN LATERAL (
+            """ + ConfigurationRows.LATEST + """
+                ) v ON true
             LEFT JOIN config_version live ON live.version_id=o.current_version_id
             """;
     private static final String FILTER = "o.object_type='TRADE' AND o.state<>'RETIRED' AND o.environment=:env";
