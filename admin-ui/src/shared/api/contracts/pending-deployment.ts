@@ -41,7 +41,10 @@ export interface PendingDeploymentPort {
   group(row:Row):PendingGroup|undefined;
   filters(query:ListQuery):Record<string,string[]>;
   preview(scope:PendingScope):Promise<DeploymentPreview>;
-  execute(scope:PendingScope,plan:DeploymentPreview,reason:string,requestId:string,mode:'ALL'|'ROLLING'):
+  execute(scope:PendingScope,plan:DeploymentPreview,reason:string,requestId:string,mode:'ALL'|'ROLLING',schedule?:DeploymentSchedule):
     Promise<{deployment?:string;approval?:string;cancelled:boolean}|undefined>;
   result(requestId:string):Promise<boolean>;
 }
+
+/** 현지 시각과 관리자가 선택한 공통 시간대 코드를 함께 전송한다. */
+export interface DeploymentSchedule {local:string;zone:string}

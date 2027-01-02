@@ -1,6 +1,6 @@
 package io.utililabs.jag.approval.request;
 
-import io.utililabs.jag.configuration.deployment.DeploymentPlan.Mode;
+import io.utililabs.jag.configuration.DeploymentPolicy.Mode;
 import tools.jackson.databind.JsonNode;
 import io.utililabs.jag.configuration.ConfigurationType;
 import io.utililabs.jag.configuration.ConfigurationKind;

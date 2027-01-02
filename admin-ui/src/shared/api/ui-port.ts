@@ -54,6 +54,7 @@ export interface ApiReference {
 }
 /** 관리 화면이 의존하는 업무별 포트의 조립 계약이다. 구현과 검토용 대역은 외부에서 주입한다. */
 export interface UiPort {
+  readonly instanceSettings?: import('./contracts/instance-settings').InstanceSettingsPort;
   readonly pendingDeployment?: import('./contracts/pending-deployment').PendingDeploymentPort;
   readonly deployments?: import('./contracts/deployment-history').DeploymentHistoryPort;
   readonly review: boolean;

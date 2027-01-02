@@ -76,7 +76,8 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
         ? shown.map(r => eventDisplay(r, history))
         : shown;
   const candidates = screen.id === 'apis' && port.trades;
-  const displayColumns = applying ? ['신청 ID','메뉴','설정 ID','이름','승인 구분','변경 사유','승인일시','상태'] : candidates ? [...screen.columns, '사용 상태', '진행 단계'] : trade ? transactionColumns : deployment ? deploymentColumns : screen.columns;
+  const instances=screen.id==='instances' && !!port.instanceSettings;
+  const displayColumns = instances ? [...screen.columns,'목표 버전','상태 보고일시'] : applying ? ['신청 ID','메뉴','설정 ID','이름','승인 구분','변경 사유','승인일시','상태'] : candidates ? [...screen.columns, '사용 상태', '진행 단계'] : trade ? transactionColumns : deployment ? deploymentColumns : screen.columns;
   // 이력 화면의 추가 조건은 표시 열 + DB 저장 등록일시 열(마지막)에 결박한다.
   const historyFields = isHistory(screen.id) ? historyExtraFields(screen.id, [...displayColumns, '등록일시']) : undefined;
   const metadataFor = (row: Row) =>
@@ -228,7 +229,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
           hideSearch={!!historyFields}
           externalConditions={historyFields ? state.historyExtra : undefined}
           initialConditions={historyFields ? undefined : listConditions(props)}
-          filters={applying ? [{column:6,label:'승인일시',kind:'datetimeRange'}] : screen.id === 'adapters' && port.adapters ? screen.filters?.map(f => f.column === 3 ? {...f,codeGroup: 'CHANNEL_STATE' as const} : f) : candidates ? [...(screen.filters ?? []),
+          filters={instances ? [...(screen.filters??[]),{column:10,label:'상태 보고일시',kind:'datetimeRange'}] : applying ? [{column:6,label:'승인일시',kind:'datetimeRange'}] : screen.id === 'adapters' && port.adapters ? screen.filters?.map(f => f.column === 3 ? {...f,codeGroup: 'CHANNEL_STATE' as const} : f) : candidates ? [...(screen.filters ?? []),
             {column: 6, label: '응답 제한 시간', kind: 'numberRange'},
             {column: 7, label: '사용 상태', kind: 'select', codeGroup: 'USE_STATE'},
             {column: 8, label: '진행 단계', kind: 'select', codeGroup: 'CANDIDATE_STAGE'}]

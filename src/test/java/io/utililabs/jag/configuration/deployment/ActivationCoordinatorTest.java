@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.deployment;
 
+import io.utililabs.jag.configuration.DeploymentPolicy;
 import io.utililabs.jag.configuration.NodeIdentity;
 import io.utililabs.jag.configuration.PostgresInstallation;
 import io.utililabs.jag.configuration.catalog.MessageDocument;
@@ -29,6 +30,41 @@ class ActivationCoordinatorTest {
                 """).param("node", node.id()).param("name", name).param("boot", node.boot())
                 .param("gateway", gateway).update();
         return node;
+    }
+
+    @Test
+    void reloadRequiresTheExactCommandAndBootWithoutAdvancingGeneration() throws SQLException {
+        try (var pg=new PostgresInstallation()) {
+            pg.install(false,false,()->{});
+            var db=pg.owner();
+            var releases=new ReleaseStore(db);
+            var active=releases.active("TEST");
+            var node=join(db,"RELOAD",true);
+            var actor=db.sql("SELECT user_id FROM admin_user").query(UUID.class).single();
+            var digest=db.sql("SELECT manifest_hash FROM release_snapshot WHERE snapshot_id=:id")
+                    .param("id",active.release()).query(byte[].class).single();
+            var hex=java.util.HexFormat.of().formatHex(digest);
+            var changes=List.of(new DeploymentPlan.Change(node.id(),null,null,"RELOAD","RELOAD","instances",true));
+            var plan=new DeploymentPlan(DeploymentPlan.Cause.NODE_RESYNC,"재적재",changes,
+                    active.release(),active.generation()-1,active.release());
+            var coordinator=new ActivationCoordinator(db,pg.transactions(),releases);
+            var job=pg.transactions().execute(tx->{
+                releases.lock("TEST");
+                return coordinator.retry("TEST",actor,null,plan,digest,
+                        List.of(new DeploymentLedger.Target(node.id(),node.boot(),"RELOAD")));
+            });
+            var assignments=new NodeAssignments(db,"TEST",pg.transactions());
+            assertTrue(assignments.read(node).reload());
+            var old=new NodeIdentity(node.id(),"RELOAD",UUID.randomUUID(),1);
+            assertFalse(assignments.applied(old,active.release(),active.generation(),hex,List.of(),job));
+            assertTrue(assignments.applied(node,active.release(),active.generation(),hex,List.of(),UUID.randomUUID()));
+            assertTrue(assignments.read(node).reload());
+            assertTrue(assignments.applied(node,active.release(),active.generation(),hex,List.of(),job));
+            assertEquals(NodeResult.SUCCESS,assignments.read(node).state());
+            coordinator.advance("TEST");
+            assertEquals(active,releases.active("TEST"));
+            assertFalse(assignments.read(node).reload());
+        }
     }
 
     @Test
@@ -167,7 +203,7 @@ class ActivationCoordinatorTest {
                 var change=new DeploymentPlan.Change(id,item.version(),MESSAGES.kind(),item.code(),
                         item.document().name(),MESSAGES.menu(),true);
                 return coordinator.request("TEST",actor,new DeploymentPlan(DeploymentPlan.Cause.APPLY,"순차 전환",
-                        List.of(change),null,null,null,DeploymentPlan.Mode.ROLLING),null);
+                        List.of(change),null,null,null,DeploymentPolicy.Mode.ROLLING),null);
             });
             assertEquals(NodeResult.PENDING,nodes.read(first).state());
             assertNull(nodes.read(second).state());

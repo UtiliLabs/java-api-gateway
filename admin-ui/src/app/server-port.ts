@@ -5,6 +5,7 @@ import {roleGroupApi} from '../features/admin-accounts/api/role-group-api';
 import {transferApi, transferList} from '../features/transfer';
 import {adapterApi, adapterList} from '../features/adapters';
 import {screens} from './router/catalog';
+import {instanceSettingsApi,instanceList} from '../features/deployment-history/api/instance-settings-api';
 import {pendingDeploymentApi,pendingList} from '../features/deployment-history/api/pending-deployment-api';
 import {deploymentHistoryApi,deploymentList} from '../features/deployment-history/api/deployment-history-api';
 import {tradeCandidateApi, tradeList} from '../features/api-approval/api/trade-candidate-api';
@@ -96,15 +97,16 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
         role:(c.receiving ? familyChannels.HTTP.in : familyChannels.HTTP.out)[1],receiving:c.receiving,preferred:c.preferred,inspect:c.inspect}));
     },
     transfer: transferApi(http),
+    instanceSettings:instanceSettingsApi(http),
     pendingDeployment:pendingDeploymentApi(http,pending),
     deployments: deploymentHistoryApi(http,()=>environment),
     trades: tradeCandidateApi(http),
     approvals: tradeApprovalApi(http),
     excel: listReportApi(http,{
-      'deployment-history':deploymentList,adapters:adapterList,apis:tradeList,'api-requests':approvalList(true),
+      instances:instanceList,'deployment-history':deploymentList,adapters:adapterList,apis:tradeList,'api-requests':approvalList(true),
       'admin-accounts':accountList,'role-groups':groups.source,'admin-audit':audit.source}),
     pages: createPagePort(http, {
-      'sync-management':pending,'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
+      instances:instanceList,'sync-management':pending,'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
       'admin-accounts': accountList, 'role-groups': groups.source, 'admin-audit': audit.source
     }),
     historyContext: audit.historyContext,

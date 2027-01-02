@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public final class PendingConfiguration {
     private final ConfigurationAuthority authority;
     private final DocumentCodec codec;
+    private final ReleaseStore releases;
     private final ReleaseReader reader;
     private final RevisionStore revisions;
     private final ActivationCoordinator coordinator;
@@ -18,13 +19,38 @@ public final class PendingConfiguration {
 
     /** 승인과 관리 저장이 같은 설정 버전·실행 엔진을 사용한다. */
     public PendingConfiguration(ConfigurationAuthority authority,DocumentCodec codec,ReleaseReader reader,
-                                RevisionStore revisions,ActivationCoordinator coordinator,JdbcClient db) {
+                                RevisionStore revisions,ActivationCoordinator coordinator,JdbcClient db,ReleaseStore releases) {
         this.authority=authority;
+        this.releases=releases;
         this.codec=codec;
         this.reader=reader;
         this.revisions=revisions;
         this.coordinator=coordinator;
         this.db=db;
+    }
+
+    /** 승인에서 변경 직전 대조할 불변 운영 기준이다. */
+    public record Basis(UUID release,long generation) {}
+    /** 인스턴스 이름과 기동을 동시에 고정한다. */
+    public record Destination(String name,UUID boot) {}
+
+    /** 실행 시 신청과 개별 설정에 앞서 환경 잠금을 획득한다. */
+    public Basis begin(ManagementActor actor,boolean lock) {
+        var pointer=lock ? releases.lock(actor.environment()) : releases.active(actor.environment());
+        return new Basis(pointer.release(),pointer.generation());
+    }
+
+    /** 실제로 배정할 대상만 반환한다. 관리 전용 노드는 업무 설정의 재적재 대상에서 제외한다. */
+    public List<Destination> destinations(ManagementActor actor,Prepared config,boolean lock) {
+        if (config.changes().isEmpty()) return List.of();
+        return coordinator.destinations(actor.environment(),config.changes().stream().anyMatch(DeploymentPlan.Change::gateway),lock)
+                .stream().map(t->new Destination(t.name(),t.boot())).toList();
+    }
+
+    /** 확인한 기동과 배정된 기동이 다르면 접수를 취소한다. */
+    public void requireDestinations(UUID job,List<Destination> expected) {
+        coordinator.requireDestinations(job,expected.stream()
+                .map(t->new ActivationCoordinator.Destination(t.name(),t.boot())).toList());
     }
 
     /** 서버가 권한과 승인 묶음을 확인한 후 넘기는 항목이다. 폐기 요청만 version이 비어 있다. */
@@ -34,8 +60,8 @@ public final class PendingConfiguration {
     public record Prepared(List<DeploymentPlan.Change> changes,List<UUID> changedReferences,int affected,List<String> rollingBlockers) {}
 
     /** 잠금 순서는 환경, 신청, 객체 순이다. 취소는 구성 컴파일이 실패한 경우에도 허용한다. */
-    public Prepared prepare(ManagementActor actor,ReleaseStore.Active active,List<Expected> expected,boolean cancel,boolean lock) {
-        var base=cancel ? null : authority.base(active);
+    public Prepared prepare(ManagementActor actor,Basis active,List<Expected> expected,boolean cancel,boolean lock) {
+        var base=cancel ? null : authority.base(new ReleaseStore.Active(active.release(),active.generation()));
         var items=cancel ? null : new HashMap<>(base.items());
         var changes=new ArrayList<DeploymentPlan.Change>();
         var ids=new HashSet<UUID>();
@@ -91,10 +117,28 @@ public final class PendingConfiguration {
     }
 
     /** 참조가 승인 때와 같은 경우만 한 번의 전환으로 요청한다. */
-    public UUID apply(ManagementActor actor,Prepared prepared,String reason,DeploymentPlan.Mode mode) {
+    public UUID apply(ManagementActor actor,Prepared prepared,String reason,DeploymentPolicy.Mode mode) {
         if (prepared.changes().isEmpty() || !prepared.changedReferences().isEmpty()) throw SafeFailure.conflict();
         return coordinator.request(actor.environment(),actor.userId(),
                 new DeploymentPlan(DeploymentPlan.Cause.APPLY,reason,prepared.changes(),null,null,null,mode),null);
+    }
+
+    /** 시각·시간대·승인 근거만 추가로 보관한다. 요청자가 지정한 임의 버전을 사용하지 않는다. */
+    public UUID reserve(ManagementActor actor,Prepared prepared,DeploymentPolicy.Mode mode,String reason,
+                        java.time.OffsetDateTime execution,String zone,String evidence) {
+        return coordinator.reserve(actor.environment(),actor.userId(),scheduled(actor,prepared,mode,reason),execution,zone,evidence);
+    }
+
+    /** 예약 당시와 동일한 운영 기준과 변경인지 비교하고 원래 작업 번호로 실행한다. */
+    public void startReserved(ManagementActor actor,UUID job,Prepared prepared,DeploymentPolicy.Mode mode,String reason) {
+        coordinator.startReserved(job,actor.environment(),actor.userId(),scheduled(actor,prepared,mode,reason));
+    }
+
+    private DeploymentPlan scheduled(ManagementActor actor,Prepared config,DeploymentPolicy.Mode mode,String reason) {
+        if (config.changes().isEmpty() || !config.changedReferences().isEmpty() ||
+                mode==DeploymentPolicy.Mode.ROLLING && !config.rollingBlockers().isEmpty()) throw SafeFailure.conflict();
+        var current=releases.active(actor.environment());
+        return new DeploymentPlan(DeploymentPlan.Cause.APPLY,reason,config.changes(),current.release(),current.generation(),null,mode);
     }
 
     /** 완료된 승인 기록과 운영 버전은 보존한다. 폐기 요청은 객체 수정 시각으로 이전 접수를 닫는다. */

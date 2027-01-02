@@ -9,7 +9,8 @@ import {resultSummary} from '../model/deployment-display';
 /** 상세와 같은 판정값을 사용한다. 대상이 없는 실패 작업도 완료로 표시하지 않는다. */
 export function deploymentRow(r:DeploymentRecord) {
   return [r.id,r.changes,String(r.version ?? '—'),r.owner,formatTimestamp(r.requested),
-    r.total ? resultSummary(r.total,r.done,r.failed,r.pending,r.unknown) : '대상 없음',
+    r.scheduled && ['SCHEDULED','CANCELLED'].includes(r.state)?codeName('DEPLOY_STATE',r.state)+' · '+formatTimestamp(r.scheduled):
+      r.total ? resultSummary(r.total,r.done,r.failed,r.pending,r.unknown) : '대상 없음',
     ...[r.total,r.done,r.failed,r.pending,r.unknown].map(String),codeName('DEPLOY_STATE',r.state)];
 }
 
@@ -32,6 +33,7 @@ interface Detail {
   rollbackTo?:number;
   retryOf?:string;
   retryable:boolean;
+  resync:boolean;
   mode:'ALL'|'ROLLING';
   nodes:{id:string;boot:string;state:DeploymentState;observed?:string;durationMs?:number;reason?:string}[];
 }
@@ -39,14 +41,18 @@ interface Detail {
 /** 서버에서 확인한 기동 ID와 완료 시각만 실제 적용 증거로 쓴다. */
 export function deploymentHistoryApi(http:AdminHttp,environment:()=>string):DeploymentHistoryPort {
   return {
+    async cancel(id,reason,requestId) {
+      await http.send('POST',route`deployments/${id}/cancel`,{reason},{requestId});
+    },
     async read(id) {
-      const {row:r,current,rollbackTo,retryOf,retryable,nodes,mode}=await http.get<Detail>(route`deployments/${id}/history`);
+      const {row:r,current,rollbackTo,retryOf,retryable,nodes,mode,resync}=await http.get<Detail>(route`deployments/${id}/history`);
       const version=String(r.version ?? '—');
       return {record:r,current,retryable,evidence:{
-        id:r.id,version,mode,environment:environment(),sample:false,changes:r.changes,
-        kind:retryOf?'RETRY':rollbackTo!=null?'ROLLBACK':'APPLY',retryOf,rollbackTo:rollbackTo!=null?String(rollbackTo):undefined,
+        id:r.id,version,mode,cancelled:r.state==='CANCELLED',
+        scheduledAt:['SCHEDULED','CANCELLED'].includes(r.state)?r.scheduled:undefined,environment:environment(),sample:false,changes:r.changes,
+        kind:resync?'NODE_RESYNC':retryOf?'RETRY':rollbackTo!=null?'ROLLBACK':'APPLY',retryOf,rollbackTo:rollbackTo!=null?String(rollbackTo):undefined,
         requestedBy:r.owner,requestedAt:new Date(r.requested).toISOString(),
-        fromVersion:r.version!=null?String(r.version-1):undefined,
+        fromVersion:resync||retryOf?version:r.version!=null?String(r.version-1):undefined,
         targets:nodes.map(({id,boot})=>({id,boot})),
         results:nodes.map((n,index)=>({...n,order:mode==='ROLLING'?index+1:undefined,targetVersion:version,verified:n.state!=='UNKNOWN',
           actualVersion:n.state==='APPLIED'?version:undefined,

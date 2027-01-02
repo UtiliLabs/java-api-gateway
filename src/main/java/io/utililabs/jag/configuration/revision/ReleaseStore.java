@@ -105,6 +105,16 @@ public final class ReleaseStore {
                     .param("version", change.version(), Types.OTHER).param("object", change.object())
                     .param("state", change.version() == null ? "RETIRED" : "ACTIVE").update();
         }
+        // 다른 적용이 새 운영 세대를 만들면 이전 세대에 고정한 예약을 실행할 수 없다.
+        var cancelled=db.sql("""
+                UPDATE operation_job SET state='CANCELLED',last_error='BASE_CHANGED',completed_at=clock_timestamp()
+                 WHERE scope=:env AND kind='SYNC' AND state='SCHEDULED'
+                   AND CAST(payload->>'base' AS uuid) IS DISTINCT FROM :release
+                """).param("env",environment).param("release",release).update();
+        // 운영 전환 트랜잭션에는 건별 추가 조회를 넣지 않고 취소된 작업별 사유를 이력에 보존한다.
+        if (cancelled>0) new io.utililabs.jag.audit.AdministrationAudit(db).record(environment,null,release.toString(),
+                io.utililabs.jag.audit.AuditEntry.of(io.utililabs.jag.audit.AuditAction.WITHDRAW,
+                        "deployment-history",release,release.toString()).summary("운영 세대 변경으로 예약 "+cancelled+"건 취소"));
         state(from.release(), ReleaseState.RETIRED);
         state(release, ReleaseState.ACTIVE);
         return next;

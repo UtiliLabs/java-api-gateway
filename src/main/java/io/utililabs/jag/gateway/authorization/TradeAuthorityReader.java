@@ -35,7 +35,7 @@ final class TradeAuthorityReader {
         return read.execute(status -> {
             var environment = db.sql("""
                     SELECT n.environment FROM node_instance n JOIN active_release a USING(environment)
-                    """ + io.utililabs.jag.configuration.deployment.AssignedRelease.JOIN + """
+                    """ + io.utililabs.jag.configuration.AssignedRelease.JOIN + """
                      WHERE n.node_id=:node AND n.boot_id=:boot AND n.boot_generation=:generation
                        AND n.lease_until>clock_timestamp() AND assigned.snapshot_id=:release
                        AND n.applied_snapshot_id=assigned.snapshot_id AND n.applied_generation=assigned.generation

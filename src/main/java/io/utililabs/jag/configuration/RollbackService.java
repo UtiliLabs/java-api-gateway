@@ -96,7 +96,7 @@ public final class RollbackService {
         var source = db.sql("""
                 SELECT r.snapshot_id,CAST(j.payload->>'from' AS bigint)+1 AS generation
                   FROM operation_job j JOIN release_snapshot r ON r.snapshot_id=CAST(j.payload->>'release' AS uuid)
-                 WHERE j.kind='SYNC' AND j.state='SUCCESS' AND j.scope=:env AND j.job_id=:job
+                 WHERE j.kind='SYNC' AND j.payload->>'cause'<>'NODE_RESYNC' AND j.state='SUCCESS' AND j.scope=:env AND j.job_id=:job
                    AND r.environment=:env AND r.state='RETIRED' AND r.manifest_hash=j.digest
                 """).param("job",job).param("env",actor.environment())
                 .query((row,n)->new Source(row.getObject(1,UUID.class),row.getLong(2)))

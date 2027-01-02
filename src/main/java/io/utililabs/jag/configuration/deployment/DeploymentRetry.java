@@ -70,7 +70,7 @@ public final class DeploymentRetry {
         var source=db.sql("""
                 SELECT j.payload,j.digest FROM operation_job j JOIN release_snapshot r ON r.snapshot_id=:release
                     AND r.manifest_hash=j.digest AND r.environment=j.scope
-                 WHERE j.scope=:env AND j.kind='SYNC' AND j.job_id=:job AND j.state='PARTIAL'
+                 WHERE j.scope=:env AND j.kind='SYNC' AND j.payload->>'cause'<>'NODE_RESYNC' AND j.job_id=:job AND j.state='PARTIAL'
                    AND CAST(j.payload->>'release' AS uuid)=r.snapshot_id
                    AND CAST(j.payload->>'from' AS bigint)+1=:generation
                    AND NOT EXISTS (SELECT 1 FROM operation_job later WHERE later.kind='SYNC' AND later.scope=j.scope

@@ -36,7 +36,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
             ) x
             """;
     private static final String STATE = """
-            CASE WHEN j.state='FAILED' THEN 'FAILED'
+            CASE WHEN j.state IN ('SCHEDULED','CANCELLED') THEN j.state WHEN j.state='FAILED' THEN 'FAILED'
                  WHEN j.state IN ('PENDING','RUNNING') THEN 'RUNNING'
                  WHEN j.state='PARTIAL' AND x.done>0 THEN 'PARTIAL'
                  WHEN x.failed>0 AND x.done>0 THEN 'PARTIAL'
@@ -46,7 +46,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
             """;
     private static final String VERSION = "(CAST(j.payload->>'from' AS bigint)+1)";
     private static final String SUMMARY = """
-            concat(CASE j.payload->>'cause' WHEN 'RETRY' THEN '재적용' WHEN 'ROLLBACK' THEN '롤백' WHEN 'SAVE' THEN '관리 설정 저장' ELSE '승인 적용' END,
+            concat(CASE j.payload->>'cause' WHEN 'NODE_RESYNC' THEN '재적재' WHEN 'RETRY' THEN '재적용' WHEN 'ROLLBACK' THEN '롤백' WHEN 'SAVE' THEN '관리 설정 저장' ELSE '승인 적용' END,
                    ' · ',j.payload->'changes'->0->>'code',
                    CASE WHEN jsonb_array_length(j.payload->'changes')>1 THEN
                      concat(' 외 ',jsonb_array_length(j.payload->'changes')-1,'건') ELSE '' END)
@@ -70,7 +70,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
 
     /** 목표 세대가 아직 없으면 version은 null이다. 실패한 준비 작업은 운영 세대를 바꾸지 않는다. */
     public record Row(UUID id,String changes,Long version,String owner,OffsetDateTime requested,
-                      String state,int total,int done,int failed,int pending,int unknown,String reason) {}
+                      String state,int total,int done,int failed,int pending,int unknown,String reason,OffsetDateTime scheduled,String mode) {}
     private record Entry(Row row,UUID owner) {}
 
     /** 적용 작업과 대상 결과는 같은 환경과 권한 안에서만 읽는다. */
@@ -83,22 +83,22 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
                 .and("j.scope=:env AND j.kind='SYNC'","env",actor.environment());
         if (id!=null) query.and("j.job_id=:job","job",id);
         var page = query.pageOrExport(db,"j.job_id,"+SUMMARY+","+VERSION+",j.owner,j.created_at,"+STATE+
-                ",x.total,x.done,x.failed,x.pending,x.uncertain,j.last_error",SOURCE,
+                ",x.total,x.done,x.failed,x.pending,x.uncertain,j.last_error,j.scheduled_at,COALESCE(j.payload->>'mode','ALL')",SOURCE,
                 (r,i)->new Entry(new Row(r.getObject(1,UUID.class),r.getString(2),r.getObject(3,Long.class),null,
                         r.getObject(5,OffsetDateTime.class),r.getString(6),r.getInt(7),r.getInt(8),r.getInt(9),
-                        r.getInt(10),r.getInt(11),r.getString(12)),r.getObject(4,UUID.class)),maximum);
+                        r.getInt(10),r.getInt(11),r.getString(12),r.getObject(13,OffsetDateTime.class),r.getString(14)),r.getObject(4,UUID.class)),maximum);
         var labels = directory.labels(page.items().stream().map(Entry::owner).filter(Objects::nonNull).distinct().toList());
         return page.map(e -> {
             var r=e.row();
             return new Row(r.id(),r.changes(),r.version(),e.owner()==null?"SYSTEM":labels.getOrDefault(e.owner(),"확인 불가"),
-                    r.requested(),r.state(),r.total(),r.done(),r.failed(),r.pending(),r.unknown(),r.reason());
+                    r.requested(),r.state(),r.total(),r.done(),r.failed(),r.pending(),r.unknown(),r.reason(),r.scheduled(),r.mode());
         });
     }
 
     /** 적용 성공일 때만 확인 시각과 실제 적용 버전을 표시한다. */
     public record Node(String id,UUID boot,String state,OffsetDateTime observed,Long durationMs,String reason) {}
     /** 현재 운영 세대는 페이지나 검색 결과에서 추론하지 않는다. */
-    public record Detail(Row row,long current,Long rollbackTo,UUID retryOf,boolean retryable,List<Node> nodes,String mode) {}
+    public record Detail(Row row,long current,Long rollbackTo,UUID retryOf,boolean retryable,List<Node> nodes,String mode,boolean resync) {}
 
     /** 이력 상세는 방금 선택한 작업만 다시 읽는다. */
     public Detail detail(UUID id) {
@@ -115,14 +115,14 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
             return db.sql("""
                     SELECT a.generation,CASE WHEN j.payload->>'cause'='ROLLBACK' THEN CAST(p.payload->>'from' AS bigint)+1 END,
                            CASE WHEN j.payload->>'cause'='RETRY' THEN p.job_id END,
-                           j.state='PARTIAL' AND CAST(j.payload->>'release' AS uuid)=a.snapshot_id
+                           j.state='PARTIAL' AND j.payload->>'cause'<>'NODE_RESYNC' AND CAST(j.payload->>'release' AS uuid)=a.snapshot_id
                              AND NOT EXISTS (SELECT 1 FROM operation_job child WHERE child.kind='SYNC'
-                                 AND child.parent_job_id=j.job_id),COALESCE(j.payload->>'mode','ALL')
+                                 AND child.parent_job_id=j.job_id),COALESCE(j.payload->>'mode','ALL'),j.payload->>'cause'='NODE_RESYNC'
                       FROM operation_job j JOIN active_release a ON a.environment=j.scope
                       LEFT JOIN operation_job p ON p.job_id=j.parent_job_id AND p.scope=j.scope
                      WHERE j.job_id=:job AND j.scope=:env
                     """).param("env",actor.environment()).param("job",id)
-                    .query((r,i)->new Detail(item,r.getLong(1),r.getObject(2,Long.class),r.getObject(3,UUID.class),r.getBoolean(4),nodes,r.getString(5))).single();
+                    .query((r,i)->new Detail(item,r.getLong(1),r.getObject(2,Long.class),r.getObject(3,UUID.class),r.getBoolean(4),nodes,r.getString(5),r.getBoolean(6))).single();
         });
     }
 
@@ -136,7 +136,9 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
         return List.of(column("적용 ID",40,r->r.id().toString()),column("변경 대상 및 주요 내용",48,Row::changes),
                 column("설정 버전",16,Row::version),column("적용 요청자",25,Row::owner),
                 column("요청일시",23,r->ListReport.time(r.requested().toInstant())),
-                column("적용 결과",46,r->"완료 "+r.done()+"/"+r.total()+" · 실패 "+r.failed()+" · 대기 "+r.pending()+" · 미확인 "+r.unknown()),
+                column("예약 시각",23,r->r.scheduled()==null?null:ListReport.time(r.scheduled().toInstant())),
+                column("적용 방식",20,r->label.apply("APPLY_MODE",r.mode())),column("처리 사유 코드",28,Row::reason),
+                column("적용 결과",46,r->r.total()==0?label.apply("DEPLOY_STATE",r.state()):"완료 "+r.done()+"/"+r.total()+" · 실패 "+r.failed()+" · 대기 "+r.pending()+" · 미확인 "+r.unknown()),
                 column("전체 대상",14,Row::total),column("적용 완료",14,Row::done),column("실패",12,Row::failed),
                 column("대기",12,Row::pending),column("미확인",12,Row::unknown),
                 column("현재 적용 상태",22,r->label.apply("DEPLOY_STATE",r.state())),

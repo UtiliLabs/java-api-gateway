@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.deployment;
 
+import io.utililabs.jag.configuration.DeploymentPolicy;
 import java.sql.Types;
 import java.util.Collection;
 import java.util.List;
@@ -23,7 +24,7 @@ final class DeploymentLedger {
         // 롤백은 확인한 세대 전체가 기준이다. 앞선 작업 뒤에 대기시키면 중간 변경을 조용히 누락할 수 있다.
         if (plan.cause()==DeploymentPlan.Cause.ROLLBACK && (running(environment).isPresent() || waiting(environment).isPresent()))
             throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.BUSY","진행 중인 적용이 끝나면 다시 확인하세요.");
-        if (plan.mode()==DeploymentPlan.Mode.ROLLING && (running(environment).isPresent() || waiting(environment).isPresent()))
+        if (plan.mode()==DeploymentPolicy.Mode.ROLLING && (running(environment).isPresent() || waiting(environment).isPresent()))
             throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.BUSY","순차 적용 전 다른 적용 작업을 마쳐야 합니다.");
         // 다른 저장이 미전환 노드를 건너뛰지 않게 한다. 복구와 미확인 재적용은 별도 경로로 허용한다.
         if (plan.cause()!=DeploymentPlan.Cause.ROLLBACK && RollingDeployment.unfinished(db,environment))
@@ -36,6 +37,40 @@ final class DeploymentLedger {
                 """).param("env", environment).param("objects", plan.changes().stream()
                         .map(DeploymentPlan.Change::object).toList()).query(Boolean.class).single();
         if (busy) throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.BUSY", "이미 적용 중인 설정입니다.");
+    }
+
+    /** 같은 설정이 포함된 예약은 겹쳐 접수하지 않는다. 환경 잠금이 확인과 INSERT를 직렬화한다. */
+    void reserve(UUID job,String environment,java.time.OffsetDateTime execution,String zone,String evidence,
+                 DeploymentPlan plan) {
+        int count=db.sql("""
+                UPDATE operation_job job SET state='SCHEDULED',scheduled_at=:at,
+                       payload=payload || jsonb_build_object('zone',CAST(:zone AS text),'evidence',CAST(:evidence AS jsonb)),
+                       digest=sha256(convert_to(CAST(jsonb_build_array(job_id,scope,owner,
+                           extract(epoch FROM CAST(:at AS timestamptz)),payload ||
+                           jsonb_build_object('zone',CAST(:zone AS text),'evidence',CAST(:evidence AS jsonb))) AS text),'UTF8'))
+                 WHERE job_id=:job AND state='PENDING' AND :at>clock_timestamp()
+                   AND NOT EXISTS (SELECT 1 FROM operation_job old
+                         CROSS JOIN LATERAL jsonb_array_elements(old.payload->'changes') c
+                        WHERE old.scope=:env AND old.kind='SYNC' AND old.state='SCHEDULED'
+                          AND CAST(c->>'object' AS uuid) IN (:objects))
+                """).param("at",execution).param("zone",zone).param("evidence",evidence).param("job",job)
+                .param("env",environment).param("objects",plan.changes().stream().map(DeploymentPlan.Change::object).toList())
+                .update();
+        if (count!=1) throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.RESERVATION_CONFLICT",
+                "실행 시각이 지났거나 같은 설정에 예약이 있습니다. 적용 이력을 확인하세요.");
+    }
+
+    /** 예약 원본과 재검증한 변경 집합이 같아야 한다. 실행과 취소는 같은 예약 상태를 조건으로 경합한다. */
+    void claim(UUID job,String environment,UUID owner,DeploymentPlan plan) {
+        var count=db.sql("""
+                UPDATE operation_job SET state='PENDING',payload=CAST(:plan AS jsonb),digest=NULL
+                 WHERE job_id=:job AND scope=:env AND owner=:owner AND kind='SYNC' AND state='SCHEDULED'
+                   AND scheduled_at<=clock_timestamp() AND digest=sha256(convert_to(CAST(jsonb_build_array(
+                       job_id,scope,owner,extract(epoch FROM scheduled_at),payload) AS text),'UTF8'))
+                   AND payload-'zone'-'evidence'=CAST(:plan AS jsonb)
+                """).param("job",job).param("env",environment).param("owner",owner)
+                .param("plan",JsonMapper.shared().writeValueAsString(plan)).update();
+        if (count!=1) throw io.utililabs.jag.shared.SafeFailure.conflict();
     }
 
     /** 승인 기준의 각 참조를 현재 운영 버전과 비교한다. 순환·공통 참조도 UNION으로 한 번만 방문한다. */
@@ -123,11 +158,11 @@ final class DeploymentLedger {
                  WHERE job_id = :id
                 """).param("plan", JsonMapper.shared().writeValueAsString(plan)).param("digest", digest)
                 .param("seconds", seconds).param("id", job).update();
-        boolean rolling=plan.mode()==DeploymentPlan.Mode.ROLLING;
+        boolean rolling=plan.mode()==DeploymentPolicy.Mode.ROLLING;
         if (rolling) db.sql("UPDATE operation_job SET node_id=:node WHERE job_id=:id")
                 .param("node",targets.iterator().next().node()).param("id",job).update();
         for (var target : targets) {
-            boolean switchOnly=plan.cause()==DeploymentPlan.Cause.RETRY
+            boolean switchOnly=plan.cause()==DeploymentPlan.Cause.NODE_RESYNC || plan.cause()==DeploymentPlan.Cause.RETRY
                     && (!rolling || RollingDeployment.switched(db,job,target.node()));
             for (String menu : plan.menus()) {
                 db.sql("""

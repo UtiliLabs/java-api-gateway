@@ -12,14 +12,16 @@ interface Props {
   port:DeploymentHistoryPort;
   id:string;
   canSync:boolean;
+  instances?:(name:string)=>void;
   close:(notice?:string)=>void;
 }
 
 /** 현재 운영 세대와 선택한 성공 작업을 서버에서 다시 확인한다. 결과 불명 상태에서는 자동 재실행하지 않는다. */
-export function DeploymentHistoryPage({port,id,canSync,close}:Props) {
+export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
   const [detail,setDetail]=useState<Awaited<ReturnType<DeploymentHistoryPort['read']>>>();
   const [impact,setImpact]=useState<RollbackImpact>();
   const [retry,setRetry]=useState<RetryPreview>();
+  const [withdrawing,withdraw]=useState(false);
   const [busy,setBusy]=useState(false);
   const [reload,setReload]=useState(0);
   const [error,setError]=useState('');
@@ -39,7 +41,7 @@ export function DeploymentHistoryPage({port,id,canSync,close}:Props) {
     return ()=>{live=false;};
   },[port,id,reload]);
 
-  const cancel=()=>{setPassword('');setReason('');setChecked(false);setImpact(undefined);setRetry(undefined);};
+  const cancel=()=>{withdraw(false);setPassword('');setReason('');setChecked(false);setImpact(undefined);setRetry(undefined);};
   const inspect=async(reapply=false)=>{
     setBusy(true);setError('');
     try {if (reapply) setRetry(await port.retryTargets(id)); else setImpact(await port.impact(id));}
@@ -60,15 +62,28 @@ export function DeploymentHistoryPage({port,id,canSync,close}:Props) {
       failure(e);
     } finally {cancel();setBusy(false);}
   };
+  const cancelSchedule=async()=>{
+    if (busy || !reason.trim() || !canSync || unknown || detail?.record.state!=='SCHEDULED') return;
+    const key=crypto.randomUUID();
+    setBusy(true);
+    try {
+      await port.cancel(id,reason.trim(),key);
+      close('예약을 취소했습니다. 승인본은 적용 대기에 남습니다.');
+    } catch(e) {
+      if (!(e instanceof ApiFailure) || !e.status || e.status>=500) setUnknown(key);
+      failure(e);
+    } finally {cancel();setBusy(false);}
+  };
   const result=async()=>{
     setBusy(true);
     try {
-      if (await port.result(unknown)) close('복구 요청이 처리되었습니다. 새 적용 이력을 확인하세요.');
+      if (await port.result(unknown)) close('작업 요청이 처리되었습니다. 새 적용 이력을 확인하세요.');
       else setError('요청 결과가 아직 확인되지 않습니다. 잠시 후 결과를 다시 조회하세요.');
     } catch(e) {failure(e);}
     finally {setBusy(false);}
   };
   const r=detail?.record;
+  const resync=detail?.evidence.kind==='NODE_RESYNC';
   const blocked= !r || !['APPLIED','ROLLED_BACK'].includes(r.state)?'전체 적용을 확인한 이력만 선택하세요.':
     !r.version || r.version>=detail!.current?'현재 운영 버전보다 앞선 버전만 복구할 수 있습니다.':'';
   const retryBlock=detail?.retryable?'':r?.state==='FAILED'?'준비에 실패했습니다. 적용 대기에서 다시 적용하세요.':
@@ -84,12 +99,20 @@ export function DeploymentHistoryPage({port,id,canSync,close}:Props) {
       <DeploymentDetail row={[id,String(r.version ?? '—'),r.owner]} serverView={deploymentRow(r)}
         evidence={detail.evidence} environment={detail.evidence.environment}/>
       {r.reason && <Feedback kind="warning">작업 사유 코드 · {r.reason}</Feedback>}
-      {canSync && <Section title="업무 조치">
-        {unknown ? <button disabled={busy} onClick={()=>void result()}>복구 요청 결과 조회</button> :
+      {instances && detail.evidence.targets.length>0 && <Section title="인스턴스 관리">
+        {detail.evidence.targets.map(n=><button key={n.id} onClick={()=>instances(n.id)}>{n.id} · 현재 상태 보기</button>)}
+      </Section>}
+      {canSync && !resync && r.state!=='CANCELLED' && <Section title="업무 조치">
+        {unknown ? <button disabled={busy} onClick={()=>void result()}>작업 요청 결과 조회</button> :
+          r.state==='SCHEDULED'?<button disabled={busy} onClick={()=>withdraw(true)}>예약 취소</button>:
           <><button disabled={busy || !!retryBlock} title={retryBlock || undefined} onClick={()=>void inspect(true)}>실패 인스턴스만 재적용</button>
           <button disabled={busy || !!blocked} title={blocked || undefined} onClick={()=>void inspect()}>이 버전으로 롤백</button></>}
       </Section>}
     </>}
+    {withdrawing && canSync && <ConfirmDialog title="예약 취소" busy={busy} confirmDisabled={!reason.trim()}
+      message="실행 전인 예약만 취소합니다. 승인본은 유지됩니다." confirmLabel="예약 취소"
+      details={<label>취소 사유 <input aria-required="true" disabled={busy} maxLength={500} value={reason}
+        onChange={e=>setReason(e.target.value)}/></label>} onCancel={cancel} onConfirm={()=>void cancelSchedule()}/>}
     {retry && canSync && <ConfirmDialog title="실패 인스턴스만 재적용" busy={busy} confirmDisabled={!ready}
       confirmLabel="재적용" onCancel={cancel} onConfirm={()=>void restore()}
       message={`운영 버전 ${retry.generation}을 실패·미확인 인스턴스 ${retry.targets.length}대에 다시 적용합니다. 이미 완료된 인스턴스는 유지합니다.`}

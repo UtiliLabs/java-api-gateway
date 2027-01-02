@@ -36,7 +36,7 @@ public final class NodeReconciler implements SmartLifecycle {
     /** 인스턴스 등록 다음에 시작하고 수신 포트보다 먼저 끝나지 않는다. */
     public static final int PHASE = -1000;
     private static final Logger LOG = LoggerFactory.getLogger(NodeReconciler.class);
-    private static final int TICK_MILLIS = 5_000;
+    private static final int TICK_MILLIS = io.utililabs.jag.configuration.DeploymentPolicy.POLL_MILLIS;
     private static final int RECONNECT_SECONDS = 3;
     private final DataSource source;
     private final NodeAssignments assignments;
@@ -53,6 +53,8 @@ public final class NodeReconciler implements SmartLifecycle {
     private volatile Thread worker;
     private Candidate prepared;
     private Confirmation pending;
+    // 같은 세대의 이전 확인이 새 재적재 명령까지 완료하지 않게 작업 ID를 함께 보존한다.
+    private UUID pendingReload;
     private long epoch;
     private long failedGeneration;
     private boolean connected = true;
@@ -177,14 +179,15 @@ public final class NodeReconciler implements SmartLifecycle {
             readiness.block(NodeReadiness.CONFIGURATION, "DB의 설정 버전이 이 인스턴스보다 오래되었습니다. 복구 상태를 확인하십시오.");
             return false;
         }
-        if (!seen.release().equals(current.release()) || seen.generation() != current.generation()) {
+        if (!seen.release().equals(current.release()) || seen.generation() != current.generation()
+                || seen.reload() && (pending==null || !seen.job().equals(pendingReload))) {
             return follow(seen);
         }
         epoch = seen.epoch();
         // DB가 커밋 응답을 돌려주기 전에 끊어졌으면 세대와 기동을 먼저 재조회한다.
         // 메모리에 있는 설정을 다시 준비·활성화하지 않고 누락된 확인만 기록한다.
         if (!seen.confirmed() || seen.state() == NodeResult.RUNNING && seen.release().equals(seen.candidate())) {
-            if (pending == null) pending = confirmation(current, ConfigurationSnapshot.EMPTY);
+            if (pending == null) { pendingReload=null; pending = confirmation(current, ConfigurationSnapshot.EMPTY); }
             if (!confirm()) return false;
         } else if (pending != null) {
             pending = null;
@@ -209,10 +212,10 @@ public final class NodeReconciler implements SmartLifecycle {
     /** 운영 버전으로 전환한다. 미리 준비한 구성이면 바로 바꾸고, 꺼져 있었거나 늦게 합류했으면 지금 준비한다. */
     private boolean follow(Assignment seen) {
         try {
-            if (prepared == null || !prepared.snapshot().release().equals(seen.release())
+            if (seen.reload() || prepared == null || !prepared.snapshot().release().equals(seen.release())
                     || prepared.snapshot().generation() != seen.generation()) {
                 drop();
-                prepared = build(seen.release(), seen.generation());
+                prepared = build(seen.release(), seen.generation(),seen.reload());
             }
         } catch (DataAccessException | TransactionException unreachable) {
             throw unreachable;
@@ -233,7 +236,8 @@ public final class NodeReconciler implements SmartLifecycle {
         next.resources().forEach(SnapshotResource.Prepared::published);
         epoch = seen.epoch();
         failedGeneration = 0;
-        pending = confirmation(next.snapshot(), previous);
+        pendingReload=seen.reload()?seen.job():null;
+        pending = confirmation(next.snapshot(),seen.reload()?ConfigurationSnapshot.EMPTY:previous);
         if (!confirm()) return false;
         readiness.clear(NodeReadiness.CONFIGURATION);
         LOG.info("설정 버전 {}을(를) 적용했습니다.", seen.generation());
@@ -246,7 +250,7 @@ public final class NodeReconciler implements SmartLifecycle {
     }
 
     private boolean confirm() {
-        if (!assignments.applied(node.identity(), pending.release(), pending.generation(), pending.digest(), pending.menus())) {
+        if (!assignments.applied(node.identity(), pending.release(), pending.generation(), pending.digest(), pending.menus(),pendingReload)) {
             readiness.block(NodeReadiness.CONFIGURATION, "현재 기동과 운영 설정 세대를 다시 확인하고 있습니다.");
             return false;
         }
@@ -258,7 +262,7 @@ public final class NodeReconciler implements SmartLifecycle {
     private void prepare(Assignment seen) {
         try {
             drop();
-            prepared = build(seen.candidate(), seen.generation() + 1);
+            prepared = build(seen.candidate(), seen.generation() + 1,false);
             assignments.prepared(node.identity(), seen.job());
         } catch (DataAccessException | TransactionException unreachable) {
             throw unreachable;
@@ -271,9 +275,11 @@ public final class NodeReconciler implements SmartLifecycle {
         }
     }
 
-    private Candidate build(UUID release, long generation) throws Exception {
+    private Candidate build(UUID release, long generation,boolean reload) throws Exception {
         var current = registry.current();
-        var next = compiler.compile(current, reader.items(release, current.items())).released(release, generation);
+        // 명시적인 재적재는 버전 ID가 같아도 DB 원본과 요약값을 확인한다. 정상 전환은 기존 항목을 재사용한다.
+        var source=reload ? ConfigurationSnapshot.EMPTY : current;
+        var next = compiler.compile(source,reader.items(release,source.items())).released(release,generation);
         var ready = new ArrayList<SnapshotResource.Prepared>();
         try {
             for (var resource : resources) {

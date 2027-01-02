@@ -1,6 +1,6 @@
 package io.utililabs.jag.configuration;
 
-import io.utililabs.jag.configuration.deployment.DeploymentPlan.Mode;
+import io.utililabs.jag.configuration.DeploymentPolicy.Mode;
 import io.utililabs.jag.configuration.deployment.ActivationCoordinator;
 import io.utililabs.jag.configuration.deployment.DeploymentPlan;
 import io.utililabs.jag.configuration.revision.DocumentCodec;

@@ -1,5 +1,7 @@
 package io.utililabs.jag.configuration.deployment;
 
+import io.utililabs.jag.configuration.DeploymentPolicy;
+import io.utililabs.jag.configuration.DeploymentPolicy.Mode;
 import java.util.List;
 import java.util.UUID;
 import io.utililabs.jag.configuration.ConfigurationKind;
@@ -26,8 +28,6 @@ public record DeploymentPlan(Cause cause, String reason, List<Change> changes, U
         return new DeploymentPlan(cause,reason,changes,base,from,release,mode,limits);
     }
 
-    /** 공통 코드 APPLY_MODE에 대응한다. */
-    public enum Mode { ALL, ROLLING }
 
     /** 관리 저장·기존 작업은 전체 동시 전환한다. */
     public DeploymentPlan(Cause cause,String reason,List<Change> changes,UUID base,Long from,UUID release) {
@@ -69,7 +69,9 @@ public record DeploymentPlan(Cause cause, String reason, List<Change> changes, U
         /** 이전 버전의 내용으로 되돌린다. */
         ROLLBACK,
         /** 운영 세대를 올리지 않고 누락된 인스턴스만 다시 확인한다. */
-        RETRY
+        RETRY,
+        /** 지정한 한 기동에서 현재 운영 설정만 다시 읽는다. */
+        NODE_RESYNC
     }
 
     /**

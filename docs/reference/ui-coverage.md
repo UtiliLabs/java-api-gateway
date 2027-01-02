@@ -26,14 +26,14 @@
 | Client 관리 | `clients` | 등록·Secret·차단 | `app/router/record-specs` |
 | 토큰 관리 | `tokens` | 조회·폐기 | `app/router/record-specs` |
 | 인증 이력 | `auth-history` | 기간 조회·상세 | `features/history-query` |
-| 인스턴스 관리 | `instances` | 상태·Drain·복귀·용량 | `review/DesignWorkspace(nodesView)` |
+| 인스턴스 관리 | `instances` | 상태·기동 확인·재적재·적용 대기 연결·Drain·복귀·용량 | `features/deployment-history/components/InstanceSettingsPage`, `review/DesignWorkspace(nodesView)` |
 | 서비스 통제 관리 | `service-controls` | 통제·해제 | `app/router/record-specs` |
 | 알림 설정 관리 | `notifications` | 규칙·수신 그룹 탭 | `features/notifications` |
 | 로그 설정 관리 | `log-settings` | DB 로그·파일 로그 탭 | `features/log-settings` |
 | 승인 관리 | `approvals` | 승인·반려·묶음 | `features/api-approval` + `review/DesignWorkspace(approvalView)` |
-| 설정 적용 관리 › 적용 대기 | `sync-management` | 대상 선택·적용 대기 취소·전체 동시/순차 적용·결과 바로가기 | `features/deployment-history/components/usePendingDeployment`, `review/DesignWorkspace(syncView)` |
+| 설정 적용 관리 › 적용 대기 | `sync-management` | 대상 선택·적용 대기 취소·전체 동시/순차 적용·예약·결과 바로가기 | `features/deployment-history/components/usePendingDeployment`, `review/DesignWorkspace(syncView)` |
 | 승인 관리 › 설정 변경 승인 | `change-approvals` | 메뉴별 승인 대기 후보 선택 승인·반려 | `review/DesignWorkspace(changeApprovalView)` |
-| 설정 적용 이력 | `deployment-history` | 이력·재적용·롤백 | `features/deployment-history` |
+| 설정 적용 이력 | `deployment-history` | 이력·예약 취소·재적용·롤백 | `features/deployment-history` |
 | 설정 이관 관리 | `config-transfer` | 내보내기·가져오기 | `app/router/record-specs` |
 | 사용자 관리 | `admin-accounts` | 계정·조치 | `features/admin-accounts` |
 | 권한 그룹 관리 | `role-groups` | 메뉴·버튼 권한표 | `features/admin-accounts` |

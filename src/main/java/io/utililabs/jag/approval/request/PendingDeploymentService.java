@@ -5,33 +5,31 @@ import io.utililabs.jag.audit.*;
 import io.utililabs.jag.configuration.CandidateAuthority.Candidate;
 import io.utililabs.jag.configuration.PendingConfiguration;
 import io.utililabs.jag.configuration.PendingConfiguration.Expected;
-import io.utililabs.jag.configuration.deployment.ActivationCoordinator;
-import io.utililabs.jag.configuration.deployment.DeploymentPlan.Mode;
-import io.utililabs.jag.configuration.revision.ReleaseStore;
+import io.utililabs.jag.configuration.DeploymentPolicy.Mode;
 import io.utililabs.jag.shared.*;
 import java.util.*;
+import java.time.*;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** 적용 대기의 계획·확정 경계다. 접수 직전 세대·기동·승인 봉인과 실제 권한을 다시 계산한다. */
 public final class PendingDeploymentService {
+    private final JdbcClient db;
     private final ManagementGuard guard;
     private final PendingDeploymentQuery query;
     private final PendingConfiguration pending;
-    private final ReleaseStore releases;
-    private final ActivationCoordinator coordinator;
     private final TradeApprovalService approvals;
     private final ConfigurationRequestStore requests;
     private final AdministrationAudit audit;
 
     /** 기존 승인 저장기·설정 컴파일러·감사 트랜잭션을 공유한다. */
     public PendingDeploymentService(ManagementGuard guard,PendingDeploymentQuery query,PendingConfiguration pending,
-            ReleaseStore releases,ActivationCoordinator coordinator,TradeApprovalService approvals,JdbcClient db,
+            TradeApprovalService approvals,JdbcClient db,
             AdministrationAudit audit) {
+        this.db=db;
         this.guard=guard;
         this.query=query;
         this.pending=pending;
-        this.releases=releases;
-        this.coordinator=coordinator;
         this.approvals=approvals;
         this.requests=new ConfigurationRequestStore(db);
         this.audit=audit;
@@ -41,11 +39,13 @@ public final class PendingDeploymentService {
     public record Scope(List<Selection> selected,String menu,Map<String,List<String>> filters,boolean all,boolean cancel) {}
     /** 사용자가 본 신청·운영 세대·기동·참조 정보다. */
     public record Evidence(long generation,boolean cancel,List<Selection> selected,
-                           List<ActivationCoordinator.Destination> targets,TradeApprovalService.Preview renewal) {}
+                           List<PendingConfiguration.Destination> targets,TradeApprovalService.Preview renewal) {}
     /** 화면은 범위를 확정하기 전에 실제 포함된 모든 설정과 영향 거래 수를 표시한다. */
     public record Plan(Evidence evidence,List<Row> rows,int affected,List<String> rollingBlockers) {}
     /** 실행 요청에는 문서나 자격 증명이 들어가지 않는다. */
-    public record Command(Scope scope,Evidence expected,String reason,Mode mode) {}
+    public record Command(Scope scope,Evidence expected,String reason,Mode mode,Schedule schedule) {}
+    /** 시간대 코드는 서버에서 현재 사용 중인 IANA 이름으로 변환한다. */
+    public record Schedule(LocalDateTime local,String zone) {}
     /** 재신청된 경우에만 approval을 반환한다. */
     public record Receipt(UUID deployment,UUID approval,boolean cancelled) {}
     private record Prepared(Plan plan,List<Expected> expected,PendingConfiguration.Prepared configuration) {}
@@ -69,7 +69,19 @@ public final class PendingDeploymentService {
             if (mode==Mode.ROLLING && !action.plan().rollingBlockers().isEmpty())
                 throw SafeFailure.conflict("ROLLING_NOT_ALLOWED",action.plan().rollingBlockers().getFirst());
             UUID job=null;
-            if (evidence.cancel()) {
+            if (command.schedule()!=null) {
+                if (evidence.cancel() || evidence.renewal()!=null || evidence.targets().isEmpty()) throw SafeFailure.conflict();
+                var schedule=command.schedule();
+                var zone=db.sql("""
+                        SELECT item->>'name' FROM config_object o JOIN config_version v ON v.version_id=o.current_version_id
+                        CROSS JOIN LATERAL jsonb_array_elements(v.document->'codes') c(item)
+                        WHERE o.environment=:env AND o.object_type='COMMON_CODE' AND o.object_code='TIME_ZONE'
+                          AND item->>'enabled'='true' AND item->>'code'=:zone
+                        """).param("env",actor.environment()).param("zone",Objects.toString(schedule.zone(),""))
+                        .query(String.class).optional().orElseThrow(()->SafeFailure.invalid("zone","사용할 시간대를 선택하세요."));
+                job=pending.reserve(actor,action.configuration(),mode,reason,execution(schedule.local(),zone),zone,
+                        JsonMapper.shared().writeValueAsString(evidence));
+            } else if (evidence.cancel()) {
                 pending.cancel(actor,action.expected());
             } else {
                 if (evidence.targets().isEmpty())
@@ -81,22 +93,68 @@ public final class PendingDeploymentService {
                 } else {
                     job=pending.apply(actor,action.configuration(),reason,mode);
                 }
-                coordinator.requireDestinations(job,evidence.targets());
+                pending.requireDestinations(job,evidence.targets());
             }
             for (var row : action.plan().rows()) {
                 var entry=row.entries().getFirst();
                 audit.record(actor,AuditEntry.of(evidence.cancel()?AuditAction.WITHDRAW:AuditAction.SYNC_ALL,
                         entry.menu(),entry.object(),entry.code()).linked(row.id(),null,job).reason(reason)
-                        .summary((evidence.cancel()?"적용 대기 취소 ":"설정 적용 접수 ")+row.entries().size()+"건"));
+                        .summary((evidence.cancel()?"적용 대기 취소 ":command.schedule()!=null?"예약 적용 접수 ":"설정 적용 접수 ")+row.entries().size()+"건"));
             }
             return new Receipt(job,null,evidence.cancel());
         });
     }
 
+    static OffsetDateTime execution(LocalDateTime local,String zone) {
+        if (local!=null && ZoneId.getAvailableZoneIds().contains(zone)) {
+            var offsets=ZoneId.of(zone).getRules().getValidOffsets(local);
+            if (offsets.size()==1) return local.atOffset(offsets.getFirst());
+        }
+        throw SafeFailure.invalid("local","시간대와 예약 시각을 확인하세요. 중복되거나 존재하지 않는 시각은 예약할 수 없습니다.");
+    }
+
+    /** 실행기 트랜잭션에서 신청 범위·기동·권한을 다시 검사한다. 변경된 예약은 자동 갱신하지 않는다. */
+    void start(ManagementActor actor,UUID job,Evidence evidence,Mode mode,String reason) {
+        var action=prepare(actor,new Scope(evidence.selected(),null,null,false,false),true);
+        if (!evidence.equals(action.plan().evidence())) throw SafeFailure.conflict();
+        pending.startReserved(actor,job,action.configuration(),mode,reason);
+        pending.requireDestinations(job,evidence.targets());
+        audit.record(actor,AuditEntry.of(AuditAction.SYNC_ALL,"deployment-history",job,job.toString())
+                .linked(null,null,job).reason(reason).summary("예약 적용 실행"));
+    }
+
+    /** 실행을 시작한 예약은 취소하지 않는다. 감사 실패 시 취소도 롤백한다. */
+    public UUID withdraw(UUID job,Map<String,Object> body) {
+        return guard.change("deployment-history:sync",actor->{
+            actor.require("deployment-history:view");
+            var input=InputDocument.of(body);
+            var reason=input.text("reason",500);
+            input.finish();
+            if (!withdraw(actor.environment(),job,"WITHDRAWN")) throw SafeFailure.conflict();
+            audit.record(actor,withdrawal(job).reason(reason));
+            return job;
+        });
+    }
+
+    void reject(String env,UUID job,String code) {
+        if (withdraw(env,job,code)) audit.record(env,null,job.toString(),withdrawal(job).summary(code));
+    }
+
+    private AuditEntry withdrawal(UUID job) {
+        return AuditEntry.of(AuditAction.WITHDRAW,"deployment-history",job,job.toString()).linked(null,null,job);
+    }
+
+    private boolean withdraw(String env,UUID job,String code) {
+        return db.sql("""
+                UPDATE operation_job SET state='CANCELLED',completed_at=clock_timestamp(),last_error=:code
+                 WHERE job_id=:job AND scope=:env AND kind='SYNC' AND state='SCHEDULED'
+                """).param("job",job).param("env",env).param("code",code).update()==1;
+    }
+
     private Prepared prepare(ManagementActor actor,Scope scope,boolean lock) {
         if (scope==null || scope.all()==(scope.selected()!=null) || scope.cancel() && scope.all())
             throw SafeFailure.invalid("selected","취소할 때는 대상 묶음을 직접 선택하세요.");
-        var active=lock ? releases.lock(actor.environment()) : releases.active(actor.environment());
+        var active=pending.begin(actor,lock);
         var rows=query.resolve(actor,scope.selected(),scope.menu(),scope.filters());
         var expected=new ArrayList<Expected>();
         for (var row : rows) {
@@ -114,8 +172,7 @@ public final class PendingDeploymentService {
                     "참조가 바뀐 설정이 있습니다. 관련 설정을 먼저 적용한 뒤 해당 승인 묶음을 따로 확인하세요.");
             renewal=approvals.preview(actor,selection(rows.getFirst()));
         }
-        var targets=scope.cancel() ? List.<ActivationCoordinator.Destination>of() :
-                coordinator.destinations(actor.environment(),config.changes().stream().anyMatch(c -> c.gateway()),lock);
+        var targets=pending.destinations(actor,config,lock);
         var evidence=new Evidence(active.generation(),scope.cancel(),rows.stream()
                 .map(r->new Selection(r.id(),r.digest())).toList(),targets,renewal);
         return new Prepared(new Plan(evidence,rows,config.affected(),config.rollingBlockers()),expected,config);

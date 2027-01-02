@@ -18,6 +18,11 @@ public class PendingDeploymentController {
         this.service=service;
     }
 
+    @PostMapping("/deployments/{id}/cancel")
+    java.util.UUID cancel(@PathVariable java.util.UUID id,@RequestBody java.util.Map<String,Object> body) {
+        return service.withdraw(id,body);
+    }
+
     @GetMapping("/deployments/pending/menus")
     java.util.List<String> menus() {
         return query.menus();

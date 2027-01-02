@@ -14,7 +14,7 @@ export interface NodeDeployment {
   durationMs?: number;
 }
 /** 적용 종류: 일반 적용, 실패·미확인 인스턴스만 다시 적용, 이전 버전 내용으로 되돌리는 새 적용. */
-export type DeploymentKind = 'APPLY' | 'RETRY' | 'ROLLBACK';
+export type DeploymentKind = 'APPLY' | 'RETRY' | 'ROLLBACK' | 'NODE_RESYNC';
 export interface DeploymentEvidence {
   id: string;
   /** 없으면 일반 적용(APPLY). */

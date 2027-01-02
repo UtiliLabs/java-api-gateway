@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.deployment;
 
+import io.utililabs.jag.configuration.AssignedRelease;
 import java.sql.Types;
 import java.util.Collection;
 import java.util.UUID;
@@ -26,6 +27,7 @@ final class NodeAssignments {
                 SELECT assigned.snapshot_id, assigned.generation, j.job_id, CAST(j.payload ->> 'release' AS uuid) AS candidate,
                        CASE WHEN j.node_id IS NULL OR j.node_id=:node THEN s.status END AS status,
                        n.node_id IS NOT NULL AS owner,
+                       j.payload->>'cause'='NODE_RESYNC' AND s.status='RUNNING' AND j.expires_at>clock_timestamp() AS reload,
                        COALESCE(n.applied_generation = assigned.generation AND n.applied_snapshot_id = assigned.snapshot_id, false) AS confirmed,
                        COALESCE(j.expires_at <= clock_timestamp(), false) AS expired,
                        COALESCE((SELECT CAST(CAST(safe_value AS text) AS bigint) FROM system_setting
@@ -43,7 +45,7 @@ final class NodeAssignments {
                 .query((row, n) -> new Assignment(row.getObject("snapshot_id", UUID.class), row.getLong("generation"),
                         row.getLong("epoch"), row.getObject("job_id", UUID.class), row.getObject("candidate", UUID.class),
                         row.getString("status") == null ? null : NodeResult.valueOf(row.getString("status")),
-                        row.getBoolean("expired"), row.getBoolean("owner"), row.getBoolean("confirmed"))).single();
+                        row.getBoolean("expired"), row.getBoolean("owner"), row.getBoolean("confirmed"),row.getBoolean("reload"))).single();
     }
 
     /** 후보를 준비했다. 전환할 때까지 지금 구성을 계속 쓴다. */
@@ -73,6 +75,11 @@ final class NodeAssignments {
 
     /** 실제로 전환한 뒤에만 부른다. 진행 중인 적용 작업이 이 구성이면 그 결과도 함께 확정한다. */
     boolean applied(NodeIdentity node, UUID release, long generation, String digest, Collection<String> menus) {
+        return applied(node,release,generation,digest,menus,null);
+    }
+
+    /** 재적재 작업은 직접 다시 읽은 작업 번호와 일치할 때만 확인한다. */
+    boolean applied(NodeIdentity node,UUID release,long generation,String digest,Collection<String> menus,UUID reload) {
         // 운영 세대, 다음 노드 순서로 잠가 전환과 교착하지 않는다. 세 기록은 함께 확정하거나 함께 취소한다.
         return Boolean.TRUE.equals(transaction.execute(status -> {
             boolean active = db.sql("""
@@ -92,12 +99,12 @@ final class NodeAssignments {
                     """).param("release", release).param("generation", generation).param("node", node.id())
                     .param("env", environment).param("boot", node.boot()).update();
             if (updated != 1) return false;
-            confirm(node, release, generation, digest, menus);
+            confirm(node, release, generation, digest, menus,reload);
             return true;
         }));
     }
 
-    private void confirm(NodeIdentity node, UUID release, long generation, String digest, Collection<String> menus) {
+    private void confirm(NodeIdentity node, UUID release, long generation, String digest, Collection<String> menus,UUID reload) {
         for (String menu : menus) {
             db.sql("""
                     INSERT INTO node_cache_state (node_id, boot_id, domain_code, desired_generation, applied_generation,
@@ -118,11 +125,12 @@ final class NodeAssignments {
                        acked_at = clock_timestamp()
                   FROM operation_job j
                  WHERE j.job_id = s.job_id AND j.kind = 'SYNC' AND CAST(j.payload ->> 'release' AS uuid) = :release
+                   AND (j.payload->>'cause'<>'NODE_RESYNC' OR j.job_id=:reload)
                    AND s.target_generation = :generation AND s.target_digest = decode(:digest, 'hex')
                    AND s.node_id = :node AND s.boot_id = :boot AND s.status='RUNNING'
                    AND (j.node_id IS NULL OR j.node_id=:node) AND j.state='RUNNING' AND j.expires_at>clock_timestamp()
                 """).param("generation", generation).param("digest", digest).param("release", release)
-                .param("node", node.id()).param("boot", node.boot()).update();
+                .param("reload",reload,Types.OTHER).param("node", node.id()).param("boot", node.boot()).update();
     }
 
     /** 운영 버전을 적용하지 못했다. 지금 구성을 계속 쓰고 다음 대조에서 다시 시도한다. */
@@ -147,8 +155,9 @@ final class NodeAssignments {
      * @param state 그 작업에서 이 인스턴스의 상태. 대상이 아니면 null이다
      * @param expired 작업의 제한 시간이 지났는지
      * @param owner 현재 기동이 노드의 등록을 보유하는지
+     * @param reload 이 기동의 현재 운영본 재적재 명령이 유효한지
      * @param confirmed 노드가 운영 세대와 구성의 적용을 DB에 확정했는지
      */
     record Assignment(UUID release, long generation, long epoch, UUID job, UUID candidate, NodeResult state, boolean expired,
-                      boolean owner, boolean confirmed) {}
+                      boolean owner, boolean confirmed,boolean reload) {}
 }

@@ -1,0 +1,159 @@
+package io.utililabs.jag.configuration.deployment;
+
+import io.utililabs.jag.configuration.AssignedRelease;
+import io.utililabs.jag.shared.*;
+import io.utililabs.jag.shared.excel.ExcelTable;
+import io.utililabs.jag.shared.excel.ListReport;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.function.BiFunction;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import static io.utililabs.jag.shared.excel.ListReport.column;
+
+/** 인스턴스의 보고값과 해당 기동이 적재해야 할 운영 설정을 대조한다. 이력의 마지막 성공 건을 현재 상태로 사용하지 않는다. */
+public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery.Row> {
+    private static final String VIEW="instances:view";
+    private static final String SOURCE="""
+            (SELECT n.node_id AS object_id,n.node_name,n.boot_id,n.software_version,n.environment,
+                    host(n.advertised_ip) AS address,n.service_port,n.management_port,n.state,n.ready,n.drain_state,
+                    n.applied_generation,n.last_sync_success_at,n.heartbeat_at,n.last_sync_attempt_at,
+                    n.boot_id IS NOT NULL AND COALESCE(n.lease_until>statement_timestamp(),false) AS alive,
+                    n.applied_snapshot_id=assigned.snapshot_id AND n.applied_generation=assigned.generation
+                        AND actual.manifest_hash=target.manifest_hash AND n.last_sync_success_at IS NOT NULL AS aligned,
+                    assigned.snapshot_id,assigned.generation,encode(target.manifest_hash,'hex') AS digest,
+                    encode(actual.manifest_hash,'hex') AS actual_digest,a.generation AS active_generation
+               FROM node_instance n JOIN active_release a ON a.environment=n.environment
+            """ + AssignedRelease.JOIN + """
+               JOIN release_snapshot target ON target.snapshot_id=assigned.snapshot_id AND target.environment=n.environment
+               LEFT JOIN release_snapshot actual ON actual.snapshot_id=n.applied_snapshot_id AND actual.environment=n.environment
+              WHERE n.environment=:env) o
+            """;
+    private static final String MATCH="""
+            CASE WHEN o.service_port IS NULL THEN 'NONE' WHEN NOT o.alive OR o.applied_generation IS NULL THEN 'UNKNOWN'
+                 WHEN o.aligned THEN 'MATCH' ELSE 'MISMATCH' END
+            """;
+    private static final String STATE="""
+            CASE WHEN NOT o.alive OR o.state='OFFLINE' THEN 'FAULT'
+                 WHEN o.state='DRAINING' OR o.drain_state IS NOT NULL THEN 'MAINTENANCE'
+                 WHEN o.aligned IS NOT TRUE OR o.state='STARTING' THEN 'SYNC_WAIT'
+                 WHEN o.ready AND o.state='READY' THEN 'NORMAL' ELSE 'FAULT' END
+            """;
+    private static final String ROLE="""
+            CASE WHEN o.service_port IS NULL THEN 'ADMIN' WHEN o.management_port IS NULL THEN 'GATEWAY'
+                 ELSE 'COMBINED' END
+            """;
+    private static final ListSchema SCHEMA=new ListSchema("name","o.object_id",
+            ListField.text("name","o.node_name"),ListField.text("address","o.address"),
+            ListField.exact("state",STATE),ListField.text("generation","CAST(o.applied_generation AS text)"),
+            ListField.exact("match",MATCH),ListField.exact("role",ROLE),ListField.exact("environment","o.environment"),
+            ListField.order("target","o.generation"),ListField.time("heartbeat","o.heartbeat_at"));
+    private static final String COLUMNS="o.*,"+STATE+" AS health,"+MATCH+" AS alignment,"+ROLE+" AS role";
+    private final ManagementGuard guard;
+    private final JdbcClient db;
+
+    /** 목록·상세·보고서에서 같은 노드 범위를 사용한다. */
+    public InstanceStatusQuery(ManagementGuard guard,JdbcClient db) {
+        this.guard=guard;
+        this.db=db;
+    }
+
+    /** 목표는 순차 배정을 포함한다. operating은 환경의 운영 세대다. */
+    public record Row(String name,String address,String state,String match,String role,String environment,
+                      Long generation,long target,long operating,OffsetDateTime heartbeat,OffsetDateTime applied,
+                      String software,Integer servicePort,Integer managementPort) {}
+    /** 실행 근거로 사용자가 본 기동과 운영 설정을 고정한다. */
+    public record Evidence(UUID boot,long generation,String digest,Long observed,String observedDigest) {}
+    /** 적용 상태와 조치 가능 여부는 해당 노드의 최신 자료로 계산한다. */
+    public record Detail(Row row,Evidence evidence,boolean allowed,String blocked,UUID lastJob,String lastState) {}
+    private record Status(UUID id,Row row,Evidence evidence,boolean alive) {}
+
+    /** 설정 적용에 필요한 운영 상태와 관측 시각만 노출한다. */
+    public PageResult<Row> list(Map<String,List<String>> parameters) {
+        return guard.readScoped(VIEW,actor->select(actor,parameters,null));
+    }
+
+    private PageResult<Row> select(ManagementActor actor,Map<String,List<String>> params,Integer limit) {
+        var query=actor.scope(VIEW).filterConfiguration(SCHEMA.read(params).bind("env",actor.environment()));
+        return query.pageOrExport(db,COLUMNS,SOURCE,(r,i)->status(r).row(),limit);
+    }
+
+    /** 운영 권한이 없는 경우 안내만 제공하고 작업을 노출하지 않는다. */
+    public Detail detail(String name) {
+        return guard.readScoped(VIEW,actor->{
+            var status=lookup(actor,name);
+            boolean allowed=actor.scope("instances:operate").allows(status.id());
+            var result=db.sql("""
+                    SELECT j.job_id,j.state FROM operation_job j
+                     WHERE j.kind='SYNC' AND j.scope=:env AND j.payload->>'cause'='NODE_RESYNC'
+                       AND (j.owner=:actor OR :history)
+                       AND EXISTS (SELECT 1 FROM node_deployment_status s WHERE s.job_id=j.job_id
+                                   AND s.node_id=:node AND s.boot_id=:boot)
+                     ORDER BY j.created_at DESC,j.job_id DESC LIMIT 1
+                    """).param("env",actor.environment()).param("actor",actor.userId())
+                    .param("history",actor.can("deployment-history:view")).param("node",status.id())
+                    .param("boot",status.evidence().boot(),java.sql.Types.OTHER)
+                    .query((r,i)->Map.entry(r.getObject(1,UUID.class),r.getString(2))).optional();
+            return new Detail(status.row(),status.evidence(),allowed,blocked(actor,status),
+                    result.map(Map.Entry::getKey).orElse(null),result.map(Map.Entry::getValue).orElse(null));
+        });
+    }
+
+    private Status lookup(ManagementActor actor,String name) {
+        var found=db.sql("SELECT "+COLUMNS+" FROM "+SOURCE+" WHERE o.node_name=:name")
+                .param("name",name).param("env",actor.environment()).query((r,i)->status(r)).optional()
+                .filter(s->actor.scope(VIEW).allows(s.id())).orElseThrow(SafeFailure::missing);
+        actor.requireObject(VIEW,found.id());
+        return found;
+    }
+
+    private static Status status(java.sql.ResultSet r) throws java.sql.SQLException {
+        var row=new Row(r.getString("node_name"),r.getString("address"),r.getString("health"),
+                r.getString("alignment"),r.getString("role"),r.getString("environment"),
+                r.getObject("applied_generation",Long.class),r.getLong("generation"),r.getLong("active_generation"),
+                r.getObject("heartbeat_at",OffsetDateTime.class),r.getObject("last_sync_success_at",OffsetDateTime.class),
+                r.getString("software_version"),r.getObject("service_port",Integer.class),r.getObject("management_port",Integer.class));
+        return new Status(r.getObject("object_id",UUID.class),row,new Evidence(r.getObject("boot_id",UUID.class),
+                row.target(),r.getString("digest"),row.generation(),r.getString("actual_digest")),r.getBoolean("alive"));
+    }
+
+    private String blocked(ManagementActor actor,Status s) {
+        if (s.row().servicePort()==null) return "관리 전용 인스턴스에는 업무 설정 재적재가 필요하지 않습니다.";
+        if (!s.alive()) return "연결을 복구하고 기동 상태를 다시 확인하세요.";
+        if (s.row().target()!=s.row().operating() || RollingDeployment.unfinished(db,actor.environment()))
+            return "순차 적용 이력에서 미확인 인스턴스를 복구하세요.";
+        if ("MATCH".equals(s.row().match())) return "현재 운영 설정과 일치합니다.";
+        if (s.row().generation()!=null && s.row().generation()>s.row().target()) return "DB 복구 상태를 먼저 확인하세요.";
+        return null;
+    }
+
+    /** 운영 세대를 잠근 트랜잭션에서만 사용한다. 기동을 잠근 뒤 변경된 관측값은 다시 확인한다. */
+    UUID requireTarget(ManagementActor actor,String name,Evidence expected) {
+        var node=db.sql("SELECT node_id FROM node_instance WHERE environment=:env AND node_name=:name FOR SHARE")
+                .param("env",actor.environment()).param("name",name).query(UUID.class).optional().orElseThrow(SafeFailure::missing);
+        actor.requireObject("instances:operate",node);
+        var status=lookup(actor,name);
+        if (!status.id().equals(node) || !status.evidence().equals(expected)) throw SafeFailure.conflict();
+        var reason=blocked(actor,status);
+        if (reason!=null) throw SafeFailure.conflict("CONFIG.RESYNC_BLOCKED",reason);
+        return node;
+    }
+
+    @Override public String menu() { return "instances"; }
+    @Override public String title() { return "인스턴스 관리"; }
+    @Override public boolean reasonRequired() { return false; }
+    @Override public List<Row> exportRows(ManagementActor actor,Map<String,List<String>> params,int maximum) {
+        return select(actor,params,maximum).items();
+    }
+    @Override public List<ExcelTable.Column<Row>> columns(BiFunction<String,String,String> label) {
+        return List.of(column("인스턴스 ID",24,Row::name),column("서버 주소",38,Row::address),
+                column("운영 상태",17,r->label.apply("NODE_STATE",r.state())),column("설정 버전",16,Row::generation),
+                column("목표 버전",16,Row::target),column("환경 운영 버전",19,Row::operating),
+                column("설정 일치",16,r->label.apply("NODE_MATCH",r.match())),
+                column("실행 역할",23,r->label.apply("NODE_ROLE",r.role())),
+                column("운영 모드",16,r->label.apply("ENV",r.environment())),
+                column("업무 포트",14,Row::servicePort),column("관리 포트",14,Row::managementPort),
+                column("소프트웨어 버전",24,Row::software),
+                column("상태 보고일시",24,r->r.heartbeat()==null?null:ListReport.time(r.heartbeat().toInstant())),
+                column("설정 적용일시",24,r->r.applied()==null?null:ListReport.time(r.applied().toInstant())));
+    }
+}

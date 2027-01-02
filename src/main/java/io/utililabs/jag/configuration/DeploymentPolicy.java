@@ -1,11 +1,15 @@
-package io.utililabs.jag.configuration.deployment;
+package io.utililabs.jag.configuration;
 
-import io.utililabs.jag.configuration.ConfigurationBatch;
 import io.utililabs.jag.shared.SafeFailure;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** 작업 시작 때의 운영 정책이다. 모든 인스턴스가 같은 기한으로 다음 대상을 판단하도록 작업에 저장한다. */
 public record DeploymentPolicy(int prepareSeconds,int confirmSeconds,int maxItems) {
+    /** 노드 대조와 예약 조회가 DB에 반복 요청할 수 있는 최대 빈도다. 운영 작업 기한과 분리한다. */
+    public static final int POLL_MILLIS=5_000;
+    /** 공통 코드 APPLY_MODE에 대응하는 적용 방식이다. */
+    public enum Mode { ALL, ROLLING }
+
     /** 제한 시간과 서버 보호 상한을 벗어나면 접수를 중단한다. */
     public DeploymentPolicy {
         if (prepareSeconds<10 || prepareSeconds>600 || confirmSeconds<15 || confirmSeconds>300

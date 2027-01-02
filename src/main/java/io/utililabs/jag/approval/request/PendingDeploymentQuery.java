@@ -2,8 +2,8 @@ package io.utililabs.jag.approval.request;
 
 import io.utililabs.jag.configuration.ConfigurationBatch;
 import io.utililabs.jag.configuration.ConfigurationRows;
-import io.utililabs.jag.configuration.deployment.DeploymentPolicy;
-import io.utililabs.jag.configuration.revision.DocumentCodec;
+import io.utililabs.jag.configuration.DeploymentPolicy;
+import io.utililabs.jag.configuration.ConfigurationType;
 import io.utililabs.jag.shared.*;
 import java.time.OffsetDateTime;
 import java.util.*;
@@ -71,13 +71,13 @@ public final class PendingDeploymentQuery {
             """;
     private final ManagementGuard guard;
     private final JdbcClient db;
-    private final DocumentCodec codec;
+    private final List<ConfigurationType<?>> types;
 
     /** 설정 소유권은 서버의 형식 카탈로그에서만 가져온다. */
-    public PendingDeploymentQuery(ManagementGuard guard,JdbcClient db,DocumentCodec codec) {
+    public PendingDeploymentQuery(ManagementGuard guard,JdbcClient db,List<ConfigurationType<?>> types) {
         this.guard=guard;
         this.db=db;
-        this.codec=codec;
+        this.types=List.copyOf(types);
     }
 
     /** 한 묶음에서 일부 행을 제외하여 적용할 수 없다. */
@@ -93,7 +93,7 @@ public final class PendingDeploymentQuery {
     public List<String> menus() {
         return guard.readScoped(VIEW,actor -> {
             actor.require(VIEW);
-            return codec.types().stream().map(t->t.menu()).distinct()
+            return types.stream().map(t->t.menu()).distinct()
                     .filter(m->actor.scope(m+":view").intersect(actor.scope(m+":sync")).present()).sorted().toList();
         });
     }
@@ -128,7 +128,7 @@ public final class PendingDeploymentQuery {
 
     private ListQuery query(ManagementActor actor,Map<String,List<String>> params) {
         actor.require(VIEW);
-        var rights=codec.types().stream().map(t -> {
+        var rights=types.stream().map(t -> {
             var view=actor.scope(t.menu()+":view");
             var sync=actor.scope(t.menu()+":sync");
             return Map.of("menu",t.menu(),"kind",t.kind().name(),"view_all",view.all(),"view_ids",view.exceptions(),

@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.deployment;
 
+import io.utililabs.jag.configuration.DeploymentPolicy;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -42,7 +43,7 @@ public final class ActivationCoordinator {
      */
     public UUID request(String environment, UUID owner, DeploymentPlan plan, UUID parent) {
         // 승인 시 대조한 기준을 대기열에 보존한다. 앞선 작업이 운영 구성을 바꾸면 묵시적으로 재승인하지 않는다.
-        if (plan.cause()==DeploymentPlan.Cause.RETRY) throw new IllegalArgumentException("재적용은 현재 세대만 사용합니다.");
+        if (plan.cause()==DeploymentPlan.Cause.RETRY || plan.cause()==DeploymentPlan.Cause.NODE_RESYNC) throw new IllegalArgumentException("재적용은 현재 세대만 사용합니다.");
         ledger.requireAvailable(environment, plan);
         if (plan.cause() == DeploymentPlan.Cause.APPLY) {
             var base = releases.active(environment);
@@ -53,17 +54,35 @@ public final class ActivationCoordinator {
         return job;
     }
 
+    /** 승인 근거를 고정해 예약한다. 대기열에는 실행 시점에 재검증한 후 넣는다. */
+    public UUID reserve(String environment,UUID owner,DeploymentPlan plan,java.time.OffsetDateTime at,
+                        String zone,String evidence) {
+        if (plan.cause()!=DeploymentPlan.Cause.APPLY || plan.base()==null) throw new IllegalArgumentException("승인본만 예약할 수 있습니다.");
+        ledger.requireAvailable(environment,plan);
+        var job=ledger.enqueue(environment,owner,plan,null);
+        ledger.reserve(job,environment,at,zone,evidence,plan);
+        return job;
+    }
+
+    /** 권한·승인·세대·기동을 재확인한 예약을 원래 작업 번호로 시작한다. */
+    public void startReserved(UUID job,String environment,UUID owner,DeploymentPlan plan) {
+        ledger.requireAvailable(environment,plan);
+        ledger.claim(job,environment,owner,plan);
+        step(environment);
+    }
+
     /** 호출자가 환경을 잠근 뒤 원 작업과 재적용 대상의 기동을 대조한 경우에만 사용한다. */
     UUID retry(String environment, UUID owner, UUID parent, DeploymentPlan plan, byte[] digest,
                List<DeploymentLedger.Target> targets) {
         var active = releases.active(environment);
-        if (plan.cause()!=DeploymentPlan.Cause.RETRY || !active.release().equals(plan.release())
+        boolean reload=plan.cause()==DeploymentPlan.Cause.NODE_RESYNC && parent==null && targets.size()==1;
+        if ((!reload && plan.cause()!=DeploymentPlan.Cause.RETRY) || !active.release().equals(plan.release())
                 || plan.from()+1!=active.generation() || targets.isEmpty() || ledger.running(environment).isPresent()
                 || ledger.waiting(environment).isPresent()) throw io.utililabs.jag.shared.SafeFailure.conflict();
         var id = ledger.enqueue(environment,owner,plan,parent);
         // 이미 활성인 구성이다. 준비나 전환 없이 지정한 기동에서만 현재 세대의 확인을 새로 받는다.
         var limits=DeploymentPolicy.read(db,environment);
-        ledger.begin(id,plan.timed(limits),digest,targets,plan.mode()==DeploymentPlan.Mode.ROLLING
+        ledger.begin(id,plan.timed(limits),digest,targets,plan.mode()==DeploymentPolicy.Mode.ROLLING
                 ? limits.prepareSeconds()+limits.confirmSeconds() : limits.confirmSeconds());
         wake(environment);
         return id;
@@ -147,7 +166,7 @@ public final class ActivationCoordinator {
     private boolean progress(String environment, Job job) {
         var active = releases.active(environment);
         var results = ledger.results(job.id());
-        if (job.plan().mode()==DeploymentPlan.Mode.ROLLING) {
+        if (job.plan().mode()==DeploymentPolicy.Mode.ROLLING) {
             var limits=job.plan().policy();
             new RollingDeployment(db,ledger,releases).advance(environment,job,active,results,
                     limits.prepareSeconds(),limits.confirmSeconds());
@@ -192,7 +211,7 @@ public final class ActivationCoordinator {
         }
         // 운영 버전은 이미 바뀌었다. 답하지 않은 대상은 실패로 단정하지 않고, 돌아오면 주기 대조로 따라온다.
         ledger.abandon(job.id(), NodeResult.RUNNING, NodeResult.UNKNOWN, "NOT_CONFIRMED");
-        releases.state(job.plan().release(), ReleaseState.PARTIAL);
+        if (job.plan().cause()!=DeploymentPlan.Cause.NODE_RESYNC) releases.state(job.plan().release(), ReleaseState.PARTIAL);
         ledger.finish(job.id(), JobState.PARTIAL, "NOT_CONFIRMED");
         return true;
     }

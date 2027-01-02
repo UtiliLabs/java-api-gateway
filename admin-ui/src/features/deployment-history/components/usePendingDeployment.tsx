@@ -1,3 +1,4 @@
+import type {DeploymentSchedule} from '../../../shared/api/contracts/pending-deployment';
 import {useEffect,useRef,useState} from 'react';
 import type {PendingDeploymentPort,PendingScope,PendingGroup,DeploymentPreview} from '../../../shared/api/contracts/pending-deployment';
 import type {ListQuery} from '../../../shared/api/list-query';
@@ -59,17 +60,17 @@ export function usePendingDeployment({port,rows,loading,query,title,reload,resul
     finally {working(false);}
   };
   const usePicked=(cancel:boolean)=>void previewScope({cancel,all:false,selected:selected.map(({id,digest})=>({id,digest}))});
-  const execute=async(reason:string,mode:'ALL'|'ROLLING')=>{
+  const execute=async(reason:string,mode:'ALL'|'ROLLING',schedule?:DeploymentSchedule)=>{
     if (!preview || !reason || busy || unknown) return;
     const key=crypto.randomUUID();
     working(true);fail('');
     try {
-      const receipt=await port.execute(preview.scope,preview.plan,reason,key,mode);
+      const receipt=await port.execute(preview.scope,preview.plan,reason,key,mode,schedule);
       if (!receipt) {
         notify('요청이 처리되었습니다. 최신 적용 대기와 이력을 확인하세요.');
       } else if (receipt.deployment) {
         setJob(receipt.deployment);
-        notify('적용을 요청했습니다. 인스턴스별 결과를 확인하세요. 적용 ID '+receipt.deployment);
+        notify((schedule?'적용을 예약했습니다. 적용 이력에서 실행 전까지 취소할 수 있습니다. 적용 ID ':'적용을 요청했습니다. 인스턴스별 결과를 확인하세요. 적용 ID ')+receipt.deployment);
       } else if (receipt.cancelled) notify('선택한 변경의 적용 대기를 취소했습니다.');
       else if (receipt.approval) notify('승인을 다시 신청했습니다. 신청 ID '+receipt.approval);
       else setUnknown(key);
@@ -109,6 +110,6 @@ export function usePendingDeployment({port,rows,loading,query,title,reload,resul
     {notice && <Feedback kind="success">{notice}
       {job && result && <button onClick={()=>result(job)}>적용 결과 보기</button>}</Feedback>}
     {(preview || detail) && <PendingPlanDialog plan={preview?.plan} rows={preview?.plan.rows??[detail!]} title={title}
-      busy={busy} close={()=>{show(undefined);ask(undefined);}} execute={(reason,mode)=>void execute(reason,mode)}/>}
+      busy={busy} close={()=>{show(undefined);ask(undefined);}} execute={(reason,mode,schedule)=>void execute(reason,mode,schedule)}/>}
   </>};
 }

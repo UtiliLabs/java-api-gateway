@@ -22,7 +22,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** 관리 노드에서만 필요한 설정 모듈의 조회·저장 API를 조립한다. 게이트웨이 전용 인스턴스에는 만들지 않는다. */
 @Configuration(proxyBeanMethods = false)
-@Import({PendingConfiguration.class, io.utililabs.jag.configuration.catalog.CatalogExport.class, CommonCatalogController.class,
+@Import({io.utililabs.jag.configuration.deployment.InstanceStatusQuery.class,
+        io.utililabs.jag.configuration.deployment.InstanceReload.class,
+        io.utililabs.jag.configuration.deployment.web.InstanceStatusController.class,PendingConfiguration.class, io.utililabs.jag.configuration.catalog.CatalogExport.class, CommonCatalogController.class,
         io.utililabs.jag.configuration.workbook.SettingsWorkbookService.class,
         io.utililabs.jag.configuration.workbook.web.SettingsWorkbookController.class,
         io.utililabs.jag.configuration.deployment.DeploymentRetry.class, RollbackService.class, io.utililabs.jag.configuration.deployment.DeploymentHistory.class, DeploymentController.class, CatalogImportRules.class})

@@ -6,6 +6,7 @@ import {Row} from '../../../shared/api/ui-port';
 import {eventDisplay} from '../../../features/history-query/model/history-query';
 import {transactionColumns, transactionDisplay} from '../../../features/history-query/model/transaction-display';
 import {DeploymentEvidence} from '../../../features/deployment-history/model/deployment-display';
+import {InstanceSettingsPage} from '../../../features/deployment-history/components/InstanceSettingsPage';
 import {DeploymentHistoryPage} from '../../../features/deployment-history/components/DeploymentHistoryPage';
 import {DeploymentDetail} from '../../../features/deployment-history/components/DeploymentDetail';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
@@ -83,9 +84,16 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   const exceptionDetail = isDb && d?.row && d.row[0] !== 'LOG-DEFAULT';
   // 환경 공통 정책(LOG-DEFAULT)은 저장 방식·보존·적재 설정을 가진 전용 상세·수정 화면이다.
   const defaultPolicy = isDb && d?.mode === 'detail' && d.row?.[0] === 'LOG-DEFAULT';
+  if (d?.row && screen.id==='instances' && port.instanceSettings) {
+    return <InstanceSettingsPage key={d.row[0]} name={d.row[0]} port={port.instanceSettings}
+      pending={props.tabAvailable?.('sync-management') ? ()=>props.route('sync-management') : undefined}
+      history={props.tabAvailable?.('deployment-history') ? id=>props.route('deployment-history',undefined,id) : undefined}
+      close={()=>{close();void load();}}/>;
+  }
   if (d?.row && deployment && port.deployments) {
     return <DeploymentHistoryPage key={d.row[0]} id={d.row[0]} port={port.deployments}
       canSync={!!props.permissions?.can('deployment-history','sync')}
+      instances={props.tabAvailable?.('instances') ? name=>props.route('instances',undefined,name) : undefined}
       close={message=>{close();if (message) update({message});void load();}}/>;
   }
   if (d && screen.id === 'adapters' && port.adapters) {

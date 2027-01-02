@@ -73,11 +73,12 @@ public final class AdminAccessQuery {
                 )
                 SELECT p.action_code, p.effect, m.scope_type, m.scope_id, p.scope_kind, p.scope_ref
                   FROM membership m JOIN admin_role_permission p ON p.role_id = m.role_id
-                 WHERE p.action_code IN ('common-codes:view','common-codes:edit','common-codes:status',
-                                         'common-messages:view','common-messages:edit','common-messages:status',
+                 WHERE p.action_code IN ('common-codes:view','common-codes:edit','common-codes:status','common-codes:sync',
+                                         'common-messages:view','common-messages:edit','common-messages:status','common-messages:sync',
                                          'apis:view','apis:edit','apis:status','apis:request','apis:approve',
                                          'apis:delete-draft','apis:sync',
-                                         'adapters:view','adapters:edit','adapters:status','adapters:delete',
+                                         'instances:view','instances:operate','instances:export',
+                                         'adapters:view','adapters:edit','adapters:status','adapters:delete','adapters:sync',
                                          'adapters:export','adapters:import','apis:export','apis:import',
                                          'common-codes:export','common-codes:import',
                                          'common-messages:export','common-messages:import')

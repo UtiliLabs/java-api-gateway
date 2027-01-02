@@ -16,7 +16,7 @@ export function DeploymentDetail({row, evidence, environment, serverView}: {row:
   const stoppedAt = ordered?.find(n => n.state === 'FAILED' && n.order);
   const heads = [...(rolling ? ['순서'] : []), '인스턴스 ID', '대상 설정 버전', '실제 적용 버전', '적용일시', '처리시간', '실제 적용 상태', '실패 원인'];
   const kind =
-    evidence?.kind === 'RETRY'
+    evidence?.kind === 'NODE_RESYNC' ? '현재 운영 설정 재적재' : evidence?.kind === 'RETRY'
       ? `재적용 (${evidence.retryOf}의 실패·미확인 인스턴스만)`
       : evidence?.kind === 'ROLLBACK'
         ? `롤백 (설정 버전 ${evidence.rollbackTo}의 내용으로 되돌림)`
@@ -41,7 +41,8 @@ export function DeploymentDetail({row, evidence, environment, serverView}: {row:
               .map((c, i) => [c, i === 4 && nodes && !serverView ? formatTimestamp(view[i]) : view[i]] as const)
               .filter(([c]) => c !== '적용 결과'),
             ['적용 구분', kind],
-            ['적용 방식', rolling ? '순차 적용 (한 대씩 확인 후 다음)' : '전체 동시 적용'],
+            ...(evidence?.scheduledAt ? [['예약 시각', formatTimestamp(evidence.scheduledAt)] as const] : []),
+            ['적용 방식', evidence?.kind==='NODE_RESYNC'?'선택 인스턴스 재적재':rolling ? '순차 적용 (한 대씩 확인 후 다음)' : '전체 동시 적용'],
             ...(evidence?.fromVersion ? [['운영 설정 버전', `${evidence.fromVersion} → ${row[1]}`] as const] : [])
           ]}
         />
@@ -50,7 +51,7 @@ export function DeploymentDetail({row, evidence, environment, serverView}: {row:
         <DetailTable
           label="인스턴스별 적용 현황"
           columns={heads}
-          empty="인스턴스별 적용 결과를 확인할 수 없습니다."
+          empty={evidence?.cancelled?'실행 전에 취소한 예약입니다.':evidence?.scheduledAt?'예약 시각에 대상 인스턴스를 다시 확인합니다.':'인스턴스별 적용 결과를 확인할 수 없습니다.'}
           rows={(ordered || []).map(n => [
             ...(rolling ? [n.order !== undefined ? String(n.order) : '—'] : []),
             n.id,

@@ -1,4 +1,4 @@
-package io.utililabs.jag.configuration.deployment;
+package io.utililabs.jag.configuration;
 
 /**
  * 운영 세대와 인스턴스별 순차 배정을 해석하는 단일 SQL이다.

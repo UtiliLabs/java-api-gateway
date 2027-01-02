@@ -34,7 +34,7 @@ class PendingDeploymentQueryTest {
                 }
                 coordinator.managed("TEST",user,DeploymentPlan.waiting(DeploymentPlan.Cause.SAVE,"대상 없음",entries),List.of());
             });
-            var query=new PendingDeploymentQuery(null,db,codec);
+            var query=new PendingDeploymentQuery(null,db,List.of(MESSAGES));
             var permissions=Set.of("sync-management:view",MESSAGES.menu()+":view",MESSAGES.menu()+":sync");
             var actor=new ManagementActor(user,"admin",UUID.randomUUID(),"TEST",permissions,"query");
             var rows=query.resolve(actor,null,null,Map.of("code",List.of("FIRST")));

@@ -16,6 +16,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Configuration(proxyBeanMethods = false)
 public class AdminGuardConfiguration {
     @Bean
+    io.utililabs.jag.shared.ScheduledManagementAccess scheduledManagementAccess(JdbcClient db,AdminAccessQuery access,
+            AdminSessionService sessions,AdminModuleSettings settings) {
+        return new ScheduledAdminAccess(db,access,sessions,settings.environment());
+    }
+
+    @Bean
     AdminChangeLedger adminChangeLedger(JdbcClient db, AdministrationAudit audit, PlatformTransactionManager transactions,
                                         AdminModuleSettings settings) {
         var separate = new TransactionTemplate(transactions);
