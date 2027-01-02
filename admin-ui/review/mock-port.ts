@@ -5,6 +5,7 @@ import {isProtocol} from './messaging-model';
 import {auditFor} from './audit-fixture';
 import {createTablePreferenceStore} from './table-preference-store';
 import {deploymentExamples, deploymentMeta} from './deployment-fixture';
+import {reviewDeploymentHistory} from './deployment-history';
 import {latestAppliedVersion} from '../src/features/deployment-history/model/deployment-display';
 import type {DeploymentEvidence} from '../src/features/deployment-history/model/deployment-display';
 import {allModules} from '../src/shared/config/feature-modules';
@@ -21,6 +22,7 @@ import {recipientRows} from './notification-recipients';
 import {historyContext} from './history-periods';
 import {createMenuStore} from './menu-store';
 import {UiPort, Row} from '../src/shared/api/ui-port';
+import {reviewGidOrder} from './gid-order';
 import {fixtures} from './fixtures';
 import {createApprovalStore} from './approval-store';
 import {createWorkStore} from './work-store';
@@ -72,6 +74,7 @@ export function createReviewPort(): UiPort {
     }
   };
   // 로그인한 검토 계정(admin·ops01·dev01 등 사용 상태 계정). 권한은 그 계정의 권한 그룹 설정에서 매번 계산한다(04 U52).
+  const initialDeployments=new Map(deploymentMeta);
   const signed = createSessionStore({
     accounts: () => accounts,
     rows: () => rows,
@@ -79,6 +82,9 @@ export function createReviewPort(): UiPort {
     modules: reviewModules(),
     onReset: () => {
       rows = fresh();
+      liveDeployments.length=0;
+      deploymentMeta.clear();
+      initialDeployments.forEach((value,key)=>deploymentMeta.set(key,value));
       instances.reset();
       accounts.reset();
       menus.reset();
@@ -254,11 +260,14 @@ export function createReviewPort(): UiPort {
     ),
     adminAccounts: accounts,
     records,
+    deployments:reviewDeploymentHistory(records,()=>rows['deployment-history'],()=>rows.instances,allEvidence,assertSession,has,
+      name=>perms.permits('instances','view',name)),
     excel: createExcelStore(() => ({...rows, instances:instances.list(), 'notification-recipients': recipientRows}), who, has, () => catalog.activeCodes()),
     workbook: createSettingsWorkbookStore({rows: () => rows, user: who, can: has, records, catalog, dbException, codes: () => catalog.activeCodes()}),
     approvals: createApprovalStore(() => rows, who, has),
     work: createWorkStore(() => rows, who, has, () => keys().some(k => k.endsWith(':sync')), () => allEvidence()),
     roleGrants: perms,
+    gidOrder:reviewGidOrder(assertSession,has),
     statistics: createStatsStore(() => rows, true, a => has('statistics:' + a)),
     tablePreferences: createTablePreferenceStore(),
     /** 동일 거래 코드로 두 정본 표를 연결한다. 신규 후보에는 가짜 참조를 생성하지 않는다. */

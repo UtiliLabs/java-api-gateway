@@ -239,6 +239,21 @@ final class DeploymentLedger {
                 .param("seconds", seconds).param("id", job).update();
     }
 
+    // 재시도 작업의 성공과 해당 운영 세대 전체의 확인을 분리한다.
+    boolean allConfirmed(Job job) {
+        if (job.plan().cause()!=DeploymentPlan.Cause.RETRY) return true;
+        return Boolean.TRUE.equals(db.sql("""
+                SELECT NOT EXISTS (
+                    SELECT 1 FROM operation_job j
+                     WHERE j.kind='SYNC' AND j.scope=(SELECT scope FROM operation_job WHERE job_id=:job) AND j.state='PARTIAL'
+                       AND j.payload->>'cause'<>'NODE_RESYNC' AND j.payload->>'release'=:release
+                       AND CAST(j.payload->>'from' AS bigint)=:previous AND EXISTS (
+                """ + NodeResult.OUTSTANDING + """
+                       ))
+                """).param("job",job.id()).param("release",job.plan().release().toString())
+                .param("previous",job.plan().from()).query(Boolean.class).single());
+    }
+
     void finish(UUID job, JobState state, String error) {
         db.sql("""
                 UPDATE operation_job SET state = :state, last_error = :error, expires_at = NULL,

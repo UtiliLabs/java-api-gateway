@@ -13,7 +13,7 @@ import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
 import {AdapterForm} from './AdapterForm';
 
 interface Props {
-  syncItem?:(code:string,revision:number)=>React.ReactNode;
+  syncItem?:(kind:string,code:string,revision:number)=>React.ReactNode;
   port: AdapterPort; id?: string; canCreate: boolean;
   close: (message?: string, denied?: boolean) => void; guard: (dirty: boolean, busy: boolean) => void; leave: (action: () => void) => void;
 }
@@ -159,7 +159,7 @@ export function AdapterPage({port, id, syncItem, canCreate, close, guard, leave}
         </ActionRow></ActionTable>
       </Section>}
       <Section title="변경·적용 처리"><DetailFields fields={[[ '영향 거래',impacts + (item.impact.more ? ' 외 추가 거래 있음' : '')]]}/>
-        {item.sync && syncItem?.(item.code,item.revision)}</Section>
+        {item.sync && syncItem?.('ADAPTER',item.code,item.revision)}</Section>
     </> : !error && <p role="status">Adapter를 읽고 있습니다…</p>}
     {pending && <ConfirmDialog title={'Adapter ' + pending} message={code + ' · ' + doc.name + (pending!=='삭제' && checked?.required
         ? checked.instant ? ' · 즉시 승인하고 권한에 따라 동기화를 요청합니다.' : ' · 승인 후 운영에 반영됩니다.'

@@ -31,7 +31,7 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<@NonNull 
             new Column("networks","허용 네트워크",46)),
             List.of("ADH-0001","in","localhost","8443","HTTPS","REQUIRED","HTTP1","65536","4096","127.0.0.1/32"),
             Set.of("id","key"),Set.of("networks")),
-        new Tab("TRACE","수신 설정의 추출 항목을 GID, EID 또는 INFO1~INFO5에 연결합니다. OFF 미수집, MASKED 마스킹, PLAIN 원문입니다. GID와 EID는 마스킹할 수 없습니다.",List.<Column>of(
+        new Tab("TRACE","수신 설정의 추출 항목을 GID, EID 또는 INFO1~INFO5에 연결합니다. OFF 미수집, MASKED 마스킹, PLAIN 원문입니다. GID와 EID는 마스킹할 수 없습니다. GID 행 생략은 공통 순서 상속, 항목을 비운 GID·OFF 단일 행은 JAG 자동 발급입니다.",List.<Column>of(
             ID,KEY,new Column("rank","순위",12,true),new Column("item","추출 항목 ID",32),
             new Column("field","저장 열",16),new Column("storage","저장 방식",20)),
             List.of("ADH-0001","in","1","GLOBAL_ID","GID","PLAIN"),Set.of("id","key","item","field"),Set.of()),
@@ -97,7 +97,7 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<@NonNull 
             var byRank=traces.computeIfAbsent(key,_->new TreeMap<>());
             if (rank<1 || byRank.containsKey(rank)) throw row.error("rank","양의 정수로 중복 없이 입력하세요.");
             try {
-                byRank.put(rank,new TraceBinding(row.required("item"),row.choice("field",TraceBinding.Field.class),
+                byRank.put(rank,new TraceBinding(row.get("item"),row.choice("field",TraceBinding.Field.class),
                         row.choice("storage",TraceBinding.Storage.class)));
             } catch (IllegalArgumentException invalid) {
                 throw row.error("storage","저장 열과 저장 방식 조합을 확인하세요.");

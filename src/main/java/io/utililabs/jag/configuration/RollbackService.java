@@ -112,10 +112,10 @@ public final class RollbackService {
         var difference = RollbackPlan.between(active.items(),previous);
         if (difference.changes().isEmpty()) throw SafeFailure.invalid("target","복구할 업무 설정 차이가 없습니다.");
         // 현재 키와 접근 정책을 유지한 상태에서 과거 참조 조합이 유효한지 다시 컴파일한다.
-        authority.verified(active,difference.restored());
+        var restored=authority.verified(active,difference.restored());
         var visible = difference.changes().stream().filter(c -> actor.scope(c.menu()+":view").allows(c.object()))
                 .<Target>map(c -> new Target(c.menu(),c.code(),c.version()==null)).toList();
-        var affected = CandidateGraph.impacted(active,difference.changes().stream().map(value -> value.object()).toList());
+        var affected = CandidateGraph.impacted(active,restored,difference.changes().stream().map(value -> value.object()).toList());
         var targets=coordinator.destinations(actor.environment(),lock,difference.changes().stream().anyMatch(change -> change.gateway()));
         if (targets.isEmpty()) throw SafeFailure.conflict("CONFIG.NO_TARGET","롤백할 대상 서버가 없습니다. 인스턴스 상태를 확인하세요.");
         var impact = new Impact(job,pointer.generation(),source.generation(),visible,

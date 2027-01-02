@@ -95,7 +95,7 @@
 | 노드 호출량 | GATEWAY(1) | `com.bucket4j:bucket4j_jdk17-core` | 8.x 계열 고정 | 로컬 `Bucket`, 복수 bandwidth | 전역 엄격 한도(PostgreSQL, G3) | Guava RateLimiter(같은 목적) |
 | OAuth·JWT | GATEWAY(1) | `spring-boot-starter-oauth2-authorization-server`·`-oauth2-resource-server`·`-oauth2-client` | Boot BOM | `RegisteredClientRepository`, `JwtDecoder`, `OAuth2AuthorizedClientManager` | 업무 Client·grant 도메인 | 자체 JWT 서명·검증 |
 | 거래 기록 저널 | GATEWAY(1) | `spring-boot-starter-artemis`, `org.apache.activemq:artemis-jakarta-server` | Boot BOM | in-VM embedded, NIO 저널 fsync(§5.4) | 기록 형식·적재 transaction | Chronicle Queue·외부 broker |
-| 엑셀·CSV | GATEWAY(1) | `org.apache.poi:poi-ooxml`(SXSSF), `org.apache.commons:commons-csv` | 6.0.1 / 1.x 계열 고정 | 스트리밍 쓰기·읽기 상한 | 공통 엑셀 엔진(명세 등록형) | EasyExcel 등(같은 목적) |
+| 엑셀·CSV | GATEWAY(1) | `org.apache.poi:poi-ooxml`(SXSSF), `org.apache.commons:commons-csv` | 6.0.1 / 1.14.1 | 스트리밍 쓰기·읽기 상한 | 공통 엑셀 엔진(명세 등록형) | EasyExcel 등(같은 목적) |
 | TCP 중계·Polling·Health | TCP(2) | `org.apache.camel.springboot:camel-netty-starter`(하부 `io.netty` 4.2) | Camel SB BOM | `netty:tcp://`, `sync`, `correlationManager`, `ChannelHandlerFactories`, `sslContextParameters`, `producerPoolMaxTotal` | 전문 코드 식별·응답 매핑 규칙·연결 세대 fence(§3.6) | 원시 Netty 직접 구성(P13 반증 시만), Spring Integration IP |
 | Kafka | KAFKA(2) | `org.apache.camel.springboot:camel-kafka-starter` | Camel SB BOM | `allowManualCommit`·`KafkaManualCommit`, `breakOnFirstError`, `maxPollRecords`, `pausable` | 원천 완료 시점 규칙 | spring-kafka(같은 목적), 원시 poll 루프 |
 | RabbitMQ | RABBITMQ(2) | `org.apache.camel.springboot:camel-spring-rabbitmq-starter`(하부 Spring AMQP) | Camel SB BOM | `acknowledgeMode`, `prefetchCount`, publisher confirms | 원천 완료 시점 규칙 | 원시 channel 루프, camel-rabbitmq(구 Component) |
@@ -590,7 +590,7 @@ DB가 멈추면 보안 권위 확인이 필요 없는 HTTP·TCP 요청 거래는
 
 ### G5 전문 처리·정책 (A12)
 
-- **기술:** Jackson 3 streaming·`JsonPointer`, JDK StAX(외부 엔티티 끔), CEL Java, RE2/J.
+- **기술:** Jackson 3 streaming·`JsonPointer`, JDK StAX(외부 엔티티 끔), CEL Java, RE2/J 1.9. 구분자 전문은 승인된 Commons CSV 1.14.1을 사용한다. 구분자·제한 패턴은 추적 본문 상한 내에서만 해석한다.
 - **자체 개발:** 값 추출·값 설정 규칙, 응답 규칙, 고정·가변 길이 전문 해석(MS949 등 원본 인코딩 보존).
 - **금지:** 자체 JSON·XML 파서, 스크립트 엔진, 본문 전체의 UTF-8 변환.
 - **검증:** P03.

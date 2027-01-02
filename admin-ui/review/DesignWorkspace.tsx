@@ -474,7 +474,7 @@ function auditSection(i: Item): DetailSection {
 /** 입력 화면 맨 위 안내: 언제 반영되는지, 진행 중인 변경을 이어서 고치는지. */
 const editNote = (i?: Item, copy = false, route = i?.route || '') => {
   const c = copy ? undefined : i?.candidate,
-    after = approvalTarget(route) ? '저장한 뒤 승인·적용해야 운영에 반영됩니다.' : '저장하면 모든 인스턴스에 바로 반영됩니다.';
+    after = approvalTarget(route) ? '저장한 뒤 승인·적용해야 운영에 반영됩니다.' : '저장 후 권한에 따라 적용을 요청하거나 적용 대기로 남깁니다.';
   if (!c) return after;
   return c.stage === '저장' ? `저장해 둔 변경을 이어서 고칩니다. ${after}` : `'${stageLabel(c)}'인 변경을 이어서 고칩니다. 저장하면 승인부터 다시 받습니다.`;
 };
@@ -1245,7 +1245,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
     const nodes = this.state.nodes.filter(n => n.state !== '장애').length;
     this.confirm(
       `${title} 확인`,
-      `${id} · ${name}을(를) 저장합니다.${extra ? ' ' + extra : ''}${c && c.stage !== '저장' ? ' 진행 중인 승인은 취소되고 처음부터 다시 받습니다.' : ''}${direct ? ' 저장하면 모든 인스턴스에 바로 반영됩니다.' : ' 운영 반영은 승인·적용 후입니다.'}`,
+      `${id} · ${name}을(를) 저장합니다.${extra ? ' ' + extra : ''}${c && c.stage !== '저장' ? ' 진행 중인 승인은 취소되고 처음부터 다시 받습니다.' : ''}${direct ? ' 저장 후 권한에 따라 적용을 요청하거나 적용 대기로 남깁니다.' : ' 운영 반영은 승인·적용 후입니다.'}`,
       run,
       this.saveLabel(route, mode),
       direct ? (

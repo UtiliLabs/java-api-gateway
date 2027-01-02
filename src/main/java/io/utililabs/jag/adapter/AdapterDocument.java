@@ -52,12 +52,23 @@ public record AdapterDocument(String name, boolean enabled, Protocol protocol, L
         this(name,enabled,protocol,channels,List.of());
     }
 
+    /** 명시한 GID 매핑이 없는 수신 채널만 공통 추출 순서의 영향 대상이다. */
+    @Override public List<ConfigurationLink> inheritedLinks() {
+        for (var channel:channels) {
+            if (channel instanceof HttpServerChannel receiver && receiver.inheritsGid())
+                return List.of(ConfigurationLink.to("GID_ORDER",ConfigurationKind.GID_ORDER,
+                        io.utililabs.jag.configuration.TraceBinding.DEFAULT_ORDER));
+        }
+        return List.of();
+    }
+
     /** 추출 항목 변경도 수신 설정과 함께 검증·동기화한다. */
     @Override public List<ConfigurationLink> links() {
         var links=new java.util.ArrayList<ConfigurationLink>();
         for (var channel:channels) {
             if (!(channel instanceof HttpServerChannel receiver)) continue;
             for (var binding:receiver.traceBindings()) {
+                if (binding.item().isEmpty()) continue;
                 links.add(new ConfigurationLink("LOG_FIELD",Integer.toString(links.size()),
                         ConfigurationKind.VALUE_ITEM,binding.item(),binding.field().name()));
             }

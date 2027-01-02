@@ -727,7 +727,11 @@ export function createRecordStore(
           const blocked = retryBlocked(r, t);
           if (blocked) throw new RecordPortError(409, blocked);
           // 대상은 원래 적용 ID의 인스턴스별 결과에서 적용되지 않은 인스턴스뿐이다(성공 인스턴스·무관한 구버전 인스턴스는 건드리지 않음).
-          const targets = unappliedNodes(r);
+          forbid('instances','view');
+          const allowed = unappliedNodes(r,t).filter(name=>deploymentTargets().some(node=>node[0]===name));
+          const targets = allowed.filter(name=>input['retry:'+name]==='1');
+          if (targets.length!==Object.keys(input).filter(key=>key.startsWith('retry:')).length)
+            throw new RecordPortError(409,'선택한 인스턴스 상태가 바뀌었습니다. 다시 확인하세요.');
           if (!targets.length) throw new RecordPortError(409, `${id}에는 다시 적용할 실패·미확인 인스턴스가 없습니다.`);
           const nextNo = Math.max(...t.map(x => Number(x[0].slice(4)) || 0)) + 1;
           const nid = `DEP-${String(nextNo).padStart(3, '0')}`;
@@ -737,7 +741,8 @@ export function createRecordStore(
           deploymentMeta.set(nid, {
             kind: 'RETRY',
             retryOf: id,
-            fromVersion: String(Number(r[1]) - 1),
+            mode: deploymentMeta.get(id)?.mode,
+            fromVersion: r[1],
             changes: `재적용: ${id}의 실패·미확인 인스턴스 ${targets.join(', ')}에 설정 버전 ${r[1]} 다시 적용`,
             nodes: targets.map((n, i) => ({id: n, state: 'APPLIED', durationMs: 1200 + i * 300}))
           });

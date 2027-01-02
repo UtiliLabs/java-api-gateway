@@ -47,6 +47,7 @@ export function policySeed(screen: string, r: Row): {description: string; rules:
       const count = Math.max(1, Math.min(5, Number(r[3]) || 1));
       return {
         description: `${r[1]}(${id})를 ${r[2]} 전문에서 찾습니다. 등록한 위치를 차례로 찾고 처음 찾은 값을 사용합니다.`,
+        fields: ['GLOBAL_ID','TRANSACTION_ID'].includes(id) ? {purpose:'거래 ID'} : {},
         rules: candidates.slice(0, count).map((c, i) => ({
           ...base,
           ...c,
@@ -151,7 +152,7 @@ export function policyRow(kind: PolicyRoute, d: PolicyDraft): string[] {
 const count = (v: string, unit: string) => (v && Number.isFinite(Number(v)) ? `${Number(v).toLocaleString()}${unit}` : v || '—');
 /** 추출 위치: 고정길이·구분자는 위치와 길이를, 나머지는 선택자를 보인다. */
 const extractAt = (x: Record<string, string>) =>
-  x.source === '고정길이' ? `${x.offset}번째부터 ${x.length}${x.unit}` : x.source === '구분자' ? `'${x.delimiter}'로 나눈 ${x.index}번째` : x.selector;
+  x.source === '고정길이' ? `${x.offset}번째부터 ${x.length}${x.unit}` : x.source === '구분자' ? `'${x.delimiter}'로 나눈 ${x.index}번째` : x.source === 'XML' && x.namespace ? x.selector+' ('+x.namespace+')' : x.selector;
 /** 적용 범위 두 칸(범위·대상 ID). 시스템 범위는 대상이 없다. */
 const scopeOf = (f: Record<string, string>): DetailField[] => [['적용 범위', f.scope], ...(f.scope === '시스템' ? [] : [['범위 대상 ID', f.target || '—'] as DetailField])];
 

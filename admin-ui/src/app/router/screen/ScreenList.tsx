@@ -126,6 +126,8 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
           actions={
             <span className="toolbar-action-group">
               {batch.actions}{pending.actions}
+              {screen.id==='value-extraction' && port.gidOrder && can('view') &&
+                <button type="button" onClick={()=>open({mode:'detail',row:null,gidOrder:true})}>GID 설정</button>}
               {screen.id === 'log-settings-file' && state.fileRetention && state.rows.some(r => r[0] === 'JAG-GATEWAY') && (
                 <button type="button" title={state.fileRetention} onClick={() => {
                   const row = state.rows.find(r => r[0] === 'JAG-GATEWAY');

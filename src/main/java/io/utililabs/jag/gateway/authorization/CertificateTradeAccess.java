@@ -139,7 +139,8 @@ public final class CertificateTradeAccess implements TradeAccess, SecurityAuthor
                 long generation = current.fence;
                 long loss = current.loss;
                 return new Result(Decision.GRANTED, key.client,
-                        () -> permits(generation, loss, key, identity, source, peer, approval));
+                        () -> permits(generation, loss, key, identity, source, peer, approval),
+                        new TradeAccess.Identity(identity.client().code(),Map.of()));
             }
         }
         return new Result(Decision.DENIED, key.client, null);

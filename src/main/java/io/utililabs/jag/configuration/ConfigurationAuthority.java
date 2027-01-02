@@ -148,7 +148,7 @@ public final class ConfigurationAuthority {
             }
         }
         // 초안이나 미적용 버전은 제외하고 운영 거래를 기준으로 재승인 대상을 한 번만 계산한다.
-        var trades = CandidateGraph.impacted(base, planned.stream().map(value -> value.object()).toList());
+        var trades = CandidateGraph.impacted(base, next, planned.stream().map(value -> value.object()).toList());
         var plan=DeploymentPlan.waiting(DeploymentPlan.Cause.SAVE,reason,planned);
         // 저장과 동기화가 별도 위임된 경우 파일·이관도 전건을 함께 보류한다.
         if (!planned.stream().allMatch(c->actor.scope(c.menu()+":view").allows(c.object())

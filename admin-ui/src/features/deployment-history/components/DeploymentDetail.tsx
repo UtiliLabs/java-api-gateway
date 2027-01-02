@@ -8,7 +8,7 @@ import {formatTimestamp} from '../../../shared/ui/timestamp-display';
  * 설정 적용 이력 상세(04 U85): 기본 정보(요청 요약·적용 방식·버전 변화) → 인스턴스별 실제 적용 결과와 실패 원인.
  * 실패 인스턴스만 재적용·롤백은 아래 '업무 조치'가 같은 판정 함수로 가능 여부와 이유를 보인다(여기서 따로 표로 되풀이하지 않는다).
  */
-export function DeploymentDetail({row, evidence, environment, serverView}: {row: Row; serverView?: Row; evidence?: DeploymentEvidence; environment?: string}) {
+export function DeploymentDetail({row, evidence, environment, serverView, retryable}: {retryable?:boolean; row: Row; serverView?: Row; evidence?: DeploymentEvidence; environment?: string}) {
   const view = serverView ?? deploymentDisplay(row, evidence, environment),
     nodes = deploymentNodes(row, evidence, environment);
   const rolling = evidence?.mode === 'ROLLING';
@@ -28,8 +28,8 @@ export function DeploymentDetail({row, evidence, environment, serverView}: {row:
           <DetailFields
             fields={[
               ['현상', `순차 적용이 ${stoppedAt.order}번째 인스턴스 ${stoppedAt.id}에서 실패해 멈췄습니다.`],
-              ['영향', '그 뒤 인스턴스는 적용하지 않았고 이전 버전으로 계속 처리합니다.'],
-              ['조치', '실패 원인을 해결한 뒤 아래 [업무 조치]의 [실패 인스턴스만 재적용]을 실행하세요.']
+              ['영향', '이 작업에서 전환을 보류한 인스턴스는 이전 버전을 유지했습니다.'],
+              ['조치', retryable ? '원인을 해결한 뒤 [실패 인스턴스만 재적용]에서 복구할 서버를 선택하세요.' : '최근 적용 이력에서 해당 인스턴스의 복구 결과를 확인하세요.']
             ]}
           />
         </Section>

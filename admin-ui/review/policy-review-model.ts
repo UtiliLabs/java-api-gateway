@@ -229,7 +229,7 @@ export function validatePolicy(kind: PolicyRoute, d: PolicyDraft): string[] {
       const k =
         r.source +
         '|' +
-        (r.source === 'Header' ? r.selector.toLowerCase() : r.selector) +
+        (r.source === 'Header' ? r.selector.toLowerCase() : r.source === 'XML' ? JSON.stringify([r.selector,r.namespace]) : r.selector) +
         '|' +
         (r.source === '고정길이'
           ? `${r.offset}|${r.length}|${r.unit}`
@@ -241,8 +241,18 @@ export function validatePolicy(kind: PolicyRoute, d: PolicyDraft): string[] {
       if (r.source === 'Header' && !header(r.selector)) e.push(tag + '유효한 Header 이름 필요.');
       if (r.source === 'Header' && protectedHeader(r.selector))
         e.push(tag + '보호 Header 원문을 이 시안에서 추출할 수 없습니다.');
+      if (r.multiple && r.multiple!=='오류') e.push(tag + '승인된 다중값 선택 정책을 확인하세요.');
+      if (r.source === '인증 정보' && r.selector!=='client_id' &&
+          (!/^claim[.][A-Za-z0-9_-]{1,128}$/.test(r.selector) || protectedNames.has(r.selector.slice(6).toLowerCase())))
+        e.push(tag + '인증 정보는 client_id 또는 허용된 claim.이름을 입력하세요.');
+      if (r.source === 'XML' && !validXmlPath(r.selector,r.namespace))
+        e.push(tag + '루트부터 /주문/번호 형태로 입력하고 이름 공간에는 절대 URI를 사용하세요.');
       if (r.source === '고정길이' && (!nonneg(r.offset) || !pos(r.length))) e.push(tag + '위치/길이 확인.');
-      else if (r.source === '구분자' && (!r.delimiter || !pos(r.index))) e.push(tag + '구분자/순번 확인.');
+      else if (r.source === '구분자') {
+        const symbols=[r.delimiter,r.escape,r.quote].filter(Boolean);
+        if (!r.delimiter || !pos(r.index) || symbols.some(s=>s.length!==1 || !s.trim()) || new Set(symbols).size!==symbols.length)
+          e.push(tag + '구분자·따옴표·이스케이프는 서로 다른 한 글자, 필드 순번은 1 이상으로 지정하세요.');
+      }
       else if (!['고정길이', '구분자'].includes(r.source) && !r.selector.trim()) e.push(tag + '추출 위치 입력 필요.');
     });
   }
@@ -378,35 +388,7 @@ export function previewPolicy(kind: PolicyRoute, d: PolicyDraft, items?: Readonl
     const r = d.rules.find(r => r.stage === '대상 응답' && r.original === d.sample.trim());
     return `원본 상태 ${d.sample || '미입력'} → ${r?.final || d.sample || '미입력'} (가정)\n${f.method === 'HEAD' || f.transfer !== '일반 HTTP' ? '본문 변경 금지' : '업무 본문 원본 유지'} · 필수 Header/HTTP 의미 최종 검증은 서버 소유.`;
   }
-  if (kind === 'value-extraction') {
-    const r = d.rules[0];
-    if (!r) return '추출 위치 없음';
-    let obj: unknown;
-    try {
-      obj = JSON.parse(d.sample);
-    } catch {
-      return '가상 Header/Body 샘플은 JSON 객체로 입력하세요.';
-    }
-    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return 'JSON 객체 필요';
-    const o = obj as Record<string, unknown>;
-    let v: unknown;
-    if (r.source === 'Header') {
-      const hs = Object.keys(o).filter(k => k.toLowerCase() === r.selector.toLowerCase());
-      if (hs.length > 1) return '대소문자 중복 Header · 판정 불가';
-      const h = hs[0];
-      if (h && !protectedHeader(h)) v = o[h];
-    } else if (r.source === 'JSON' && /^\$\.[A-Za-z0-9_]+$/.test(r.selector)) v = o[r.selector.slice(2)];
-    else return '해당 selector의 실제 해석·타입·비용 판정은 서버 시험에서 확인합니다.';
-    if (v !== undefined && v !== null && typeof v === 'object' && !Array.isArray(v))
-      return '스칼라 값만 표시할 수 있습니다.';
-    if (typeof v === 'string' && (!safe(v) || v.length > Number(f.maxLength)))
-      return '길이 또는 제어문자 제한으로 샘플 원문을 표시하지 않습니다.';
-    return v === undefined
-      ? '누락 예시 · 실제 위치 우선순위·타입 검증은 서버가 합니다.'
-      : Array.isArray(v)
-        ? '다중값 예시 · 운영 정책 검증 필요'
-        : `가상 첫 위치 결과: ${String(v)}\n실제 전체 위치·길이·타입·민감도 판정은 서버가 합니다.`;
-  }
+  if (kind === 'value-extraction') return previewExtraction(d);
   return `원본 가상 입력\n${d.sample || '미입력'}\n변경 예정 규칙 ${d.rules.length}건: ${d.rules.map(r => `${r.action} ${r.destination} ${r.selector}`).join(', ')}\n실제 전후 전문 비교·보호·충돌·타입은 서버 시험에서 확인합니다. 원본/운영 상태는 변경하지 않습니다.`;
 }
 
@@ -616,15 +598,53 @@ export function byteLength(v: string, charset = 'UTF-8'): number {
   return v.length;
 }
 /** 샘플 전문: 위쪽 `이름: 값` 줄은 Header(또는 메시지 속성), 빈 줄 뒤는 Body(TCP는 전문 본문). Header가 없으면 전체가 Body. */
-function splitSample(sample: string): {headers: Record<string, string>; body: string} {
-  const m = /^((?:[!#$%&'*+.^_`|~0-9A-Za-z-]+:[^\n]*\n)+)\n([\s\S]*)$/.exec(sample.replace(/\r\n/g, '\n'));
-  if (!m) return {headers: {}, body: sample};
-  const headers: Record<string, string> = {};
-  for (const line of m[1].split('\n').filter(Boolean)) {
-    const i = line.indexOf(':');
-    headers[line.slice(0, i).trim().toLowerCase()] = line.slice(i + 1).trim();
+function previewExtraction(d:PolicyDraft):string {
+  const sample=splitSample(d.sample);
+  if (sample.duplicate) return '중복 Header · 판정 불가';
+  // 기존 시안에 입력하던 단일 헤더 JSON도 유지한다. Body와 Header를 함께 쓸 때는 빈 줄로 구분한다.
+  if (d.rules.every(row=>row.source==='Header') && !Object.keys(sample.headers).length) {
+    try {
+      const obj:unknown=JSON.parse(d.sample);
+      if (!obj || typeof obj!=='object' || Array.isArray(obj)) return 'Header 이름과 값을 입력하세요.';
+      for (const [key,value] of Object.entries(obj)) {
+        const name=key.toLowerCase();
+        if (Object.hasOwn(sample.headers,name)) return '중복 Header · 판정 불가';
+        if (value!=null && typeof value!=='object') sample.headers[name]=String(value);
+      }
+    } catch { return 'Header는 이름: 값 형식으로 한 줄에 하나씩 입력하세요.'; }
   }
-  return {headers, body: m[2]};
+  const lines:string[]=[];
+  let stopped=false;
+  for (const [i,rule] of d.rules.entries()) {
+    const prefix=(i+1)+'. '+rule.source+' · ';
+    if (stopped) {lines.push(prefix+'선택 제외');continue;}
+    const {value,note}=extractSample({id:d.id,rules:[rule]},sample);
+    if (note) {lines.push(prefix+note);stopped=true;continue;}
+    const type=d.fields.type;
+    let why='';
+    if (value===undefined || !value.trim()) why='누락 또는 빈 값';
+    else if (!safe(value) || [...value].length>Number(d.fields.maxLength)) why='길이 또는 제어문자 제한';
+    else if ((type==='숫자' && !/^-?[0-9]+(?:[.][0-9]+)?(?:[eE][+-]?[0-9]+)?$/.test(value)) ||
+      (type==='Boolean' && value!=='true' && value!=='false')) why='타입 불일치';
+    lines.push(prefix+(why || '선택 · '+value));
+    stopped=!why || rule.missing==='오류';
+  }
+  return lines.join('\n');
+}
+
+function splitSample(sample: string): {headers: Record<string, string>; body: string;duplicate?:boolean} {
+  const normalized=sample.replace(/\r\n/g,'\n');
+  const at=normalized.indexOf('\n\n');
+  const lines=(at<0?normalized:normalized.slice(0,at)).split('\n');
+  const headers:Record<string,string>=Object.create(null);
+  if (!lines.every(line=>/^[A-Za-z0-9_-]+:/.test(line))) return {headers,body:sample};
+  for (const line of lines) {
+    const i=line.indexOf(':');
+    const name=line.slice(0,i).toLowerCase();
+    if (Object.hasOwn(headers,name)) return {headers:Object.create(null),body:'',duplicate:true};
+    headers[name]=line.slice(i+1).trim();
+  }
+  return {headers,body:at<0?sample:normalized.slice(at+2)};
 }
 /** byte 단위 고정길이 자르기(시안: UTF-8은 실제 byte, 2byte 문자셋은 비ASCII 2byte로 셈). */
 function sliceBytes(body: string, offset: number, length: number, charset: string): string {
@@ -638,10 +658,29 @@ function sliceBytes(body: string, offset: number, length: number, charset: strin
   }
   return out;
 }
+const protectedNames = new Set(['authorization','proxy-authorization','cookie','set-cookie','x-api-key','x-auth-token',
+  'password','access_token','refresh_token','private_key']);
+
+/** XML 경로는 서버와 같이 요소 이름만 허용하며 XPath 표현식을 실행하지 않는다. */
+function validXmlPath(path:string,namespace:string) {
+  const names=path.slice(1).split('/');
+  return path.startsWith('/') && path.length<=512 && names.length<=64 &&
+    names.every(name=>/^[\p{L}_][\p{L}\p{N}_.-]*$/u.test(name) && !protectedNames.has(name.toLowerCase())) &&
+    (!namespace || (namespace.length<=512 && URL.canParse(namespace) && !/\s/.test(namespace)));
+}
+
+/** 검토용 예시의 외부 선언을 파싱 전에 제외한다. DOM은 표시 화면에 삽입하지 않는다. */
+function sampleXml(text:string) {
+  if (text.length>65536 || new TextEncoder().encode(text).length>65536 || /<!DOCTYPE|<!ENTITY/i.test(text)) return null;
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  return doc.getElementsByTagName('parsererror').length ? null : doc;
+}
+
 /** 추출 항목의 위치 정의로 샘플에서 값을 찾는다(처음 찾은 위치). 실제 제품은 거래당 한 번 추출한 결과를 검증·설정이 공유한다. */
 export function extractSample(item: ExtractionItem | undefined, sample: {headers: Record<string, string>; body: string}): {value?: string; charset: string; note?: string} {
   if (!item?.rules?.length) return {charset: 'UTF-8', note: '추출 위치 정의 없음'};
   let json: unknown;
+  let xml:Document|null|undefined;
   for (const r of item.rules) {
     const charset = r.encoding && r.encoding !== '기타 승인 인코딩' ? r.encoding : 'UTF-8';
     if (r.source === 'Header') {
@@ -654,23 +693,37 @@ export function extractSample(item: ExtractionItem | undefined, sample: {headers
         } catch {
           json = null;
         }
-      const path = /^\$((?:\.[A-Za-z0-9_]+)+)$/.exec(r.selector);
-      if (path && json && typeof json === 'object') {
-        let cur: unknown = json;
-        for (const k of path[1].slice(1).split('.')) cur = cur && typeof cur === 'object' ? (cur as Record<string, unknown>)[k] : undefined;
-        if (cur !== undefined && cur !== null && typeof cur !== 'object') return {value: String(cur), charset};
+      const parts=r.selector.startsWith('/') ? r.selector.slice(1).split('/').map(key=>key.replace(/~1/g,'/').replace(/~0/g,'~')) :
+        r.selector.startsWith('$.') ? r.selector.slice(2).split('.') : [];
+      if (parts.length && json && typeof json==='object') {
+        let cur:unknown=json;
+        for (const key of parts) {
+          if (protectedNames.has(key.toLowerCase())) return {charset,note:'보호 경로'};
+          cur=cur && typeof cur==='object' && Object.hasOwn(cur,key) ? (cur as Record<string,unknown>)[key] : undefined;
+        }
+        if (cur!=null && typeof cur!=='object') return {value:String(cur),charset};
       }
+    } else if (r.source === 'XML' && validXmlPath(r.selector,r.namespace)) {
+      if (xml===undefined) xml=sampleXml(sample.body);
+      let nodes:(Document|Element)[]=xml?[xml]:[];
+      for (const name of r.selector.slice(1).split('/')) {
+        nodes=nodes.flatMap(node=>Array.from(node.children).filter(child=>
+          child.localName===name && (child.namespaceURI??'')===(r.namespace??'')));
+      }
+      if (nodes.length===1 && !nodes[0].children.length) return {value:nodes[0].textContent??'',charset};
     } else if (r.source === '고정길이') {
       const off = Number(r.offset),
         len = Number(r.length);
       const v = r.unit === '문자' ? [...sample.body].slice(off, off + len).join('') : sliceBytes(sample.body, off, len, charset);
       if (v) return {value: v, charset};
     } else if (r.source === '구분자') {
-      const parts = sample.body.split(r.delimiter || ',');
+      if (r.quote || r.escape || /[\r\n]/.test(sample.body))
+        return {charset,note:'따옴표·이스케이프·여러 줄은 서버 추출 시험에서 확인하세요.'};
+      const parts = sample.body.split(r.delimiter);
       const v = parts[Number(r.index) - 1];
       if (v !== undefined) return {value: v, charset};
     } else if (r.source === 'TEXT') {
-      return {value: sample.body, charset};
+      return {charset,note:'제한 패턴은 서버 추출 시험에서 확인하세요.'};
     } else return {charset, note: `${r.source} 위치는 서버 시험에서 확인`};
     if (r.missing === '오류') break;
   }
@@ -766,6 +819,7 @@ export function sampleValidation(d: PolicyDraft, items: Readonly<Record<string, 
   if (!d.sample.trim()) return '샘플 전문을 입력하세요. Header가 있으면 `이름: 값` 줄 뒤에 빈 줄을 두고 Body를 적습니다.';
   if (d.sample.length > 16384) return '샘플은 16,384자 이하로 입력하세요.';
   const sample = splitSample(d.sample);
+  if (sample.duplicate) return '중복 Header · 판정 불가';
   const ids = new Set([d.fields.commandItem, ...d.rules.flatMap(r => [r.item, r.whenItem, ...parseTerms(r.terms || '').map(t => t.item)])].filter(Boolean));
   const values: Record<string, string | undefined> = {},
     charsets: Record<string, string> = {},

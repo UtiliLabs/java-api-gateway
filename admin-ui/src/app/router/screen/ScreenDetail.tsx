@@ -6,6 +6,7 @@ import {Row} from '../../../shared/api/ui-port';
 import {eventDisplay} from '../../../features/history-query/model/history-query';
 import {transactionColumns, transactionDisplay} from '../../../features/history-query/model/transaction-display';
 import {DeploymentEvidence} from '../../../features/deployment-history/model/deployment-display';
+import {GidOrderPage} from '../../../features/configuration-management/components/GidOrderPage';
 import {ValueItemPage} from '../../../features/configuration-management/components/ValueItemPage';
 import {OAuthPolicyPage,ScopePage,ClientPage} from '../../../features/configuration-management';
 import {codeOf} from '../../../shared/codes/built-in-codes';
@@ -83,7 +84,7 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   };
   const {screen, port} = props;
   const syncItem=port.pendingDeployment && props.tabAvailable?.('sync-management')
-    ? (code:string,revision:number)=><ItemSync key={JSON.stringify([screen.id,code,revision])} port={port.pendingDeployment!}
+    ? (kind:string,code:string,revision:number)=><ItemSync kind={kind} key={JSON.stringify([screen.id,kind,code,revision])} port={port.pendingDeployment!}
         menu={screen.id} code={code} revision={revision} title={key=>screens.find(s=>s.id===key)?.title ?? key}
         result={props.tabAvailable?.('deployment-history') ? id=>props.route('deployment-history',undefined,id) : undefined}/>
     : undefined;
@@ -96,6 +97,10 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   const exceptionDetail = isDb && d?.row && d.row[0] !== 'LOG-DEFAULT';
   // 환경 공통 정책(LOG-DEFAULT)은 저장 방식·보존·적재 설정을 가진 전용 상세·수정 화면이다.
   const defaultPolicy = isDb && d?.mode === 'detail' && d.row?.[0] === 'LOG-DEFAULT';
+  if (d?.gidOrder && screen.id==='value-extraction' && port.gidOrder) {
+    return <GidOrderPage port={port.gidOrder} syncItem={syncItem} guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
   if (d && screen.id==='value-extraction' && port.valueItems) {
     return <ValueItemPage key={d.row?.[0]??'create'} id={d.row?.[0]} port={port.valueItems} syncItem={syncItem}
       guard={props.onGuard} leave={props.requestLeave}

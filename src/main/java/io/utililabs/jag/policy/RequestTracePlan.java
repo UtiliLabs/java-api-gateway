@@ -10,13 +10,13 @@ public final class RequestTracePlan {
     /** 경로 해석기의 메모리 증폭을 제한하는 구조 한도다. 개별 수신·거래 상한이 더 작으면 그 값을 따른다. */
     public static final int MAX_BODY_BYTES=64*1024;
 
-    private record Step(TraceBinding binding,int limit,ValueItemDocument.ValueType type,boolean header,RequestValueReader.Reader reader) {}
+    private record Step(TraceBinding binding,ValueItemDocument item,ValueItemDocument.Selector selector,boolean metadataOnly,RequestValueReader.Reader reader) {}
     private final List<Step> steps;
     private final boolean body;
 
     private RequestTracePlan(List<Step> steps) {
         this.steps=List.copyOf(steps);
-        this.body=steps.stream().anyMatch(step->!step.header());
+        this.body=steps.stream().anyMatch(step->!step.metadataOnly());
     }
 
     /** 연결이 없으면 거래 본문이나 헤더를 추가로 읽지 않는다. */
@@ -26,6 +26,7 @@ public final class RequestTracePlan {
     public static RequestTracePlan compile(SnapshotDraft draft,List<TraceBinding> bindings) {
         if (bindings.isEmpty()) return EMPTY;
         var steps=new ArrayList<Step>();
+        var xml=new XmlValuePlan();
         for (var binding:bindings) {
             if (binding.storage()==TraceBinding.Storage.OFF) continue;
             var item=draft.find(ValueItemDocument.TYPE,binding.item())
@@ -34,8 +35,9 @@ public final class RequestTracePlan {
             if (!item.selectable(ConfigurationKind.ADAPTER,link))
                 throw new IllegalArgumentException("활성 요청 항목의 허용 용도와 보호 설정을 확인하세요.");
             for (var selector:item.selectors()) {
-                steps.add(new Step(binding,item.maxLength(),item.valueType(),selector.format()==ValueItemDocument.Format.HEADER,
-                        RequestValueReader.compile(selector)));
+                steps.add(new Step(binding,item,selector,selector.format()==ValueItemDocument.Format.HEADER
+                        || selector.format()==ValueItemDocument.Format.IDENTITY,
+                        RequestValueReader.compile(selector,xml)));
             }
         }
         return steps.isEmpty()?EMPTY:new RequestTracePlan(steps);
@@ -49,15 +51,25 @@ public final class RequestTracePlan {
 
     /** 입력 헤더는 대소문자를 구분하지 않는 전송 경계의 맵이다. 본문이 없는 경우 null을 허용한다. */
     public Captured capture(Map<String,List<String>> headers,byte[] bytes,FlowId fallback) {
-        var input=new RequestValueReader(headers,bytes);
+        return capture(headers,bytes,fallback,null,Map.of());
+    }
+
+    /** 인증 정보는 인가 결과에서만 전달한다. 인증 전 또는 클레임이 없는 흐름에서는 빈 맵을 사용한다. */
+    public Captured capture(Map<String,List<String>> headers,byte[] bytes,FlowId fallback,String client,Map<String,String> verified) {
+        var input=new RequestValueReader(headers,bytes,client,verified);
         var fields=new EnumMap<TraceBinding.@org.jspecify.annotations.NonNull Field,String>(TraceBinding.Field.class);
         var gid=fallback;
+        TraceBinding stopped=null;
         for (var step:steps) {
+            if (step.binding()==stopped) continue;
             var field=Objects.requireNonNull(step.binding().field());
             if (fields.containsKey(field)) continue;
-            var value=step.reader().read(input);
-            if (value==null || value.isBlank() || value.codePointCount(0,value.length())>step.limit()
-                    || !step.type().accepts(value)) continue;
+            var value=input.select(step.reader(),step.item());
+            if (value==null) {
+                // 한 항목의 위치 탐색만 끝낸다. 다른 GID 후보와 거래 처리는 계속한다.
+                if (input.stop(step.selector())) stopped=step.binding();
+                continue;
+            }
             if (field==TraceBinding.Field.GID) {
                 if (fallback.retained() || !FlowId.valid(value)) continue;
                 gid=new FlowId(value);

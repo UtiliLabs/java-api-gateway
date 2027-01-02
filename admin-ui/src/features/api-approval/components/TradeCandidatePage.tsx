@@ -14,7 +14,7 @@ import {TradeCandidateForm} from './TradeCandidateForm';
 import {tradeFields} from '../model/trade-approval-view';
 
 interface Props {
-  syncItem?:(code:string,revision:number)=>React.ReactNode;
+  syncItem?:(kind:string,code:string,revision:number)=>React.ReactNode;
   port: TradePort; id?: string; can: (name: 'edit' | 'request' | 'approve') => boolean;
   close: (notice?: string, denied?: boolean) => void; guard: (dirty: boolean, busy: boolean) => void; leave: (action: () => void) => void;
 }
@@ -166,7 +166,7 @@ export function TradeCandidatePage({port, id, syncItem, can, close, guard, leave
         <div className="toolbar-action-group">
           {canRequest && draft && item.owner && !item.approval && button(canApprove ? '즉시 승인' : '신청',
             draft && item.owner ? '' : '신청 가능한 본인 변경만 처리할 수 있습니다.', !!draft && item.owner)}
-          {item.sync && syncItem?.(item.code,item.revision)}
+          {item.sync && syncItem?.('TRADE',item.code,item.revision)}
           {item.sync && !syncItem && button('적용', item.approval && !active ? '' : '아직 적용하지 않은 승인 버전만 가능합니다.', !!item.approval && !active)}
           {item.discard && draft && !item.submittedBefore && button('초안 삭제', item.owner && item.stage === 'DRAFT' && !item.active && !item.submittedBefore ? '' : '신청한 적 없는 본인 신규 초안만 삭제할 수 있습니다.')}
         </div>

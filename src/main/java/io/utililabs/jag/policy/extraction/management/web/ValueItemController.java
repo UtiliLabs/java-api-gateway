@@ -2,6 +2,7 @@ package io.utililabs.jag.policy.extraction.management.web;
 
 import io.utililabs.jag.configuration.*;
 import io.utililabs.jag.policy.ValueItemDocument;
+import io.utililabs.jag.policy.ValueSample;
 import io.utililabs.jag.policy.extraction.management.ValueItemManagement;
 import io.utililabs.jag.policy.extraction.management.ValueItemQuery;
 import io.utililabs.jag.shared.*;
@@ -37,6 +38,22 @@ public class ValueItemController {
 
     @PostMapping("/value-extraction-items/validate")
     ConfigurationBatch.Evidence validate(@RequestBody Input input) { return service.validate(input.change()); }
+
+    record Trial(Input item,ValueSample sample) {}
+
+    @PostMapping("/value-extraction-items/sample")
+    ValueSample.Result sample(@RequestBody Trial trial) {
+        if (trial.item()==null) throw SafeFailure.invalid("item","시험할 항목이 필요합니다.");
+        return service.sample(trial.item().change(),trial.sample());
+    }
+
+    record Removal(long generation,String reason) {}
+
+    @DeleteMapping("/value-extraction-items/{code}")
+    ConfigurationAuthority.Receipt remove(@PathVariable String code,@RequestHeader("If-Match") String revision,
+                                          @RequestBody Removal input) {
+        return service.retire(code,RowRevision.parse(revision),input.generation(),input.reason());
+    }
 
     @PostMapping("/value-extraction-items")
     ConfigurationBatch.Result save(@RequestBody Input input) {

@@ -32,6 +32,7 @@ export interface RollbackImpact {
 
 /** 원 작업과 같은 세대를 확인할 기동 목록이다. 실행 직전에 서버가 다시 대조한다. */
 export interface RetryPreview {
+  offline:readonly string[];
   generation:number;
   targets:readonly {name:string;boot:string}[];
 }
@@ -39,7 +40,7 @@ export interface RetryPreview {
 /** 비밀번호는 실행 요청에만 사용한다. 통신이 끊기면 요청 ID로 결과만 조회한다. */
 export interface DeploymentHistoryPort {
   cancel(id:string,reason:string,requestId:string):Promise<void>;
-  read(id:string):Promise<{record:DeploymentRecord;current:number;retryable:boolean;evidence:DeploymentEvidence}>;
+  read(id:string):Promise<{record:DeploymentRecord;current:number;retryable:boolean;retryAllowed:boolean;evidence:DeploymentEvidence}>;
   retryTargets(id:string):Promise<RetryPreview>;
   retry(id:string,expected:RetryPreview,reason:string,requestId:string):Promise<string>;
   impact(id:string):Promise<RollbackImpact>;

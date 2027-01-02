@@ -215,7 +215,7 @@ public final class ActivationCoordinator {
     private boolean confirm(Job job, List<Result> results) {
         var states = results.stream().map(value -> value.state()).collect(Collectors.toSet());
         if (states.equals(Set.of(NodeResult.SUCCESS))) {
-            if (job.plan().cause()==DeploymentPlan.Cause.RETRY)
+            if (job.plan().cause()==DeploymentPlan.Cause.RETRY && ledger.allConfirmed(job))
                 releases.state(job.plan().release(),ReleaseState.ACTIVE);
             ledger.finish(job.id(), JobState.SUCCESS, null);
             return true;

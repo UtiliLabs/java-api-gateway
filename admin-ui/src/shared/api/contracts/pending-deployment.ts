@@ -39,7 +39,7 @@ export interface DeploymentPreview {
 
 /** 적용 계획 조회와 실제 접수를 분리하고 응답이 끊긴 변경은 결과만 조회한다. */
 export interface PendingDeploymentPort {
-  item(menu:string,code:string,revision:number):Promise<readonly PendingGroup[]>;
+  item(menu:string,kind:string,code:string,revision:number):Promise<readonly PendingGroup[]>;
   menus():Promise<readonly string[]>;
   group(row:Row):PendingGroup|undefined;
   filters(query:ListQuery):Record<string,string[]>;

@@ -29,8 +29,8 @@ public final class DeploymentRetry {
     }
 
     /** 확인창에서 본 최신 세대와 재적용 범위다. */
-    public record Preview(long generation,List<DeploymentTarget> targets) {}
-    /** 클라이언트가 보낸 대상 목록은 실행 입력이 아닌 대조용이다. */
+    public record Preview(long generation,List<DeploymentTarget> targets,List<String> offline) {}
+    /** 서버가 다시 계산한 복구 가능 대상에서만 이름과 기동 번호가 일치하는 선택을 허용한다. */
     public record Command(Preview expected,String reason) {}
     private record Source(DeploymentPlan plan,byte[] digest) {}
     private record Selected(DeploymentLedger.Target target,String name,boolean alive) {}
@@ -52,20 +52,28 @@ public final class DeploymentRetry {
             var text = reason.text("reason",500);
             reason.finish();
             var decision = select(actor,job,releases.lock(actor.environment()),true);
-            if (!decision.preview().equals(command.expected())) throw SafeFailure.conflict();
+            var selected=chosen(decision,command.expected());
+            if (selected.isEmpty()) throw SafeFailure.invalid("targets","복구할 인스턴스를 선택하세요.");
             var old = decision.source().plan();
             var plan = new DeploymentPlan(DeploymentPlan.Cause.RETRY,text,old.changes(),old.base(),old.from(),old.release(),old.mode(),null,old.minimum());
             var id = coordinator.retry(actor.environment(),actor.userId(),job,plan,decision.source().digest(),
-                    decision.selected().stream().map(value -> value.target()).toList());
+                    selected);
             audit.record(actor,AuditEntry.of(AuditAction.SYNC_ALL,"deployment-history",job,job.toString())
-                    .reason(text).linked(null,null,id).summary("실패·미확인 인스턴스 "+decision.selected().size()+"대 재적용"));
+                    .reason(text).linked(null,null,id).summary("실패·미확인 인스턴스 "+selected.size()+"대 재적용"));
             return id;
         });
     }
 
+    /** 이력 상세와 재적용 요청 모두 변경 묶음 전체의 현재 권한을 요구한다. */
+    static boolean permitted(ManagementActor actor,List<DeploymentPlan.Change> changes) {
+        return actor.can(SYNC) && actor.can("deployment-history:view") && !changes.isEmpty()
+                && changes.stream().allMatch(change->actor.scope(change.menu()+":view").allows(change.object())
+                && actor.scope(change.menu()+":sync").allows(change.object()));
+    }
+
     private Decision select(ManagementActor actor,UUID job,ReleaseStore.Active active,boolean lock) {
         actor.require("deployment-history:view");
-        // 새 요청 ID와 대상은 서버에서 정한다. 같은 세대에 후속 재시도가 있으면 그 이력에서만 재시도한다.
+        // 원 작업과 같은 환경·운영 세대에서 아직 다른 재시도로 넘기지 않은 노드만 조회한다.
         var source=JdbcRows.required(db.sql("""
                 SELECT j.payload,j.digest FROM operation_job j JOIN release_snapshot r ON r.snapshot_id=:release
                     AND r.manifest_hash=j.digest AND r.environment=j.scope
@@ -73,30 +81,42 @@ public final class DeploymentRetry {
                    AND CAST(j.payload->>'release' AS uuid)=r.snapshot_id
                    AND CAST(j.payload->>'from' AS bigint)+1=:generation
                    AND NOT EXISTS (SELECT 1 FROM operation_job later WHERE later.kind='SYNC' AND later.scope=j.scope
-                       AND (later.parent_job_id=j.job_id OR later.state IN ('RUNNING','PENDING')))
+                       AND later.state IN ('RUNNING','PENDING'))
                 """).param("env",actor.environment()).param("job",job).param("generation",active.generation())
                 .param("release",active.release()).query((row,_)->new Source(
                         JsonMapper.shared().readValue(row.getString(1),DeploymentPlan.class),row.getBytes(2)))
                 .optional(), ()->SafeFailure.conflict("CONFIG.RETRY_STALE","현재 운영 세대의 최신 미확인 작업을 선택하세요."));
         // 이력 재적용도 대상별 동기화 권한이 회수되면 실행할 수 없다.
-        for (var change:source.plan().changes()) actor.requireObject(change.menu()+":sync",change.object());
+        if (!permitted(actor,source.plan().changes())) throw SafeFailure.forbidden();
         var selected=db.sql("""
-                SELECT n.node_id,n.boot_id,n.node_name,n.lease_until>clock_timestamp() AND n.boot_id IS NOT NULL AND (n.service_port IS NOT NULL OR (:management AND n.management_port IS NOT NULL)) AND n.state<>'EXCLUDED' AS alive
+                SELECT n.node_id,n.boot_id,n.node_name,n.lease_until>clock_timestamp() AND n.boot_id IS NOT NULL AND (n.service_port IS NOT NULL OR (:management AND n.management_port IS NOT NULL)) AND n.state NOT IN ('OFFLINE','EXCLUDED') AS alive
                   FROM node_instance n
-                 WHERE n.environment=:env AND EXISTS (
-                       SELECT 1 FROM node_deployment_status s JOIN operation_job j ON j.job_id=s.job_id
-                        WHERE s.job_id=:job AND s.node_id=n.node_id
-                        GROUP BY j.job_id,s.node_id,s.boot_id HAVING
-                """ + NodeResult.STATE + """
-                            IN ('FAILED','TIMEOUT','UNKNOWN'))
+                 WHERE n.environment=:env AND n.node_id IN (
+                     SELECT remaining.node_id FROM operation_job j CROSS JOIN LATERAL (
+                """ + NodeResult.OUTSTANDING + """
+                     ) remaining WHERE j.job_id=:job AND j.scope=:env)
                  ORDER BY n.node_name
                 """+(lock?" FOR SHARE OF n":"")).param("management",!source.plan().needsGateway()).param("env",actor.environment()).param("job",job)
                 .query((row,_)->new Selected(new DeploymentLedger.Target(row.getObject(1,UUID.class),
                         row.getObject(2,UUID.class)),row.getString(3),row.getBoolean(4))).list();
-        if (selected.isEmpty()) throw SafeFailure.conflict("CONFIG.NO_RETRY","재적용할 인스턴스가 없습니다.");
-        if (selected.stream().anyMatch(item->!item.alive()))
-            throw SafeFailure.conflict("CONFIG.NODE_LOST","미접속 인스턴스가 있습니다. 인스턴스 관리에서 연결을 복구한 뒤 다시 확인하세요.");
-        return new Decision(source,selected,new Preview(active.generation(),selected.stream()
-                .<DeploymentTarget>map(item->new DeploymentTarget(item.name(),item.target().boot())).toList()));
+        var visible=actor.scope("instances:view");
+        var allowed=selected.stream().filter(item->visible.allows(item.target().node())).toList();
+        if (allowed.isEmpty()) throw SafeFailure.conflict("CONFIG.NO_RETRY","재적용할 수 있는 인스턴스가 없습니다.");
+        var online=allowed.stream().filter(item->item.alive()).toList();
+        var offline=allowed.stream().filter(item->!item.alive()).map(item->item.name()).toList();
+        return new Decision(source,online,new Preview(active.generation(),online.stream()
+                .<DeploymentTarget>map(item->new DeploymentTarget(item.name(),item.target().boot())).toList(),offline));
+    }
+
+    private static List<DeploymentLedger.Target> chosen(Decision decision,Preview expected) {
+        if (decision.preview().generation()!=expected.generation() || expected.targets()==null
+                || expected.targets().size()>decision.selected().size()) throw SafeFailure.conflict();
+        var requested=new java.util.HashSet<>(expected.targets());
+        if (requested.size()!=expected.targets().size()) throw SafeFailure.conflict();
+        var selected=decision.selected().stream()
+                .filter(item->requested.contains(new DeploymentTarget(item.name(),item.target().boot())))
+                .map(item->item.target()).toList();
+        if (selected.size()!=requested.size()) throw SafeFailure.conflict("CONFIG.RETRY_STALE","선택한 인스턴스의 상태나 기동이 변경되었습니다.");
+        return selected;
     }
 }

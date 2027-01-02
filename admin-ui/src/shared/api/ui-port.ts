@@ -81,6 +81,7 @@ export interface UiPort {
   /** 거래 신청 승인 판단 정보·처리. 미제공 시 상세는 기본 필드만 표시한다. */
   readonly policies?: PolicyPort;
   readonly clients?: ClientPort;
+  readonly gidOrder?: import('./contracts/value-item').GidPort;
   readonly valueItems?: import('./contracts/value-item').ValueItemPort;
   readonly scopes?: ScopePort;
   readonly adapters?: AdapterPort;

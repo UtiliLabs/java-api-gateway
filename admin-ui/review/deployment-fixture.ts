@@ -45,7 +45,8 @@ export const deploymentMeta = new Map<string, DeploymentMeta>([
       changes: '응답 코드 RSP-ORD-001 매핑 2건 변경 · ADH-0012 연결 제한 50 → 80',
       nodes: [
         {id: 'JAG-01', state: 'APPLIED', order: 1, durationMs: 1840},
-        {id: 'JAG-02', state: 'FAILED', order: 2, durationMs: 960, reason: '설정 적재 실패: 메모리 상한 초과로 새 스냅샷 거부(이전 버전 26 유지) · 순차 적용 중단'}
+        {id: 'JAG-02', state: 'FAILED', order: 2, durationMs: 960, reason: '설정 적재 실패: 메모리 상한 초과로 새 스냅샷 거부(이전 버전 26 유지) · 순차 적용 중단'},
+        {id: 'JAG-03', state: 'UNKNOWN', order: 3, reason: '순차 적용 중단 · 전환 보류'}
       ]
     }
   ]
@@ -63,7 +64,13 @@ const changes = [
   '통신 정책 재시도 2회 → 1회'
 ];
 /** 원래 적용에서 적용되지 않은 인스턴스(실패·미확인·대기). 실패 인스턴스만 재적용의 대상이다(의견서 UI-10). */
-export const unappliedNodes = (r: Row) => deploymentExamples([r])[0].results.filter(n => n.state !== 'APPLIED').map(n => n.id);
+export function unappliedNodes(r: Row, history:readonly Row[]) {
+  const delegated=new Set(history.flatMap(row=>{
+    const meta=deploymentMeta.get(row[0]);
+    return meta?.retryOf===r[0] ? meta.nodes?.map(n=>n.id)??[] : [];
+  }));
+  return deploymentExamples([r])[0].results.filter(n=>n.state!=='APPLIED' && !delegated.has(n.id)).map(n=>n.id);
+}
 /** 목록 행 상태로 인스턴스 결과를 만든다: 부분 적용·미확인은 JAG-02만, 적용 실패는 둘 다, 예약은 둘 다 대기. */
 function nodeState(r: Row, node: number): {state: DeploymentState; reason?: string} {
   const v = Number(r[1]);
@@ -84,7 +91,7 @@ export function deploymentExamples(rows: readonly Row[] = fixtures['deployment-h
   return rows.map(r => {
     const v = Number(r[1]);
     const [md, time] = r[3].split(' ');
-    const base = Date.parse(`2026-${md}T${time}+09:00`);
+    const base = Date.parse(`${md.length===5?'2026-'+md:md}T${time}+09:00`);
     const iso = (offsetSec: number) => {
       const d = new Date(base + offsetSec * 1000 + 9 * 3600 * 1000);
       return d.toISOString().slice(0, 19) + '+09:00';
@@ -98,7 +105,7 @@ export function deploymentExamples(rows: readonly Row[] = fixtures['deployment-h
       const recorded = meta.nodes?.[i];
       const s = recorded || nodeState(r, i + 1);
       return {
-        order: recorded?.order,
+        order: recorded?.order ?? (meta.mode==='ROLLING'?i+1:undefined),
         durationMs: recorded?.durationMs,
         id: t.id,
         boot: t.boot,

@@ -33,7 +33,9 @@ final class TraceBody implements AutoCloseable {
                 context.traceBody.read(context.request,Math.toIntExact(length));
             }
         }
-        var captured=plan.capture(headers,context.traceBody==null?null:context.traceBody.data,context.receipt.flow());
+        var identity=context.identity();
+        var captured=plan.capture(headers,context.traceBody==null?null:context.traceBody.data,context.receipt.flow(),
+                identity==null?null:identity.clientCode(),identity==null?Map.of():identity.claims());
         context.receipt=context.receipt.withFlow(captured.gid(),captured.info());
     }
 

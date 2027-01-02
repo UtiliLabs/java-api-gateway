@@ -54,6 +54,9 @@ dependencies {
     implementation libs.mail
     // 관리 노드의 공통 엑셀 읽기·쓰기 및 보고서 차트에서만 사용한다.
     implementation libs.poi.ooxml
+    // 값 추출 계획의 단일 레코드와 제한 패턴 해석기다.
+    implementation libs.csv
+    implementation libs.re2j
     implementation libs.jck
     runtimeOnly libs.bcprov
     implementation libs.context

@@ -22,12 +22,23 @@ import java.util.Set;
 public final class TradeLinkValidator {
     private static final int MAX_DEPTH = 8;
     private final SnapshotDraft draft;
+    private final List<io.utililabs.jag.configuration.TraceBinding> defaultGids;
     private final Map<HttpServerChannel,RequestTracePlan> traces=new HashMap<>();
     private final Map<HttpServerChannel, SourceNetworks> networks = new HashMap<>();
 
     /** 스냅샷 준비 작업마다 하나를 생성한다. 다른 후보와 공유하지 않는다. */
     public TradeLinkValidator(SnapshotDraft draft) {
         this.draft = draft;
+        defaultGids=io.utililabs.jag.policy.GidOrderDocument.resolve(draft);
+    }
+
+    private RequestTracePlan tracePlan(HttpServerChannel receiver) {
+        if (defaultGids.isEmpty() || !receiver.inheritsGid())
+            return RequestTracePlan.compile(draft,receiver.traceBindings());
+        // GID의 기본 순서만 상속한다. EID·INFO 열은 해당 수신 설정에서 지정한 것만 유지한다.
+        var effective=new ArrayList<>(defaultGids);
+        effective.addAll(receiver.traceBindings());
+        return RequestTracePlan.compile(draft,effective);
     }
 
     /** 같은 후보에 들어 있는 Adapter 버전과 설정 키를 묶는다. 상위 Adapter 중지는 경로를 보존하고 개별 통신 설정 중지는 거절한다. */
@@ -53,7 +64,7 @@ public final class TradeLinkValidator {
             plans.add(new ExecutionPlan(item.code(), item.version(), trade, ref, origin.version(),
                     receiver, networks.computeIfAbsent(receiver, key -> new SourceNetworks(key.allowedNetworks())),
                     destination.version(), sender,traces.computeIfAbsent(receiver,
-                    key->RequestTracePlan.compile(draft,key.traceBindings())),
+                    this::tracePlan),
                     origin.document().enabled(),destination.document().enabled()));
         }
         return plans;

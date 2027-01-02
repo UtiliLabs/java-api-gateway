@@ -321,7 +321,7 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
         )}
         {!['Header', '인증 정보'].includes(r.source) && this.r(i, 'encoding', '인코딩', 'EXTRACT_ENCODING')}
         {this.r(i, 'missing', '누락 처리', 'MISSING_ACTION')}
-        {this.r(i, 'multiple', '다중값 처리', 'MULTIPLE_ACTION')}
+        {this.r(i, 'multiple', '다중값 처리', 'MULTIPLE_ACTION', ['ERROR'])}
       </>
     ) : k === 'value-validation' ? (
       <>

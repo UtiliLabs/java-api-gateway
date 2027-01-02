@@ -28,6 +28,7 @@ interface Props {
 export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
   const [detail,setDetail]=useState<Awaited<ReturnType<DeploymentHistoryPort['read']>>>();
   const [impact,setImpact]=useState<RollbackImpact>();
+  const [chosen,choose]=useState<readonly string[]>([]);
   const [retry,setRetry]=useState<RetryPreview>();
   const [withdrawing,withdraw]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -52,17 +53,22 @@ export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
   const cancel=()=>{withdraw(false);setPassword('');setReason('');setChecked(false);setImpact(undefined);setRetry(undefined);};
   const inspect=async(reapply=false)=>{
     setBusy(true);setError('');
-    try {if (reapply) setRetry(await port.retryTargets(id)); else setImpact(await port.impact(id));}
+    try {if (reapply) {
+      const available=await port.retryTargets(id);
+      choose(available.targets.map(t=>t.name));
+      setRetry(available);
+    } else setImpact(await port.impact(id));}
     catch(e) {failure(e);}
     finally {setBusy(false);}
   };
-  const ready=!!((retry || (checked && password)) && reason.trim() && !busy && canSync && !unknown);
+  const selected=retry?.targets.filter(t=>chosen.includes(t.name))??[];
+  const ready=!!((retry ? selected.length : (checked && password)) && reason.trim() && !busy && canSync && !unknown);
   const restore=async()=>{
     if ((!impact && !retry) || !ready) return;
     const key=crypto.randomUUID();
     setBusy(true);setPassword('');
     try {
-      const job=retry ? await port.retry(id,retry,reason.trim(),key) :
+      const job=retry ? await port.retry(id,{...retry,targets:selected},reason.trim(),key) :
         await port.restore(impact!,reason.trim(),password,key);
       close((retry?'재적용':'롤백')+'을 요청했습니다. 적용 ID '+job+'의 인스턴스별 결과를 확인하세요.');
     } catch(e) {
@@ -105,7 +111,7 @@ export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
     {error && <Feedback kind="error">{error}</Feedback>}
     {!detail && !error && <p>인스턴스별 적용 결과를 조회하고 있습니다.</p>}
     {detail && r && <>
-      <DeploymentDetail row={[id,String(r.version ?? '—'),r.owner]} serverView={deploymentRow(r)}
+      <DeploymentDetail retryable={canSync && detail.retryable} row={[id,String(r.version ?? '—'),r.owner]} serverView={deploymentRow(r)}
         evidence={detail.evidence} environment={detail.evidence.environment}/>
       {r.reason && <Feedback kind="warning">작업 사유 코드 · {r.reason}</Feedback>}
       {instances && accessible.length>0 && <Section title="인스턴스 관리">
@@ -114,7 +120,7 @@ export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
       {canSync && !resync && r.state!=='CANCELLED' && <Section title="업무 조치">
         {unknown ? <button disabled={busy} onClick={()=>void result()}>작업 요청 결과 조회</button> :
           r.state==='SCHEDULED'?<button disabled={busy} onClick={()=>withdraw(true)}>예약 취소</button>:
-          <><button disabled={busy || !!retryBlock} title={retryBlock || undefined} onClick={()=>void inspect(true)}>실패 인스턴스만 재적용</button>
+          <>{detail.retryAllowed && <button disabled={busy || !!retryBlock} title={retryBlock || undefined} onClick={()=>void inspect(true)}>실패 인스턴스만 재적용</button>}
           <button disabled={busy || !!blocked} title={blocked || undefined} onClick={()=>void inspect()}>이 버전으로 롤백</button></>}
       </Section>}
     </>}
@@ -124,10 +130,18 @@ export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
         onChange={e=>setReason(e.target.value)}/></label>} onCancel={cancel} onConfirm={()=>void cancelSchedule()}/>}
     {retry && canSync && <ConfirmDialog title="실패 인스턴스만 재적용" busy={busy} confirmDisabled={!ready}
       confirmLabel="재적용" onCancel={cancel} onConfirm={()=>void restore()}
-      message={`운영 버전 ${retry.generation}을 실패·미확인 인스턴스 ${retry.targets.length}대에 다시 적용합니다. 이미 완료된 인스턴스는 유지합니다.`}
+      message={`운영 버전 ${retry.generation} · 재적용 대상 ${selected.length}/${retry.targets.length}대 선택`}
       details={<>
-        <RecoveryTargets targets={retry.targets}/>
-        <label>사유<input aria-required="true" value={reason} disabled={busy} maxLength={500} onChange={e=>setReason(e.target.value)}/></label>
+        {retry.targets.length>0 && <div className="action-buttons" role="group" aria-label="재적용 대상">
+          {retry.targets.map(t=><label key={t.name} className="inline-check">
+            <input type="checkbox" disabled={busy} checked={chosen.includes(t.name)} onChange={e=>choose(e.target.checked?
+              [...chosen,t.name]:chosen.filter(name=>name!==t.name))}/>{t.name}
+          </label>)}
+        </div>}
+        {!!retry.offline.length && <Feedback kind="warning">연결 복구 후 재적용 · {retry.offline.join(', ')}</Feedback>}
+        {selected.length>0 && <RecoveryTargets targets={selected}/>}
+        {selected.length>0 && <div className="form-grid"><label className="wide">사유<input aria-required="true" value={reason}
+          disabled={busy} maxLength={500} onChange={e=>setReason(e.target.value)}/></label></div>}
       </>}/>}
     {impact && canSync && <ConfirmDialog title="설정 롤백 확인" busy={busy} confirmDisabled={!ready}
       confirmLabel="롤백 실행" onCancel={cancel} onConfirm={()=>void restore()}

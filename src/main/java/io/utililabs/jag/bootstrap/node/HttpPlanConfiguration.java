@@ -3,6 +3,7 @@ package io.utililabs.jag.bootstrap.node;
 import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.adapter.AdapterDocument;
 import io.utililabs.jag.policy.ValueItemDocument;
+import io.utililabs.jag.policy.GidOrderDocument;
 import io.utililabs.jag.adapter.HttpClientChannel;
 import io.utililabs.jag.apicatalog.TradeDocument;
 import io.utililabs.jag.configuration.CodeGroupBinding;
@@ -18,6 +19,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 @org.springframework.context.annotation.Import(io.utililabs.jag.oauth.PolicyConfiguration.class)
 class HttpPlanConfiguration {
+    @Bean
+    ConfigurationType<@NonNull GidOrderDocument> gidOrderType() { return GidOrderDocument.TYPE; }
+
     @Bean
     ConfigurationType<@NonNull ValueItemDocument> valueItemType() {
         return ValueItemDocument.TYPE;

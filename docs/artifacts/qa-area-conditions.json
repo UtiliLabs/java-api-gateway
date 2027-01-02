@@ -1,6 +1,6 @@
 {
   "source_sha256": {
-    "JAG-02-Admin-UI-Contract.md": "044b51aac2e781253c4253d5f6b5252612905e2c11d0607f65663b83cf926ee1",
+    "JAG-02-Admin-UI-Contract.md": "22aca5ed4f19331bbafd23d913b0b2fb4c87ec02757eab4b5531612e744c1eee",
     "docs/reference/development-standards.md": "c7c89e875cb8ee3cbba5c8c1f7f116cb42fb588ce2b7a49ab0aeb8c17b144f4f"
   },
   "legacy_actions": 437,
@@ -6288,11 +6288,11 @@
           "source_file": "JAG-02-Admin-UI-Contract.md",
           "location": "HDR-11 / 편집",
           "action": "검증 · 추출 시험",
-          "authority": "hdr.read + hdr.validate",
-          "expected": "선택 항목/초안 또는 거래 ID 설정 후보·선택한 형식의 가상 Header/Body 입력 → 후보별 추출 위치·값·타입·유효 여부·누락/중복 사유·최종 대표 ID. 외부 송신 없음. 입력·참조·충돌 검증, 시험 결과와 digest 연결. 오류 필드로 이동; 현재 적용 설정 불변.",
+          "authority": "hdr.read + hdr.validate(값 추출 편집·신청 범위)",
+          "expected": "저장 전 입력 또는 GID 설정 후보·선택한 형식의 가상 Header/Body 입력 → 후보별 추출 위치·값·타입·유효 여부·누락/중복 사유·최종 대표 ID. 외부 송신 없음. 입력·참조·충돌 검증, 시험 결과와 digest 연결. 샘플은 저장·송신하지 않으며 보호값은 마스킹하고 인증 정보는 샘플 Header·Body로 만들지 않는다. 오류 필드로 이동; 현재 적용 설정 불변.",
           "state": "UNVERIFIED",
           "line_1based": 4289,
-          "sha256": "76f602ddd6130f06e7c2a405c2f66b229f3195825cf134296049cfe93ce76d77",
+          "sha256": "b98b87fd961ee92dae3edfdcb91603ea2e6180333235d461c65b2c5acd3a68f6",
           "legacy_source": {
             "file": "JAG-02-Admin-UI-Manual.docx",
             "table": 562,

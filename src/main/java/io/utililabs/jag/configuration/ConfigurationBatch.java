@@ -149,10 +149,16 @@ public final class ConfigurationBatch {
 
     /** 소유 화면에서 입력한 단건의 검증 정보다. 문서 원문은 반환하지 않는다. */
     public Evidence validateForm(ManagementActor actor,ConfigurationChange<?> change) {
+        var check=inspectForm(actor,change);
+        if (!check.checks().getFirst().changed()) throw SafeFailure.invalid("document","변경한 설정이 없습니다.");
+        return check;
+    }
+
+    /** 송신 없는 샘플 시험은 변경이 없는 운영본도 동일한 범위·세대·입력 검증을 거쳐 허용한다. */
+    public Evidence inspectForm(ManagementActor actor,ConfigurationChange<?> change) {
         var prepared=prepare(actor,List.of(form(change)),releases.active(actor.environment()),Origin.FORM);
         var check=prepared.preview().items().getFirst().check();
         if (!java.util.Objects.equals(check.revision(),change.revision())) throw SafeFailure.conflict();
-        if (!check.changed()) throw SafeFailure.invalid("document","변경한 설정이 없습니다.");
         return new Evidence(prepared.preview().generation(),List.of(check));
     }
 

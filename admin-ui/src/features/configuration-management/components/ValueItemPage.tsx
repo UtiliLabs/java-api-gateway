@@ -4,14 +4,16 @@ import {CodeBookContext} from '../../../shared/codes/code-book';
 import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
+import {ActionRow,ActionTable} from '../../../shared/ui/pages/ActionTable';
 import {Section} from '../../../shared/ui/pages/Section';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
 import {useConfigurationChange} from './useConfigurationChange';
+import {ValueSamplePanel} from './ValueSamplePanel';
 import {ValueLocations} from './ValueLocations';
 
 interface Props {
-  syncItem?:(code:string,revision:number)=>React.ReactNode;
+  syncItem?:(kind:string,code:string,revision:number)=>React.ReactNode;
   port:ValueItemPort;id?:string;close:(message?:string)=>void;
   guard:(dirty:boolean,busy:boolean)=>void;leave:(action:()=>void)=>void;
 }
@@ -37,6 +39,7 @@ export function ValueItemPage({port,id,guard,leave,close,syncItem}:Props) {
       choose(rule.decisionRequired && rule.instantAllowed);
       return evidence;
     },
+    remove:original?.delete && !copy?(text,key)=>port.retire(original,text,key):undefined,
     save:(evidence,text,key)=>port.save(input,evidence,text,immediate,key),result:key=>port.result(key)
   });
   useEffect(()=>{
@@ -47,6 +50,9 @@ export function ValueItemPage({port,id,guard,leave,close,syncItem}:Props) {
   },[port,id]);
   const update=(patch:Partial<ValueDocument>)=>{set({...doc,...patch});changed();};
   const disabled=busy || !!unknown;
+  const blocked=original?.referenced?'사용처에서 이 항목의 연결을 먼저 해제하세요.':
+    doc.enabled?'사용 중지를 적용한 뒤 삭제할 수 있습니다.':
+    original?.revision!==original?.appliedRevision?'진행 중인 변경의 적용 상태를 확인하세요.':'';
   const policy=confirm && confirm!=='delete'?confirm.checks[0]:undefined;
   const label=policy?.decisionRequired?(immediate?'저장 후 즉시 승인':'저장 후 신청'):'저장';
   return <RecordFrame label="값 추출 관리" title={'값 추출 관리 · '+(copy?'복사등록':id??'신규 등록')}
@@ -77,6 +83,10 @@ export function ValueItemPage({port,id,guard,leave,close,syncItem}:Props) {
             onChange={e=>update({enabled:e.target.value==='Y'})}><CodeOptions group="USE_YN"/></select></label>
           <label>타입<select required aria-required="true" value={doc.valueType} onChange={e=>update({valueType:e.target.value})}>
             <option value="">선택하세요</option><CodeOptions group="VALUE_TYPE"/></select></label>
+          <label>필수 여부<select required aria-required="true" value={doc.required??''} onChange={e=>update({required:e.target.value})}>
+            <option value="">선택하세요</option><CodeOptions group="VALUE_REQUIRED"/></select></label>
+          <label>거래별 재정의<select required aria-required="true" value={doc.override??''} onChange={e=>update({override:e.target.value})}>
+            <option value="">선택하세요</option><CodeOptions group="OVERRIDE_RULE"/></select></label>
           <label>최대 문자 수<input type="number" min={1} required aria-required="true" value={doc.maxLength||''}
             onChange={e=>update({maxLength:Number(e.target.value)})}/></label>
           <label>민감도<select value={doc.secret?'PROTECTED':'NORMAL'} onChange={e=>update({secret:e.target.value==='PROTECTED'})}>
@@ -92,17 +102,25 @@ export function ValueItemPage({port,id,guard,leave,close,syncItem}:Props) {
       </Section>
       <ValueLocations rows={doc.selectors} editing={editing} disabled={disabled} change={selectors=>update({selectors})}/>
     </form>}
+    {editing && <ValueSamplePanel port={port} item={input} disabled={disabled} failure={failure}/>}
     {!editing && original && <Section title="변경·적용 처리">
       <DetailFields fields={[[ '영향 거래',(original.impact.trades.join(', ')||'없음')+(original.impact.more?' 외 추가 대상':'') ]]}/>
-      {original.sync && syncItem?.(original.code,original.revision)}
+      {original.sync && syncItem?.('VALUE_ITEM',original.code,original.revision)}
     </Section>}
-    {policy && <ConfirmDialog title="값 추출 항목 저장" message={code+' · '+doc.name} confirmLabel={label}
+    {!editing && original?.delete && <Section title="업무 조치">
+      <ActionTable><ActionRow name="삭제" blocked={[['삭제',blocked]]}>
+        <button className="danger" disabled={disabled || !!blocked} title={blocked || undefined}
+          onClick={()=>{explain('');ask('delete');}}>삭제</button>
+      </ActionRow></ActionTable>
+    </Section>}
+    {(policy || confirm==='delete') && <ConfirmDialog title={policy?'값 추출 항목 저장':'값 추출 항목 삭제'}
+      message={code+' · '+doc.name} confirmLabel={policy?label:'삭제'}
       busy={busy} confirmDisabled={!reason.trim()} onCancel={()=>{ask(undefined);explain('');}} onConfirm={()=>void save()}
       details={<>
         {original && !copy && <p>영향 거래 · {original.impact.trades.join(', ')||'없음'}{original.impact.more?' 외 추가 대상':''}</p>}
-        {policy.decisionRequired && policy.instantAllowed && <label className="inline-check"><input type="checkbox" checked={immediate} disabled={busy}
+        {policy?.decisionRequired && policy.instantAllowed && <label className="inline-check"><input type="checkbox" checked={immediate} disabled={busy}
           onChange={e=>choose(e.target.checked)}/> 즉시 승인</label>}
-        <label>변경 사유<input aria-required="true" maxLength={500} value={reason} disabled={busy} onChange={e=>explain(e.target.value)}/></label>
+        <label>{policy?'변경 사유':'삭제 사유'}<input aria-required="true" maxLength={500} value={reason} disabled={busy} onChange={e=>explain(e.target.value)}/></label>
       </>}/>}
   </RecordFrame>;
 }

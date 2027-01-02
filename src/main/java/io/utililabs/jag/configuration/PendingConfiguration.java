@@ -111,7 +111,7 @@ public final class PendingConfiguration {
             if (e.approved()!=null && !e.approved().dependencies().equals(
                     CandidateGraph.dependencies(combined,items.get(e.object())))) changed.add(e.object());
         }
-        return new Prepared(List.copyOf(changes),List.copyOf(changed),CandidateGraph.impacted(base,ids).size(),List.copyOf(blockers));
+        return new Prepared(List.copyOf(changes),List.copyOf(changed),CandidateGraph.impacted(base,combined,ids).size(),List.copyOf(blockers));
     }
 
 

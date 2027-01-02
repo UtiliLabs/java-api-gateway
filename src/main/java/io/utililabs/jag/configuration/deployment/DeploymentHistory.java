@@ -102,7 +102,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
     /** 적용 성공일 때만 확인 시각과 실제 적용 버전을 표시한다. */
     public record Node(String id,UUID boot,String state,OffsetDateTime observed,Long durationMs,String reason,boolean canViewInstance) {}
     /** 현재 운영 세대는 페이지나 검색 결과에서 추론하지 않는다. */
-    public record Detail(Row row,long current,Long rollbackTo,UUID retryOf,boolean retryable,List<Node> nodes,String mode,boolean resync) {}
+    public record Detail(Row row,long current,Long rollbackTo,UUID retryOf,boolean retryable,boolean retryAllowed,List<Node> nodes,String mode,boolean resync) {}
 
     /** 이력 상세는 방금 선택한 작업만 다시 읽는다. */
     public Detail detail(UUID id) {
@@ -122,13 +122,21 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
                     SELECT a.generation,CASE WHEN j.payload->>'cause'='ROLLBACK' THEN CAST(p.payload->>'from' AS bigint)+1 END,
                            CASE WHEN j.payload->>'cause'='RETRY' THEN p.job_id END,
                            j.state='PARTIAL' AND j.payload->>'cause'<>'NODE_RESYNC' AND CAST(j.payload->>'release' AS uuid)=a.snapshot_id
-                             AND NOT EXISTS (SELECT 1 FROM operation_job child WHERE child.kind='SYNC'
-                                 AND child.parent_job_id=j.job_id),COALESCE(j.payload->>'mode','ALL'),j.payload->>'cause'='NODE_RESYNC'
+                             AND EXISTS (
+                    """ + NodeResult.OUTSTANDING + """
+                             ),COALESCE(j.payload->>'mode','ALL'),j.payload->>'cause'='NODE_RESYNC',j.payload->'changes'
                       FROM operation_job j JOIN active_release a ON a.environment=j.scope
                       LEFT JOIN operation_job p ON p.job_id=j.parent_job_id AND p.scope=j.scope
                      WHERE j.job_id=:job AND j.scope=:env
                     """).param("env",actor.environment()).param("job",id)
-                    .query((r,_)->new Detail(item,r.getLong(1),r.getObject(2,Long.class),r.getObject(3,UUID.class),r.getBoolean(4),nodes,r.getString(5),r.getBoolean(6))).single();
+                    .query((r,_)->{
+                        boolean allowed=nodes.stream().anyMatch(n->n.canViewInstance() &&
+                                ("FAILED".equals(n.state()) || "UNKNOWN".equals(n.state())))
+                                && DeploymentRetry.permitted(actor,List.of(tools.jackson.databind.json.JsonMapper.shared()
+                                        .readValue(r.getString(7),DeploymentPlan.Change[].class)));
+                        return new Detail(item,r.getLong(1),r.getObject(2,Long.class),r.getObject(3,UUID.class),
+                                r.getBoolean(4) && allowed,allowed,nodes,r.getString(5),r.getBoolean(6));
+                    }).single();
         });
     }
 

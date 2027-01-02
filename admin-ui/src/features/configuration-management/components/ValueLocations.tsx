@@ -20,12 +20,15 @@ export function ValueLocations({rows,editing,disabled,change}:Props) {
     {rows.map((row,i)=><fieldset key={i} className="form-grid" disabled={!editing || disabled}>
       <label>{i+1}. 출처<select value={row.format} onChange={e=>{
         const format=e.target.value as ValueLocation['format'];
-        update(i,{format,unit:format==='FIXED'?'BYTE':null,location:format==='FIXED'?null:'',charset:null,offset:0,length:0});
-      }}><CodeOptions group="EXTRACT_SOURCE" only={['HEADER','JSON','FIXED']}/></select></label>
-      {row.format==='FIXED'?<>
+        update(i,{format,namespace:null,unit:format==='FIXED'?'BYTE':null,
+          delimited:format==='DELIMITED'?{delimiter:'',index:1}:null,
+          location:format==='FIXED'||format==='DELIMITED'?null:'',charset:null,offset:0,length:0});
+      }}><CodeOptions group="EXTRACT_SOURCE" only={['HEADER','JSON','XML','FIXED','DELIMITED','TEXT','IDENTITY']}/></select></label>
+      {['FIXED','DELIMITED','TEXT'].includes(row.format) &&
         <label>문자셋<select required aria-required="true" value={row.charset??''} onChange={e=>update(i,{charset:e.target.value})}>
           <option value="">선택하세요</option><CodeOptions group="EXTRACT_ENCODING" only={['UTF_8','MS949','EUC_KR','US_ASCII']}/>
-        </select></label>
+        </select></label>}
+      {row.format==='FIXED' && <>
         <label>길이 단위<select value={row.unit??'BYTE'} onChange={e=>update(i,{unit:e.target.value as ValueLocation['unit']})}>
           <CodeOptions group="LENGTH_UNIT"/>
         </select></label>
@@ -33,9 +36,21 @@ export function ValueLocations({rows,editing,disabled,change}:Props) {
           onChange={e=>update(i,{offset:Number(e.target.value)})}/></label>
         <label>길이<input type="number" required aria-required="true" min={1} value={row.length||''}
           onChange={e=>update(i,{length:Number(e.target.value)})}/></label>
-      </>:<label>{row.format==='HEADER'?'Header 이름':'JSON 경로'}
-        <input required aria-required="true" value={row.location??''} placeholder={row.format==='HEADER'?'X-Order-Id':'/order/id'}
+      </>}
+      {row.delimited && <DelimitedFields value={row.delimited} change={delimited=>update(i,{delimited})}/>}
+      {row.location!==null && <label>{row.format==='HEADER'?'Header 이름':row.format==='TEXT'?'TEXT 패턴':row.format==='IDENTITY'?'인증 정보':row.format+' 경로'}
+        <input required aria-required="true" value={row.location} placeholder={row.format==='HEADER'?'X-Order-Id':
+          row.format==='TEXT'?'order=([0-9]+)':row.format==='IDENTITY'?'client_id 또는 claim.sub':'/order/id'}
           onChange={e=>update(i,{location:e.target.value})}/></label>}
+      {row.format==='XML' && <label>XML Namespace
+        <input value={row.namespace??''} placeholder="urn:order" onChange={e=>update(i,{namespace:e.target.value})}/>
+      </label>}
+      <label>누락 처리<select value={row.missing??'NEXT'} onChange={e=>update(i,{missing:e.target.value})}>
+        <CodeOptions group="MISSING_ACTION"/>
+      </select></label>
+      <label>다중값 처리<select value={row.multiple??'ERROR'} onChange={e=>update(i,{multiple:e.target.value})}>
+        <CodeOptions group="MULTIPLE_ACTION" only={['ERROR']}/>
+      </select></label>
       {editing && <div className="action-buttons">
         <button type="button" disabled={!i} title={!i?'첫 위치입니다.':undefined} onClick={()=>move(i,-1)}>위로</button>
         <button type="button" disabled={i===rows.length-1} title={i===rows.length-1?'마지막 위치입니다.':undefined} onClick={()=>move(i,1)}>아래로</button>
@@ -44,4 +59,18 @@ export function ValueLocations({rows,editing,disabled,change}:Props) {
       </div>}
     </fieldset>)}
   </Section>;
+}
+
+type Fields=NonNullable<ValueLocation['delimited']>;
+
+/** 순번은 운영자가 보는 필드 순서다. 선택 기호가 없으면 따옴표와 이스케이프를 해석하지 않는다. */
+function DelimitedFields({value,change}:{value:Fields;change:(next:Fields)=>void}) {
+  return <>
+    <label>구분자<input required aria-required="true" maxLength={1} value={value.delimiter}
+      onChange={e=>change({...value,delimiter:e.target.value})}/></label>
+    <label>필드 순번 (1부터)<input type="number" required aria-required="true" min={1} value={value.index||''}
+      onChange={e=>change({...value,index:Number(e.target.value)})}/></label>
+    <label>따옴표<input maxLength={1} value={value.quote??''} onChange={e=>change({...value,quote:e.target.value})}/></label>
+    <label>이스케이프<input maxLength={1} value={value.escape??''} onChange={e=>change({...value,escape:e.target.value})}/></label>
+  </>;
 }

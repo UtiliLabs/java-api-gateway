@@ -341,6 +341,31 @@ class ActivationCoordinatorTest {
                     .param("boot",restarted.boot()).param("node",third.id()).update();
             assertEquals(previous.release(),nodes.read(restarted).release());
             assertTrue(RollingDeployment.unfinished(db,"TEST"));
+
+            // 두 번째 서버만 복구하는 동안에도 세 번째 서버의 배정과 원래 이력은 유지한다.
+            var original=db.sql("SELECT payload FROM operation_job WHERE job_id=:id").param("id",job)
+                    .query((r,_)->tools.jackson.databind.json.JsonMapper.shared().readValue(r.getString(1),DeploymentPlan.class)).single();
+            var retryPlan=new DeploymentPlan(DeploymentPlan.Cause.RETRY,"선택 복구",original.changes(),
+                    original.base(),original.from(),original.release(),original.mode());
+            for (var target:List.<NodeIdentity>of(second,restarted)) {
+                var retry=pg.transactions().execute(_->{
+                    releases.lock("TEST");
+                    return coordinator.retry("TEST",actor,job,retryPlan,java.util.HexFormat.of().parseHex(digest),
+                            List.<DeploymentLedger.Target>of(new DeploymentLedger.Target(target.id(),target.boot())));
+                });
+                assertEquals(previous.release(),nodes.read(restarted).release());
+                assertEquals(NodeResult.PENDING,nodes.read(target).state());
+                nodes.prepared(target,retry);
+                assertTrue(nodes.applied(target,active.release(),active.generation(),digest,retryPlan.menus()));
+                db.sql("UPDATE node_instance SET ready=true,state='READY',heartbeat_at=clock_timestamp() WHERE node_id=:node")
+                        .param("node",target.id()).update();
+                coordinator.advance("TEST");
+                assertEquals(target.equals(second),RollingDeployment.unfinished(db,"TEST"));
+                assertEquals(active.release(),nodes.read(target).release());
+            }
+            assertEquals(active, releases.active("TEST"));
+            assertEquals("PARTIAL",db.sql("SELECT state FROM operation_job WHERE job_id=:id").param("id",job)
+                    .query(String.class).single());
         }
     }
 }

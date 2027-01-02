@@ -26,6 +26,9 @@ public record HttpServerChannel(String key, String name, boolean enabled, String
         allowedNetworks = List.copyOf(allowedNetworks);
         traceBindings=traceBindings==null?List.of():List.copyOf(traceBindings);
         var occupied=new java.util.HashSet<String>();
+        var gids=traceBindings.stream().filter(binding->binding.field()==TraceBinding.Field.GID).toList();
+        if (gids.size()>1 && gids.stream().anyMatch(binding->binding.storage()==TraceBinding.Storage.OFF))
+            throw new IllegalArgumentException("GID 자체 발급과 추출 후보를 함께 선택할 수 없습니다.");
         for (var binding:traceBindings) {
             var slot=binding.field()==TraceBinding.Field.GID?"GID:"+binding.item():binding.field().name();
             if (!occupied.add(slot)) throw new IllegalArgumentException("GID 후보, EID 또는 INFO 저장 열이 중복되었습니다.");
@@ -37,6 +40,11 @@ public record HttpServerChannel(String key, String name, boolean enabled, String
                 || ("HTTP".equals(scheme) && (!"NONE".equals(clientCertificate) || "HTTP2".equals(httpVersion)))) {
             throw new IllegalArgumentException("업무 수신 주소·TLS·HTTP 버전·크기 제한을 확인하세요.");
         }
+    }
+
+    /** GID 미수집을 명시한 채널도 공통 순서로 되돌리지 않는다. */
+    public boolean inheritsGid() {
+        return traceBindings.stream().noneMatch(binding->binding.field()==TraceBinding.Field.GID);
     }
 
     /** 동일 포트에 연결한 통신 설정들이 하나의 호출 경로 색인을 공유하는 기준이다. */

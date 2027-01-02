@@ -26,8 +26,8 @@ export function pendingList(title:(id:string)=>string):ListSource<PendingGroup> 
 /** 공통 목록 검색 조건 중 페이지 범위와 정렬을 제외한 전체 결과를 계획에 사용한다. */
 export function pendingDeploymentApi(http:AdminHttp,source:ListSource<PendingGroup>):PendingDeploymentPort {
   return {
-    item:(menu,code,revision)=>http.get<readonly PendingGroup[]>('deployments/pending/item',
-      new URLSearchParams({menu,code,revision:String(revision)})),
+    item:(menu,kind,code,revision)=>http.get<readonly PendingGroup[]>('deployments/pending/item',
+      new URLSearchParams({menu,kind,code,revision:String(revision)})),
     menus:()=>http.get<readonly string[]>('deployments/pending/menus'),
     group:row=>groups.get(row),
     filters(query) {

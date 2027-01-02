@@ -8,6 +8,14 @@ package io.utililabs.jag.configuration;
 public final class AssignedRelease {
     private AssignedRelease() {}
 
+    /** 작업 j에서 결과 s의 인스턴스만 인계한다. 다른 서버의 재시도는 보류 중인 배정을 바꾸지 않는다. */
+    public static final String NOT_DELEGATED = """
+            NOT EXISTS (
+                SELECT 1 FROM operation_job child JOIN node_deployment_status sent ON sent.job_id=child.job_id
+                 WHERE child.parent_job_id=j.job_id AND child.kind='SYNC' AND child.scope=j.scope
+                   AND child.payload->>'cause'='RETRY' AND sent.node_id=s.node_id)
+            """;
+
     /** 설정 대조·적용 확인·거래 권한 대조가 같은 배정 결과를 읽어야 한다. */
     public static final String JOIN = """
             CROSS JOIN LATERAL (
@@ -23,8 +31,9 @@ public final class AssignedRelease {
                          AND j.scope=a.environment AND j.kind='SYNC' AND (j.state='RUNNING'
                             OR (j.state='PARTIAL' AND EXISTS (SELECT 1 FROM release_snapshot r
                                   WHERE r.snapshot_id=a.snapshot_id AND r.state='PARTIAL')
-                                AND NOT EXISTS (SELECT 1 FROM operation_job child
-                                    WHERE child.parent_job_id=j.job_id AND child.kind='SYNC' AND child.payload->>'cause'='RETRY')))
+                                AND
+            """ + NOT_DELEGATED + """
+                                ))
                          AND j.payload->>'mode'='ROLLING' AND CAST(j.payload->>'release' AS uuid)=a.snapshot_id
                          AND s.target_generation=a.generation AND CAST(j.payload->>'from' AS bigint)+1=a.generation
                        ORDER BY j.created_at DESC,j.job_id DESC,s.domain_code LIMIT 1

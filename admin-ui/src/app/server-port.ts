@@ -17,7 +17,7 @@ import {createPagePort} from '../shared/api/http/list-http';
 import {myAccountApi} from '../features/my-account/api/my-account-api';
 import {sessionApi, type Opening} from '../features/session/api/session-api';
 import {clientApi,clientList} from '../features/configuration-management/api/client-api';
-import {valueItemApi,valueItemList} from '../features/configuration-management/api/value-item-api';
+import {gidOrderApi,valueItemApi,valueItemList} from '../features/configuration-management/api/value-item-api';
 import {scopeApi,scopeList} from '../features/configuration-management/api/scope-api';
 import {policyApi,policyList} from '../features/configuration-management/api/oauth-policy-api';
 import {settingsWorkbookApi} from '../features/configuration-management/api/settings-workbook-api';
@@ -103,7 +103,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     },
     transfer: transferApi(http),
     clients:clientApi(http),
-    valueItems:valueItemApi(http),
+    valueItems:valueItemApi(http),gidOrder:gidOrderApi(http),
     scopes:scopeApi(http),
     policies:policyApi(http),
     maintenance:maintenanceApi(http),

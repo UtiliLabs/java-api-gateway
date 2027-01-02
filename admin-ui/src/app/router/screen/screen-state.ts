@@ -99,7 +99,7 @@ export interface ScreenState {
   busy: boolean;
   error: string;
   message: string;
-  dialog: null | {mode: 'detail' | 'create' | 'edit' | 'copy'; row: Row | null};
+  dialog: null | {mode: 'detail' | 'create' | 'edit' | 'copy'; row: Row | null;gidOrder?:boolean};
   /** 열린 상세의 업무 읽기 모델(서버 제공). 실패·미제공이면 기본 상세를 사용한다. */
   detailView?: DetailView | null;
   /** 상세 조회 상태. loading·error는 행 요약으로 조용히 대신하지 않고 그대로 보인다. */

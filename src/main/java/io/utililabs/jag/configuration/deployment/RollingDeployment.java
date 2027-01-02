@@ -66,7 +66,7 @@ final class RollingDeployment {
         if (current.state()!=NodeResult.SUCCESS || !current.healthy()) return;
         var next=results.stream().filter(r->r.state()!=NodeResult.SUCCESS).findFirst().orElse(null);
         if (next==null) {
-            releases.state(job.plan().release(),ReleaseStore.ReleaseState.ACTIVE);
+            if (ledger.allConfirmed(job)) releases.state(job.plan().release(),ReleaseStore.ReleaseState.ACTIVE);
             ledger.finish(job.id(),JobState.SUCCESS,null);
         } else if (!ledger.enough(environment,job)) {
             fail(job,true,"MINIMUM_NOT_READY");

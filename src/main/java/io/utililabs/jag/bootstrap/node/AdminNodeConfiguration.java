@@ -28,6 +28,8 @@ import org.springframework.core.env.Environment;
 @Import({AuditModuleConfiguration.class, AdminModuleConfiguration.class, ConfigurationAdminConfiguration.class,
         ApprovalModuleConfiguration.class, AdapterManagementConfiguration.class, io.utililabs.jag.oauth.PolicyManagementConfiguration.class, TransferModuleConfiguration.class, TradeImportRule.class,
         io.utililabs.jag.apicatalog.TradeWorkbookTemplate.class,
+        io.utililabs.jag.policy.extraction.management.GidOrderManagement.class,
+        io.utililabs.jag.policy.extraction.management.web.GidOrderController.class,
         io.utililabs.jag.policy.extraction.management.ValueItemQuery.class,
         io.utililabs.jag.policy.extraction.management.ValueItemManagement.class,
         io.utililabs.jag.policy.extraction.management.web.ValueItemController.class,

@@ -69,6 +69,9 @@ public final class ExchangeContext implements AutoCloseable {
         if (result.clientId() != null) receipt = receipt.identify(result.clientId());
     }
 
+    /** 인가가 끝난 요청의 검증된 속성만 추출 경계에 전달한다. */
+    TradeAccess.Identity identity() { return authorization==null?null:authorization.identity(); }
+
     /** 확인이 불가능해진 권한은 대상 호출 전에 거절한다. */
     boolean permitted() {
         return authorization != null && authorization.decision() == TradeAccess.Decision.GRANTED

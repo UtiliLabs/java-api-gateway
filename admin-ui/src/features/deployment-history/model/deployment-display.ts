@@ -43,15 +43,17 @@ export function deploymentNodes(
     e.results.length > e.targets.length
   )
     return null;
+  const ids = new Set(e.targets.map(t => t?.id));
   if (
     e.targets.some(n => !n || !validId(n.id) || !validId(n.boot)) ||
-    new Set(e.targets.map(n => n.id)).size !== e.targets.length ||
-    e.results.some(n => !n || !validId(n.id) || !validId(n.boot) || !e.targets.some(t => t.id === n.id)) ||
+    ids.size !== e.targets.length ||
+    e.results.some(n => !n || !validId(n.id) || !validId(n.boot) || !ids.has(n.id)) ||
     new Set(e.results.map(n => n.id)).size !== e.results.length
   )
     return null;
+  const byId = new Map(e.results.map(n => [n.id,n]));
   return e.targets.map(t => {
-    const n = e.results.find(n => n.id === t.id);
+    const n = byId.get(t.id);
     const unknown: NodeDeployment = {
       id: t.id,
       boot: t.boot,
@@ -64,10 +66,12 @@ export function deploymentNodes(
       !n ||
       n.boot !== t.boot ||
       n.targetVersion !== e.version ||
-      n.verified !== true ||
+      (n.verified !== true && n.state !== 'UNKNOWN') ||
       !['APPLIED', 'FAILED', 'PENDING', 'UNKNOWN'].includes(n.state)
     )
       return unknown;
+    // 미확인은 배정 순서와 사유만 유지하고 실제 버전과 완료 시각을 추정하지 않는다.
+    if (n.state === 'UNKNOWN') return {...unknown,order:n.order,reason:n.reason || unknown.reason};
     if (n.state === 'APPLIED' && (n.actualVersion !== e.version || !validTime(n.appliedAt))) return unknown;
     return {...n};
   });
@@ -136,7 +140,7 @@ export const latestAppliedVersion = (rows: readonly Row[]) =>
   Math.max(0, ...rows.filter(r => !notApplied.has(r[5])).map(r => Number(r[1]) || 0));
 /**
  * [실패 인스턴스만 재적용] 차단 사유(빈 문자열이면 가능).
- * 현재 운영 버전의 가장 최근 적용만 허용한다. 지난 버전을 다시 적용하면 그 뒤의 변경을 덮어쓰기 때문이다.
+ * 현재 운영 버전의 미확인 대상만 허용한다. 지난 버전을 다시 적용하면 그 뒤의 변경을 덮어쓰기 때문이다.
  */
 export function retryBlocked(r: Row, rows: readonly Row[]): string {
   if (r[5] === '적용 진행 중') return '적용이 진행 중입니다. 끝난 뒤 실패한 인스턴스가 있으면 재적용할 수 있습니다.';
@@ -144,8 +148,7 @@ export function retryBlocked(r: Row, rows: readonly Row[]): string {
   const latest = latestAppliedVersion(rows);
   if (Number(r[1]) < latest)
     return `더 새 설정 버전 ${latest}이 이미 적용되어 있습니다. 이 버전을 다시 적용하면 최신 변경을 덮어쓰므로, 실패한 인스턴스는 [인스턴스 관리]에서 최신 버전을 [재적재]하세요.`;
-  const again = rows.find(x => x !== r && x[1] === r[1] && x[0] > r[0]);
-  if (again) return `${again[0]}에서 이미 다시 적용했습니다. 그 적용의 결과를 확인하세요.`;
+  // 같은 세대의 일부 대상만 재시도한 경우 나머지는 원래 이력에서 선택한다.
   return '';
 }
 /** [이 버전으로 롤백] 차단 사유: 정상 완료된 지난 버전으로만 되돌린다(현재 운영 버전 자신은 되돌릴 대상이 아니다). */

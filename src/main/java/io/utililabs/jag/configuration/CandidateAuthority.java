@@ -39,8 +39,9 @@ public final class CandidateAuthority {
 
     /** 거래처럼 결재 생략 시에도 별도 신청 권한을 요구하는 설정인지 등록된 메뉴에서 판정한다. */
     public boolean requiresRequest(String menu) {
-        return codec.types().stream().filter(type -> type.menu().equals(menu)).findFirst()
-                .orElseThrow(SafeFailure::missing).approval();
+        var types=codec.types().stream().filter(type->type.menu().equals(menu)).toList();
+        if (types.isEmpty()) throw SafeFailure.missing();
+        return types.stream().anyMatch(type->type.approval());
     }
 
     /** 업무 모듈이 보관할 후보의 식별 정보다. 문서와 보호 값은 승인 응답으로 노출하지 않는다. */
@@ -301,8 +302,15 @@ public final class CandidateAuthority {
         }
         var items = new java.util.ArrayList<ConfigurationItem<?>>();
         var governed = ActionApproval.menus(db);
+        // 같은 메뉴가 여러 유형을 관리할 수 있으므로 대상 객체의 실제 유형을 한 번에 확인한다.
+        var kinds=new HashMap<UUID,ConfigurationKind>();
+        db.sql("SELECT object_id,object_type FROM config_object WHERE environment=:env AND object_id IN (:ids)")
+                .param("env",actor.environment()).param("ids",members.stream().map(member->member.object()).toList())
+                .query((org.springframework.jdbc.core.RowCallbackHandler) row->kinds.put(
+                        io.utililabs.jag.shared.JdbcRows.required(row,"object_id",UUID.class),
+                        ConfigurationKind.valueOf(row.getString("object_type"))));
         for (var member : members) {
-            var type = codec.types().stream().filter(t -> t.menu().equals(member.menu())).findFirst().orElseThrow(SafeFailure::missing);
+            var type = codec.type(kinds.get(member.object())).filter(t->t.menu().equals(member.menu())).orElseThrow(SafeFailure::missing);
             boolean approval = type.approval() || governed.contains(type.menu());
             String action = decision==null ? ":sync" : !approval ? ":view"
                     : decision==Decision.WITHDRAW || decision==Decision.SYSTEM

@@ -34,4 +34,15 @@ public enum NodeResult {
                  WHEN bool_and(s.status='PENDING') THEN 'PENDING'
                  ELSE 'UNKNOWN' END
             """;
+
+    /**
+     * 현재 작업 j의 미확인 노드 중 재시도 이력으로 인계하지 않은 대상이다.
+     * 형제 작업의 성공이 미선택·미접속 대상을 가리지 않도록 노드별로 판정한다.
+     */
+    static final String OUTSTANDING = """
+            SELECT s.node_id FROM node_deployment_status s
+             WHERE s.job_id=j.job_id AND
+            """ + io.utililabs.jag.configuration.AssignedRelease.NOT_DELEGATED + """
+             GROUP BY s.node_id,s.boot_id HAVING
+            """ + STATE + " IN ('FAILED','TIMEOUT','UNKNOWN')";
 }

@@ -18,6 +18,9 @@ public interface ConfigurationDocument {
         return false;
     }
 
+    /** 환경에 공통 기본값이 있을 때만 유효한 상속 관계다. 최초 설치에서 없을 수 있다. */
+    default List<ConfigurationLink> inheritedLinks() { return List.of(); }
+
     /** 이 설정이 가리키는 다른 설정이다. 저장할 때 대상이 있는지 확인하고, 대상이 바뀌면 함께 다시 검증한다. */
     default List<ConfigurationLink> links() {
         return List.of();

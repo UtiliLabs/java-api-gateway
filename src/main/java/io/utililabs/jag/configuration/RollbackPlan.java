@@ -39,7 +39,7 @@ final class RollbackPlan {
     private static boolean eligible(ConfigurationKind kind) {
         // 새 종류는 보안 상태를 되살리지 않는지 먼저 검토한 후 허용한다.
         return switch (kind) {
-            case ADAPTER, TRADE, VALUE_ITEM, CEL, FORWARD, RESPONSE, TRAFFIC, CAPACITY_GROUP, TIMEOUT,
+            case ADAPTER, TRADE, VALUE_ITEM, GID_ORDER, CEL, FORWARD, RESPONSE, TRAFFIC, CAPACITY_GROUP, TIMEOUT,
                     HEALTH, CB, RETRY, ASYNC, LOG, MESSAGE, COMMON_CODE, COMMON_MESSAGE, ALERT_RULE,
                     SCHEDULE, CALENDAR -> true;
             default -> false;

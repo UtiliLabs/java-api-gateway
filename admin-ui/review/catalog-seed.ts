@@ -6,6 +6,7 @@ const source = [
   ['OBJECT_KIND', 'ADAPTER', 'Adapter', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'TRADE', '거래', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'VALUE_ITEM', '값 항목', '설정 대상 유형 · 표준 코드'],
+  ['OBJECT_KIND', 'GID_ORDER', 'GID 후보 순서', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'CEL', '조건식', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'FORWARD', '전달 규칙', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'RESPONSE', '응답 매핑', '설정 대상 유형 · 표준 코드'],

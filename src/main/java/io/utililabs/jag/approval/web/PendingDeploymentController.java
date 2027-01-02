@@ -29,9 +29,9 @@ public class PendingDeploymentController {
     }
 
     @GetMapping("/deployments/pending/item")
-    java.util.List<PendingDeploymentQuery.Row> item(@RequestParam String menu,@RequestParam String code,
+    java.util.List<PendingDeploymentQuery.Row> item(@RequestParam String menu,@RequestParam String kind,@RequestParam String code,
                                                      @RequestParam long revision) {
-        return query.item(menu,code,revision);
+        return query.item(menu,kind,code,revision);
     }
 
     @GetMapping("/deployments/pending")

@@ -106,12 +106,12 @@ public final class PendingDeploymentQuery {
         return guard.readScoped(VIEW,actor -> query(actor,params).page(db,COLUMNS,SOURCE,PendingDeploymentQuery::row));
     }
 
-    /** 상세에서 확인한 메뉴·코드·변경 번호가 모두 맞는 묶음만 반환한다. 부분 문자열 검색을 사용하지 않는다. */
-    public List<Row> item(String menu,String code,long revision) {
+    /** 상세에서 확인한 메뉴·객체 유형·코드·변경 번호가 모두 맞는 묶음만 반환한다. 부분 문자열 검색을 사용하지 않는다. */
+    public List<Row> item(String menu,String kind,String code,long revision) {
         return guard.readScoped(VIEW,actor->query(actor,Map.of()).and("""
                 g.executable AND g.entries @> jsonb_build_array(jsonb_build_object(
-                    'menu',CAST(:menu AS text),'code',CAST(:code AS text),'revision',CAST(:revision AS bigint)))
-                ""","menu",menu).bind("code",code).bind("revision",revision)
+                    'menu',CAST(:menu AS text),'kind',CAST(:kind AS text),'code',CAST(:code AS text),'revision',CAST(:revision AS bigint)))
+                ""","menu",menu).bind("kind",kind).bind("code",code).bind("revision",revision)
                 .all(db,COLUMNS,SOURCE,PendingDeploymentQuery::row,1));
     }
 

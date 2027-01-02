@@ -170,9 +170,11 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
                         (j.state='PARTIAL' AND j.payload->>'cause'<>'NODE_RESYNC' AND EXISTS (
                             SELECT 1 FROM active_release a WHERE a.environment=j.scope
                                AND a.snapshot_id=CAST(j.payload->>'release' AS uuid))
-                         AND NOT EXISTS (SELECT 1 FROM operation_job child WHERE child.parent_job_id=j.job_id)))
-                         AND EXISTS (SELECT 1 FROM node_deployment_status d WHERE d.job_id=j.job_id
-                              AND d.node_id=:node AND d.status<>'SUCCESS'))))
+                        ))
+                         AND EXISTS (SELECT 1 FROM node_deployment_status s WHERE s.job_id=j.job_id
+                              AND s.node_id=:node AND s.status<>'SUCCESS' AND
+                """ + io.utililabs.jag.configuration.AssignedRelease.NOT_DELEGATED + """
+                         ))))
                 """).param("env",s.row().environment()).param("name",s.row().name()).param("node",s.id())
                 .query(Boolean.class).single();
         return busy?"이 서버에 남은 예약·진행 작업 또는 미확인 적용을 먼저 정리하세요.":null;

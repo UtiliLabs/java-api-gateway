@@ -11,7 +11,8 @@ interface Props {
 
 /** SRC별 GID 후보는 위에서부터 판정하고 INFO는 열마다 하나의 저장 정책만 허용한다. */
 export function TraceFields({options, value, onChange}: Props) {
-  const candidates = value.filter(row => row.field === 'GID');
+  const automatic = value.some(row => row.field === 'GID' && row.storage === 'OFF');
+  const candidates = value.filter(row => row.field === 'GID' && row.storage !== 'OFF');
   const fields = value.filter(row => row.field !== 'GID');
   const eid=fields.find(row=>row.field==='EID')?.item ?? '';
   function setGid(index: number, item: string) {
@@ -38,10 +39,15 @@ export function TraceFields({options, value, onChange}: Props) {
   return <details className="wide">
     <summary>거래 로그 · GID 및 추가 정보</summary>
     <div className="form-grid">
-      {[...candidates, undefined].map((row, i) => <label key={i} className="wide">
+      {!candidates.length && <label className="check-field wide">
+        JAG 자동 발급
+        <input type="checkbox" checked={automatic} onChange={e => onChange(e.target.checked
+          ? [{field:'GID', item:'', storage:'OFF'}, ...fields] : fields)} />
+      </label>}
+      {!automatic && [...candidates, undefined].map((row, i) => <label key={i} className="wide">
         {i === 0 ? 'GID' : 'GID 후보 ' + (i + 1)}
         <select value={row?.item ?? ''} onChange={e => setGid(i, e.target.value)}>
-          <option value="">{row ? '선택 해제' : i ? '후보 추가' : 'JAG 자동 발급'}</option>
+          <option value="">{row ? '선택 해제' : i ? '후보 추가' : '환경 공통 순서 상속'}</option>
           {items(row?.item ?? '', true)}
         </select>
       </label>)}
