@@ -24,10 +24,10 @@ public record ActionApproval(boolean required, boolean instant) {
     }
 
     /** 요청자가 제출한 행위명을 신뢰하지 않고 동일 객체의 운영본과 불변 후보를 대조한다. */
-    public static ActionApproval candidate(JdbcClient db, CandidateAuthority.Candidate item,
+    public static ActionApproval candidate(JdbcClient db, CandidateAuthority.Candidate item, boolean separateStatus,
                                             java.util.function.Function<String,ActionApproval> rules) {
         var edit = rules.apply(item.menu()+":edit");
-        if (!"apis".equals(item.menu())) return edit;
+        if (!separateStatus) return edit;
         var difference = db.sql("""
                 SELECT b.version_id IS NOT NULL AND (v.document->'enabled') IS DISTINCT FROM (b.document->'enabled'),
                        (v.document - 'enabled') IS DISTINCT FROM (b.document - 'enabled')

@@ -53,7 +53,11 @@ public final class DefaultExchangeEngine {
             var receipt = new DispatchLedger.Receipt(TimeOrderedId.next(), id, arrival.at(), arrival.method(),
                     environment, snapshot.release(), snapshot.generation(), plan == null ? null : route(snapshot, plan),
                     null, io.utililabs.jag.transaction.FlowId.start(null,null,issued.gid()), null);
-            return new ExchangeContext(reservation, arrival.startedNanos(), snapshot, plan, receipt, trace);
+            var context = new ExchangeContext(reservation, arrival.startedNanos(), plan, receipt, trace);
+            // 접수 세대의 풀 수명만 확보한다. 인증 전에는 연결하지 않으며 전환 후에도 다른 풀을 빌리지 않는다.
+            if (plan != null && plan.available())
+                context.lease = channels.acquire(snapshot, plan.targetVersion(), plan.sender().key());
+            return context;
         } catch (RuntimeException | Error failure) {
             reservation.close();
             throw failure;
@@ -85,7 +89,7 @@ public final class DefaultExchangeEngine {
         if (!context.dispatch.claim()) throw new IllegalStateException("이미 송신을 처리한 거래입니다.");
         if (!context.permitted()) return reject(context, 503, "ACCESS_UNAVAILABLE");
         var plan = context.plan;
-        context.lease = channels.acquire(context.snapshot, plan.targetVersion(), plan.sender().key());
+        if (!plan.available()) return reject(context, 503, "ADAPTER_STOPPED");
         if (context.lease == null) return reject(context, 503, "CHANNEL_REVISION_CHANGED");
         var sender = context.lease.target();
         var endpoint = sender.select(server -> server.enabled());

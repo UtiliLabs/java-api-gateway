@@ -416,7 +416,6 @@ export class PolicyReviewEditor extends React.Component<Props, State> {
       <RecordFrame
         title={title}
         label={title}
-        actions={cancel}
         footer={
           <>
             {cancel}

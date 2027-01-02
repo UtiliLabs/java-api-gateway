@@ -220,11 +220,6 @@ export class AccountForm extends React.Component<Props, State> {
         headingRef={n => {
           this.heading = n;
         }}
-        actions={
-          <button onClick={this.cancel} disabled={busy}>
-            취소
-          </button>
-        }
         footer={
           <>
             <button onClick={this.cancel} disabled={busy}>

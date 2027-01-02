@@ -10,7 +10,7 @@ public final class RequestTracePlan {
     /** 경로 해석기의 메모리 증폭을 제한하는 구조 한도다. 개별 수신·거래 상한이 더 작으면 그 값을 따른다. */
     public static final int MAX_BODY_BYTES=64*1024;
 
-    private record Step(TraceBinding binding,int limit,boolean header,RequestValueReader.Reader reader) {}
+    private record Step(TraceBinding binding,int limit,ValueItemDocument.ValueType type,boolean header,RequestValueReader.Reader reader) {}
     private final List<Step> steps;
     private final boolean body;
 
@@ -34,7 +34,7 @@ public final class RequestTracePlan {
             if (!item.selectable(ConfigurationKind.ADAPTER,link))
                 throw new IllegalArgumentException("활성 요청 항목의 허용 용도와 보호 설정을 확인하세요.");
             for (var selector:item.selectors()) {
-                steps.add(new Step(binding,item.maxLength(),selector.format()==ValueItemDocument.Format.HEADER,
+                steps.add(new Step(binding,item.maxLength(),item.valueType(),selector.format()==ValueItemDocument.Format.HEADER,
                         RequestValueReader.compile(selector)));
             }
         }
@@ -56,7 +56,8 @@ public final class RequestTracePlan {
             var field=Objects.requireNonNull(step.binding().field());
             if (fields.containsKey(field)) continue;
             var value=step.reader().read(input);
-            if (value==null || value.isBlank() || value.codePointCount(0,value.length())>step.limit()) continue;
+            if (value==null || value.isBlank() || value.codePointCount(0,value.length())>step.limit()
+                    || !step.type().accepts(value)) continue;
             if (field==TraceBinding.Field.GID) {
                 if (fallback.retained() || !FlowId.valid(value)) continue;
                 gid=new FlowId(value);

@@ -71,7 +71,7 @@ public final class ConfigurationBatch {
 
     /** 권한은 호출자 가드와 여기의 행별 범위를 모두 통과해야 한다. */
     public Preview preview(ManagementActor actor,List<Input> inputs) {
-        return prepare(actor,inputs,releases.active(actor.environment())).preview();
+        return prepare(actor,inputs,releases.active(actor.environment()),Origin.FILE).preview();
     }
 
     /** 편집 양식 한 건의 참조 권한을 같은 운영 세대에서 확인한다. 미적용 참조는 권한 확인 전까지 내보내지 않는다. */
@@ -133,8 +133,41 @@ public final class ConfigurationBatch {
     /** 실제 저장 전 동일한 전체 검사를 다시 한다. 사용자가 확인하지 않은 대상은 새로 덮어쓰지 않는다. */
     public Result save(ManagementActor actor,List<Input> inputs,Evidence expected,boolean allowChange,String reason,
                        Submission submission,boolean immediate) {
+        return save(actor,inputs,expected,allowChange,reason,submission,immediate,Origin.FILE);
+    }
+
+    // 입력 출처는 서버 진입점에서만 정한다. 파일의 필드로 가져오기 권한 검사를 생략할 수 없다.
+    private enum Origin { FILE, FORM }
+
+    private Input form(ConfigurationChange<?> change) {
+        var type=change.type();
+        if (!type.approval() || change.secret()!=null || !type.document().isInstance(change.document()))
+            throw SafeFailure.forbidden();
+        ConfigurationCode.require(change.code());
+        return new Input(type.kind(),change.code(),type.schema(),codec.write(change.requiredDocument()),change.revision()==null);
+    }
+
+    /** 소유 화면에서 입력한 단건의 검증 정보다. 문서 원문은 반환하지 않는다. */
+    public Evidence validateForm(ManagementActor actor,ConfigurationChange<?> change) {
+        var prepared=prepare(actor,List.of(form(change)),releases.active(actor.environment()),Origin.FORM);
+        var check=prepared.preview().items().getFirst().check();
+        if (!java.util.Objects.equals(check.revision(),change.revision())) throw SafeFailure.conflict();
+        if (!check.changed()) throw SafeFailure.invalid("document","변경한 설정이 없습니다.");
+        return new Evidence(prepared.preview().generation(),List.of(check));
+    }
+
+    /** 화면에서 본 변경 번호와 검증 자료를 모두 비교하고 저장 트랜잭션에서 객체 권한을 다시 검사한다. */
+    public Result saveForm(ManagementActor actor,ConfigurationChange<?> change,Evidence expected,String reason,
+                           Submission submission,boolean immediate) {
+        if (expected==null || expected.checks()==null || expected.checks().size()!=1 || expected.checks().getFirst()==null
+                || !java.util.Objects.equals(change.revision(),expected.checks().getFirst().revision())) throw SafeFailure.conflict();
+        return save(actor,List.of(form(change)),expected,change.revision()!=null,reason,submission,immediate,Origin.FORM);
+    }
+
+    private Result save(ManagementActor actor,List<Input> inputs,Evidence expected,boolean allowChange,String reason,
+                        Submission submission,boolean immediate,Origin origin) {
         var pointer = releases.lock(actor.environment());
-        var prepared = prepare(actor,inputs,pointer);
+        var prepared = prepare(actor,inputs,pointer,origin);
         var checks = prepared.preview().items().stream().map(value -> value.check()).toList();
         if (!new Evidence(pointer.generation(),checks).equals(expected)) throw SafeFailure.conflict();
         if (prepared.changes().isEmpty()) throw SafeFailure.invalid("items","저장할 변경이 없습니다.");
@@ -217,7 +250,7 @@ public final class ConfigurationBatch {
                 change.requiredDocument(),null,VersionState.SUBMITTED,actor.userId());
     }
 
-    private Prepared prepare(ManagementActor actor,List<Input> inputs, ReleaseStore.Active pointer) {
+    private Prepared prepare(ManagementActor actor,List<Input> inputs, ReleaseStore.Active pointer,Origin origin) {
         if (inputs.isEmpty() || inputs.size()>MAX_OBJECTS) throw SafeFailure.invalid("items","1~"+MAX_OBJECTS+"건을 선택하세요.");
         var base = authority.base(pointer);
         var items = new HashMap<>(base.items());
@@ -234,7 +267,7 @@ public final class ConfigurationBatch {
                 if (rule==null || !seen.add(input.kind()+"/"+input.code().toUpperCase(Locale.ROOT))) {
                     throw SafeFailure.invalid("kind","지원하지 않는 설정이거나 같은 ID가 두 번 포함됐습니다.");
                 }
-                var result = check(actor,input,rule,base,items,changes,policies);
+                var result = check(actor,input,rule,base,items,changes,policies,origin);
                 if (result.check().changed()) {
                     needsDecision |= result.check().decisionRequired();
                     canApprove &= result.check().instantAllowed();
@@ -279,11 +312,12 @@ public final class ConfigurationBatch {
 
     private <T extends ConfigurationDocument> Comparison check(ManagementActor actor,Input input,
             ConfigurationImportRule<T> rule,ConfigurationSnapshot base,Map<UUID,ConfigurationItem<?>> items,
-            List<ConfigurationChange<?>> changes,java.util.Set<String> policies) {
+            List<ConfigurationChange<?>> changes,java.util.Set<String> policies,Origin origin) {
         var type = rule.type();
         var latest = reader.latest(actor.environment(),type,input.code()).orElse(null);
         var object = latest==null ? null : latest.id();
-        actor.requireObject(type.menu()+":import",object);
+        if (origin==Origin.FILE) actor.requireObject(type.menu()+":import",object);
+        else actor.requireObject(type.menu()+":view",object);
         actor.requireObject(type.menu()+":edit",object);
         if (input.requireNew() && latest!=null) throw SafeFailure.invalid("code","신규 ID가 이미 사용 중입니다.");
         if (latest==null && revisions.exists(actor.environment(),type.kind(),input.code())) {

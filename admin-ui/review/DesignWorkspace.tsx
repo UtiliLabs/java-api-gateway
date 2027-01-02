@@ -59,7 +59,7 @@ import {ReadDialog} from '../src/shared/ui/dialogs/ReadDialog';
 import {
   type AdapterConfig, ack, adapterFamily, affectedApis, type Candidate, applyItems, candidatesReady, capacity, createItems,
   deleteReasons, effectiveMode, key, normalNodes, policyKey, legacyRouteConflict, requireLegacyClosure, releaseRoutes,
-  referenceCount, syncState, syncScope, Env, Item, Mode, NodeSample, adapterSeed, apiSeed, decisionText, apiSourceRefs,
+  referenceCount, referrers, syncState, syncScope, Env, Item, Mode, NodeSample, adapterSeed, apiSeed, decisionText, apiSourceRefs,
   bindConflictWith, channelOf, channelPairError, channelUsers, orderChannels, channelIdFor, isInbound, validateChannels, issuedSeq
 } from './design-model';
 /**
@@ -285,7 +285,6 @@ reviewEvents.stage = (route, id, name, created, follow, enabled, changes) => {
     name,
     enabled: false,
     rev: 0,
-    refs: 0,
     hold: 0,
     protected: false,
     retired: false,
@@ -330,7 +329,7 @@ reviewEvents.workbookStage = (route, entries) => {
   for (const e of entries) {
     items = dropBundle(items, e.id);
     const k = key(route, e.id);
-    const current: Item = items[k] || {route, id: e.id, name: e.name, enabled: false, rev: 0, refs: 0, hold: 0, protected: false, retired: false, acks: {}};
+    const current: Item = items[k] || {route, id: e.id, name: e.name, enabled: false, rev: 0, hold: 0, protected: false, retired: false, acks: {}};
     items[k] = {
       ...current,
       candidate: {
@@ -648,15 +647,31 @@ export class DesignWorkspace extends React.Component<Props, State> {
   };
   /** 확인창의 '언제 반영되나' 문구: 승인 대상 메뉴는 승인·적용 뒤, 관리 메뉴는 바로(04 U102). */
   private whenText = (route: string) => (this.approvalRequired(route) ? '승인·적용한 뒤' : '모든 인스턴스에 바로 반영되어');
-  private confirmStage = (i: Item) =>
+  private statusReason = '';
+  private confirmStage = (i: Item) => {
+    this.statusReason = '';
+    const owners = i.route==='adapters' ? referrers(this.state.items,i) : [];
+    const visible = owners.filter(x=>this.can('view',x.route) && menuEnabled(x.route,effectiveModules(reviewModules())));
     this.confirm(
       i.enabled ? '사용 중지' : '사용 재개',
-      i.enabled
+      i.route === 'adapters'
+        ? i.enabled
+          ? i.id+' 중지 적용 후 이 Adapter를 통한 새 수신·송신만 차단합니다. 진행 중인 거래는 마무리하며 거래 설정은 유지합니다.'
+          : i.id+' 재개 적용 후 사용 중인 통신 설정만 다시 처리합니다.'
+        : i.enabled
         ? `${i.id}의 사용을 중지합니다. ${this.whenText(i.route)} 새 거래를 받지 않고, 처리 중인 거래는 끝까지 처리합니다.`
         : `${i.id}을(를) 다시 사용합니다. ${this.whenText(i.route)} 새 거래부터 받습니다.`,
       () => this.stageAndFollow(i, !i.enabled),
-      this.followLabel(i.route, i.enabled ? '사용 중지' : '사용 재개')
+      this.followLabel(i.route, i.enabled ? '사용 중지' : '사용 재개'),
+      i.route==='adapters' ? ()=><>
+        {visible.length>0 && <p>영향 거래 {visible.slice(0,5).map(x=>x.id).join(', ')}{visible.length>5?' 외 '+(visible.length-5)+'건':''}</p>}
+        {owners.length>visible.length && <p>조회 권한이 필요한 사용처도 있습니다.</p>}
+        <div className="form-grid"><label className="wide">변경 사유<input required aria-required maxLength={500}
+          value={this.statusReason} onChange={e=>{this.statusReason=e.target.value;this.forceUpdate();}}/></label></div>
+      </> : undefined,
+      i.route==='adapters' ? ()=>!this.statusReason.trim() : undefined
     );
+  };
   private confirmRetire = (i: Item) =>
     this.confirm(
       '삭제',
@@ -744,7 +759,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
       i.protected ||
       i.candidate ||
       i.retired ||
-      (!target && referenceCount(this.state.items, i)) ||
+      (!target && (retire || i.route !== 'adapters') && referenceCount(this.state.items, i)) ||
       (retire && (!this.state.observed || this.reasons(i).length))
     ) {
       this.fail('보호 설정이거나 사용하는 곳 또는 진행 중인 변경이 있습니다. 다시 확인하세요.');
@@ -753,7 +768,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
     this.notice('저장했습니다. 운영 중인 설정은 아직 바뀌지 않았습니다.');
     // 상세에 끼워 넣은 '업무 조치' 줄에서 시작했으면 상세 전체(맨 위 '변경 중인 내용'·[수정] 가능 여부)를 다시 그리게 알린다.
     this.setState(
-      s => ({items: {...s.items, [key(i.route, i.id)]: {...i, candidate: {target, stage: '저장', retire}}}}),
+      s => ({items: {...s.items, [key(i.route, i.id)]: {...i, candidate: {target, stage: '저장', retire, changeReason:i.route==='adapters' && !retire ? this.statusReason.trim() : undefined}}}}),
       () => {
         if (this.props.embedded) this.props.onChanged?.();
       }
@@ -1204,7 +1219,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
       <RecordFrame
         title={title}
         label={title}
-        actions={cancel}
         footer={
           <>
             {cancel}
@@ -1356,7 +1370,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
           name: f.name.trim(),
           enabled: false,
           rev: 0,
-          refs: 0,
           hold: 0,
           protected: false,
           retired: false,
@@ -1766,7 +1779,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
           name: d.name,
           enabled: false,
           rev: 0,
-          refs: 0,
           hold: 0,
           protected: false,
           retired: false,
@@ -1908,7 +1920,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
       const candidate: Candidate = {target: draft.enabled, stage: '저장', name: draft.name, changeReason: draft.reason, policy};
       const next: Item = i
         ? {...i, name: i.rev ? i.name : draft.name, candidate}
-        : {route: edit.kind, id: draft.id, name: draft.name, enabled: false, rev: 0, refs: 0, hold: 0, protected: false, retired: false, candidate, acks: {}};
+        : {route: edit.kind, id: draft.id, name: draft.name, enabled: false, rev: 0, hold: 0, protected: false, retired: false, candidate, acks: {}};
       this.setState(
         s => ({items: {...dropBundle(s.items, draft.id), [k]: next}, policyEdit: null, message: '저장했습니다. 운영 중인 설정은 아직 바뀌지 않았습니다.', error: ''}),
         () => {
@@ -2273,16 +2285,30 @@ export class DesignWorkspace extends React.Component<Props, State> {
   /** '업무 조치'의 '사용 중지 · 삭제' 줄. 변경이 진행 중이면 맨 위 '변경 중인 내용'에서 먼저 끝내므로 보이지 않는다. */
   private lifecycleRow = (i: Item) => {
     if (i.candidate || i.protected || i.retired) return null;
-    const canStatus = this.can('status', i.route),
+    const adapter = i.route === 'adapters';
+    const canStatus = this.can('status', i.route) && (!adapter || this.can('edit',i.route)),
       canDelete = this.can('delete', i.route);
     if (!canStatus && !canDelete) return null;
-    const unknown = this.unknownConfig(i),
-      refs = referenceCount(this.state.items, i),
-      stop = i.enabled ? '사용 중지' : '사용 재개';
-    const stopWhy = unknown || (i.enabled && refs ? '이 설정을 사용하는 곳이 있습니다. 위 사용처를 먼저 다른 설정으로 바꾸세요.' : '');
-    const dropWhy = unknown || (i.enabled ? '사용 중지한 뒤 삭제할 수 있습니다.' : this.reasons(i).join(' '));
+    const unknown = this.unknownConfig(i);
+    const owners = unknown ? [] : referrers(this.state.items, i);
+    const visible = owners.filter(owner => this.can('view',owner.route) && menuEnabled(owner.route,effectiveModules(reviewModules())));
+    const stop = i.enabled ? '사용 중지' : '사용 재개';
+    const linked = owners.length ? '연결된 항목에서 이 설정을 교체하거나 연결을 해제하세요.' : '';
+    const stopWhy = unknown || (i.enabled && !adapter ? linked : '');
+    const dropWhy = unknown || (linked ? i.enabled ? '삭제하려면 사용처에서 연결을 해제하고 사용 중지를 적용하세요.' : '삭제하려면 사용처에서 연결을 해제하세요.'
+      : i.enabled ? '사용 중지를 적용한 뒤 삭제할 수 있습니다.' : this.reasons(i).join(' '));
+    const name = canStatus && canDelete ? stop+' · 삭제' : canStatus ? stop : '삭제';
+    const usage = owners.length > 0 && <details>
+      <summary>사용처 확인{visible.length ? ' · '+visible.length+'건' : ''}</summary>
+      {visible.map(owner => <div key={key(owner.route,owner.id)}>
+        <button type="button" onClick={()=>this.props.requestLeave(()=>this.props.route(owner.route,undefined,owner.id))}>
+          {label(owner.route)} · {owner.id} · {owner.name}
+        </button>
+      </div>)}
+      {visible.length < owners.length && <p>조회 권한이 필요한 사용처는 담당자에게 확인하세요.</p>}
+    </details>;
     return (
-      <ActionRow name="사용 중지 · 삭제" blocked={[...(canStatus ? [[stop, stopWhy] as const] : []), ...(canDelete ? [['삭제', dropWhy] as const] : [])]}>
+      <ActionRow name={name} note={unknown || (canStatus && stopWhy) || (canDelete && dropWhy) || undefined}>
         {canStatus && (
           <button disabled={!!stopWhy} title={stopWhy || undefined} onClick={() => this.confirmStage(i)}>
             {stop}
@@ -2293,6 +2319,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
             삭제
           </button>
         )}
+        {usage}
       </ActionRow>
     );
   };

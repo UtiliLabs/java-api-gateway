@@ -295,8 +295,16 @@ const revOf = (i: Item) => {
   for (const ch of JSON.stringify(i.candidate)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return i.rev * 1000 + 1 + (h % 999);
 };
-/** 값 추출·검증·설정·응답 코드·호출량 정책: DATA(정책) + RULE(규칙 1:N, 순서 있음). 정책 편집 화면과 같은 validatePolicy. */
+/** 값 추출·검증·설정·응답 코드·호출량 정책: DATA(정책) + SELECTOR 또는 RULE(1:N, 순서 있음). 정책 편집 화면과 같은 validatePolicy. */
 function policyFamily(route: PolicyRoute): Family {
+  const extraction = route === 'value-extraction';
+  const child = extraction ? 'SELECTOR' : 'RULE';
+  const names: Record<string,string> = extraction ? {
+    type:'타입', maxLength:'최대 문자 수', required:'필수 여부', sensitivity:'민감도', purpose:'허용 용도', override:'거래별 재정의',
+    source:'출처', selector:'추출 위치', encoding:'문자셋', namespace:'XML 네임스페이스', offset:'시작 위치',
+    length:'길이', unit:'길이 단위', delimiter:'구분자', index:'순번', escape:'이스케이프', quote:'따옴표',
+    missing:'누락 처리', multiple:'다중값 처리'
+  } : {};
   const sample = newPolicy(route);
   const fieldKeys = Object.keys(sample.fields);
   const ruleKeys = Object.keys(ruleDefaults(route));
@@ -323,7 +331,7 @@ function policyFamily(route: PolicyRoute): Family {
       name: p.name,
       rev: revOf(i),
       data: {id: i.id, name: p.name, direction: p.direction, description: p.description, enabled: p.enabled ? '사용' : '미사용', ...Object.fromEntries(fieldKeys.map(k => ['f.' + k, p.fields[k] ?? '']))},
-      children: {RULE: p.rules.map((r, n) => ({parentId: i.id, ruleKey: 'R' + String(n + 1).padStart(2, '0'), order: String(n + 1), ...Object.fromEntries(ruleKeys.map(k => ['r.' + k, r[k] ?? '']))}))}
+      children: {[child]: p.rules.map((r, n) => ({parentId: i.id, ruleKey: 'R' + String(n + 1).padStart(2, '0'), order: String(n + 1), ...Object.fromEntries(ruleKeys.map(k => ['r.' + k, r[k] ?? '']))}))}
     };
   };
   const toDraft = (o: Obj, reason = PENDING_REASON): PolicyDraft => {
@@ -332,7 +340,7 @@ function policyFamily(route: PolicyRoute): Family {
     d.reason = reason;
     d.enabled = o.data.enabled !== '미사용';
     d.fields = {...d.fields, ...Object.fromEntries(fieldKeys.map(k => [k, o.data['f.' + k] ?? '']))};
-    const rules = [...(o.children.RULE || [])].sort((a, b) => Number(a.order) - Number(b.order));
+    const rules = [...(o.children[child] || [])].sort((a, b) => Number(a.order) - Number(b.order));
     d.rules = rules.map(r => ({...ruleDefaults(route), ...Object.fromEntries(ruleKeys.map(k => [k, r['r.' + k] ?? '']))}));
     d.example = false;
     return d;
@@ -348,21 +356,21 @@ function policyFamily(route: PolicyRoute): Family {
         purpose: '정책 1개 = 1행',
         cols: [
           {key: 'id', title: route === 'value-extraction' ? '항목 ID' : '정책 ID', required: true},
-          {key: 'name', title: '이름', required: true},
-          {key: 'direction', title: '방향', values: ['요청', '응답']},
+          {key: 'name', title: extraction ? '항목 이름' : '이름', required: true},
+          {key: 'direction', title: '방향', codeGroup: 'VALUE_DIRECTION'},
           {key: 'description', title: '설명'},
           {key: 'enabled', title: '사용 여부', codeGroup: 'USE_STATE'},
-          ...fieldKeys.map(k => ({key: 'f.' + k, title: k, note: '정책 공통 값(정책 편집 화면의 같은 칸)'}))
+          ...fieldKeys.map(k => ({key: 'f.' + k, title: names[k] ?? k, note: '정책 공통 값(정책 편집 화면의 같은 칸)'}))
         ]
       },
       {
-        name: 'RULE',
-        title: '규칙',
-        purpose: '규칙 1개 = 1행 · 순서대로 적용',
+        name: child,
+        title: extraction ? '추출 위치' : '규칙',
+        purpose: extraction ? '항목별 추출 위치를 한 행씩 입력합니다. 순서는 1부터 연속으로 지정하세요.' : '규칙 1개 = 1행 · 순서대로 적용',
         parent: 'parentId',
         rowKey: ['ruleKey'],
         order: true,
-        cols: [{key: 'ruleKey', title: '규칙 키', note: '기존 규칙은 R01처럼 유지 · 새 규칙은 NEW-1처럼 적거나 비움'}, ...ruleKeys.map(k => ({key: 'r.' + k, title: k}))]
+        cols: [{key: 'ruleKey', title: extraction ? '위치 키' : '규칙 키', note: '기존 규칙은 R01처럼 유지 · 새 규칙은 NEW-1처럼 적거나 비움'}, ...ruleKeys.map(k => ({key: 'r.' + k, title: names[k] ?? k}))]
       }
     ],
     async snapshot(ids) {

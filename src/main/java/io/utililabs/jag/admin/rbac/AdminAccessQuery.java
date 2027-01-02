@@ -66,6 +66,7 @@ public final class AdminAccessQuery {
 
     /** 계정 배정과 권한 행의 교집합을 구한다. 미지원 범위의 허용은 무시하고 거부는 보수적으로 유지한다. */
     public Map<String, ObjectAccess> objectScopes(UUID user) {
+        // 결재 메뉴는 등록된 편집 정책에서 찾는다. 운영 명령이나 권한 위임에 객체 범위를 확대하지 않는다.
         var rules = new HashMap<String, ObjectRules>();
         db.sql("""
                 WITH membership AS (SELECT ur.role_id, ur.scope_type, ur.scope_id
@@ -73,15 +74,15 @@ public final class AdminAccessQuery {
                 )
                 SELECT p.action_code, p.effect, m.scope_type, m.scope_id, p.scope_kind, p.scope_ref
                   FROM membership m JOIN admin_role_permission p ON p.role_id = m.role_id
-                 WHERE p.action_code IN ('common-codes:view','common-codes:edit','common-codes:status','common-codes:sync',
+                 WHERE p.action_code IN ('instances:view','instances:operate','instances:resync','instances:export',
+                                         'common-codes:view','common-codes:edit','common-codes:status','common-codes:sync',
                                          'common-messages:view','common-messages:edit','common-messages:status','common-messages:sync',
-                                         'apis:view','apis:edit','apis:status','apis:request','apis:approve',
-                                         'apis:delete-draft','apis:sync',
-                                         'instances:view','instances:operate','instances:resync','instances:export',
-                                         'adapters:view','adapters:edit','adapters:status','adapters:delete','adapters:sync',
-                                         'adapters:request','adapters:approve','adapters:export','adapters:import','apis:export','apis:import',
-                                         'common-codes:export','common-codes:import',
-                                         'common-messages:export','common-messages:import')
+                                         'common-codes:export','common-codes:import','common-messages:export','common-messages:import')
+                    OR (split_part(p.action_code,':',2) IN ('view','edit','status','request','approve','sync',
+                                                            'delete','delete-draft','export','import')
+                        AND EXISTS (SELECT 1 FROM admin_menu_action a
+                                    WHERE a.menu_code=p.menu_code AND a.approval_required IS NOT NULL
+                                      AND a.action_code=split_part(p.action_code,':',1)||':edit'))
                 """).param("user", user).param("env", environment).query(row -> {
                     var key = row.getString("action_code");
                     if (disabledMenus.contains(key.substring(0, key.indexOf(':')))) return;

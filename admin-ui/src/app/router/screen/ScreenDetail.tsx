@@ -6,6 +6,7 @@ import {Row} from '../../../shared/api/ui-port';
 import {eventDisplay} from '../../../features/history-query/model/history-query';
 import {transactionColumns, transactionDisplay} from '../../../features/history-query/model/transaction-display';
 import {DeploymentEvidence} from '../../../features/deployment-history/model/deployment-display';
+import {ValueItemPage} from '../../../features/configuration-management/components/ValueItemPage';
 import {OAuthPolicyPage,ScopePage,ClientPage} from '../../../features/configuration-management';
 import {codeOf} from '../../../shared/codes/built-in-codes';
 import {MaintenanceForm} from '../../../features/traffic-control/components/MaintenanceForm';
@@ -95,6 +96,11 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   const exceptionDetail = isDb && d?.row && d.row[0] !== 'LOG-DEFAULT';
   // 환경 공통 정책(LOG-DEFAULT)은 저장 방식·보존·적재 설정을 가진 전용 상세·수정 화면이다.
   const defaultPolicy = isDb && d?.mode === 'detail' && d.row?.[0] === 'LOG-DEFAULT';
+  if (d && screen.id==='value-extraction' && port.valueItems) {
+    return <ValueItemPage key={d.row?.[0]??'create'} id={d.row?.[0]} port={port.valueItems} syncItem={syncItem}
+      guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
   if (d && screen.id==='clients' && port.clients) {
     return <ClientPage key={d.row?.[0]??'create'} id={d.row?.[0]} port={port.clients}
       guard={props.onGuard} leave={props.requestLeave}

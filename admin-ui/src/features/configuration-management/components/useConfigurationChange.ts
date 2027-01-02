@@ -2,25 +2,25 @@ import {useState} from 'react';
 import type {PolicyValidation} from '../../../shared/api/contracts/oauth-policy';
 import {ApiFailure} from '../../../shared/api/http/admin-http';
 
-interface Actions {
+interface Actions<T> {
   guard:(dirty:boolean,busy:boolean)=>void;
   close:(message?:string)=>void;
   editing:boolean;
   clear:()=>void;
-  check:()=>Promise<PolicyValidation>;
-  save:(validation:PolicyValidation,reason:string,id:string)=>Promise<Receipt>;
+  check:()=>Promise<T>;
+  save:(validation:T,reason:string,id:string)=>Promise<Receipt>;
   remove?:(reason:string,id:string)=>Promise<Receipt>;
   result:(id:string)=>Promise<boolean>;
 }
-interface Receipt {deployment?:string;items:{changed:boolean}[]}
+type Receipt={deployment?:string;items:{changed:boolean}[]}|{message:string};
 
 /** 설정 검증과 저장 사이의 입력 변경, 권한 회수, 응답 유실 시 자동 재전송을 막는다. */
-export function useConfigurationChange(actions:Actions) {
+export function useConfigurationChange<T extends object=PolicyValidation>(actions:Actions<T>) {
   const {guard,close,editing}=actions;
   const [error,fail]=useState('');
   const [busy,work]=useState(false);
   const [unknown,track]=useState('');
-  const [confirm,ask]=useState<PolicyValidation|'delete'>();
+  const [confirm,ask]=useState<T|'delete'>();
   const [reason,explain]=useState('');
   const failure=(e:unknown)=>{
     if (e instanceof ApiFailure && [401,403].includes(e.status)) actions.clear();
@@ -29,7 +29,7 @@ export function useConfigurationChange(actions:Actions) {
   const check=async()=>{
     if (busy || unknown || !editing) return;
     fail('');work(true);guard(true,true);
-    try {ask(await actions.check());}
+    try {const validation=await actions.check();ask(()=>validation);}
     catch(e) {failure(e);}
     finally {work(false);guard(true,false);}
   };
@@ -46,7 +46,7 @@ export function useConfigurationChange(actions:Actions) {
         result=await removal(reason.trim(),key);
       } else result=await actions.save(confirm,reason.trim(),key);
       guard(false,false);
-      close(result.deployment?'적용 요청을 접수했습니다. 적용 ID '+result.deployment:
+      close('message' in result?result.message:result.deployment?'적용 요청을 접수했습니다. 적용 ID '+result.deployment:
         result.items.some(i=>i.changed)?'설정을 변경했습니다.':'운영 설정과 같습니다.');
     } catch(e) {
       if (!(e instanceof ApiFailure) || !e.status || e.status>=500) track(key);

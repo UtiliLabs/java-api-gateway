@@ -343,7 +343,7 @@ export class CatalogPage extends React.Component<Props, State> {
                     </button>
                   )}
                 </>
-              ) : (
+              ) : editing && e ? null : (
                 <button disabled={s.busy} onClick={this.close}>
                   취소
                 </button>

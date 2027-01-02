@@ -96,7 +96,7 @@ export class Shell extends React.Component<
   private helpMode = (): HelpMode => {
     const main = document.querySelector('main');
     if (!main) return 'list';
-    if (main.querySelector('form:not(.search-conditions) button[type=submit], .record-footer button[type=submit]')) return 'form';
+    if (main.querySelector('form:not(.search-conditions) button[type=submit], .record-head-actions button[type=submit]')) return 'form';
     if ([...main.querySelectorAll('button')].some(b => b.textContent?.trim() === '목록으로')) return 'detail';
     return 'list';
   };

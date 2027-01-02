@@ -99,10 +99,13 @@ export class RecordPage extends React.Component<
         headingRef={n => {
           this.heading = n;
         }}
+        // 등록·수정의 [취소]는 실행 버튼(footer)과 함께 머리말 오른쪽에 한 번만 둔다.
         actions={
-          <button disabled={this.state.busy} onClick={this.props.onClose}>
-            {detail ? '목록으로' : '취소'}
-          </button>
+          detail && (
+            <button disabled={this.state.busy} onClick={this.props.onClose}>
+              목록으로
+            </button>
+          )
         }
         footer={
           editing && (

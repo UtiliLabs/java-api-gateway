@@ -265,14 +265,14 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
         return true;
     }
 
-    private static ActionApproval policy(ApprovalScopeRules rules,String menu,UUID id,boolean state,boolean content) {
+    private ActionApproval policy(ApprovalScopeRules rules,String menu,UUID id,boolean state,boolean content) {
         var edit = rules.resolve(menu+":edit",id);
-        if (!"apis".equals(menu) || !state) return edit;
+        if (!state || types.stream().noneMatch(type -> type.menu().equals(menu) && type.approval())) return edit;
         return ActionApproval.combine(edit,rules.resolve(menu+":status",id),true,content);
     }
 
     // 본인의 묶음은 필수인 모든 행위에서 즉시 승인이 허용되어야 한다. 다른 신청자는 승인 권한만 검사한다.
-    private static boolean selfAllowed(ApprovalScopeRules rules,ResultSet r,java.util.Set<String> governed) throws SQLException {
+    private boolean selfAllowed(ApprovalScopeRules rules,ResultSet r,java.util.Set<String> governed) throws SQLException {
         String members = r.getString("member_keys");
         if (members == null) return policy(rules,r.getString("menu"),r.getObject("object_id",UUID.class),
                 r.getBoolean("state_changed"),r.getBoolean("content_changed")).instant();
@@ -285,7 +285,7 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
         return true;
     }
 
-    private static Row row(ManagementActor actor, ResultSet r, ApprovalScopeRules rules,java.util.Set<String> governed) throws SQLException {
+    private Row row(ManagementActor actor, ResultSet r, ApprovalScopeRules rules,java.util.Set<String> governed) throws SQLException {
         boolean mine = actor.userId().equals(r.getObject("applicant_id",UUID.class));
         boolean allowed = "PENDING".equals(r.getString("request_state"))
                 && actor.scope(r.getString("menu")+":approve").allows(r.getObject("object_id",UUID.class))

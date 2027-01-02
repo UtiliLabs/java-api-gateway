@@ -3,7 +3,6 @@ package io.utililabs.jag.gateway.core;
 import io.utililabs.jag.adapter.HttpChannels;
 import io.utililabs.jag.adapter.HttpTarget;
 import io.utililabs.jag.apicatalog.TradeAccess;
-import io.utililabs.jag.configuration.ConfigurationSnapshot;
 import io.utililabs.jag.shared.TransactionContext;
 import io.utililabs.jag.transaction.DispatchLedger;
 import java.time.Duration;
@@ -21,7 +20,6 @@ public final class ExchangeContext implements AutoCloseable {
     final DispatchLedger.Reservation reservation;
     private final long started;
     private final TransactionContext trace;
-    final ConfigurationSnapshot snapshot;
     final ExecutionPlan plan;
     final ExchangeDeadline deadline;
     DispatchLedger.Receipt receipt;
@@ -46,11 +44,10 @@ public final class ExchangeContext implements AutoCloseable {
     boolean consumed;
     long written;
 
-    ExchangeContext(DispatchLedger.Reservation reservation, long started, ConfigurationSnapshot snapshot,
+    ExchangeContext(DispatchLedger.Reservation reservation, long started,
                     ExecutionPlan plan, DispatchLedger.Receipt receipt, TransactionContext trace) {
         this.reservation = reservation;
         this.started = started;
-        this.snapshot = snapshot;
         this.plan = plan;
         this.receipt = receipt;
         this.trace = trace;

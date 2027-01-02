@@ -19,7 +19,9 @@ export interface ActionBridge {
 export const ActionBridgeContext = React.createContext<{bridge: ActionBridge | null; set: (b: ActionBridge | null) => void}>({bridge: null, set: () => undefined});
 
 /**
- * 상세·등록·수정 화면의 공통 틀(모든 메뉴): 머리말(제목 | 버튼) → 본문(섹션들) → 아래 버튼 줄(등록·수정만).
+ * 상세·등록·수정 화면의 공통 틀(모든 메뉴): 머리말(제목 | 버튼) → 본문(섹션들).
+ * 등록·수정의 실행 버튼([취소]·[검증]·[저장] 등, footer)도 머리말 오른쪽 끝에 두고 아래 버튼 줄은 두지 않는다(04 U95).
+ * 머리말은 스크롤해도 위에 고정되므로 긴 양식에서도 [저장]이 늘 보인다.
  * 제목은 상세면 '이름 · ID', 등록이면 '거래 등록'처럼 대상 + 동작이다. 메뉴 이름·부제·설명 줄은 두지 않는다.
  * 버튼 순서는 [목록으로] [복사등록] [수정]으로 모든 화면이 같다. 권한·동작은 호출한 업무가 소유한다.
  */
@@ -40,6 +42,7 @@ export function RecordFrame({
   recordId?: string;
   /** 머리말 왼쪽부터의 버튼([목록으로]·[취소] 등). 본문 부품의 버튼은 그 뒤에 이어진다. */
   actions?: React.ReactNode;
+  /** 등록·수정의 실행 버튼. 머리말 버튼 뒤(오른쪽 끝)에 그린다. 주 버튼은 맨 끝에 둔다. 제목이 없어도 실행 버튼이 있으면 머리말을 만든다. */
   footer?: React.ReactNode;
   headingRef?: (node: HTMLHeadingElement | null) => void;
   children: React.ReactNode;
@@ -49,14 +52,17 @@ export function RecordFrame({
   const bridgeValue = React.useMemo(() => ({bridge, set: setBridge}), [bridge]);
   return (
     <section className="panel record-page" aria-label={label}>
-      {title && (
+      {(title || footer) && (
         <header className="record-head">
-          <h2 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
-            {title}
-          </h2>
+          {title && (
+            <h2 ref={headingRef} tabIndex={headingRef ? -1 : undefined}>
+              {title}
+            </h2>
+          )}
           <div className="record-head-actions">
             {actions}
             <span className="record-head-slot" ref={setSlot} />
+            {footer}
           </div>
         </header>
       )}
@@ -67,7 +73,6 @@ export function RecordFrame({
           </CurrentRecordContext.Provider>
         </ActionBridgeContext.Provider>
       </HeaderSlotContext.Provider>
-      {footer && <footer className="record-footer">{footer}</footer>}
     </section>
   );
 }

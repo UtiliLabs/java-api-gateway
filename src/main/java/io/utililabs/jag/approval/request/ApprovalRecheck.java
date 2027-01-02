@@ -39,7 +39,7 @@ final class ApprovalRecheck {
             var id = item.object();
             if (!scopes.getOrDefault(item.menu()+":view",NONE).allows(id)
                     || !scopes.getOrDefault(item.menu()+":edit",NONE).allows(id)) return true;
-            var policy = ActionApproval.candidate(db,item,key -> scopes.getOrDefault(key,NONE).allows(id)
+            var policy = ActionApproval.candidate(db,item,candidates.requiresRequest(item.menu()),key -> scopes.getOrDefault(key,NONE).allows(id)
                     ? ActionApproval.resolve(db,environment,user,key,id,scopes.getOrDefault(item.menu()+":approve",NONE).allows(id))
                     : new ActionApproval(true,false));
             // 관리 설정의 결재 생략은 편집 권한만으로 저장할 수 있다. 거래는 단건과 묶음 모두 신청 경로도 재검사한다.

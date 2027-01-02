@@ -59,6 +59,8 @@ public final class ExchangeFilter implements HandlerFilterFunction<ServerRespons
                 case GRANTED -> null;
             };
         }
+        // 거래의 인증·권한 판정 후에만 중지를 알린다. 같은 Connector의 다른 경로는 계속 처리한다.
+        if (denial == null && !plan.available()) denial = engine.reject(context, 503, "ADAPTER_STOPPED");
         if (denial == null) return next.handle(request);
         var response = new CompletingServerResponse(engine, context, denial);
         if (denial.status() == 405) response.headers().set("Allow", String.join(", ", exchange.match().allowed()));

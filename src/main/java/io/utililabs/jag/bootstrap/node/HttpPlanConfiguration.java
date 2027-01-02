@@ -44,6 +44,26 @@ class HttpPlanConfiguration {
     }
 
     @Bean
+    CodeGroupBinding valueItemTypeCodes() {
+        return CodeGroupBinding.of("VALUE_TYPE", ValueItemDocument.ValueType.class);
+    }
+
+    @Bean
+    CodeGroupBinding valueItemDirection() {
+        return CodeGroupBinding.of("VALUE_DIRECTION", ValueItemDocument.Direction.class);
+    }
+
+    @Bean
+    CodeGroupBinding valueItemPurpose() {
+        return CodeGroupBinding.of("VALUE_PURPOSE", ValueItemDocument.Purpose.class);
+    }
+
+    @Bean
+    CodeGroupBinding valueItemSensitivity() {
+        return CodeGroupBinding.of("VALUE_SENSITIVITY", ValueItemDocument.Sensitivity.class);
+    }
+
+    @Bean
     CodeGroupBinding httpTransferCodes() {
         return CodeGroupBinding.of("API_TRANSFER", TradeDocument.Transfer.class);
     }

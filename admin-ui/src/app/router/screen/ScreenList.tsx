@@ -84,7 +84,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
     state.audit.get(
       trade || deployment || history ? shown.find(r => r[0] === row[trade ? transactionIdentity : 0]) || row : row
     );
-  const settingsForm = (screen.id==='clients' && port.clients) || (screen.id==='auth-policies' && port.policies) || (screen.id==='scopes' && port.scopes);
+  const settingsForm = (screen.id==='value-extraction' && port.valueItems && props.permissions?.can(screen.id,'request')) || (screen.id==='clients' && port.clients) || (screen.id==='auth-policies' && port.policies) || (screen.id==='scopes' && port.scopes);
   const edit = screen.editable || (!!settingsForm && !!props.permissions?.can(screen.id,'edit'));
   const isDb = screen.id === 'log-settings';
   return (

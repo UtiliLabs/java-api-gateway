@@ -135,7 +135,6 @@ export interface Item {
   name: string;
   enabled: boolean;
   rev: number;
-  refs: number;
   hold: number;
   protected: boolean;
   retired: boolean;
@@ -466,29 +465,17 @@ export const canResync = (n: NodeSample | undefined, items: Record<string, Item>
  */
 export const nodeLag = (n: NodeSample, items: Record<string, Item>) =>
   Object.values(items).filter(i => !i.retired && i.rev > 0 && i.acks[n.id] !== ack(n, i.rev)).length;
-/** 시안 입력으로 만든 현재/후보 관계는 실제 입력과 연결하고 기존 표본의 가정 관계와 구분한다. */
+/** 중지·삭제·영향 조회가 같은 연결을 사용한다. 운영본과 변경 신청이 동시에 사용해도 소유 항목은 한 번만 센다. */
 export const referrers = (items: Record<string, Item>, target: Item) =>
-  Object.values(items).filter(
-    i =>
-      !i.retired &&
-      key(i.route, i.id) !== key(target.route, target.id) &&
-      [i, i.candidate].some(
-        v =>
-          v &&
-          ((target.route === 'adapters' && !!v.api && (apiSourceIds(v.api).includes(target.id) || v.api.targetId === target.id)) ||
-            (target.route === 'traffic-control' && v.adapter?.policy === target.id) ||
-            (target.route === 'communication-policies' &&
-              v.api?.processingMode === 'ASYNC' &&
-              v.api.asyncPolicyRef === target.id) ||
-            (target.route === 'value-extraction' &&
-              v.policy &&
-              v.policy.rules.some(
-                r =>
-                  r.item === target.id &&
-                  (i.route === 'value-validation' || (i.route === 'value-assignment' && r.source === '등록 항목'))
-              )))
-      )
-  );
+  Object.values(items).filter(owner => {
+    if (owner.retired || key(owner.route,owner.id) === key(target.route,target.id)) return false;
+    let found = false;
+    visitReferences(owner, (route,id) => {
+      if (route === target.route && id === target.id) found = true;
+    }, true);
+    return found;
+  });
+
 /** API-007: 알려진 활성/최종 참조 그래프의 영향 거래를 역방향 탐색한다.
  * 기존 표본의 미제공 상세와 실제 승인 digest/권한은 이 시안의 검증 범위가 아니다. */
 /**
@@ -502,6 +489,39 @@ const legacyPolicyRefs = new Map(
 );
 /** 표시 행 거래가 참조 원천표로 영향 간선을 확정할 수 있는지 여부. 없으면 영향 계산이 불완전하므로 적용을 막는다. */
 const legacyResolvable = (i: Item) => !!i.displaySource && legacyPolicyRefs.has(i.id);
+/** 표본도 상세와 같은 원본에서 참조를 읽는다. 수정된 항목은 오래된 표시 행으로 되돌리지 않는다. */
+function visitReferences(owner: Item, edge: (route:string,id?:string)=>void, includeCandidate=false) {
+  for (const value of includeCandidate ? [owner,owner.candidate] : [owner]) {
+    if (!value) continue;
+    if (value.adapter) {
+      edge('traffic-control',value.adapter.policy);
+      for (const channel of value.adapter.channels)
+        for (const binding of channel.traceBindings ?? [])
+          if (binding.storage !== 'OFF') edge('value-extraction',binding.item);
+    }
+    if (value.api) {
+      for (const id of apiSourceIds(value.api)) edge('adapters',id);
+      edge('adapters',value.api.targetId);
+      if (value.api.processingMode === 'ASYNC') edge('communication-policies',value.api.asyncPolicyRef);
+    }
+    if (owner.route === 'value-validation' || owner.route === 'value-assignment') {
+      const policy = value.policy ?? (value === owner && owner.displaySource ? policySeed(owner.route,owner.displaySource) : undefined);
+      if (policy) {
+        edge('value-extraction',policy.fields?.commandItem);
+        for (const rule of policy.rules)
+          if (owner.route === 'value-validation' || rule.source === '등록 항목') edge('value-extraction',rule.item);
+      }
+    }
+  }
+  if (!owner.api && owner.displaySource && (owner.route === 'apis' || owner.route === 'jobs')) {
+    const row = parseTradeRow(owner.route,owner.displaySource);
+    if (row) for (const ref of [row.target,...row.sources]) if (ref) edge('adapters',parseChannelRef(ref).adapter);
+    if (owner.route === 'apis')
+      for (const id of legacyPolicyRefs.get(owner.id) ?? [])
+        for (const route of releaseRoutes) if (route !== 'apis' && route !== 'jobs') edge(route,id);
+  }
+}
+
 export function affectedApis(before: Record<string, Item>, after: Record<string, Item>, ids: string[]): string[] {
   const reverse = new Map<string, Set<string>>();
   const edge = (owner: Item, route: string, ref?: string) => {
@@ -514,29 +534,7 @@ export function affectedApis(before: Record<string, Item>, after: Record<string,
   for (const graph of [before, after])
     for (const i of Object.values(graph)) {
       if (!i.enabled || i.retired || !i.rev) continue;
-      if (i.adapter) edge(i, 'traffic-control', i.adapter.policy);
-      if (i.api) {
-        for (const id of apiSourceIds(i.api)) edge(i, 'adapters', id);
-        edge(i, 'adapters', i.api.targetId);
-        if (i.api.processingMode === 'ASYNC') edge(i, 'communication-policies', i.api.asyncPolicyRef);
-      }
-      if (i.policy && (i.route === 'value-validation' || i.route === 'value-assignment'))
-        for (const r of i.policy.rules)
-          if (i.route === 'value-validation' || r.source === '등록 항목') edge(i, 'value-extraction', r.item);
-      // 표시 행만 있는 표본 거래: 수신·송신 Adapter와 참조 정책 원천표로 간선을 만든다.
-      if (i.route === 'apis' && !i.api && legacyResolvable(i)) {
-        const row = parseTradeRow('apis', i.displaySource!);
-        for (const ref of row?.sources || []) edge(i, 'adapters', parseChannelRef(ref).adapter);
-        edge(i, 'adapters', row ? parseChannelRef(row.target).adapter : undefined);
-        for (const ref of legacyPolicyRefs.get(i.id) || []) {
-          const target = Object.values(graph).find(x => x.id === ref && x.route !== 'apis');
-          if (target) edge(i, target.route, ref);
-        }
-      }
-      // 정책 원본이 없는 표본 검증·설정 정책은 상세 화면과 같은 시드 규칙으로 값 추출 항목 간선을 만든다.
-      if (!i.policy && i.displaySource && (i.route === 'value-validation' || i.route === 'value-assignment'))
-        for (const r of policySeed(i.route, i.displaySource)?.rules || [])
-          if (i.route === 'value-validation' || r.source === '등록 항목') edge(i, 'value-extraction', r.item);
+      visitReferences(i,(route,id)=>{if (id && graph[key(route,id)]) edge(i,route,id);});
     }
   const seen = new Set<string>(),
     affected = new Set<string>(),
@@ -603,7 +601,7 @@ export function requireLegacyClosure(items: Record<string, Item>, ids: string[])
     );
 }
 export const referenceCount = (items: Record<string, Item>, target: Item) =>
-  target.refs + referrers(items, target).length;
+  referrers(items, target).length;
 /**
  * 지금 삭제할 수 없는 이유(없으면 빈 목록). 상세의 [삭제] 옆에 공백으로 이어 보이므로 각 이유는 할 일을 담은 완결된 문장이다.
  * 적용 직전에도 같은 조건으로 다시 확인한다(화면 표시만 믿지 않는다).
@@ -614,7 +612,7 @@ export const deleteReasons = (i: Item, nodes: NodeSample[], items: Record<string
     i.enabled ? '사용 중지한 뒤 삭제할 수 있습니다.' : null,
     i.candidate ? '진행 중인 변경이 있습니다. 먼저 적용하거나 취소하세요.' : null,
     syncState(i, nodes) !== '적용 완료' ? '아직 모든 인스턴스에 적용되지 않았습니다.' : null,
-    refs ? '이 설정을 사용하는 곳이 있습니다. 위 사용처를 먼저 다른 설정으로 바꾸세요.' : null,
+    refs ? '연결된 항목에서 이 설정을 교체하거나 연결을 해제하세요.' : null,
     i.hold ? '이 설정으로 처리 중인 거래가 있습니다. 끝난 뒤 삭제하세요.' : null,
     i.protected ? '시스템이 관리하는 보호 항목입니다.' : null,
     i.retired ? '이미 삭제된 설정입니다.' : null
@@ -634,8 +632,7 @@ export const createItems = (nodes: NodeSample[]) => {
         displaySource: [...r],
         enabled: !r.includes('미사용'),
         rev: 25,
-        refs: j === 0 && !log ? 2 : 0,
-        hold: j === 0 && !log ? 1 : 0,
+        hold: 0,
         protected: log || r[0].includes('DEFAULT') || route.startsWith('common-'),
         retired: false,
         acks: Object.fromEntries(nodes.map(n => [n.id, ack(n, 25)]))
@@ -726,10 +723,6 @@ function serverChange(before: AdapterConfig, after: AdapterConfig): [string, str
   });
 }
 /** 표본 거래·처리 단계 거래 표시 행이 이 Adapter를 참조하는 수(삭제·폐기 차단 근거). */
-const sampleRefs = (id: string) =>
-  [...(fixtures.apis || []).map(r => parseTradeRow('apis', r)), ...(fixtures.jobs || []).map(r => parseTradeRow('jobs', r))].filter(
-    x => x && [x.target, ...x.sources].some(ref => parseChannelRef(ref).adapter === id)
-  ).length;
 /** 통합 Adapter 표본 → 설정 항목(타입 있는 설정이므로 수정·복사등록·상세가 같은 원천을 쓴다). */
 function adapterItem(a: AdapterSample): Omit<Item, 'acks'> {
   return {
@@ -738,7 +731,6 @@ function adapterItem(a: AdapterSample): Omit<Item, 'acks'> {
     name: a.name,
     enabled: true,
     rev: 25,
-    refs: sampleRefs(a.id),
     hold: 0,
     protected: false,
     retired: false,
@@ -778,7 +770,7 @@ function adapterItem(a: AdapterSample): Omit<Item, 'acks'> {
  * 같은 Adapter를 SRC·TGT로 함께 쓰는 예다(설정이 다르고 자기 호출이 아니므로 허용).
  */
 function tcpSamples(): Omit<Item, 'acks'>[] {
-  const base = {enabled: true, rev: 25, refs: 0, hold: 0, protected: false, retired: false};
+  const base = {enabled: true, rev: 25, hold: 0, protected: false, retired: false};
   return [
     {
       ...base,
@@ -846,7 +838,7 @@ export const applyItems = (
     if (i.retired) throw Error('폐기 완료 객체는 재활성화 또는 재폐기할 수 없습니다.');
     if (c.retire && deleteReasons({...i, candidate: undefined}, nodes, items).length)
       throw Error('폐기 전제 재검증 실패');
-    if (i.protected || (!c.target && referenceCount(items, i))) throw Error('보호 설정 또는 참조 확인 필요');
+    if (i.protected || (!c.target && (i.route !== 'adapters' || c.retire) && referenceCount(items, i))) throw Error('보호 설정 또는 참조 확인 필요');
     if (
       c.adapter &&
       (i.route !== 'adapters' ||
@@ -854,6 +846,10 @@ export const applyItems = (
         (i.rev > 0 && adapterFamily(i) !== c.adapter.protocol))
     )
       throw Error('지원하지 않는 업무 프로토콜 또는 기존 유형 변경입니다.');
+    if (i.route === 'adapters' && c.target && !i.enabled && !c.adapter && i.adapter) {
+      const why = validateChannels(i.adapter.protocol!,i.adapter.channels,true) || bindConflictWith(items,i.adapter);
+      if (why) throw Error(why);
+    }
     if (c.adapter) {
       if (c.adapter.autoProtection !== undefined && !['INHERIT', 'MONITOR', 'AUTO'].includes(c.adapter.autoProtection!))
         throw Error('자동 장애 통제 정책 오류');
@@ -911,8 +907,18 @@ export const applyItems = (
         affected(i, 'adapters', a.targetId) ||
         (a.processingMode === 'ASYNC' && affected(i, 'communication-policies', a.asyncPolicyRef || ''));
       if (relevant) {
-        const src = requireActive('adapters', a.sourceId),
-          tgt = requireActive('adapters', a.targetId),
+        // 상위 중지는 기존 통신 키를 보존한다. 신규 또는 교체한 경로에 중지된 Adapter를 지정할 수 없다.
+        const original = items[key(i.route,i.id)]?.api;
+        const adapterFor = (id:string,channel:string|undefined,inbound:boolean) => {
+          const existing = original && (inbound
+            ? apiSourceRefs(original).some(ref=>ref.id===id && ref.channel===channel)
+            : original.targetId===id && original.targetChannel===channel);
+          const adapter = next[key('adapters',id)];
+          if (existing && adapter?.rev && !adapter.retired) return adapter;
+          return requireActive('adapters',id);
+        };
+        const src = adapterFor(a.sourceId,a.sourceChannel,true),
+          tgt = adapterFor(a.targetId,a.targetChannel,false),
           p = adapterFamily(src),
           q = adapterFamily(tgt),
           srcCh = channelOf(src.adapter, a.sourceChannel);
@@ -920,6 +926,7 @@ export const applyItems = (
         const pair = channelPairError(next, a.sourceId, a.sourceChannel, a.targetId, a.targetChannel);
         if (pair) throw Error('적용 후 통신 설정 재검증 실패: ' + pair);
         for (const x of a.extraSources || []) {
+          adapterFor(x.id,x.channel,true);
           const e = channelPairError(next, x.id, x.channel, a.targetId, a.targetChannel);
           if (e) throw Error('적용 후 추가 SRC 통신 설정 재검증 실패: ' + e);
         }

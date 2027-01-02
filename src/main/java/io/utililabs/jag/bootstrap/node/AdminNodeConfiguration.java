@@ -28,6 +28,11 @@ import org.springframework.core.env.Environment;
 @Import({AuditModuleConfiguration.class, AdminModuleConfiguration.class, ConfigurationAdminConfiguration.class,
         ApprovalModuleConfiguration.class, AdapterManagementConfiguration.class, io.utililabs.jag.oauth.PolicyManagementConfiguration.class, TransferModuleConfiguration.class, TradeImportRule.class,
         io.utililabs.jag.apicatalog.TradeWorkbookTemplate.class,
+        io.utililabs.jag.policy.extraction.management.ValueItemQuery.class,
+        io.utililabs.jag.policy.extraction.management.ValueItemManagement.class,
+        io.utililabs.jag.policy.extraction.management.web.ValueItemController.class,
+        io.utililabs.jag.policy.extraction.management.ValueItemWorkbookTemplate.class,
+        io.utililabs.jag.policy.extraction.management.ValueItemImportRule.class,
         io.utililabs.jag.operations.OperationsManagementConfiguration.class})
 class AdminNodeConfiguration {
     /** 환경 코드는 설치할 때 정한 값과 같아야 한다. 생략하거나 잘못 적으면 기동을 멈춘다. */

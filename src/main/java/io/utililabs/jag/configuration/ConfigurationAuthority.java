@@ -235,12 +235,30 @@ public final class ConfigurationAuthority {
 
     ConfigurationSnapshot verified(ConfigurationSnapshot base, Map<UUID, ConfigurationItem<?>> items) {
         try {
-            return compiler.compile(base, items);
+            var next = compiler.compile(base, items);
+            requireExistingAdapterLinks(base,next);
+            return next;
         } catch (ConfigurationRejected rejected) {
             throw new SafeFailure(SafeFailure.Kind.REJECTED, "CONFIG.REFERENCE", "이 변경을 적용하면 동작할 수 없는 설정이 있습니다.",
                     rejected.problems().stream()
                             .<FieldFailure>map(problem -> new FieldFailure(problem.kind() == null ? "" : problem.kind().name(), problem.code(),
                                     problem.message())).toList());
+        }
+    }
+
+    // 중지는 기존 연결을 보존한다. 단건·일괄·이관에서 중지된 대상과 새 연결을 만드는 것은 허용하지 않는다.
+    private static void requireExistingAdapterLinks(ConfigurationSnapshot base, ConfigurationSnapshot next) {
+        for (var item:next.items().values()) {
+            if (item.type().kind()!=ConfigurationKind.TRADE) continue;
+            var before=base.items().get(item.id());
+            if (before!=null && before.version().equals(item.version())) continue;
+            for (var link:item.document().links()) {
+                if (link.kind()!=ConfigurationKind.ADAPTER) continue;
+                var adapter=next.find(link.kind(),link.code()).orElseThrow(SafeFailure::missing);
+                if (adapter.document().enabled()) continue;
+                if (before==null || !before.document().links().contains(link))
+                    throw SafeFailure.invalid("document","중지된 Adapter에는 새 거래 경로를 연결할 수 없습니다.");
+            }
         }
     }
 

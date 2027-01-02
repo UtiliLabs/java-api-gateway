@@ -17,6 +17,7 @@ import {createPagePort} from '../shared/api/http/list-http';
 import {myAccountApi} from '../features/my-account/api/my-account-api';
 import {sessionApi, type Opening} from '../features/session/api/session-api';
 import {clientApi,clientList} from '../features/configuration-management/api/client-api';
+import {valueItemApi,valueItemList} from '../features/configuration-management/api/value-item-api';
 import {scopeApi,scopeList} from '../features/configuration-management/api/scope-api';
 import {policyApi,policyList} from '../features/configuration-management/api/oauth-policy-api';
 import {settingsWorkbookApi} from '../features/configuration-management/api/settings-workbook-api';
@@ -102,6 +103,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     },
     transfer: transferApi(http),
     clients:clientApi(http),
+    valueItems:valueItemApi(http),
     scopes:scopeApi(http),
     policies:policyApi(http),
     maintenance:maintenanceApi(http),
@@ -112,11 +114,11 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     approvals: tradeApprovalApi(http),
     excel: listReportApi(http,{
       'service-controls':controlList,
-      clients:clientList,scopes:scopeList,'auth-policies':policyList,instances:instanceList,'deployment-history':deploymentList,adapters:adapterList,apis:tradeList,'api-requests':approvalList(true),
+      clients:clientList,'value-extraction':valueItemList,scopes:scopeList,'auth-policies':policyList,instances:instanceList,'deployment-history':deploymentList,adapters:adapterList,apis:tradeList,'api-requests':approvalList(true),
       'admin-accounts':accountList,'role-groups':groups.source,'admin-audit':audit.source}),
     pages: createPagePort(http, {
       'service-controls':controlList,
-      clients:clientList,scopes:scopeList,'auth-policies':policyList,instances:instanceList,'sync-management':pending,'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
+      clients:clientList,'value-extraction':valueItemList,scopes:scopeList,'auth-policies':policyList,instances:instanceList,'sync-management':pending,'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
       'admin-accounts': accountList, 'role-groups': groups.source, 'admin-audit': audit.source
     }),
     historyContext: audit.historyContext,
@@ -135,7 +137,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     },
     menus: menuApi(http, allowed),
     catalog: catalogApi(http, allowed),
-    workbook: settingsWorkbookApi(http,{'service-controls':controlList.fields,clients:clientList.fields,scopes:scopeList.fields,'auth-policies':policyList.fields,adapters:adapterList.fields,apis:tradeList.fields,
+    workbook: settingsWorkbookApi(http,{'service-controls':controlList.fields,clients:clientList.fields,'value-extraction':valueItemList.fields,scopes:scopeList.fields,'auth-policies':policyList.fields,adapters:adapterList.fields,apis:tradeList.fields,
       'common-codes':catalogFields,'common-messages':catalogFields}),
     account: {
       ...self,

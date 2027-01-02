@@ -34,6 +34,10 @@ final class HttpExchangeFixture {
     }
 
     static ConfigurationSnapshot snapshot(int port) {
+        return snapshot(port,true,true);
+    }
+
+    static ConfigurationSnapshot snapshot(int port,boolean sourceEnabled,boolean targetEnabled) {
         var inbound = new HttpServerChannel("IN01", "수신", true, "127.0.0.1", 8443,
                 "HTTPS", "NONE", "HTTP1", 1024, 8192, List.of());
         var server = new HttpClientChannel.Endpoint(UUID.randomUUID(), true,
@@ -50,7 +54,8 @@ final class HttpExchangeFixture {
         var api = new ConfigurationItem<>(UUID.randomUUID(), UUID.randomUUID(), 1, TradeDocument.TYPE,
                 "TRX-ORD-0001", trade, null, "test");
         var plan = new ExecutionPlan(api.code(), api.version(), trade, source, adapter.version(),
-                inbound, new SourceNetworks(List.of()), adapter.version(), outbound);
+                inbound, new SourceNetworks(List.of()), adapter.version(), outbound,
+                io.utililabs.jag.policy.RequestTracePlan.EMPTY,sourceEnabled,targetEnabled);
         var index = new HttpRouteIndex<ExecutionPlan>(List.<HttpRouteIndex.Route<ExecutionPlan>>of(new HttpRouteIndex.Route<ExecutionPlan>(
                 inbound.connector(), "POST", trade.inboundPath(), plan)));
         return new ConfigurationSnapshot(Map.<UUID,ConfigurationItem<?>>of(api.id(), api, adapter.id(), adapter),

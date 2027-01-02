@@ -28,7 +28,7 @@ interface Props {
 }
 
 /**
- * 등록·수정 화면 아래 버튼 줄의 공통 내용: [취소] … [검증] [저장] + 저장 확인 창. RecordFrame의 footer에 그대로 넣는다.
+ * 등록·수정 화면 실행 버튼의 공통 내용: [취소] … [검증] [저장] + 저장 확인 창. RecordFrame의 footer에 넣으면 머리 띠 오른쪽에 그려진다.
  * 권한과 상태 전이는 업무 소유자가 결정한다.
  */
 export function CandidateActions(p: Props) {

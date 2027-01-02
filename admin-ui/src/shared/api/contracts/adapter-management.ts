@@ -17,7 +17,7 @@ export interface Sender extends ChannelBase {
 export type Channel = Receiver | Sender;
 export interface Adapter {dashboardHidden?: string[]; name: string; enabled: boolean; protocol: string; channels: Channel[]}
 export interface AdapterDetail {
-  code: string; revision: number; document: Adapter; edit: boolean; status: boolean; delete: boolean; sync?:boolean;
+  code: string; revision: number; document: Adapter; edit: boolean; status: boolean; delete: boolean; sync?:boolean; referenced:boolean; applied:boolean;
   impact: {generation: number; trades: string[]; more: boolean};
 }
 export interface AdapterValidation {digest: string; generation: number; required?:boolean; instant?:boolean}

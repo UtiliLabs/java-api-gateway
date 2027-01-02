@@ -104,7 +104,7 @@ const differences = (before: DbLogValues, after: DbLogValues) => {
 };
 /**
  * 환경 공통 DB 로그 정책(LOG-DEFAULT)의 상세·수정 화면. 다른 메뉴와 같은 상세 틀(기본 정보 → 업무 내용 → 등록 및 수정 정보)과
- * 수정 틀(입력 묶음 + 아래 버튼 줄)을 쓴다. 저장은 변경을 만들 뿐이고, 승인·적용은 [설정 변경 승인]·[설정 적용 관리]가 맡는다.
+ * 수정 틀(입력 묶음 + 머리 띠 오른쪽 실행 버튼)을 쓴다. 저장은 변경을 만들 뿐이고, 승인·적용은 [설정 변경 승인]·[설정 적용 관리]가 맡는다.
  */
 export class DbLogPolicy extends React.Component<Props, State> {
   state: State = {
@@ -408,11 +408,7 @@ export class DbLogPolicy extends React.Component<Props, State> {
             this.heading = n;
           }}
           actions={
-            edit ? (
-              <button type="button" disabled={busy} onClick={this.cancel}>
-                취소
-              </button>
-            ) : (
+            edit ? null : (
               <>
                 <button type="button" disabled={busy} onClick={this.props.onClose}>
                   목록으로

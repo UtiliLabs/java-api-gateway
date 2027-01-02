@@ -57,11 +57,6 @@ export function MenuEditor({state, focus, load, disabled, field, validate, cance
       headingRef={n => {
         focus(n);
       }}
-      actions={
-        <button disabled={saving} onClick={cancel}>
-          취소
-        </button>
-      }
       footer={
         <>
           <button onClick={cancel} disabled={saving}>

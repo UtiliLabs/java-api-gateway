@@ -30,7 +30,7 @@ public final class TradeLinkValidator {
         this.draft = draft;
     }
 
-    /** 같은 후보에 들어 있는 Adapter 버전과 설정 키를 묶는다. 꺼진 설정을 활성 거래가 참조할 수 없다. */
+    /** 같은 후보에 들어 있는 Adapter 버전과 설정 키를 묶는다. 상위 Adapter 중지는 경로를 보존하고 개별 통신 설정 중지는 거절한다. */
     public List<ExecutionPlan> resolve(ConfigurationItem<@NonNull TradeDocument> item) {
         var trade = item.document();
         trade.validatePaths();
@@ -53,14 +53,15 @@ public final class TradeLinkValidator {
             plans.add(new ExecutionPlan(item.code(), item.version(), trade, ref, origin.version(),
                     receiver, networks.computeIfAbsent(receiver, key -> new SourceNetworks(key.allowedNetworks())),
                     destination.version(), sender,traces.computeIfAbsent(receiver,
-                    key->RequestTracePlan.compile(draft,key.traceBindings()))));
+                    key->RequestTracePlan.compile(draft,key.traceBindings())),
+                    origin.document().enabled(),destination.document().enabled()));
         }
         return plans;
     }
 
     private ConfigurationItem<@NonNull AdapterDocument> adapter(ChannelRef ref) {
-        return draft.find(AdapterDocument.TYPE, ref.adapter()).filter(a -> a.document().enabled())
-                .orElseThrow(() -> new IllegalArgumentException("사용 중인 Adapter를 선택하세요."));
+        return draft.find(AdapterDocument.TYPE, ref.adapter())
+                .orElseThrow(() -> new IllegalArgumentException("거래가 참조하는 Adapter가 없습니다."));
     }
 
     private static AdapterDocument.Channel channel(ConfigurationItem<@NonNull AdapterDocument> item, ChannelRef ref) {

@@ -46,6 +46,13 @@ class AdminAccessQueryTest {
             var db = database.owner();
             var user = db.sql("SELECT user_id FROM admin_user WHERE login_id = 'admin'").query(UUID.class).single();
             var query = new AdminAccessQuery(db, "TEST", Set.of());
+            var extraction=query.objectScopes(user);
+            for (var action:java.util.List.of("view","edit","status","request","approve","sync","export","import"))
+                assertTrue(extraction.get("value-extraction:"+action).all(),action);
+            assertEquals(2,db.sql("""
+                    SELECT count(*) FROM admin_menu_action WHERE action_code IN ('value-extraction:edit','value-extraction:status')
+                       AND approval_required AND instant_allowed
+                    """).query(Integer.class).single());
             String key = "admin-accounts:sensitive";
             assertTrue(query.usable(user).contains(key));
             db.sql("""

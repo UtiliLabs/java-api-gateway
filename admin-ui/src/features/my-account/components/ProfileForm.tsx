@@ -48,7 +48,6 @@ export function ProfileForm({profile, onSave, ...hooks}: Props) {
       title="내 정보 수정"
       label="내 정보 수정"
       recordId={profile.id}
-      actions={cancel}
       footer={
         <>
           {cancel}

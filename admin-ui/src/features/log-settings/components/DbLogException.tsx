@@ -314,7 +314,7 @@ export class DbLogException extends React.Component<Props, State> {
                   </button>
                 )}
               </>
-            ) : (
+            ) : s && v ? null : (
               <button type="button" disabled={busy} onClick={this.cancel}>
                 취소
               </button>

@@ -50,15 +50,20 @@ public final class AdapterManagementService implements ConfigurationImportRule<@
 
     /** 조회한 변경 번호와 영향 범위를 저장 시 다시 확인한다. */
     public record Detail(String code, long revision, AdapterDocument document, ConfigurationAuthority.Impact impact,
-                         boolean edit, boolean status, boolean delete,boolean sync) {}
+                         boolean edit, boolean status, boolean delete,boolean sync,boolean referenced,boolean applied) {}
 
     /** 개별 대상 조회와 조치 권한을 분리해 반환한다. */
     public Detail read(String code) {
         return guard.readScoped("adapters:view", actor -> {
             var item = authority.latest(actor,AdapterDocument.TYPE,code);
+            var current=authority.operating(actor);
+            // 비공개 거래의 이름과 건수는 노출하지 않고 삭제를 막는 연결 유무만 전달한다.
+            boolean referenced=current.items().values().stream().anyMatch(owner->owner.document().links().stream()
+                    .anyMatch(link->link.kind()==type().kind() && link.code().equals(code)));
+            boolean applied=current.find(type(),code).filter(row->row.version().equals(item.version())).isPresent();
             return new Detail(code,item.revision(),item.document(),authority.impact(actor,item,null),
                     actor.scope("adapters:edit").allows(item.id()),actor.scope("adapters:status").allows(item.id()),
-                    actor.scope("adapters:delete").allows(item.id()),actor.scope("adapters:sync").allows(item.id()));
+                    actor.scope("adapters:delete").allows(item.id()),actor.scope("adapters:sync").allows(item.id()),referenced,applied);
         });
     }
 

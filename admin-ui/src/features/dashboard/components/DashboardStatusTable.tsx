@@ -1,5 +1,5 @@
 import {ReportColumns,reportColumns} from '../../../shared/ui/tables/ReportColumns';
-import {headingStyle,columnStyle} from '../../../shared/ui/tables/column-layout';
+import {columnStyle} from '../../../shared/ui/tables/column-layout';
 import {compareDisplayValues} from '../../../shared/ui/timestamp-display';
 import {statusList} from '../model/status-columns';
 import {tableAlign} from '../../../shared/ui/tables/column-align';
@@ -81,7 +81,7 @@ export function DashboardStatusTable({preferences,refreshSeconds,s, can, open, a
           <thead>
             <tr>
               {indices.map(({item,i,style}) => (
-                <th key={i} style={headingStyle(style)}>
+                <th key={i} style={style} className={align[i]}>
                   {item.name}
                 </th>
               ))}

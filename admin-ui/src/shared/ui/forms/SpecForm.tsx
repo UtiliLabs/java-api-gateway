@@ -182,11 +182,6 @@ export class SpecForm extends React.Component<Props, State> {
         headingRef={n => {
           this.heading = n;
         }}
-        actions={
-          <button disabled={busy} onClick={() => this.props.requestLeave(() => this.props.onExit(false))}>
-            취소
-          </button>
-        }
         footer={
           <>
             <button disabled={busy} onClick={() => this.props.requestLeave(() => this.props.onExit(false))}>

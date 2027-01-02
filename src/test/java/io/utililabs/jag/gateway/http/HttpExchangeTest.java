@@ -74,6 +74,14 @@ class HttpExchangeTest {
             assertEquals(0, calls.get());
             verify(ledger, never()).confirm(any(), any(), anyLong());
             decision.set(TradeAccess.Decision.GRANTED);
+            // 수신·송신 중지 모두 유효한 인증을 거친 후에도 대상이나 송신 저널에 도달하면 안 된다.
+            for (boolean sourceEnabled:new boolean[]{false,true}) {
+                var stopped = HttpExchangeFixture.snapshot(target.getAddress().getPort(),sourceEnabled,!sourceEnabled);
+                var blocked = new SnapshotRouterFunction(() -> stopped,engine,new ExchangeFilter(engine,Optional.of(authority)));
+                assertEquals(503,send(app,blocked,bytes).getStatus());
+            }
+            assertEquals(0,calls.get());
+            verify(ledger,never()).confirm(any(),any(),anyLong());
             assertEquals(413, send(app, router, new byte[513]).getStatus());
             var response = send(app, router, bytes);
             assertEquals(201, response.getStatus());
@@ -82,10 +90,10 @@ class HttpExchangeTest {
             assertEquals("/copy/100?view=a%2Fb", captured.get());
             assertEquals(1, calls.get());
             assertEquals(4, reads.get());
-            assertEquals(4, releases.get());
+            assertEquals(6, releases.get());
             verify(ledger).confirm(any(), any(), anyLong());
-            verify(ledger, times(4)).settle(any(), nullable(DispatchLedger.Attempt.class), any(), anyLong());
-            verify(ledger, times(4)).delivered(any(), nullable(DispatchLedger.Attempt.class), any(), anyLong());
+            verify(ledger, times(6)).settle(any(), nullable(DispatchLedger.Attempt.class), any(), anyLong());
+            verify(ledger, times(6)).delivered(any(), nullable(DispatchLedger.Attempt.class), any(), anyLong());
         } finally {
             target.stop(0);
         }

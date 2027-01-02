@@ -6,6 +6,7 @@ import {ApiFailure} from '../../../shared/api/http/admin-http';
 import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {DetailTable} from '../../../shared/ui/pages/DetailTable';
+import {ActionRow,ActionTable} from '../../../shared/ui/pages/ActionTable';
 import {Section} from '../../../shared/ui/pages/Section';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
@@ -26,7 +27,7 @@ export function AdapterPage({port, id, syncItem, canCreate, close, guard, leave}
   const [connectors, setConnectors] = React.useState<Connector[]>([]);
   const [editing, edit] = React.useState(!id);
   const [copy, setCopy] = React.useState(false);
-  const [pending, ask] = React.useState<'저장' | '삭제'>();
+  const [pending, ask] = React.useState<'저장' | '삭제' | '사용 중지' | '사용 재개'>();
   const [busy, work] = React.useState(false);
   const [reason, explain] = React.useState('');
   const [error, fail] = React.useState('');
@@ -68,34 +69,34 @@ export function AdapterPage({port, id, syncItem, canCreate, close, guard, leave}
     setCode(loaded.code); update(loaded.document); setCopy(false); edit(false);
     setChecked(undefined); fail(''); guard(false,false);
   });
-  const confirm = async (save: boolean) => {
+  const confirm = async (save: boolean, toggle=false) => {
     if (busy) return;
-    if (!form.current?.reportValidity()) return;
+    if (!toggle && !form.current?.reportValidity()) return;
     const invalid = idError('adapters', code);
     if (invalid) return fail(invalid);
-    fail(''); explain(''); work(true); guard(true,true);
+    fail(''); explain(''); work(true); guard(editing,true);
     try {
-      const validation = await port.validate(code,body(),item?.revision);
+      const validation = await port.validate(code,toggle ? {...doc,enabled:!doc.enabled} : body(),item?.revision);
       if (item && item.impact.generation !== validation.generation) {
         throw new Error('운영 구성이 바뀌었습니다. 상세에서 영향 거래를 다시 확인하세요.');
       }
       setChecked(validation);
-      if (save) ask('저장');
+      if (save) ask(toggle ? doc.enabled ? '사용 중지' : '사용 재개' : '저장');
     } catch (e) {
       setChecked(undefined);
       if (e instanceof ApiFailure && e.status === 403) return close('권한이 변경되어 화면을 닫았습니다.', true);
       fail(e instanceof ApiFailure ? [e.message, ...e.fields.map(f => f.message)].join(' · ')
         : e instanceof Error ? e.message : '설정을 검증하지 못했습니다.');
-    } finally {work(false); guard(true,false);}
+    } finally {work(false); guard(editing,false);}
 
   };
   const run = async () => {
     if (busy || !pending || !reason.trim()) return;
     work(true); guard(editing, true);
     try {
-      if (pending === '저장' && !checked) throw new Error('다시 검증하세요.');
+      if (pending !== '삭제' && !checked) throw new Error('다시 검증하세요.');
       const result = pending === '삭제' && item ? await port.retire(item, reason.trim())
-        : await port.save(code,body(),reason.trim(),item ?? null,checked!);
+        : await port.save(code,pending==='저장' ? body() : {...doc,enabled:pending==='사용 재개'},reason.trim(),item ?? null,checked!);
       close(code + ' · ' + (result.deployment ? '변경을 저장하고 적용을 요청했습니다. 적용 ID ' + result.deployment
         : result.approval ? '승인 처리를 접수했습니다. 신청 ID ' + result.approval : result.items[0].changed ? '변경을 저장했습니다.' : '변경 사항이 없습니다.'));
     } catch (e) {
@@ -105,20 +106,23 @@ export function AdapterPage({port, id, syncItem, canCreate, close, guard, leave}
         : e instanceof Error ? e.message : '처리 결과를 다시 확인하세요.');
     }
   };
+  const stopLabel = doc.enabled ? '사용 중지' : '사용 재개';
+  const stateReason = item && !item.applied ? '변경 중인 설정을 먼저 적용하거나 취소하세요.' : '';
+  const deleteReason = stateReason || (item?.referenced ? '삭제하려면 사용처에서 연결을 해제하고 사용 중지를 적용하세요.'
+    : doc.enabled ? '사용 중지를 적용한 뒤 삭제할 수 있습니다.' : '');
   const impacts = item?.impact.trades.join(', ') || '조회 가능한 영향 거래 없음';
   return <RecordFrame label="Adapter 관리" recordId={code} title={editing ? item ? 'Adapter 수정' : 'Adapter 등록' : doc.name + ' · ' + code}
     actions={<>
       <button disabled={busy} onClick={editing ? cancel : () => close()}>{editing ? '취소' : '목록으로'}</button>
       {!editing && item && canCreate && <button onClick={() => begin(true)}>복사등록</button>}
       {!editing && item?.edit && <button onClick={() => begin(false)}>수정</button>}
-      {!editing && item?.delete && <button className="danger" disabled={doc.enabled}
-        title={doc.enabled ? '사용 중지를 적용한 뒤 삭제하세요.' : undefined} onClick={() => {explain(''); ask('삭제');}}>삭제</button>}
+
     </>}
     footer={editing && <>
       <button disabled={busy} onClick={() => void confirm(false)}>설정 검증</button>
       <button className="primary" disabled={busy} onClick={() => void confirm(true)}>저장</button>
     </>}>
-    {checked && !error && <Feedback kind="success">설정 검증을 통과했습니다. 아직 저장되지 않았습니다.</Feedback>}
+    {editing && checked && !error && <Feedback kind="success">설정 검증을 통과했습니다. 아직 저장되지 않았습니다.</Feedback>}
     {error && <Feedback kind="error">{error}</Feedback>}
     {editing ? <form ref={form} onSubmit={e => e.preventDefault()} onChange={() => guard(true,false)}>
       <fieldset disabled={busy || !!pending} style={{border: 0, margin: 0, padding: 0, minWidth: 0}}>
@@ -145,15 +149,27 @@ export function AdapterPage({port, id, syncItem, canCreate, close, guard, leave}
             rows={c.endpoints.map(ep => [ep.base,ep.enabled ? '사용' : '미사용',String(ep.priority),String(ep.weight)])}/>
         </>}
       </Section>)}
+      {((item.edit && item.status) || item.delete) && <Section title="업무 조치">
+        <ActionTable><ActionRow name={[item.edit && item.status && stopLabel,item.delete && '삭제'].filter(Boolean).join(' · ')}
+          note={stateReason || (item.delete && deleteReason) || undefined}>
+          {item.edit && item.status && <button disabled={busy || !!stateReason} title={stateReason || undefined}
+            onClick={()=>void confirm(true,true)}>{stopLabel}</button>}
+          {item.delete && <button className="danger" disabled={busy || !!deleteReason} title={deleteReason || undefined}
+            onClick={()=>{explain('');setChecked(undefined);ask('삭제');}}>삭제</button>}
+        </ActionRow></ActionTable>
+      </Section>}
       <Section title="변경·적용 처리"><DetailFields fields={[[ '영향 거래',impacts + (item.impact.more ? ' 외 추가 거래 있음' : '')]]}/>
         {item.sync && syncItem?.(item.code,item.revision)}</Section>
     </> : !error && <p role="status">Adapter를 읽고 있습니다…</p>}
-    {pending && <ConfirmDialog title={'Adapter ' + pending} message={code + ' · ' + doc.name + (pending==='저장' && checked?.required
+    {pending && <ConfirmDialog title={'Adapter ' + pending} message={code + ' · ' + doc.name + (pending!=='삭제' && checked?.required
         ? checked.instant ? ' · 즉시 승인하고 권한에 따라 동기화를 요청합니다.' : ' · 승인 후 운영에 반영됩니다.'
         : ' · 영향 거래를 검증하고 동기화를 요청합니다.')}
-      details={<>{item && <p>영향 거래 {impacts}{item.impact.more && ' 외 추가 거래 있음'}</p>}
+      details={<>
+        {pending==='사용 중지' && <p>적용 후 이 Adapter의 새 수신·송신만 차단합니다. 진행 중인 거래는 마무리하며 거래 설정은 유지합니다.</p>}
+        {pending==='사용 재개' && <p>적용 후 사용 중인 통신 설정만 다시 처리합니다.</p>}
+        {item && <p>영향 거래 {impacts}{item.impact.more && ' 외 추가 거래 있음'}</p>}
         <div className="form-grid"><label className="wide">변경 사유<input required aria-required maxLength={500}
           value={reason} onChange={e => explain(e.target.value)}/></label></div></>}
-      confirmLabel={pending==='저장' && checked?.required ? checked.instant ? '저장 후 즉시 승인' : '저장 후 신청' : pending} confirmDisabled={!reason.trim()} busy={busy} onCancel={() => ask(undefined)} onConfirm={() => void run()}/>}
+      confirmLabel={pending!=='삭제' && checked?.required ? checked.instant ? '저장 후 즉시 승인' : '저장 후 신청' : pending} confirmDisabled={!reason.trim()} busy={busy} onCancel={() => {ask(undefined);setChecked(undefined);}} onConfirm={() => void run()}/>}
   </RecordFrame>;
 }

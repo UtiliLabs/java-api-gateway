@@ -1,7 +1,6 @@
 package io.utililabs.jag.gateway.core;
 
 import io.utililabs.jag.adapter.HttpChannels;
-import io.utililabs.jag.configuration.ConfigurationSnapshot;
 import io.utililabs.jag.configuration.LocalNode;
 import io.utililabs.jag.shared.TransactionContext;
 import io.utililabs.jag.transaction.DispatchLedger;
@@ -55,7 +54,7 @@ class ExchangeCompletionTest {
         ExchangeContext context() {
             var id = UUID.randomUUID();
             var receipt = new Receipt(id, id.toString(), Instant.now(), "GET", "TEST", UUID.randomUUID(), 1, null);
-            return new ExchangeContext(reserve(), System.nanoTime(), ConfigurationSnapshot.EMPTY, null, receipt,
+            return new ExchangeContext(reserve(), System.nanoTime(), null, receipt,
                     TransactionContext.received(receipt.correlation(), "test1"));
         }
 

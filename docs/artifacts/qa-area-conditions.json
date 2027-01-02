@@ -1,7 +1,7 @@
 {
   "source_sha256": {
-    "JAG-02-Admin-UI-Contract.md": "2ab86f72fb5598beccb1f37e505f936c4dadb9e422555ca8a246c886b8864a03",
-    "docs/reference/development-standards.md": "3308a26b52b8a03395e08e33e2170b336ff5e4862722fd97b1366cff22e40b84"
+    "JAG-02-Admin-UI-Contract.md": "044b51aac2e781253c4253d5f6b5252612905e2c11d0607f65663b83cf926ee1",
+    "docs/reference/development-standards.md": "c7c89e875cb8ee3cbba5c8c1f7f116cb42fb588ce2b7a49ab0aeb8c17b144f4f"
   },
   "legacy_actions": 437,
   "additional_qa_count": 38,
@@ -509,11 +509,11 @@
           "source_file": "JAG-02-Admin-UI-Contract.md",
           "location": "ADP-ENABLE / 상세",
           "action": "사용 중지 / 재사용",
-          "authority": "adp.read + adp.edit",
-          "expected": "참조 중 중지 숨김·직접 거절. 사용 중지/재사용은 검증·사유·확인 후 후보 변경, 동기화 전 활성 유지. 재사용도 TLS·endpoint·권한·참조 재검증.",
+          "authority": "adp.read + adp.edit + adp.status",
+          "expected": "거래·개별 통신 설정의 사용 여부를 보존하고 영향 경로를 확인한다. 참조가 있어도 Adapter 전체 중지·재개를 허용한다. 삭제는 중지 적용과 연결 해제 후에만 가능하다. 사용 중지/재사용은 검증·사유·확인 후 후보 변경, 동기화 전 활성 유지. 재사용도 TLS·endpoint·권한·참조 재검증.",
           "state": "UNVERIFIED",
           "line_1based": 1891,
-          "sha256": "3e0e9f5d97b75b7bca0814dca1b6f85041471d2c76daa8fc9851441e28622561",
+          "sha256": "4ae2bd19e41e53a2a5b51935573ea7f79f58a8910016d7077be34410b234dc1e",
           "legacy_source": {
             "file": "JAG-02-Admin-UI-Manual.docx",
             "table": 457,
