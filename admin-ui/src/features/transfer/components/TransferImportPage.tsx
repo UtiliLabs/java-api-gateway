@@ -1,3 +1,4 @@
+import {channelOptions} from '../../../shared/ui/forms/channel-options';
 import {encodeFile} from '../../../shared/api/http/file-encoding';
 import * as React from 'react';
 import {useTransferPolicy} from '../model/use-transfer-policy';
@@ -37,6 +38,8 @@ export function TransferImportPage({port,trades,guard,leave,close}: Props) {
   const [busy,work] = React.useState(false);
   const [error,fail] = React.useState('');
   const [options,choices] = React.useState<TransferRef[]>([]);
+  const searchId = React.useId();
+  const channels = channelOptions(options);
   const [keyword,search] = React.useState('');
   const [page,move] = React.useState(0);
   const [row,select] = React.useState(0);
@@ -115,13 +118,17 @@ export function TransferImportPage({port,trades,guard,leave,close}: Props) {
         })}/>
       </Section>}
       {info && !!info.refs.length && <Section title="통신 설정 매핑">
-        <label>대상 검색<input value={keyword} disabled={busy} onChange={e => search(e.target.value)}/></label>
-        <button disabled={!trades || busy} onClick={() => void run(async () => {
-          if (trades) choices(await trades.channels(keyword));
-        })}>조회</button>
+        <div className="action-buttons">
+          <label htmlFor={searchId}>대상 검색</label>
+          <span><input id={searchId} type="search" maxLength={97} value={keyword} disabled={busy} onChange={e => {search(e.target.value); choices([]);}}/></span>
+          <button disabled={!trades || busy} onClick={() => void run(async () => {
+            if (trades) choices(await trades.channels(keyword));
+          })}>조회</button>
+          {channels.notice && <small>{channels.notice}</small>}
+        </div>
         <DetailTable columns={['구분','원본 통신 설정','대상 통신 설정']} rows={info.refs.slice(page*defaultPageSize,(page+1)*defaultPageSize).map(from => {
           const chosen = input.mappings.find(m => key(m.from) === key(from))?.to;
-          const rows = options.filter(o => o.function === from.function);
+          const rows = [...channels[from.function]];
           if (chosen && !rows.some(o => key(o) === key(chosen))) rows.unshift(chosen);
           return [from.function === 'SERVER' ? '수신' : '송신',label(from),
             <select aria-label={label(from) + ' 대상'} value={chosen ? key(chosen) : ''} disabled={busy}

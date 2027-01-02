@@ -33,7 +33,9 @@ public interface SettingsTemplate<T extends ConfigurationDocument> extends Workb
             clearable=Set.copyOf(clearable);
             comparisonKeys=List.copyOf(comparisonKeys);
             var keys=columns.stream().map(column -> column.key()).collect(java.util.stream.Collectors.toSet());
-            if (columns.isEmpty() || !"id".equals(columns.getFirst().key()) || columns.size()!=keys.size()
+            // 예약 열과 업무 열의 키가 같으면 업로드 때 뒤쪽 셀이 앞쪽 값을 덮어쓴다.
+            if (!java.util.Collections.disjoint(keys,Set.of("action","rowKey","revision","baseVersion","clear"))
+                    || columns.isEmpty() || !"id".equals(columns.getFirst().key()) || columns.size()!=keys.size()
                     || columns.size()!=example.size() || !keys.containsAll(identifiers) || !identifiers.contains("id")
                     || comparisonKeys.isEmpty() || !keys.containsAll(comparisonKeys)
                     || !keys.containsAll(clearable) || !java.util.Collections.disjoint(identifiers,clearable))

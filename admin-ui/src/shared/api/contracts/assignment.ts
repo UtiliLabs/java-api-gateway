@@ -4,7 +4,7 @@ import type {Term,OptionSearch} from './validation';
 
 /** 한 방향에 적용할 전달 규칙이다. 동작 때문에 불필요해지는 필드는 초기화한다. */
 export interface Rule {
-  target:string;selector:string;action:string;rename?:string|null;source:string;item?:string|null;
+  target:string;selector:string;action:string;rename?:string|null;source:string;item?:string|null;fixed?:string|null;
   conflict:string;when?:Term|null;
 }
 export interface AssignmentDocument {

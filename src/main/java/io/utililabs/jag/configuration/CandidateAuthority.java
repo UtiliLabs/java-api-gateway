@@ -115,7 +115,7 @@ public final class CandidateAuthority {
             object = head.object();
             actor.requireObject(type.menu() + ":edit", object);
             var latest = reader.latest(actor.environment(), type, change.code()).orElseThrow(SafeFailure::missing);
-            ReferenceAccess.requireAccess(actor,base,latest.document());
+            ReferenceAccess.requirePrevious(actor,base,latest);
             // 반려된 변경안과 입력이 같아도 운영본의 사용 상태가 바뀐다면 별도 권한이 필요하다.
             boolean enabled=change.requiredDocument().enabled();
             if (enabled!=latest.document().enabled() || changesUsage(base,object,enabled)) {
@@ -129,13 +129,14 @@ public final class CandidateAuthority {
             }
             revision = head.revision() + 1;
         }
+        ReferenceAccess.requireAssignments(actor,base,base,change.revision()==null?null:object,change.requiredDocument());
         var saved = revisions.append(type, object, change.code(), revision, change.requiredDocument(), change.secret(),
                 VersionState.DRAFT, actor.userId());
         // 작성 시 참조한 운영 버전을 남긴다. 초안의 참조는 운영 스냅샷 계산이나 관리 메뉴 저장에 쓰지 않는다.
         for (var link : saved.document().links()) {
             var target = base.find(link.kind(), link.code()).orElseThrow(() ->
                     SafeFailure.invalid("document", "현재 운영 중인 참조 설정을 선택하세요."));
-            if (!target.document().selectable(type.kind(),link))
+            if (!ReferenceAccess.assignment(saved.document(),link) && !target.document().selectable(type.kind(),link))
                 actor.requireObject(target.type().menu()+":view",target.id());
             revisions.link(saved.version(), link, target.id(), target.version());
         }
@@ -155,7 +156,8 @@ public final class CandidateAuthority {
         if (!type.approval() || !List.of(VersionState.DRAFT, VersionState.VALIDATED).contains(head.stage())) throw stale();
         owner(actor, head.version());
         var item = reader.latest(actor.environment(), type, code).orElseThrow(SafeFailure::missing);
-        ReferenceAccess.requireAccess(actor,base,item.document());
+        ReferenceAccess.requirePrevious(actor,base,item);
+        ReferenceAccess.requireAssignments(actor,base,base,head.object(),item.document());
         // 신청 회수 뒤 직접 재신청하는 경로도 저장 때와 같은 상태 변경 권한을 요구한다.
         if (changesUsage(base,head.object(),item.document().enabled())) {
             actor.requireObject(type.menu()+":status",head.object());

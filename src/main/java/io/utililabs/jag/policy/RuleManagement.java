@@ -52,6 +52,8 @@ public abstract class RuleManagement<T extends ConfigurationDocument> extends Co
         if (keyword.length()>144) throw SafeFailure.invalid("keyword","검색어를 줄여 주세요.");
         String term=keyword.strip().toLowerCase(Locale.ROOT);
         return guard.<List<Option>>readScoped(items?type.menu()+":edit":"apis:edit",actor->{
+            if (!items && type.kind()==ConfigurationKind.FORWARD && !actor.scope("apis:assign").present())
+                return List.<Option>of();
             var selected=items?ValueItemDocument.TYPE:type;
             var scope=actor.scope(selected.menu()+":view");
             if (!scope.present()) return List.<Option>of();

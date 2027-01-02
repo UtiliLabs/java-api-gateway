@@ -2,6 +2,7 @@ package io.utililabs.jag.approval.request;
 
 import io.utililabs.jag.shared.ObjectScopeReader;
 import io.utililabs.jag.configuration.ActionApproval;
+import io.utililabs.jag.configuration.ApprovalScopeRules;
 import io.utililabs.jag.configuration.CandidateAuthority;
 import io.utililabs.jag.shared.ObjectAccess;
 import io.utililabs.jag.shared.JdbcRows;
@@ -31,33 +32,41 @@ final class ApprovalRecheck {
         if (!request.skipped() && !request.selfApproved()) return false;
         var user = request.applicant();
         if (!active(user)) return true;
-        var scopes = access.objectScopes(user);
+        var rights = rights(environment,user);
         var members = request.members().isEmpty() ? List.of(request.candidate()) : request.members();
         var menus = ActionApproval.menus(db);
         for (var item : members) {
             if (!menus.contains(item.menu())) continue;
             var id = item.object();
-            var policy=currentPolicy(environment,user,scopes,item.menu(),id,item.version());
+            var policy=currentPolicy(environment,rights,item.menu(),id,item.version());
             if (policy==null) return true;
             // 관리 설정의 결재 생략은 편집 권한만으로 저장할 수 있다. 거래는 단건과 묶음 모두 신청 경로도 재검사한다.
             if ((policy.required() || candidates.requiresRequest(item.menu()))
-                    && !scopes.getOrDefault(item.menu()+":request",NONE).allows(id)) return true;
+                    && !rights.scopes().getOrDefault(item.menu()+":request",NONE).allows(id)) return true;
             if (policy.required() && (request.skipped() || !policy.instant())) return true;
         }
         return false;
     }
 
+    private record Rights(Map<String,ObjectAccess> scopes,ApprovalScopeRules rules) {}
+
+    // 호출자가 현재 트랜잭션에서 확인한 작성자만 사용한다. 로그아웃한 신청자의 세션을 재구성하지 않는다.
+    private Rights rights(String environment,UUID user) {
+        var scopes=access.objectScopes(user);
+        return new Rights(scopes,new ApprovalScopeRules(db,environment,user,scopes));
+    }
+
     /** 권한 회수는 결재 생략으로 대체할 수 없다. 신청서와 시스템 저장 모두 같은 변경분을 검사한다. */
-    private ActionApproval currentPolicy(String environment,UUID user,Map<String,ObjectAccess> scopes,
+    private ActionApproval currentPolicy(String environment,Rights rights,
                                          String menu,UUID id,UUID version) {
+        var scopes=rights.scopes();
         if (!scopes.getOrDefault(menu+":view",NONE).allows(id)
                 || !scopes.getOrDefault(menu+":edit",NONE).allows(id)) return null;
         boolean separate=candidates.separateStatus(menu);
         if (separate && !scopes.getOrDefault(menu+":status",NONE).allows(id)
                 && candidates.requiresStatus(environment,menu,id,version)) return null;
-        boolean approver=scopes.getOrDefault(menu+":approve",NONE).allows(id);
         return ActionApproval.candidate(db,menu,id,version,separate,
-                key -> ActionApproval.resolve(db,environment,user,key,id,approver));
+                key -> rights.rules().resolve(key,id));
     }
 
     private record Owner(UUID approval, UUID user) {}
@@ -86,17 +95,20 @@ final class ApprovalRecheck {
                 """).param("env",environment).param("ids",selected.keySet())
                 .query((r,_) -> new Owner(JdbcRows.required(r,"approval_id",UUID.class),JdbcRows.required(r,"actor",UUID.class))).list();
         if (owners.size()!=selected.size()) throw SafeFailure.conflict();
-        var cache = new java.util.HashMap<UUID,Map<String,ObjectAccess>>();
+        var cache = new java.util.HashMap<UUID,Rights>();
         for (var owner : owners) {
             var user = owner.user();
             var row = selected.get(owner.approval());
             if (row == null) throw SafeFailure.conflict();
-            var scopes = cache.computeIfAbsent(user,id -> active(id) ? access.objectScopes(id) : Map.of());
+            var rights = cache.computeIfAbsent(user,id -> active(id) ? rights(environment,id) : null);
+            if (rights==null) throw SafeFailure.conflict("CONFIG.APPROVAL_CHANGED",
+                    "저장자 계정이 비활성 상태입니다. 해당 적용 대기를 취소하고 다시 저장하세요.");
+            var scopes=rights.scopes();
             for (var entry : row.entries()) {
                 boolean retirement=entry.version()==null;
                 if (!retirement && !menus.contains(entry.menu())) continue;
                 var id = entry.object();
-                var policy=retirement ? null : currentPolicy(environment,user,scopes,entry.menu(),id,entry.version());
+                var policy=retirement ? null : currentPolicy(environment,rights,entry.menu(),id,entry.version());
                 boolean allowed=retirement
                         ? scopes.getOrDefault(entry.menu()+":view",NONE).allows(id)
                             && scopes.getOrDefault(entry.menu()+":delete",NONE).allows(id)

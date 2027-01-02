@@ -1,3 +1,4 @@
+import {serverPageCap} from '../../../shared/ui/tables/table-preferences';
 import {useEffect, useState} from 'react';
 import type {ScopeReference, TradePort} from '../../../shared/api/contracts/trade-candidate';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
@@ -24,13 +25,13 @@ export function TradeScopePicker({port, selected, change}: Props) {
     ), 250);
     return () => {current = false; window.clearTimeout(timer);};
   }, [port, term]);
-  const choices = new Map(rows.slice(0, 100).map(ref => [key(ref), ref]));
+  const choices = new Map(rows.slice(0, serverPageCap).map(ref => [key(ref), ref]));
   if (selected) choices.set(key(selected), selected);
   return <>
     <label>인증 서버 · Scope 검색
       <input type="search" maxLength={129} value={term} placeholder="인증 서버 ID 또는 Scope ID"
         onChange={e => search(e.target.value)}/>
-      {rows.length > 100 && <small>앞 100건을 표시합니다. 검색어를 더 입력하세요.</small>}
+      {rows.length > serverPageCap && <small>앞 {serverPageCap}건을 표시합니다. 검색어를 더 입력하세요.</small>}
     </label>
     <label>Scope
       <select value={selected ? key(selected) : ''} onChange={e => {

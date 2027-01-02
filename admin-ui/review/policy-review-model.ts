@@ -275,7 +275,15 @@ export function validatePolicy(kind: PolicyRoute, d: PolicyDraft): string[] {
       if (noValue && r.source !== '없음') e.push(tag + '값 불필요 동작의 출처는 없음.');
       if (!noValue && r.source === '없음') e.push(tag + '값 출처 필수.');
       if (r.source === '등록 항목' && !r.item) e.push(tag + '등록 항목 선택 필요.');
-      if (r.source === '고정값' && (!r.fixed || !safe(r.fixed))) e.push(tag + '안전한 고정값 필요.');
+      if (r.source === '고정값') {
+        const value = r.fixed ?? '';
+        if (!value.trim() || /[\x00-\x1f\x7f-\x9f]/.test(value) ||
+            (r.destination === 'HTTP Header' && /[^\x00-\xff]/.test(value)))
+          e.push(tag + '고정값과 대상 위치의 문자 범위를 확인하세요.');
+        if (/^(bearer|basic) +.+/i.test(value.trimStart()) ||
+            r.selector.split('/').some(part => /(password|token|secret|apikey|privatekey|authorization)$/i.test(part.replace(/[-_]/g,''))))
+          e.push(tag + '인증 정보는 송신 인증 설정에 등록하세요.');
+      }
       if (r.destination === 'JSON Body' && !['SET', 'KEEP', 'REMOVE'].includes(r.action))
         e.push(tag + 'JSON 허용 동작 확인.');
       if (r.destination === 'HTTP Header' && !['ADD', 'DELETE', 'RENAME', 'SET', 'ALLOW', 'DENY'].includes(r.action))

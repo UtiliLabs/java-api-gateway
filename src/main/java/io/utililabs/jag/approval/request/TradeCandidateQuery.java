@@ -12,6 +12,7 @@ import io.utililabs.jag.shared.ObjectAccess;
 import io.utililabs.jag.shared.ManagementActor;
 import tools.jackson.databind.JsonNode;
 import io.utililabs.jag.shared.ListField;
+import io.utililabs.jag.shared.ListQuery;
 import io.utililabs.jag.shared.ListSchema;
 import io.utililabs.jag.shared.ManagementGuard;
 import io.utililabs.jag.shared.PageResult;
@@ -96,7 +97,7 @@ public final class TradeCandidateQuery implements TradeWorkbookSource, ListRepor
         return guard.readScoped("apis:edit",actor->ScopeReference.available(authority.operating(actor),actor)
                 .filter(ref->(ref.server()+" "+ref.scope()).toLowerCase(java.util.Locale.ROOT).contains(term))
                 .sorted(java.util.Comparator.comparing((ScopeReference ref)->ref.server()).thenComparing(ref->ref.scope()))
-                .limit(101).toList());
+                .limit(ListQuery.MAX_SIZE + 1L).toList());
     }
 
     /** 사용 상태는 운영본의 값이며 진행 단계는 최신 후보의 값이다. */
@@ -106,7 +107,7 @@ public final class TradeCandidateQuery implements TradeWorkbookSource, ListRepor
     /** 실행 대상은 서버가 확인한 버전과 신청 번호로만 식별한다. */
     public record Detail(String code, long revision, JsonNode document, Long activeRevision, JsonNode active,
                          String stage, UUID approval, String digest, boolean owner, boolean submittedBefore, boolean referencesChanged,
-                         boolean edit, boolean status, boolean request, boolean approve, boolean discard, boolean sync, ActionApproval editPolicy, ActionApproval statusPolicy, List<Revalidation> revalidations) {}
+                         boolean edit, boolean status, boolean request, boolean approve, boolean discard, boolean sync, boolean assign, ActionApproval editPolicy, ActionApproval statusPolicy, List<Revalidation> revalidations) {}
 
     /** 운영 중인 거래에 대한 시스템 재승인 기록이다. 배포 결과는 재승인 여부와 별개다. */
     public record Revalidation(long revision, UUID cause, UUID deployment, java.time.Instant decidedAt, String state) {}
@@ -179,15 +180,24 @@ public final class TradeCandidateQuery implements TradeWorkbookSource, ListRepor
     public List<Channel> channels(String keyword) {
         if (keyword.length() > 97) throw SafeFailure.invalid("keyword", "검색어는 97자 이하로 입력하세요.");
         return guard.readScoped("apis:edit", actor -> {
+            // 수신이 많아도 송신 후보가 사라지지 않게 한 번 읽고 방향별로 초과 여부까지 반환한다.
             return db.sql("""
-                    SELECT o.object_code,c->>'key',c->>'function'
-                      FROM config_object o JOIN config_version v ON v.version_id=o.current_version_id
-                      CROSS JOIN LATERAL jsonb_array_elements(v.document->'channels') c
-                     WHERE o.environment=:env AND o.object_type='ADAPTER' AND o.state='ACTIVE'
-                       AND v.document->>'enabled'='true' AND c->>'enabled'='true'
-                       AND strpos(lower(concat_ws(' ',o.object_code,c->>'key')),lower(:keyword))>0
-                     ORDER BY o.object_code,c->>'key' LIMIT 101
-                    """).param("env",actor.environment()).param("keyword",keyword.strip())
+                    WITH candidates AS (
+                        SELECT o.object_code AS adapter,c->>'key' AS channel,c->>'function' AS direction,
+                               lower(concat_ws(' ',o.object_code,c->>'key')) AS label
+                          FROM config_object o JOIN config_version v ON v.version_id=o.current_version_id
+                          CROSS JOIN LATERAL jsonb_array_elements(v.document->'channels') c
+                         WHERE o.environment=:env AND o.object_type='ADAPTER' AND o.state='ACTIVE'
+                           AND v.document->>'enabled'='true' AND c->>'enabled'='true'
+                           AND c->>'function' IN ('SERVER','CLIENT')
+                    ), ranked AS (
+                        SELECT adapter,channel,direction,row_number() OVER (
+                            PARTITION BY direction ORDER BY (label=lower(:keyword)) DESC,adapter,channel
+                        ) AS position_no FROM candidates WHERE strpos(label,lower(:keyword))>0
+                    )
+                    SELECT adapter,channel,direction FROM ranked
+                     WHERE position_no<=:cap ORDER BY direction,position_no
+                    """).param("env",actor.environment()).param("keyword",keyword.strip()).param("cap",ListQuery.MAX_SIZE + 1)
                     .query((r,_) -> new Channel(r.getString(1),r.getString(2),r.getString(3))).list();
         });
     }
@@ -231,7 +241,8 @@ public final class TradeCandidateQuery implements TradeWorkbookSource, ListRepor
                             r.getBoolean(10),r.getBoolean(11),actor.scope("apis:edit").allows(object),
                             actor.scope("apis:status").allows(object),actor.scope("apis:request").allows(object),
                             actor.scope("apis:approve").allows(object),actor.scope("apis:delete-draft").allows(object),
-                            actor.scope("apis:sync").allows(object),
+                            actor.scope("apis:sync").allows(object),actor.scope("apis:assign").allows(object)
+                                    && actor.scope("value-assignment:view").present(),
                             ActionApproval.resolve(db,actor,"apis:edit",object),
                             ActionApproval.resolve(db,actor,"apis:status",object),
                             actor.can("deployment-history:view") ? revalidations(actor.environment(),object) : null);

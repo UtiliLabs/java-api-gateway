@@ -2,6 +2,7 @@
 export type PermAction =
   | 'view'
   | 'edit'
+  | 'assign'
   | 'test-real'
   | 'unblock'
   | 'delete-draft'
@@ -24,6 +25,7 @@ export type PermAction =
 export const permActions: readonly {readonly id: PermAction; readonly label: string; readonly buttons: string}[] = [
   {id: 'view', label: '조회', buttons: '메뉴 보기 · 목록 · 상세 · 점검·미리보기'},
   {id: 'edit', label: '등록·수정', buttons: '＋ 신규 등록 · 수정 · 복사 등록 · 신청 취소·재신청'},
+  {id: 'assign', label: '값 설정 연결', buttons: '거래 요청·응답의 값 설정 연결·교체·해제 (해당 정책 조회 필요)'},
   {id: 'test-real', label: '실호출 시험', buttons: '운영 선택이 허용된 경우에만 실제 업무 서버 호출'},
   {id: 'unblock', label: '차단 해제', buttons: '긴급 차단한 Client의 새 접속 허용 · 폐기 토큰 유지'},
   {id: 'delete-draft', label: '초안 삭제', buttons: '본인의 미신청·미사용 초안 삭제'},

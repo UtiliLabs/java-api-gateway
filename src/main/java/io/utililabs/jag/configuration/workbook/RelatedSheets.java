@@ -18,7 +18,9 @@ final class RelatedSheets {
     static <T extends ConfigurationDocument> CatalogExport.File generate(SettingsTemplate<T> template,boolean edit,
             ManagementActor actor, ObjectAccess scope,Map<String,List<String>> query,ReleaseReader reader,
             ExcelInput.Limits limits,int maxBytes,java.util.function.BiConsumer<ConfigurationKind,ConfigurationDocument> references) {
-        var keys = edit ? template.select(actor,scope,query,Math.min(limits.rows(),ConfigurationBatch.MAX_OBJECTS)) : List.<Selection<T>>of();
+        int limit = Math.min(limits.rows(),ConfigurationBatch.MAX_OBJECTS);
+        var keys = edit ? template.select(actor,scope,query,limit) : List.<Selection<T>>of();
+        if (keys.size()>limit) throw CatalogForm.invalid("편집할 설정을 "+limit+"개 이하로 좁혀 주세요.");
         if (edit && keys.isEmpty()) throw CatalogForm.invalid("수정할 수 있는 검색 결과가 없습니다.");
         var tabs = new ArrayList<ExcelTable.SheetData<?>>();
         var meta = List.of(List.of("formVersion",CatalogForm.VERSION),List.of("environment",actor.environment()),
@@ -27,16 +29,25 @@ final class RelatedSheets {
         tabs.add(CatalogForm.tab("META",List.of("항목","값"),List.of(24,38),meta,1));
         tabs.add(TemplateGuide.sheet(template,edit));
         var all = new LinkedHashMap<String,List<List<String>>>();
+        // 목록 정렬과 관계없이 유형별로 한 번만 읽고, 출력 순서는 원래 선택 결과를 따른다.
+        var documents=documents(actor.environment(),keys,reader);
+        var parents=new HashSet<String>();
         for (var selected : keys) {
             var key=selected.code();
-            var latest = reader.latest(actor.environment(),selected.type(),key).orElseThrow(SafeFailure::missing);
-            if (!scope.allows(latest.id()) || latest.secret()!=null) throw SafeFailure.forbidden();
+            var latest = documents.remove(selected);
+            if (latest==null) throw SafeFailure.conflict();
+            if (!scope.allows(latest.id())) throw SafeFailure.forbidden();
             references.accept(selected.type().kind(),latest.document());
-            for (var entry : template.flatten(key,latest.document()).entrySet()) {
+            var sheets=template.flatten(key,latest.document());
+            var parent=parentKey(template,sheets);
+            if (!parents.add(parent))
+                throw CatalogForm.invalid("서로 다른 유형에서 동일한 설정 ID를 사용합니다. 유형별로 조회한 뒤 편집 양식을 내려받으세요.");
+            for (var entry : sheets.entrySet()) {
                 var rows = all.computeIfAbsent(entry.getKey(),_ -> new ArrayList<>());
                 var tab = template.tabs().stream().filter(t->t.name().equals(entry.getKey())).findFirst().orElseThrow();
                 int index = 0;
                 for (var cells : entry.getValue()) {
+                    if (cells.size()!=tab.columns().size()) throw SafeFailure.conflict();
                     var line = new ArrayList<>(cells);
                     if ("DATA".equals(entry.getKey())) {
                         line.add(Long.toString(latest.revision()));
@@ -52,6 +63,37 @@ final class RelatedSheets {
             }
         }
         return render(template,edit,tabs,all,maxBytes,limits,keys.size());
+    }
+
+    /** 업로드와 동일한 부모 키로 대조한다. Scope는 같은 ID라도 인증 서버가 다르면 독립이다. */
+    static String parentKey(WorkbookShape<?> template,Map<String,List<List<String>>> sheets) {
+        var data=sheets.get("DATA");
+        var columns=template.tabs().getFirst().columns();
+        if (data==null || data.size()!=1 || data.getFirst().size()!=columns.size()) throw SafeFailure.conflict();
+        var cells=new HashMap<String,String>();
+        for (int i=0;i<columns.size();i++) cells.put(columns.get(i).key(),data.getFirst().get(i));
+        String key=template.parentKey(new Row("DATA",0,cells));
+        if (key.isBlank()) throw SafeFailure.conflict();
+        return key;
+    }
+
+    private static <T extends ConfigurationDocument> Map<Selection<T>,ConfigurationItem<T>> documents(
+            String environment,List<Selection<T>> keys,ReleaseReader reader) {
+        var groups=new LinkedHashMap<ConfigurationType<T>,Set<String>>();
+        for (var key:keys) {
+            if (!groups.computeIfAbsent(key.type(),_ -> new LinkedHashSet<>()).add(key.code()))
+                throw SafeFailure.conflict();
+        }
+        var result=new HashMap<Selection<T>,ConfigurationItem<T>>();
+        groups.forEach((type,codes)->{
+            for (var head:reader.heads(environment,type,codes)) {
+                var item=head.latest();
+                if (item.secret()!=null) throw SafeFailure.forbidden();
+                result.put(new Selection<>(type,item.code()),item);
+            }
+        });
+        if (result.size()!=keys.size()) throw SafeFailure.conflict();
+        return result;
     }
 
     static CatalogExport.File render(WorkbookShape<?> template,boolean edit,List<ExcelTable.SheetData<?>> tabs,

@@ -4,6 +4,7 @@ import io.utililabs.jag.configuration.PostgresInstallation;
 import io.utililabs.jag.configuration.ActionApproval;
 import io.utililabs.jag.configuration.ApprovalScopeRules;
 import io.utililabs.jag.shared.ManagementActor;
+import io.utililabs.jag.shared.ObjectAccess;
 import io.utililabs.jag.shared.SafeFailure;
 import java.sql.SQLException;
 import java.util.Map;
@@ -29,6 +30,13 @@ class GroupApprovalPoliciesTest {
             assertEquals(ActionApproval.resolve(db,actor,"apis:edit",null),rules.resolve("apis:edit",null));
             assertEquals(ActionApproval.resolve(db,actor,"apis:edit",object),rules.resolve("apis:edit",object));
             assertEquals(new ActionApproval(true,false),rules.resolve("apis:status",object));
+            // 적용자가 전체 권한자여도 원 작성자의 범위 밖에서는 즉시 승인을 인정하지 않는다.
+            var author=new ApprovalScopeRules(db,"TEST",user,Map.<String,ObjectAccess>of(
+                    "apis:edit",new ObjectAccess(true,Set.of()),
+                    "apis:approve",new ObjectAccess(false,Set.of(object))));
+            assertEquals(rules.resolve("apis:edit",object),author.resolve("apis:edit",object));
+            assertFalse(author.resolve("apis:edit",UUID.randomUUID()).instant());
+            assertFalse(author.resolve("apis:edit",null).instant());
             var policies=new GroupApprovalPolicies(db);
             assertThrows(SafeFailure.class,()->policies.change(actor,role,"ADMIN",rule(false)));
             var saved=policies.change(actor,role,"ADMIN",rule(true));

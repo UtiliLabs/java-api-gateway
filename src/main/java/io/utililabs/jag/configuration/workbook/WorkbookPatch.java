@@ -100,18 +100,24 @@ final class WorkbookPatch {
 
     private static Row merge(Tab tab,Row row,List<String> original) {
         var cells = new HashMap<String,String>();
-        String clear = row.get("clear");
-        if (!clear.isBlank() && !tab.clearable().contains(clear))
-            throw row.error("clear","이 시트에서 비울 수 없는 필드입니다.");
+        // 조건 항목·연산·비교값처럼 함께 비워야 유효한 필드도 한 번의 원자 저장으로 처리한다.
+        var cleared=new HashSet<String>();
+        String clear=row.get("clear");
+        if (!clear.isBlank()) {
+            for (String part:clear.split(",",tab.clearable().size()+1)) {
+                String key=part.strip();
+                if (key.isEmpty() || !tab.clearable().contains(key) || !cleared.add(key))
+                    throw row.error("clear","비울 수 있는 필드 키를 쉼표로 구분해 중복 없이 입력하세요.");
+            }
+        }
         for (int i=0;i<tab.columns().size();i++) {
             var key = tab.columns().get(i).key();
             var value = row.get(key);
-            if (key.equals(clear)) {
+            if (cleared.contains(key)) {
                 if (!value.isBlank()) throw row.error(key,"값 입력과 CLEAR를 동시에 지정할 수 없습니다.");
                 cells.put(key,"");
             } else cells.put(key,value.isBlank()?original.get(i):value);
         }
-        if (!clear.isBlank() && !cells.containsKey(clear)) throw row.error("clear","지원하지 않는 필드입니다.");
         return new Row(tab.name(),row.number(),cells);
     }
 }

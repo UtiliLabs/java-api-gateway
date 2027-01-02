@@ -212,7 +212,7 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   }
   if (d && screen.id === 'apis' && port.trades) {
     return <TradeCandidatePage key={d.row?.[0] ?? 'create'} port={port.trades} syncItem={syncItem} id={d.row?.[0]}
-      can={action => !!props.permissions?.can('apis', action)} guard={props.onGuard} leave={props.requestLeave}
+      can={action => !!props.permissions?.can('apis', action) && (action !== 'assign' || !!props.permissions?.can('value-assignment','view'))} guard={props.onGuard} leave={props.requestLeave}
       close={(message, denied) => {close(); if (message) {update({message: denied ? '' : message}); void load().then(() => {if (denied) update({error: message});});}}}/>;
   }
   return state.exceptionCreate ? (

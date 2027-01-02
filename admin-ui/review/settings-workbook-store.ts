@@ -106,15 +106,20 @@ export interface WorkbookDeps {
 }
 
 const ACTION_DELETE = 'DELETE';
-const clearCol: Col = {key:'clear', title:'CLEAR (비울 필드)', note:'비울 수 있는 선택 항목의 필드 키 한 개를 입력합니다. 값 칸은 비우세요.'};
+const clearCol: Col = {key:'clear', title:'CLEAR (비울 필드)', note:'비울 선택 항목의 필드 키를 쉼표로 구분합니다. 값 칸은 비우세요.'};
 /** 검토용 양식도 빈 셀은 유지한다. 식별자와 의무 입력값은 삭제할 수 없다. */
 function mergeCells(sheet: Sheet, cols: Col[], input: R, previous: R | undefined, line: number, issues: Issue[]): R {
   const result: R = {};
-  const clear = input.clear || '';
-  const target = cols.find(c => c.key === clear);
-  if (clear && (!previous || !target || target.required || sheet.rowKey?.includes(clear) || ['id','order'].includes(clear) || input[clear]))
-    issues.push({sheet:sheet.name,row:line,column:'CLEAR',cause:'이 필드를 비울 수 없거나 값도 함께 입력했습니다.',fix:'기존 행의 선택 항목 하나만 지정하고 값 칸을 비우세요.'});
-  for (const c of cols) result[c.key] = c.key === clear ? '' : input[c.key] || previous?.[c.key] || '';
+  const clear = input.clear?.trim();
+  const fields = clear ? clear.split(',').map(key => key.trim()) : [];
+  const removed = new Set(fields);
+  const invalid = fields.some(key => {
+    const target = cols.find(c => c.key === key);
+    return !key || !previous || !target || target.required || sheet.rowKey?.includes(key) || ['id','order'].includes(key) || input[key];
+  });
+  if (invalid || removed.size !== fields.length)
+    issues.push({sheet:sheet.name,row:line,column:'CLEAR',cause:'필드 키가 중복되었거나 비울 수 없습니다.',fix:'선택 필드 키를 쉼표로 구분하고 해당 값 칸은 비우세요.'});
+  for (const c of cols) result[c.key] = removed.has(c.key) ? '' : input[c.key] || previous?.[c.key] || '';
   return result;
 }
 const childCols = (s: Sheet): Col[] => [
@@ -304,6 +309,9 @@ function policyFamily(route: PolicyRoute): Family {
     source:'출처', selector:'추출 위치', encoding:'문자셋', namespace:'XML 네임스페이스', offset:'시작 위치',
     length:'길이', unit:'길이 단위', delimiter:'구분자', index:'순번', escape:'이스케이프', quote:'따옴표',
     missing:'누락 처리', multiple:'다중값 처리'
+  } : route === 'value-assignment' ? {
+    action:'전달 동작',source:'값 출처',fixed:'고정값',item:'추출 항목 ID',selector:'헤더명 / JSON 경로',
+    destination:'대상 위치',rename:'새 헤더명',conflict:'충돌 처리'
   } : {};
   const sample = newPolicy(route);
   const fieldKeys = Object.keys(sample.fields);

@@ -1,3 +1,4 @@
+import {channelOptions} from '../../../shared/ui/forms/channel-options';
 import * as React from 'react';
 import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {idStandards, idAdvice} from '../../../shared/config/id-standards';
@@ -24,9 +25,10 @@ function ChannelPicker({port, trade, change}: {port: TradePort; trade: Trade; ch
     }, () => {if (current) setError('통신 설정을 조회하지 못했습니다. 거래 작성 권한을 확인하세요.');}), 250);
     return () => {current = false; window.clearTimeout(timer);};
   }, [keyword, port]);
+  const channels = channelOptions(rows);
   const choices = (type: ChannelChoice['function'], selected: ChannelRef[]) => {
     const found = new Map<string, ChannelRef>(selected.map(r => [key(r), r]));
-    rows.slice(0, 100).filter(r => r.function === type).forEach(r => found.set(key(r), value(r)));
+    channels[type].forEach(r => found.set(key(r), value(r)));
     return found;
   };
   const src = choices('SERVER', trade.sources);
@@ -36,7 +38,7 @@ function ChannelPicker({port, trade, change}: {port: TradePort; trade: Trade; ch
   return <>
     <label className="wide">통신 설정 검색
       <input type="search" maxLength={97} value={keyword} onChange={e => search(e.target.value)} placeholder="Adapter ID 또는 통신 설정 키"/>
-      {rows.length > 100 && <small>앞 100건을 표시합니다. 검색어를 더 입력하세요.</small>}
+      {channels.notice && <small>{channels.notice}</small>}
     </label>
     {error && <Feedback kind="error">{error}</Feedback>}
     <label>SRC 통신 설정
@@ -54,12 +56,12 @@ function ChannelPicker({port, trade, change}: {port: TradePort; trade: Trade; ch
 }
 
 interface Props {
-  port: TradePort; code: string; locked: boolean; canStatus: boolean; trade: Trade;
+  port: TradePort; code: string; locked: boolean; canAssign: boolean; canStatus: boolean; trade: Trade;
   setCode: (code: string) => void; change: (patch: Partial<Trade>) => void;
 }
 
-/** 운영본을 직접 변경하지 않는 거래 초안 입력 영역이다. */
-export function TradeCandidateForm({port, code, locked, canStatus, trade: t, setCode, change}: Props) {
+/** 운영본을 직접 변경하지 않는 거래 신청 입력 영역이다. */
+export function TradeCandidateForm({port, code, locked, canAssign, canStatus, trade: t, setCode, change}: Props) {
   const standard = idStandards.apis;
   return <>
     <Section title="기본 정보">
@@ -79,10 +81,15 @@ export function TradeCandidateForm({port, code, locked, canStatus, trade: t, set
           value={t.requestValidation} change={code=>change({requestValidation:code||null})}/>
         <PolicyPicker label="응답 검증 ID" direction="RESPONSE" search={port.validations}
           value={t.responseValidation} change={code=>change({responseValidation:code||null})}/>
-        <PolicyPicker label="요청 값 설정 ID" direction="REQUEST" search={port.assignments}
-          value={t.requestAssignment} change={code=>change({requestAssignment:code||null})}/>
-        <PolicyPicker label="응답 값 설정 ID" direction="RESPONSE" search={port.assignments}
-          value={t.responseAssignment} change={code=>change({responseAssignment:code||null})}/>
+        {canAssign ? <>
+          <PolicyPicker label="요청 값 설정 ID" direction="REQUEST" search={port.assignments}
+            value={t.requestAssignment} change={code=>change({requestAssignment:code||null})}/>
+          <PolicyPicker label="응답 값 설정 ID" direction="RESPONSE" search={port.assignments}
+            value={t.responseAssignment} change={code=>change({responseAssignment:code||null})}/>
+        </> : (t.requestAssignment || t.responseAssignment) && <>
+          <label>요청 값 설정 ID<input disabled title="기존 연결 유지 · 변경하려면 값 설정 연결과 정책 조회 권한이 필요합니다." value={t.requestAssignment || '미지정'}/></label>
+          <label>응답 값 설정 ID<input disabled title="기존 연결 유지 · 변경하려면 값 설정 연결과 정책 조회 권한이 필요합니다." value={t.responseAssignment || '미지정'}/></label>
+        </>}
         <ChannelPicker port={port} trade={t} change={change}/>
         <label>HTTP Method<select multiple required aria-required value={t.methods}
           onChange={e => change({methods: Array.from(e.target.selectedOptions, o => o.value)})}><CodeOptions group="HTTP_METHOD"/></select></label>

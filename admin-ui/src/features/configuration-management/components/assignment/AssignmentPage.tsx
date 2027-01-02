@@ -27,21 +27,24 @@ export function AssignmentPage(props:PolicyProps<AssignmentPort>) {
           const header=r.target==='HEADER';
           return <fieldset key={i} className="form-grid" disabled={lookup.disabled}>
             <label>{i+1}. 대상 위치<select required aria-required value={r.target}
-              onChange={e=>patch({...rule(),target:e.target.value,item:null,rename:null})}>
+              onChange={e=>patch({...rule(),target:e.target.value,item:null,fixed:null,rename:null})}>
               <option value="">선택하세요</option><CodeOptions group="ASSIGN_TARGET"/></select></label>
             {r.target && <>
               <label>{header?'헤더명':'JSON 경로'}<input required aria-required value={r.selector}
                 placeholder={header?'X-Global-Id':'$.data.id'} onChange={e=>patch({selector:e.target.value})}/></label>
               <label>동작<select required aria-required value={r.action}
-                onChange={e=>patch({action:e.target.value,rename:null,item:null,source:needsValue(e.target.value)?'':'NONE',conflict:'KEEP'})}>
+                onChange={e=>patch({action:e.target.value,rename:null,item:null,fixed:null,source:needsValue(e.target.value)?'':'NONE',conflict:'KEEP'})}>
                 <option value="">선택하세요</option>{header?<CodeOptions group="HEADER_ACTION"/>:<CodeOptions group="BODY_ACTION"/>}
               </select></label>
             </>}
             {r.action==='RENAME' && <label>새 헤더명<input required aria-required value={r.rename??''}
               onChange={e=>patch({rename:e.target.value})}/></label>}
             {needsValue(r.action) && <label>값 출처<select required aria-required value={r.source}
-              onChange={e=>patch({source:e.target.value,item:null})}>
-              <option value="">선택하세요</option><CodeOptions group="ASSIGN_SOURCE" only={['ITEM','TRACE_ID','UID','GID']}/></select></label>}
+              onChange={e=>patch({source:e.target.value,item:null,fixed:null})}>
+              <option value="">선택하세요</option><CodeOptions group="ASSIGN_SOURCE" only={['ITEM','TRACE_ID','UID','GID','FIXED']}/></select></label>}
+            {r.source==='FIXED' && <label>고정값<input required aria-required autoComplete="off"
+              placeholder="기관 코드 등 일반 업무값" value={r.fixed??''} onChange={e=>patch({fixed:e.target.value})}/>
+              <small>비밀번호·토큰은 송신 인증에서 설정하세요.</small></label>}
             {r.source==='ITEM' && <PolicyPicker {...lookup} label="추출 항목" required value={r.item} change={item=>patch({item})}/>}
             {(needsValue(r.action)||r.action==='RENAME') && <label>충돌 처리<select required aria-required
               value={r.conflict} onChange={e=>patch({conflict:e.target.value})}><CodeOptions group="ASSIGN_CONFLICT"/></select></label>}

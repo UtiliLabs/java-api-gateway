@@ -24,12 +24,14 @@ class AdminAccessQueryTest {
                             .param("code",code).query(UUID.class).single());
             assertEquals(Set.of("dashboard:view","transaction-logs:view"),keys.apply("VIEWER"));
             var developer = keys.apply("DEV");
-            assertEquals(10,developer.stream().filter(key -> key.endsWith(":view")).count());
+            assertEquals(9,developer.stream().filter(key -> key.endsWith(":view")).count());
             assertEquals(Set.of("apis:edit","apis:request","apis:delete-draft","api-requests:edit"),
                     developer.stream().filter(key -> !key.endsWith(":view")).collect(java.util.stream.Collectors.toSet()));
             assertTrue(developer.containsAll(Set.of("value-extraction:view","value-validation:view",
-                    "value-assignment:view","response-mapping:view","apis:view","api-requests:view")));
+                    "response-mapping:view","apis:view","api-requests:view")));
+            assertFalse(developer.contains("value-assignment:view"));
             var operations = keys.apply("OPS");
+            assertTrue(operations.containsAll(Set.of("apis:assign","value-assignment:view")));
             assertTrue(operations.containsAll(Set.of("adapters:edit","adapters:operate","apis:approve",
                     "apis:sync","instances:resync","calendars:import","log-settings:edit","config-transfer:edit")));
             assertTrue(java.util.Collections.disjoint(operations,Set.of("instances:operate","role-groups:grant",

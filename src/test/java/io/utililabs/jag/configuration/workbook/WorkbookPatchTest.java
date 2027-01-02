@@ -25,6 +25,16 @@ class WorkbookPatchTest {
     private final ConfigurationItem<@NonNull TradeDocument> current = new ConfigurationItem<>(UUID.randomUUID(),version,5,
             TradeDocument.TYPE,"TRX-01",trade,null,"digest");
 
+    @Test
+    void exportRequiresSingleCompleteParent() {
+        var rows=trades.flatten("TRX-01",trade);
+        assertEquals("TRX-01",RelatedSheets.parentKey(trades,rows));
+        assertThrows(SafeFailure.class,()->RelatedSheets.parentKey(trades,Map.of()));
+        var first=rows.get("DATA").getFirst();
+        assertThrows(SafeFailure.class,()->RelatedSheets.parentKey(trades,Map.of("DATA",List.of(first,first))));
+        assertThrows(SafeFailure.class,()->RelatedSheets.parentKey(trades,Map.of("DATA",List.of(List.of("TRX-01")))));
+    }
+
     private Row source(int index,String action) {
         return new Row("SRC",index+3,Map.of("id","TRX-01","rowKey",
                 WorkbookPatch.key(version,trades.tabs().get(1),index),"action",action));
@@ -49,6 +59,21 @@ class WorkbookPatchTest {
                 merged.sources().stream().map(row->row.adapter()).toList());
         var repeated=List.of(changes.getFirst(),changes.getFirst());
         assertThrows(SafeFailure.class,()->WorkbookPatch.apply(trades,parent,Map.of("SRC",repeated),current));
+    }
+
+    @Test
+    void clearSeveralColumnsWithoutClearingUnlistedValues() {
+        var configured=new TradeDocument(trade.name(),true,trade.sources(),trade.target(),trade.inboundPath(),
+                trade.methods(),trade.targetPath(),trade.transfer(),trade.requestBytes(),trade.responseBytes(),
+                trade.timeoutMillis(),null,"VAL-COM-001","VAL-COM-002");
+        var before=trades.flatten("TRX-01",configured);
+        var row=new Row("DATA",3,Map.of("id","TRX-01","baseVersion",version.toString(),
+                "clear","requestValidation, responseValidation"));
+        assertEquals(trade,WorkbookPatch.mergeRows(trades,row,Map.of(),before,version));
+        for (String clear:List.of("id","requestValidation,","requestValidation,requestValidation","targetPath,unknown")) {
+            var invalid=new Row("DATA",3,Map.of("id","TRX-01","baseVersion",version.toString(),"clear",clear));
+            assertThrows(SafeFailure.class,()->WorkbookPatch.mergeRows(trades,invalid,Map.of(),before,version));
+        }
     }
 
     @Test

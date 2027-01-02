@@ -40,7 +40,7 @@ const extraActions: Readonly<Record<string, readonly PermAction[]>> = {
   'keys-certificates': ['status', 'delete'],
   notifications: ['status', 'delete', 'request', 'approve', 'sync'],
   'service-controls': ['operate', 'delete-draft'],
-  apis: ['delete-draft', 'test-real'],
+  apis: ['delete-draft', 'test-real', 'assign'],
   'transaction-logs': ['recovery', 'request', 'approve'],
   // 04 U79: Adapter 상세 [통신 설정 운영]의 재접속·재구동은 설정 변경이 아니라 운영 명령이다.
   adapters: ['operate', 'request', 'approve'],

@@ -33,7 +33,6 @@ public final class AssignmentPlan {
         int remaining=ValidationExpression.MAX_COST;
         boolean json=false;
         for (var rule:document.rules()) {
-            if (rule.source()==Source.FIXED) throw new IllegalArgumentException("고정값 보호 정책을 확인하세요.");
             var condition=rule.when()==null?null:ValidationExpression.condition(rule.when());
             remaining-=1+(condition==null?0:condition.cost());
             if (remaining<0) throw new IllegalArgumentException("값 설정 규칙의 계산량을 줄이세요.");
@@ -65,7 +64,7 @@ public final class AssignmentPlan {
                 case GID -> ids.gid();
                 case UID -> ids.uid();
                 case NONE -> null;
-                case FIXED -> throw new IllegalArgumentException("고정값 보호 정책을 확인하세요.");
+                case FIXED -> rule.fixed();
             };
             if (step.path().isEmpty()) output.apply(rule,value);
             else {

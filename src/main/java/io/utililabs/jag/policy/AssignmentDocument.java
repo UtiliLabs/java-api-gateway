@@ -51,12 +51,27 @@ public record AssignmentDocument(String name,boolean enabled,Direction direction
             if (source==Source.ITEM) ConfigurationCode.require(item);
             else if (item!=null) throw invalid();
             if (source==Source.FIXED) {
-                if (fixed==null || fixed.isBlank() || fixed.codePoints().anyMatch(Character::isISOControl)) throw invalid();
+                // 고정 문자열은 운영 전송 때와 같은 문자 범위를 저장 시 검사한다. 자격 증명은 송신 인증에서만 관리한다.
+                if (fixed==null || fixed.isBlank() || fixed.codePoints().anyMatch(c->Character.isISOControl(c)
+                        || target==Target.HEADER && c>255))
+                    throw new IllegalArgumentException("고정값과 대상 위치의 문자 범위를 확인하세요.");
+                if (credential(selector) || fixed.stripLeading().matches("(?i)(bearer|basic) +.+"))
+                    throw new IllegalArgumentException("인증 정보는 고정값 대신 송신 인증 설정에 등록하세요.");
             } else if (fixed!=null) throw invalid();
         }
 
         /** 진단 로그에 고정값과 비교값을 노출하지 않는다. */
         @Override public String toString() { return target+" "+action+" "+source; }
+    }
+
+    // Header와 JSON 모두 대소문자와 구분자만 바꾼 인증 필드를 제한한다.
+    private static boolean credential(String selector) {
+        for (String part:selector.split("/")) {
+            var name=part.replace("-","").replace("_","").toLowerCase(Locale.ROOT);
+            if (name.endsWith("password") || name.endsWith("token") || name.endsWith("secret")
+                    || name.endsWith("apikey") || name.endsWith("privatekey") || name.endsWith("authorization")) return true;
+        }
+        return false;
     }
 
     /** JSON은 객체의 단일 필드만 허용한다. 중간 요소를 임의로 만들거나 배열 전체를 바꾸지 않는다. */

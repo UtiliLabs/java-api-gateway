@@ -17,7 +17,7 @@ export interface TradeDetail {
   code: string; revision: number; document: Trade; activeRevision: number | null; active: Trade | null;
   stage: string; approval: string | null; digest: string | null; owner: boolean; submittedBefore: boolean; referencesChanged: boolean;
   revalidations: {revision: number; cause: string; deployment: string; decidedAt: string; state: string}[] | null;
-  edit: boolean; status: boolean; request: boolean; approve: boolean; discard: boolean; sync: boolean;
+  edit: boolean; status: boolean; request: boolean; approve: boolean; discard: boolean; sync: boolean; assign: boolean;
 }
 export interface ApplyPreview {
   versions: string[]; canApprove: boolean; policyChanged: boolean;

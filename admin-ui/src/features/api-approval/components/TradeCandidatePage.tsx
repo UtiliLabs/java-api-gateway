@@ -15,7 +15,7 @@ import {tradeFields} from '../model/trade-approval-view';
 
 interface Props {
   syncItem?:(kind:string,code:string,revision:number)=>React.ReactNode;
-  port: TradePort; id?: string; can: (name: 'edit' | 'request' | 'approve') => boolean;
+  port: TradePort; id?: string; can: (name: 'edit' | 'request' | 'approve' | 'assign') => boolean;
   close: (notice?: string, denied?: boolean) => void; guard: (dirty: boolean, busy: boolean) => void; leave: (action: () => void) => void;
 }
 const empty: Trade = {
@@ -124,6 +124,11 @@ export function TradeCandidatePage({port, id, syncItem, can, close, guard, leave
   const editable = active || (item?.owner && (draft || item.stage === 'REJECTED' || item.stage === 'WITHDRAWN'));
   const usageBlocked = item?.active && !item.status && item.active.enabled !== item.document.enabled
     ? '운영본과 사용 여부가 달라 상태 변경 권한이 필요합니다.' : '';
+  // 회수한 변경이 운영본과 다르면 직접 신청 대신 수정에서 운영본 연결로 복원한다.
+  const assignmentBlocked = item && !item.assign &&
+    ((item.document.requestAssignment ?? null) !== (item.active?.requestAssignment ?? null) ||
+     (item.document.responseAssignment ?? null) !== (item.active?.responseAssignment ?? null))
+    ? '값 설정 연결이 운영본과 다릅니다. 수정에서 운영본 연결을 유지한 뒤 신청하세요.' : '';
   const editBlocked = editable ? usageBlocked : item?.stage === 'SUBMITTED' ? '승인 대기 중에는 수정할 수 없습니다.'
     : item?.stage === 'APPROVED' ? '승인된 변경을 먼저 적용하거나 취소하세요.' : '작성자만 다시 수정할 수 있습니다.';
   const canRequest = !!policy && (target ? target.request : can('request'));
@@ -136,6 +141,12 @@ export function TradeCandidatePage({port, id, syncItem, can, close, guard, leave
   const begin = (asCopy: boolean) => {
     setCopy(asCopy); edit(true); guard(true, false);
     if (asCopy) setCode('');
+    if (!(asCopy ? can('assign') : item?.assign)) {
+      // 회수·반려된 입력으로 연결을 우회하지 않고 현재 운영본만 보존한다. 복사본에는 운영본이 없다.
+      const activeTrade = asCopy ? null : item?.active;
+      setTrade(previous => ({...previous, requestAssignment:activeTrade?.requestAssignment ?? null,
+        responseAssignment:activeTrade?.responseAssignment ?? null}));
+    }
   };
   const reapprove = preview?.policyChanged || !!preview?.changes.length;
   return <RecordFrame label="거래 등록 관리" recordId={code}
@@ -153,7 +164,7 @@ export function TradeCandidatePage({port, id, syncItem, can, close, guard, leave
     {error && <Feedback kind="error">{error}</Feedback>}
     {!active && item?.referencesChanged && <Feedback kind="warning">참조 변경됨 · 다시 검증 필요</Feedback>}
     {editing ? <form ref={form} onSubmit={e => e.preventDefault()} onChange={() => guard(true, false)}>
-      <TradeCandidateForm port={port} code={code} locked={!!target} canStatus={!target || target.status} trade={trade} setCode={setCode}
+      <TradeCandidateForm port={port} code={code} locked={!!target} canAssign={target ? target.assign : can('assign')} canStatus={!target || target.status} trade={trade} setCode={setCode}
         change={patch => setTrade(t => ({...t, ...patch}))}/>
     </form> : item ? <>
       <Section title={active ? '현재 적용 설정' : '변경 후보'}>
@@ -169,7 +180,7 @@ export function TradeCandidatePage({port, id, syncItem, can, close, guard, leave
         <DetailFields fields={[[ '작성 버전', String(item.revision)],['적용 버전', item.activeRevision?.toString() ?? '미적용']]}/>
         <div className="toolbar-action-group">
           {canRequest && draft && item.owner && !item.approval && button(canApprove ? '즉시 승인' : '신청',
-            usageBlocked, true)}
+            usageBlocked || assignmentBlocked, true)}
           {item.sync && syncItem?.('TRADE',item.code,item.revision)}
           {item.sync && !syncItem && button('적용', item.approval && !active ? '' : '아직 적용하지 않은 승인 버전만 가능합니다.', !!item.approval && !active)}
           {item.discard && draft && !item.submittedBefore && button('초안 삭제', item.owner && item.stage === 'DRAFT' && !item.active && !item.submittedBefore ? '' : '신청한 적 없는 본인 신규 초안만 삭제할 수 있습니다.')}

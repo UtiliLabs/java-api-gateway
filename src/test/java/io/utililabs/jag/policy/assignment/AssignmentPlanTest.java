@@ -32,6 +32,29 @@ class AssignmentPlanTest {
         assertEquals(List.of("global"),result.headers().get("x-id"));
     }
 
+    private static Rule fixed(Target target,String selector,String value) {
+        return new Rule(target,selector,Action.SET,null,Source.FIXED,null,value,Conflict.CHANGE,null);
+    }
+
+    @Test void fixedKeepsLeadingZeroAndUsesJsonString() {
+        var doc=document(Base.SAFE,fixed(Target.HEADER,"X-Branch","0012"),
+                fixed(Target.JSON_BODY,"/branch","서울"));
+        var result=run(doc,"{}");
+        assertEquals(List.of("0012"),result.headers().get("x-branch"));
+        assertEquals("{\"branch\":\"서울\"}",result.body());
+        assertFalse(doc.toString().contains("0012"));
+    }
+
+    @Test void rejectsCredentialLocationsAndMultipleSources() {
+        assertThrows(IllegalArgumentException.class,()->fixed(Target.HEADER,"X-Key","Bearer abc"));
+        assertThrows(IllegalArgumentException.class,()->fixed(Target.HEADER,"X-Key","a\r\nb"));
+        assertThrows(IllegalArgumentException.class,()->fixed(Target.HEADER,"X-Key","서울"));
+        assertThrows(IllegalArgumentException.class,()->fixed(Target.JSON_BODY,"/data/accessToken","abc"));
+        assertThrows(IllegalArgumentException.class,()->fixed(Target.JSON_BODY,"/client_secret","abc"));
+        assertThrows(IllegalArgumentException.class,()->new Rule(Target.HEADER,"X-Key",Action.SET,null,
+                Source.GID,null,"0012",Conflict.CHANGE,null));
+    }
+
     @Test void rejectsProtectedNamesAndHeaderInjection() {
         assertThrows(IllegalArgumentException.class,()->set(Target.HEADER,"Authorization",Conflict.CHANGE));
         assertThrows(IllegalArgumentException.class,()->set(Target.HEADER,"X-Id\r\nX-Other",Conflict.CHANGE));

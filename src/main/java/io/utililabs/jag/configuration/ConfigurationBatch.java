@@ -85,6 +85,7 @@ public final class ConfigurationBatch {
             ConfigurationKind source,ConfigurationDocument document,boolean workbook) {
         for (var link:document.links()) {
             var ref=base.find(link.kind(),link.code()).orElseThrow(SafeFailure::forbidden);
+            if (ReferenceAccess.assignment(document,link)) continue;
             if (!workbook || !ref.document().selectable(source,link))
                 actor.requireObject(ref.type().menu()+":view",ref.id());
         }
@@ -323,13 +324,22 @@ public final class ConfigurationBatch {
         boolean workbook = inputs.stream().allMatch(value -> value.workbook());
         for (var change : changes) {
             for (var link : change.requiredDocument().links()) {
+                if (ReferenceAccess.assignment(change.requiredDocument(),link)) continue;
                 var ref = base.find(link.kind(),link.code());
                 if (ref.isPresent() && !(workbook && ref.get().document().selectable(change.type().kind(),link)))
                     actor.requireObject(ref.get().type().menu()+":view",ref.get().id());
             }
         }
         var verified=authority.verified(base,items);
-        for (var change:changes) ReferenceAccess.requireAccess(actor,verified,change.requiredDocument());
+        for (var change:changes) {
+            var document=change.requiredDocument();
+            ReferenceAccess.requireAccess(actor,verified,document);
+            if (document instanceof ConfigurationTopology.Trade) {
+                var object=change.revision()==null ? null : verified.find(change.type().kind(),change.code())
+                        .orElseThrow(SafeFailure::conflict).id();
+                ReferenceAccess.requireAssignments(actor,base,verified,object,document);
+            }
+        }
         return new Prepared(new Preview(pointer.generation(),List.copyOf(checks),needsDecision && canApprove),List.copyOf(changes));
     }
 
@@ -342,9 +352,7 @@ public final class ConfigurationBatch {
                     && input.kind()!=ConfigurationKind.TRAFFIC && input.kind()!=ConfigurationKind.ASYNC
                     && input.kind()!=ConfigurationKind.LOG && input.kind()!=ConfigurationKind.ALERT_RULE
                     && input.kind()!=ConfigurationKind.ALERT_CHANNEL) {
-            ReferenceAccess.requireAccess(actor,base,latest.document());
-            if (active!=null && !active.version().equals(latest.version()))
-                ReferenceAccess.requireAccess(actor,base,active.document());
+            ReferenceAccess.requirePrevious(actor,base,latest);
             return;
         }
         if (form && input.kind()==ConfigurationKind.ALERT_CHANNEL) {
