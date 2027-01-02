@@ -1,6 +1,6 @@
 package io.utililabs.jag.policy.communication;
 
-import io.utililabs.jag.apicatalog.routing.HttpPathTemplate;
+import io.utililabs.jag.shared.HttpPathTemplate;
 import java.util.*;
 
 /** 주소를 입력받지 않는다. 실제 연결은 등록된 대상에 한정하며 이 설정은 조회 경로만 정의한다. */

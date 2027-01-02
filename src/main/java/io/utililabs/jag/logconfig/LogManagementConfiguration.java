@@ -1,4 +1,6 @@
-package io.utililabs.jag.logconfig.management;
+package io.utililabs.jag.logconfig;
+
+import io.utililabs.jag.logconfig.management.*;
 
 import io.utililabs.jag.logconfig.policy.LogPolicy.Kind;
 import org.springframework.context.annotation.Bean;

@@ -42,6 +42,12 @@ final class DisplayPolicyRules {
                 && valid(g,"RESULT_TTL_MS",60_000,2_592_000_000L)
                 && valid(g,"RETRIES",0,5) && valid(g,"BACKOFF_MS",100,60_000)
                 && (number(g,"RETRIES")==0 || number(g,"BACKOFF_MS")<number(g,"JOB_TTL_MS")));
+        check(draft,groups,"ALERT_DEFAULTS",g -> valid(g,"REPEAT_SECONDS",60,86400)
+                && valid(g,"SUPPRESS_MINUTES",1,1440) && valid(g,"WINDOW_MINUTES",1,60)
+                && g.active().containsAll(java.util.List.of("REPEAT","RECOVERY","SEVERITY"))
+                && java.util.Set.of("Y","N").contains(g.names().get("REPEAT"))
+                && java.util.Set.of("Y","N").contains(g.names().get("RECOVERY"))
+                && groups.containsKey("ALERT_SEVERITY") && groups.get("ALERT_SEVERITY").active().contains(g.names().get("SEVERITY")));
         check(draft,groups,"TRAFFIC_POLICY",g -> valid(g,"DEFAULT_COST",1,Integer.MAX_VALUE)
                 && valid(g,"SAMPLE_CALLS",1,Integer.MAX_VALUE));
         check(draft,groups,"VALIDATION_POLICY",g -> valid(g,"DEFAULT_COST",1,10_000));

@@ -137,11 +137,26 @@ public final class ConfigurationBatch {
     }
 
     // 입력 출처는 서버 진입점에서만 정한다. 파일의 필드로 가져오기 권한 검사를 생략할 수 없다.
-    private enum Origin { FILE, FORM }
+    // 보호 값은 소유 모듈에서 검증한 화면 입력으로만 받는다. 파일 DTO에는 보호 값 필드가 없다.
+    private record Origin(boolean form,Map<String,ConfigurationChange<?>> values) {
+        static final Origin FILE=new Origin(false,Map.of());
+        static Origin forms(List<ConfigurationChange<?>> changes) {
+            var values=new HashMap<String,ConfigurationChange<?>>();
+            for (var change:changes) {
+                if (values.put(change.type().kind()+"/"+change.code(),change)!=null)
+                    throw SafeFailure.invalid("code","동일한 설정을 중복 등록할 수 없습니다.");
+            }
+            return new Origin(true,Map.copyOf(values));
+        }
+        byte[] secret(Input input) {
+            return form?values.get(input.kind()+"/"+input.code()).secret():null;
+        }
+    }
 
     private Input form(ConfigurationChange<?> change) {
         var type=change.type();
-        if ((!type.approval() && !type.separateStatus()) || change.secret()!=null || !type.document().isInstance(change.document()))
+        if ((!type.approval() && !type.separateStatus()) || (change.secret()!=null && type.kind()!=ConfigurationKind.ALERT_CHANNEL)
+                || !type.document().isInstance(change.document()))
             throw SafeFailure.forbidden();
         ConfigurationCode.require(change.code());
         return new Input(type.kind(),change.code(),type.schema(),codec.write(change.requiredDocument()),change.revision()==null);
@@ -156,20 +171,43 @@ public final class ConfigurationBatch {
 
     /** 송신 없는 샘플 시험은 변경이 없는 운영본도 동일한 범위·세대·입력 검증을 거쳐 허용한다. */
     public Evidence inspectForm(ManagementActor actor,ConfigurationChange<?> change) {
-        var prepared=prepare(actor,List.of(form(change)),releases.active(actor.environment()),Origin.FORM);
-        var check=prepared.preview().items().getFirst().check();
-        if (!java.util.Objects.equals(check.revision(),change.revision())) throw SafeFailure.conflict();
-        return new Evidence(prepared.preview().generation(),List.of(check));
+        return inspectForms(actor,List.of(change));
+    }
+
+    /** 한 화면에서 같이 편집한 상위 설정과 하위 설정을 같은 운영 세대에서 검증한다. */
+    public Evidence inspectForms(ManagementActor actor,List<ConfigurationChange<?>> changes) {
+        var rows=List.copyOf(changes);
+        var prepared=prepare(actor,rows.stream().map(this::form).toList(),releases.active(actor.environment()),Origin.forms(rows));
+        var checks=prepared.preview().items().stream().map(value->value.check()).toList();
+        revisionsMatch(rows,checks);
+        return new Evidence(prepared.preview().generation(),checks);
+    }
+
+    private static void revisionsMatch(List<ConfigurationChange<?>> rows,List<Check> checks) {
+        if (checks==null || checks.size()!=rows.size()) throw SafeFailure.conflict();
+        for (int i=0;i<rows.size();i++) {
+            var row=rows.get(i);
+            var check=checks.get(i);
+            if (check==null || check.kind()!=row.type().kind() || !row.code().equals(check.code())
+                    || !java.util.Objects.equals(row.revision(),check.revision())) throw SafeFailure.conflict();
+        }
     }
 
     /** 화면에서 본 변경 번호와 검증 자료를 모두 비교하고 저장 트랜잭션에서 객체 권한을 다시 검사한다. */
     public Result saveForm(ManagementActor actor,ConfigurationChange<?> change,Evidence expected,String reason,
                            Submission submission,boolean immediate) {
+        return saveForms(actor,List.of(change),expected,reason,submission,immediate);
+    }
+
+    /** 여러 대상의 결재가 다를 경우에도 실제 변경 전체를 하나의 단위로 신청한다. */
+    public Result saveForms(ManagementActor actor,List<ConfigurationChange<?>> changes,Evidence expected,String reason,
+                            Submission submission,boolean immediate) {
         if (reason==null || reason.isBlank() || reason.length()>500 || reason.codePoints().anyMatch(Character::isISOControl))
             throw SafeFailure.invalid("reason","변경 사유를 한 줄로 1~500자 입력하세요.");
-        if (expected==null || expected.checks()==null || expected.checks().size()!=1 || expected.checks().getFirst()==null
-                || !java.util.Objects.equals(change.revision(),expected.checks().getFirst().revision())) throw SafeFailure.conflict();
-        return save(actor,List.of(form(change)),expected,change.revision()!=null,reason,submission,immediate,Origin.FORM);
+        var rows=List.copyOf(changes);
+        if (expected==null) throw SafeFailure.conflict();
+        revisionsMatch(rows,expected.checks());
+        return save(actor,rows.stream().map(this::form).toList(),expected,true,reason,submission,immediate,Origin.forms(rows));
     }
 
     private Result save(ManagementActor actor,List<Input> inputs,Evidence expected,boolean allowChange,String reason,
@@ -255,7 +293,7 @@ public final class ConfigurationBatch {
                 : revisions.lock(actor.environment(),type.kind(),change.code()).orElseThrow(SafeFailure::missing).object();
         if (type.approval()) actor.requireObject(type.menu()+":request",object);
         return revisions.append(type,object,change.code(),change.revision()==null ? 1 : change.revision()+1,
-                change.requiredDocument(),null,VersionState.SUBMITTED,actor.userId());
+                change.requiredDocument(),change.secret(),VersionState.SUBMITTED,actor.userId());
     }
 
     private Prepared prepare(ManagementActor actor,List<Input> inputs, ReleaseStore.Active pointer,Origin origin) {
@@ -311,7 +349,9 @@ public final class ConfigurationBatch {
         if (latest==null) return;
         if (input.kind()!=ConfigurationKind.CLIENT && input.kind()!=ConfigurationKind.CEL
                     && input.kind()!=ConfigurationKind.FORWARD && input.kind()!=ConfigurationKind.RESPONSE
-                    && input.kind()!=ConfigurationKind.TRAFFIC && input.kind()!=ConfigurationKind.ASYNC) {
+                    && input.kind()!=ConfigurationKind.TRAFFIC && input.kind()!=ConfigurationKind.ASYNC
+                    && input.kind()!=ConfigurationKind.LOG && input.kind()!=ConfigurationKind.ALERT_RULE
+                    && input.kind()!=ConfigurationKind.ALERT_CHANNEL) {
             ReferenceAccess.requireAccess(actor,base,latest.document());
             return;
         }
@@ -326,22 +366,23 @@ public final class ConfigurationBatch {
         var type = rule.type();
         var latest = reader.latest(actor.environment(),type,input.code()).orElse(null);
         var object = latest==null ? null : latest.id();
-        if (origin==Origin.FILE) actor.requireObject(type.menu()+":import",object);
+        if (!origin.form()) actor.requireObject(type.menu()+":import",object);
         else actor.requireObject(type.menu()+":view",object);
         actor.requireObject(type.menu()+":edit",object);
         if (input.requireNew() && latest!=null) throw SafeFailure.invalid("code","신규 ID가 이미 사용 중입니다.");
         if (latest==null && revisions.exists(actor.environment(),type.kind(),input.code())) {
             throw SafeFailure.invalid("code","대소문자 충돌 또는 폐기된 ID입니다.");
         }
-        if (latest!=null && latest.secret()!=null) throw SafeFailure.forbidden();
+        var protectedValue=origin.secret(input);
+        if (protectedValue==null && latest!=null && latest.secret()!=null) throw SafeFailure.forbidden();
         var active = base.find(type,input.code()).orElse(null);
-        if (active!=null && active.secret()!=null) throw SafeFailure.forbidden();
+        if (protectedValue==null && active!=null && active.secret()!=null) throw SafeFailure.forbidden();
         if (input.schema()!=type.schema()) throw SafeFailure.invalid("schema","지원하지 않는 설정 형식입니다.");
         var next = java.util.Objects.requireNonNull(codec.read(type,input.schema(),input.json()));
         checkPrevious(actor,base,input,active,latest);
-        if (origin==Origin.FORM) rule.checkForm(actor,input.code(),next,latest);
+        if (origin.form()) rule.checkForm(actor,input.code(),next,latest);
         else rule.check(actor,input.code(),next,latest);
-        String digest = revisions.digest(type,next,null);
+        String digest = revisions.digest(type,next,protectedValue);
         boolean changed = active==null || !digest.equals(active.digest());
         Long revision = latest==null ? null : latest.revision();
         // 한 번 읽은 운영본과 대상 권한을 사용한다. 혼합 이관은 신청 대상 외의 변경도 같은 묶음으로 결정한다.
@@ -360,7 +401,7 @@ public final class ConfigurationBatch {
             original.remove("enabled");
             incoming.remove("enabled");
             policy=ActionApproval.combine(policy,ActionApproval.resolve(db,actor,menu+":status",object),
-                    true,!original.equals(incoming));
+                    true,!original.equals(incoming) || !java.util.Arrays.equals(active.secret(),protectedValue));
         }
         boolean approval=type.approval() || policy.required();
         boolean instant=changed && actor.scope(menu+":view").allows(object)
@@ -373,8 +414,8 @@ public final class ConfigurationBatch {
             }
             if (approval) actor.requireObject(type.menu()+":request",object);
             var id = object==null ? UUID.randomUUID() : object;
-            items.put(id,new ConfigurationItem<>(id,UUID.randomUUID(),revision==null ? 1 : revision+1,type,input.code(),next,null,digest));
-            changes.add(new ConfigurationChange<>(type,input.code(),revision,next,null));
+            items.put(id,new ConfigurationItem<>(id,UUID.randomUUID(),revision==null ? 1 : revision+1,type,input.code(),next,protectedValue,digest));
+            changes.add(new ConfigurationChange<>(type,input.code(),revision,next,protectedValue));
         }
         return new Comparison(new Check(type.kind(),input.code(),revision,digest,approval,changed,policy.required(),instant),
                 active==null ? null : active.document(),latest==null ? null : latest.document(),next);

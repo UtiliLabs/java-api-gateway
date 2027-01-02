@@ -16,6 +16,12 @@ public interface SnapshotDraft {
     /** 업무 ID로 찾는다. */
     <T extends ConfigurationDocument> Optional<ConfigurationItem<T>> find(ConfigurationType<T> type, String code);
 
+    /** 타 업무의 구현 타입 없이 공개 참조를 찾는다. */
+    Optional<ConfigurationItem<?>> find(ConfigurationKind kind,String code);
+
+    /** 정의 종류에 속하는 참조만 조회한다. */
+    Collection<ConfigurationItem<?>> all(ConfigurationKind kind);
+
     /** 다른 모듈의 계산 결과를 가져온다. 아직 계산하지 않았으면 먼저 계산한다. 서로 기다리는 구성이면 조립 오류다. */
     <V> @NonNull V part(Class<V> type);
 

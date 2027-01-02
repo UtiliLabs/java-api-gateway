@@ -43,7 +43,7 @@ public class ResponseController {
     PageResult<ResponseQuery.Row> list(@RequestParam MultiValueMap<String,String> params) { return query.list(params); }
 
     @GetMapping("/response-policies/{kind}/{code}")
-    io.utililabs.jag.policy.PolicyManagement.Detail<@NonNull ResponseSetting> detail(
+    io.utililabs.jag.configuration.ConfigurationPolicyService.Detail<@NonNull ResponseSetting> detail(
             @PathVariable Kind kind,@PathVariable String code) { return service.handler(kind).detail(code); }
 
     @PostMapping("/response-policies/validate")

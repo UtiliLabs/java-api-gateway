@@ -90,6 +90,8 @@ export interface UiPort {
   readonly validations?: import('./contracts/validation').ValidationPort;
   readonly processing?: import('./contracts/communication').ProcessingPort;
   readonly fileLog?:import('./contracts/file-log').FileLogPort;
+  readonly alertGroups?: import('./contracts/alert-group').AlertGroupPort;
+  readonly alertRules?: import('./contracts/alert-rule').AlertRulePort;
   readonly traffic?: import('./contracts/traffic').TrafficPort;
   readonly responses?: import('./contracts/response-policy').ResponsePort;
   readonly assignments?: import('./contracts/assignment').AssignmentPort;

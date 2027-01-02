@@ -1,6 +1,5 @@
 package io.utililabs.jag.policy.communication.management;
 
-import io.utililabs.jag.adapter.*;
 import io.utililabs.jag.configuration.*;
 import io.utililabs.jag.policy.ValueItemDocument;
 import io.utililabs.jag.policy.communication.CommunicationPlans;
@@ -29,7 +28,7 @@ public final class CommunicationOptions {
         return guard.readScoped(CommunicationPolicy.Kind.ASYNC.type().menu()+":edit",actor->{
             var current=authority.operating(actor);
             if ("PROFILE".equals(ref)) {
-                var row=current.find(AdapterDocument.TYPE,adapter).orElseThrow(SafeFailure::missing);
+                var row=current.find(ConfigurationKind.ADAPTER,adapter).orElseThrow(SafeFailure::missing);
                 actor.requireObject(row.type().menu()+":view",row.id());
                 if (!row.document().enabled()) return List.<Option>of();
                 var key=new CommunicationPlans.Channel(row.id(),channel);
@@ -38,10 +37,10 @@ public final class CommunicationOptions {
                         .<Option>map(code->new Option(code,"")).toList();
             }
             if (ref.startsWith("CHANNEL:")) {
-                var item=current.find(AdapterDocument.TYPE,ref.substring("CHANNEL:".length())).orElseThrow(SafeFailure::missing);
+                var item=current.find(ConfigurationKind.ADAPTER,ref.substring("CHANNEL:".length())).orElseThrow(SafeFailure::missing);
                 actor.requireObject(item.type().menu()+":view",item.id());
                 if (!item.document().enabled()) return List.<Option>of();
-                return item.document().channels().stream().filter(c->c instanceof HttpClientChannel && c.enabled())
+                return ConfigurationTopology.adapter(item).channelStream().filter(c->c instanceof ConfigurationTopology.HttpSender && c.enabled())
                         .<Option>map(c->new Option(c.key(),c.name())).filter(o->matches(o,term)).limit(101).toList();
             }
             var kind=switch (ref) {
@@ -53,7 +52,7 @@ public final class CommunicationOptions {
                     && actor.scope(item.type().menu()+":view").allows(item.id()))
                     .filter(item->switch (item.document()) {
                         case ValueItemDocument v -> !v.secret() && "REQUEST".equals(v.direction()) && v.purposes().contains("TRACE_ID");
-                        case AdapterDocument a -> a.channels().stream().anyMatch(c->c instanceof HttpClientChannel && c.enabled());
+                        case ConfigurationTopology.Adapter a -> a.channelStream().anyMatch(c->c instanceof ConfigurationTopology.HttpSender && c.enabled());
                         default -> false;
                     }).<Option>map(item->new Option(item.code(),item.document().name())).filter(o->matches(o,term))
                     .sorted(Comparator.comparing(o->o.code())).limit(101).toList();

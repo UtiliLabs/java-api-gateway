@@ -1,8 +1,7 @@
 package io.utililabs.jag.gateway.core;
 
 import io.utililabs.jag.apicatalog.TradeDocument;
-import io.utililabs.jag.policy.assignment.AssignmentPlan;
-import io.utililabs.jag.policy.response.ResponsePlans.Match;
+import io.utililabs.jag.policy.ResponsePlans.Match;
 import java.util.*;
 
 /** 응답을 쓰기 전 한 번만 정책을 적용한다. 전송이 시작된 뒤에는 상태나 본문을 대체하지 않는다. */
@@ -39,10 +38,10 @@ final class ResponseDelivery {
     static Map<String,List<String>> headers(ExchangeContext context,Match match,Map<String,List<String>> original,
                                             Map<String,List<String>> assigned) {
         var output=assigned;
-        if (match!=null && match.headers()!=null) {
+        if (match!=null) {
             var receipt=context.receipt;
-            var ids=new AssignmentPlan.Identifiers(receipt.correlation(),receipt.flow().value(),receipt.txId().toString());
-            output=match.headers().applyHeaders(assigned,ids,context.plan.receiver().maxHeaderBytes());
+            output=match.apply(assigned,receipt.correlation(),receipt.flow().value(),receipt.txId().toString(),
+                    context.plan.receiver().maxHeaderBytes());
         }
         if (output!=original) {
             requirePreserved(original,output);
@@ -61,7 +60,7 @@ final class ResponseDelivery {
 
     /** 헤더만 바꾸는 경우 null을 반환한다. 정상·파일·부분 응답은 원래 본문을 유지한다. */
     static StepResult replacement(ExchangeContext context,Match match,Map<String,List<String>> headers) {
-        if (match==null || match.renderer()==null || context.status<400
+        if (match==null || !match.replacesBody() || context.status<400
                 || "HEAD".equals(context.receipt.method()) || context.plan.trade().transfer()!=TradeDocument.Transfer.GENERAL)
             return null;
         var output=new TreeMap<String,List<String>>(String.CASE_INSENSITIVE_ORDER);
@@ -71,7 +70,7 @@ final class ResponseDelivery {
                     || key.equals("content-disposition")) return null;
             if (!BODY_HEADERS.contains(key)) output.put(entry.getKey(),entry.getValue());
         }
-        var body=match.renderer().render(context.receipt.correlation());
+        var body=match.render(context.receipt.correlation());
         if (body.length>context.plan.trade().responseBytes()) throw new IllegalArgumentException("오류 본문 상한 초과");
         output.put("Cache-Control",List.of("no-store"));
         output.put("Content-Type",List.of("application/json; charset=UTF-8"));

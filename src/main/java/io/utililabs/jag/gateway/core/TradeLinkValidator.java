@@ -27,7 +27,7 @@ import java.util.Set;
 public final class TradeLinkValidator {
     private static final int MAX_DEPTH = 8;
     private final SnapshotDraft draft;
-    private final io.utililabs.jag.policy.response.ResponsePlans responses;
+    private final io.utililabs.jag.policy.ResponsePlans responses;
     private final List<io.utililabs.jag.configuration.TraceBinding> defaultGids;
     private final Map<HttpServerChannel,RequestTracePlan> traces=new HashMap<>();
     private final Map<HttpServerChannel, SourceNetworks> networks = new HashMap<>();
@@ -35,7 +35,7 @@ public final class TradeLinkValidator {
     /** 스냅샷 준비 작업마다 하나를 생성한다. 다른 후보와 공유하지 않는다. */
     public TradeLinkValidator(SnapshotDraft draft) {
         this.draft = draft;
-        responses=new io.utililabs.jag.policy.response.ResponsePlans(draft);
+        responses=new io.utililabs.jag.policy.ResponsePlans(draft);
         defaultGids=io.utililabs.jag.policy.GidOrderDocument.resolve(draft);
     }
 

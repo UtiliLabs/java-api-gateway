@@ -1,7 +1,5 @@
 package io.utililabs.jag.policy.response.management;
 
-import io.utililabs.jag.adapter.*;
-import io.utililabs.jag.apicatalog.TradeDocument;
 import io.utililabs.jag.audit.AdministrationAudit;
 import io.utililabs.jag.configuration.*;
 import io.utililabs.jag.policy.*;
@@ -29,7 +27,7 @@ public final class ResponseManagement {
         messages=new Handler(ResponseSetting.MESSAGE,submission,audit);
     }
 
-    private final class Handler extends PolicyManagement<@NonNull ResponseSetting> {
+    private final class Handler extends ConfigurationPolicyService<@NonNull ResponseSetting> {
         Handler(ConfigurationType<@NonNull ResponseSetting> type,ConfigurationBatch.Submission submission,AdministrationAudit audit) {
             super(type,"응답 코드",ResponseManagement.this.guard,ResponseManagement.this.authority,
                     ResponseManagement.this.batch,submission,audit);
@@ -40,7 +38,7 @@ public final class ResponseManagement {
     public enum Kind { CODE, MESSAGE }
 
     /** 관리 경계에서 명시적으로 정한 저장 유형을 사용한다. */
-    public PolicyManagement<@NonNull ResponseSetting> handler(Kind kind) {
+    public ConfigurationPolicyService<@NonNull ResponseSetting> handler(Kind kind) {
         return switch (kind) { case CODE -> codes; case MESSAGE -> messages; };
     }
 
@@ -56,10 +54,10 @@ public final class ResponseManagement {
             var snapshot=authority.operating(actor);
             var term=keyword.strip().toLowerCase(Locale.ROOT);
             if (ref==Reference.CHANNEL) {
-                var row=snapshot.find(AdapterDocument.TYPE,adapter).orElseThrow(SafeFailure::missing);
-                actor.requireObject(AdapterDocument.TYPE.menu()+":view",row.id());
+                var row=snapshot.find(ConfigurationKind.ADAPTER,adapter).orElseThrow(SafeFailure::missing);
+                actor.requireObject(row.type().menu()+":view",row.id());
                 if (!row.document().enabled()) return List.<Option>of();
-                return row.document().channels().stream().filter(c->c instanceof HttpClientChannel && c.enabled())
+                return ConfigurationTopology.adapter(row).channelStream().filter(c->c instanceof ConfigurationTopology.HttpSender && c.enabled())
                         .<Option>map(c->new Option(c.key(),c.name())).filter(o->matches(o,term)).limit(101).toList();
             }
             var kind=switch (ref) {
@@ -71,10 +69,10 @@ public final class ResponseManagement {
             return snapshot.items().values().stream().filter(row->row.type().kind()==kind && row.document().enabled()
                             && actor.scope(row.type().menu()+":view").allows(row.id()))
                     .filter(row->switch (row.document()) {
-                        case AdapterDocument doc -> doc.channels().stream().anyMatch(c->c instanceof HttpClientChannel && c.enabled());
+                        case ConfigurationTopology.Adapter doc -> doc.channelStream().anyMatch(c->c instanceof ConfigurationTopology.HttpSender && c.enabled());
                         case AssignmentDocument doc -> doc.direction()==ValueItemDocument.Direction.RESPONSE
                                 && !snapshot.part(AssignmentPlans.Compiled.class).plans().get(row.code()).needsBody();
-                        case TradeDocument _, ErrorMessageDocument _ -> true;
+                        case ConfigurationTopology.Trade _, ErrorMessageDocument _ -> true;
                         default -> false;
                     }).<Option>map(row->new Option(row.code(),row.document().name())).filter(o->matches(o,term))
                     .sorted(Comparator.comparing(o->o.code())).limit(101).toList();

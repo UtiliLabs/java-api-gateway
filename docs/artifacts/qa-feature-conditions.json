@@ -1,5 +1,5 @@
 {
-  "source_sha256": "aff79a66e9103510f67f146005be9b80bd3a6db9bc73372478854d530bf01660",
+  "source_sha256": "9fdbbbc0806c99e662da83eee39d28a47352975f52dd325210374eddccf5b1fe",
   "scope": "원문 조건 위치와 문구 보존. 문단은 검수 시작점이며 복합 문단의 하위 의미/조건별 판정은 미종결. 기존 PASS는 종전 단위 증거만 보존.",
   "features": [
     {
@@ -2033,8 +2033,8 @@
         {
           "id": "OPS-001.P0332",
           "paragraph_1based": 429,
-          "sha256": "2274965e9acb851e407896ab1e8c4ba43926e7fc6c6a207a5ca307d1ef722c8e",
-          "expected": "수신 대상: 그룹 ID·이름·담당자/팀 표시명·사용 여부 및 하나 이상의 Slack/Mattermost 전달 채널. 채널은 HTTPS Webhook, 채널명, 필요한 인증정보로 설정한다. 담당자 표시명은 업무 식별 정보이며 실제 통보는 채널로 발송한다.",
+          "sha256": "ed495948a3787ff19c3f6944df6f90d6143f826b32314da006a065350eb3eda8",
+          "expected": "수신 대상: 그룹 ID·이름·담당자/팀 표시명·사용 여부 및 하나 이상의 관리자 화면 수신자 또는 외부 전달 채널. Slack·Mattermost·일반 Webhook은 승인된 HTTPS 목적지, Email은 SMTP 프로필과 수신 주소를 사용한다. 채널명 외에 주소·인증정보는 보호 입력한다. 외부 채널 미설치 시에도 콘솔 운영이 가능하다. 담당자 표시명은 업무 식별 정보이며 실제 통보는 채널로 발송한다.",
           "state": "UNVERIFIED"
         },
         {
@@ -2054,8 +2054,8 @@
         {
           "id": "OPS-001.P0335",
           "paragraph_1based": 432,
-          "sha256": "4ed5112a07bd48dcb8859f6738744aab4323537b7262230ae97d415aaefaf13e",
-          "expected": "수용 기준  Slack/Mattermost 주소 설정과 시험/실발송, 실패·복구·중복 억제·민감값 미노출·SSRF 방어 검증. 별도 발송 이력 메뉴 없이 안전한 실패 진단 가능.",
+          "sha256": "fd67427e20093a7bfa6fce56ce700c831a7aa21d11f94f3f33a027aa58a038c1",
+          "expected": "수용 기준  Slack·Mattermost·Email·Webhook 주소 설정과 시험/실발송, 실패·복구·중복 억제·민감값 미노출·SSRF 방어 검증. 별도 발송 이력 메뉴 없이 안전한 실패 진단 가능.",
           "state": "UNVERIFIED"
         }
       ],

@@ -76,7 +76,7 @@ export class SpecForm extends React.Component<Props, State> {
       const fields = spec.form || [];
       const values: Values = {};
       for (const f of fields) {
-        const init = typeof f.initial === 'function' ? f.initial(lists) : f.initial;
+        const init = f.initialFromCodes?.(this.context) ?? (typeof f.initial === 'function' ? f.initial(lists) : f.initial);
         const saved = intent === 'copy' && f.resetOnCopy ? undefined : current?.values[f.key];
         values[f.key] = saved ?? init ?? '';
       }

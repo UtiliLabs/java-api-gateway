@@ -5,7 +5,7 @@ import io.utililabs.jag.adapter.HttpServerChannel;
 import io.utililabs.jag.shared.SourceNetworks;
 import io.utililabs.jag.apicatalog.TradeDocument;
 import java.util.UUID;
-import io.utililabs.jag.policy.response.ResponsePlans;
+import io.utililabs.jag.policy.ResponsePlans;
 import io.utililabs.jag.policy.AssignmentPlans;
 import io.utililabs.jag.policy.RequestTracePlan;
 

@@ -8,6 +8,8 @@ interface Props {
   message: string;
   /** 메시지 아래 추가 내용(예: 보존 기간 단축 시 예상 삭제 대상과 확인 체크). 확인 가능 여부는 confirmDisabled로 묶는다. */
   details?: React.ReactNode;
+  /** 여러 입력 칸을 받는 경우 공통 입력 팝업의 폭과 간격을 사용한다. */
+  formLayout?: boolean;
   confirmLabel: string;
   busy?: boolean;
   confirmDisabled?: boolean;
@@ -87,7 +89,7 @@ export class ConfirmDialog extends React.Component<Props> {
     return createPortal(
       <div className="modal-backdrop">
         <div
-          className="modal confirm-modal"
+          className={this.props.formLayout ? 'modal form-dialog' : 'modal confirm-modal'}
           role="alertdialog"
           aria-modal="true"
           aria-label={this.props.title}

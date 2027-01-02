@@ -1,6 +1,5 @@
 package io.utililabs.jag.traffic;
 
-import io.utililabs.jag.adapter.*;
 import io.utililabs.jag.configuration.*;
 import io.utililabs.jag.traffic.TrafficDocument.Scope;
 import java.util.*;
@@ -75,9 +74,9 @@ public final class TrafficPlans implements SnapshotContributor<TrafficPlans.Comp
     // Adapter 전체를 중지하더라도 설정·참조는 유지한다. 재개 시 같은 한도가 적용돼야 한다.
     private static boolean directionMatches(SnapshotDraft draft,TrafficDocument doc) {
         if (doc.scope()!=Scope.ADAPTER && doc.scope()!=Scope.SOURCE) return true;
-        return draft.find(AdapterDocument.TYPE,doc.target()).map(item->item.document().channels().stream()
-                .anyMatch(channel->doc.scope()==Scope.SOURCE?channel instanceof HttpServerChannel:
-                        channel instanceof HttpClientChannel)).orElse(false);
+        return draft.find(ConfigurationKind.ADAPTER,doc.target()).map(item->ConfigurationTopology.adapter(item).channelStream()
+                .anyMatch(channel->doc.scope()==Scope.SOURCE?channel instanceof ConfigurationTopology.HttpReceiver:
+                        channel instanceof ConfigurationTopology.HttpSender)).orElse(false);
     }
 
     // 서로 다른 기간이나 비용 단위는 환산하지 않는다. 공유 잔여는 실행 시 함께 차감한다.

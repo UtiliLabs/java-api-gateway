@@ -46,7 +46,7 @@ public class ValidationController {
     PageResult<ValidationQuery.Row> list(@RequestParam MultiValueMap<String,String> params) { return query.list(params); }
 
     @GetMapping("/value-validation-rules/{code}")
-    io.utililabs.jag.policy.PolicyManagement.Detail<@NonNull ValidationDocument> detail(@PathVariable String code) { return service.detail(code); }
+    io.utililabs.jag.configuration.ConfigurationPolicyService.Detail<@NonNull ValidationDocument> detail(@PathVariable String code) { return service.detail(code); }
 
     @PostMapping("/value-validation-rules/validate")
     ConfigurationBatch.Evidence validate(@RequestBody Input input) { return service.validate(input.change()); }

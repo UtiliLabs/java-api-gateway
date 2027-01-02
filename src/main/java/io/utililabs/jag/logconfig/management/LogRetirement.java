@@ -3,12 +3,11 @@ package io.utililabs.jag.logconfig.management;
 import io.utililabs.jag.audit.AdministrationAudit;
 import io.utililabs.jag.configuration.*;
 import io.utililabs.jag.logconfig.policy.LogPolicy;
-import io.utililabs.jag.policy.PolicyManagement;
 import io.utililabs.jag.shared.*;
 import org.jspecify.annotations.NonNull;
 
 /** 파일 예외만 폐기할 수 있다. 상속으로 돌리는 조작과 설정 자체 폐기는 별개다. */
-public final class LogRetirement extends PolicyManagement<@NonNull LogPolicy> {
+public final class LogRetirement extends ConfigurationPolicyService<@NonNull LogPolicy> {
     private final LogExceptionRule rule;
 
     /** 공통 정책 삭제 절차의 세대·변경 번호·사용처·감사를 재사용한다. */

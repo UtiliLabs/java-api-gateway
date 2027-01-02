@@ -80,7 +80,7 @@ public final class TradeApprovalService implements io.utililabs.jag.configuratio
 
     /** 관리 노드에서 공통 가드와 후보 저장기를 사용한다. */
     public TradeApprovalService(ManagementGuard guard, CandidateAuthority candidates, JdbcClient db,
-                                AdministrationAudit audit, io.utililabs.jag.admin.rbac.AdminAccessQuery access) {
+                                AdministrationAudit audit, io.utililabs.jag.shared.ObjectScopeReader access) {
         this.recheck = new ApprovalRecheck(db, access, candidates);
         this.db = db;
         this.guard = guard;

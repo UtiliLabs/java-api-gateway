@@ -1,4 +1,6 @@
-package io.utililabs.jag.logconfig.policy;
+package io.utililabs.jag.logconfig;
+
+import io.utililabs.jag.logconfig.policy.*;
 
 import io.utililabs.jag.configuration.CodeGroupBinding;
 import io.utililabs.jag.configuration.ConfigurationType;

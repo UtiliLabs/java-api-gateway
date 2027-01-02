@@ -60,7 +60,7 @@ public record ValueSample(String headers,String body,String charset) {
                     if (selector.format()==ValueItemDocument.Format.IDENTITY) state="인증된 요청에서만 확인";
                     else if (input.issue()!=RequestValueReader.Issue.ABSENT) state=input.issue().label;
                     if (input.stop(selector)) break;
-                } else if (io.utililabs.jag.transaction.FlowId.valid(value)) {
+                } else if (io.utililabs.jag.shared.FlowId.valid(value)) {
                     state="일치";
                     matched=value;
                     break;

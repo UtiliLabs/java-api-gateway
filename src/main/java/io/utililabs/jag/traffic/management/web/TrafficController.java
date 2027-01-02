@@ -43,7 +43,7 @@ public class TrafficController {
     PageResult<TrafficQuery.Row> list(@RequestParam MultiValueMap<String,String> params) { return query.list(params); }
 
     @GetMapping("/traffic-policies/{kind}/{code}")
-    io.utililabs.jag.policy.PolicyManagement.Detail<@NonNull TrafficDocument> detail(
+    io.utililabs.jag.configuration.ConfigurationPolicyService.Detail<@NonNull TrafficDocument> detail(
             @PathVariable Kind kind,@PathVariable String code) { return service.handler(kind).detail(code); }
 
     @PostMapping("/traffic-policies/validate")

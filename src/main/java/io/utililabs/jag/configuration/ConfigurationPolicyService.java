@@ -1,11 +1,10 @@
-package io.utililabs.jag.policy;
+package io.utililabs.jag.configuration;
 
 import io.utililabs.jag.audit.*;
-import io.utililabs.jag.configuration.*;
 import io.utililabs.jag.shared.*;
 
 /** 단건 등록은 전용 화면에서 받은 내용만 검증한다. 신청·즉시 승인·동기화는 공통 저장기가 처리한다. */
-public abstract class PolicyManagement<T extends ConfigurationDocument> {
+public abstract class ConfigurationPolicyService<T extends ConfigurationDocument> {
     private final String menu;
     private final String title;
     private final ConfigurationType<T> type;
@@ -16,7 +15,7 @@ public abstract class PolicyManagement<T extends ConfigurationDocument> {
     private final ConfigurationBatch.Submission submission;
 
     /** 업무 모듈이 지정한 형식과 감사 명칭만 사용한다. */
-    protected PolicyManagement(ConfigurationType<T> type,String title,ManagementGuard guard,
+    protected ConfigurationPolicyService(ConfigurationType<T> type,String title,ManagementGuard guard,
             ConfigurationAuthority authority,ConfigurationBatch batch,ConfigurationBatch.Submission submission,AdministrationAudit audit) {
         this.type=type;
         this.menu=type.menu();
@@ -38,6 +37,7 @@ public abstract class PolicyManagement<T extends ConfigurationDocument> {
         return guard.readScoped(menu+":view",actor->{
             var item=authority.latest(actor,type,code);
             var current=authority.operating(actor);
+            checkDetail(actor,current,item.document());
             var active=current.find(type,code);
             return new Detail<>(code,item.revision(),active.map(row->row.revision()).orElse(null),item.document(),
                     actor.scope(menu+":edit").allows(item.id()) && (!type.approval() || actor.scope(menu+":request").allows(item.id())),
@@ -46,6 +46,11 @@ public abstract class PolicyManagement<T extends ConfigurationDocument> {
                     actor.scope(menu+":sync").allows(item.id()),actor.scope(menu+":delete").allows(item.id()),
                     referenced(current,code),authority.impact(actor,item,null));
         });
+    }
+
+    /** 참조 대상을 표시하는 업무는 현재 조회 트랜잭션에서 하위 권한까지 검사한다. */
+    protected void checkDetail(ManagementActor actor,ConfigurationSnapshot current,T document) {
+        // 하위 권한이 없는 경우 상위 객체의 조회 권한으로 충분하다.
     }
 
     private boolean referenced(ConfigurationSnapshot current,String code) {

@@ -67,6 +67,8 @@ export interface FieldSpec {
   /** 입력 묶음 제목. 같은 section끼리 한 묶음으로 보인다. */
   readonly section?: string;
   /** 신규 기본값. */
+  /** 현재 코드에서 신규 등록 기본값을 읽는다. 기존 저장값이 우선한다. */
+  readonly initialFromCodes?: (book: CodeBook) => string;
   readonly initial?: string | ((lists: Lists) => string);
   /** 권한처럼 복사해서는 안 되는 값은 신규 등록의 기본값으로 초기화한다. */
   readonly resetOnCopy?: boolean;

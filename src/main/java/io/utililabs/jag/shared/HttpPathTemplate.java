@@ -1,4 +1,4 @@
-package io.utililabs.jag.apicatalog.routing;
+package io.utililabs.jag.shared;
 
 import static java.util.Objects.requireNonNull;
 import java.util.Set;

@@ -1,7 +1,7 @@
 package io.utililabs.jag.apicatalog;
 
 import org.jspecify.annotations.Nullable;
-import io.utililabs.jag.apicatalog.routing.HttpPathTemplate;
+import io.utililabs.jag.shared.HttpPathTemplate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;

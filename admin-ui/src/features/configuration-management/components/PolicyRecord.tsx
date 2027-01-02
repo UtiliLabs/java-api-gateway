@@ -29,7 +29,7 @@ interface Props<D> extends PolicyProps<Port<D>> {
   initial:D;title:string;subject:string;kind:string|((doc:D)=>string);hideDescription?:boolean;hideName?:boolean;readTrial?:(doc:D)=>boolean;fields:Render<D>;sections:Render<D>;
   invalid?:(doc:D)=>string|undefined;
   fixedStatus?:(doc:D)=>boolean;copyFields?:(doc:D)=>D;restore?:(doc:D)=>D;
-  trial?:(input:Input<D>,disabled:boolean,failure:(e:unknown)=>void)=>React.ReactNode;
+  trial?:(input:Input<D>,disabled:boolean,failure:(e:unknown)=>void,editing:boolean,applied:boolean)=>React.ReactNode;
 }
 
 /** 정책별 편집 필드와 별개로 상세·권한·변경 검증·신청·동기화·삭제의 흐름을 일치시킨다. */
@@ -102,7 +102,7 @@ export function PolicyRecord<D extends Base>({port,id,guard,leave,close,syncItem
       </Section>
       {sections(doc,update,editing,disabled,next=>{set(next);changed();})}
     </form>}
-    {(editing || original?.edit || original && readTrial?.(doc)) && trial?.(input,disabled,failure)}
+    {(editing || original?.edit || original && readTrial?.(doc)) && trial?.(input,disabled,failure,editing,!!original && original.revision===original.appliedRevision)}
     {!editing && original && <Section title="변경·적용 처리">
       <DetailFields fields={[[ '영향 거래',(original.impact.trades.join(', ')||'없음')+(original.impact.more?' 외 추가 대상':'') ]]}/>
       {original.sync && syncItem?.(typeof kind==='string'?kind:kind(doc),original.code,original.revision)}

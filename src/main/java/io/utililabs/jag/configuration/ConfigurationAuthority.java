@@ -62,6 +62,14 @@ public final class ConfigurationAuthority {
         return item;
     }
 
+    /** 고정 ID의 첫 등록과 기존본 편집을 구별한다. 미등록이어도 신규 대상 조회 권한을 확인한다. */
+    public <T extends ConfigurationDocument> java.util.Optional<ConfigurationItem<T>> findLatest(
+            ManagementActor actor,ConfigurationType<T> type,String code) {
+        var item=reader.latest(actor.environment(),type,code);
+        actor.requireObject(type.menu()+":view",item.map(value->value.id()).orElse(null));
+        return item;
+    }
+
     /** 저장 전 검증을 마친 문서의 요약값과 운영 세대다. 저장 권한이나 성공을 뜻하지 않는다. */
     public record Validation(String digest, long generation) {}
 

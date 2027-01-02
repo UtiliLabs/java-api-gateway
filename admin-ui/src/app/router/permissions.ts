@@ -38,7 +38,7 @@ const extraActions: Readonly<Record<string, readonly PermAction[]>> = {
   'menu-management': ['edit'],
   'api-requests': ['approve'],
   'keys-certificates': ['status', 'delete'],
-  notifications: ['status', 'delete'],
+  notifications: ['status', 'delete', 'request', 'approve', 'sync'],
   'service-controls': ['operate', 'delete-draft'],
   apis: ['delete-draft', 'test-real'],
   'transaction-logs': ['recovery', 'request', 'approve'],

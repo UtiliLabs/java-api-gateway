@@ -8,7 +8,7 @@ import java.util.Locale;
 /** 송신 자원은 통신 설정별로 격리한다. 제한 시간은 밀리초, 연결 상한은 대상 서버 한 대 기준이다. */
 public record HttpClientChannel(String key, String name, boolean enabled, Balance balance,
                                 int connectMillis, int readMillis, int totalMillis, int poolWaitMillis,
-                                int connectionsPerServer, List<Endpoint> endpoints) implements AdapterDocument.Channel {
+                                int connectionsPerServer, List<Endpoint> endpoints) implements AdapterDocument.Channel, io.utililabs.jag.configuration.ConfigurationTopology.HttpSender {
     /** TARGET_BALANCE 공통 코드와 같은 값이다. */
     public enum Balance { ROUND_ROBIN, FAILOVER }
 

@@ -17,10 +17,6 @@ import io.utililabs.jag.configuration.CodeGroupBinding;
 import io.utililabs.jag.configuration.ConfigurationAdminConfiguration;
 import io.utililabs.jag.configuration.DeploymentEnvironment;
 import org.springframework.context.annotation.Bean;
-import io.utililabs.jag.policy.response.ResponseSetting;
-import io.utililabs.jag.traffic.TrafficDocument;
-import io.utililabs.jag.traffic.management.TrafficImportRule;
-import io.utililabs.jag.policy.response.management.ResponseImportRule;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
@@ -32,48 +28,13 @@ import org.springframework.core.env.Environment;
 @Import({AuditModuleConfiguration.class, AdminModuleConfiguration.class, ConfigurationAdminConfiguration.class,
         ApprovalModuleConfiguration.class, AdapterManagementConfiguration.class, io.utililabs.jag.oauth.PolicyManagementConfiguration.class, TransferModuleConfiguration.class, TradeImportRule.class,
         io.utililabs.jag.apicatalog.TradeWorkbookTemplate.class,
-        io.utililabs.jag.policy.extraction.management.GidOrderManagement.class,
-        io.utililabs.jag.policy.extraction.management.web.GidOrderController.class,
-        io.utililabs.jag.policy.extraction.management.ValueItemQuery.class,
-        io.utililabs.jag.policy.extraction.management.ValueItemManagement.class,
-        io.utililabs.jag.policy.extraction.management.web.ValueItemController.class,
-        io.utililabs.jag.policy.extraction.management.ValueItemWorkbookTemplate.class,
-        io.utililabs.jag.policy.extraction.management.ValueItemImportRule.class,
-        io.utililabs.jag.policy.validation.management.ValidationQuery.class,
-        io.utililabs.jag.policy.assignment.management.AssignmentQuery.class,
-        io.utililabs.jag.policy.validation.management.ValidationManagement.class,
-        io.utililabs.jag.policy.assignment.management.AssignmentManagement.class,
-        io.utililabs.jag.policy.validation.management.web.ValidationController.class,
-        io.utililabs.jag.policy.assignment.management.web.AssignmentController.class,
-        io.utililabs.jag.policy.validation.management.ValidationWorkbookTemplate.class,
-        io.utililabs.jag.policy.assignment.management.AssignmentWorkbookTemplate.class,
-        io.utililabs.jag.policy.validation.management.ValidationImportRule.class,
-        io.utililabs.jag.policy.communication.management.CommunicationManagementConfiguration.class,
-        io.utililabs.jag.logconfig.management.LogManagementConfiguration.class,
-        io.utililabs.jag.traffic.management.TrafficQuery.class,
-        io.utililabs.jag.traffic.management.TrafficManagement.class,
-        io.utililabs.jag.traffic.management.web.TrafficController.class,
-        io.utililabs.jag.traffic.management.TrafficWorkbookTemplate.class,
-        io.utililabs.jag.policy.response.management.ResponseQuery.class,
-        io.utililabs.jag.policy.response.management.ResponseManagement.class,
-        io.utililabs.jag.policy.response.management.web.ResponseController.class,
-        io.utililabs.jag.policy.response.management.ResponseWorkbookTemplate.class,
-        io.utililabs.jag.policy.assignment.management.AssignmentImportRule.class,
+        io.utililabs.jag.traffic.TrafficAdminConfiguration.class,
+        io.utililabs.jag.policy.ResponseAdminConfiguration.class,
+        io.utililabs.jag.logconfig.LogManagementConfiguration.class,
+        io.utililabs.jag.notification.AlertManagementConfiguration.class,
         io.utililabs.jag.operations.OperationsManagementConfiguration.class})
 class AdminNodeConfiguration {
     /** 환경 코드는 설치할 때 정한 값과 같아야 한다. 생략하거나 잘못 적으면 기동을 멈춘다. */
-    @Bean
-    TrafficImportRule trafficPolicyInput() { return new TrafficImportRule(TrafficDocument.POLICY); }
-
-    @Bean
-    TrafficImportRule capacityGroupInput() { return new TrafficImportRule(TrafficDocument.GROUP); }
-
-    @Bean
-    ResponseImportRule responseCodeInput() { return new ResponseImportRule(ResponseSetting.CODE); }
-
-    @Bean
-    ResponseImportRule responseMessageInput() { return new ResponseImportRule(ResponseSetting.MESSAGE); }
-
     @Bean
     AdminModuleSettings adminModuleSettings(Environment env) {
         var modules = FeatureModule.configured(env);

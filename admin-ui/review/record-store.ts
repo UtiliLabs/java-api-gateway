@@ -1,5 +1,5 @@
 import {manualRun} from '../src/app/router/menus/execution/manual-run';
-import {codeName} from '../src/shared/codes/built-in-codes';
+import {codeName, builtInCodes} from '../src/shared/codes/built-in-codes';
 import {excelLimits} from './excel-limits';
 import {executionAct, executionRow, executionValues, importCalendar} from './execution-store';
 import {readWorkbook} from './xlsx-reader';
@@ -98,11 +98,14 @@ export function createRecordStore(
     return s;
   };
   /** 목록 행에서 양식 값을 만든다(열 위치가 정해진 필드 + 행에서 유추한 값 + 보조 저장값). */
+  const seedCodes: CodeBook = Object.fromEntries(Object.entries(builtInCodes).map(([key, rows]) =>
+    [key, rows.map(([code, name]) => ({code, name}))]));
   const valuesOf = (screen: string, r: Row): Values => {
     const v: Values = {};
     const l = lists();
     for (const f of spec(screen).form || []) {
       if (f.column !== undefined) v[f.key] = r[f.column] || '';
+      else if (f.initialFromCodes) v[f.key] = f.initialFromCodes(seedCodes);
       else if (f.initial !== undefined) v[f.key] = typeof f.initial === 'function' ? f.initial(l) : f.initial;
     }
     const enabled = r.find(c => c === '사용' || c === '미사용');
@@ -611,13 +614,19 @@ export function createRecordStore(
         case 'communication-policies:validate':
           return {message: '정책 검증 통과', result: [['참조 거래', '3건'], ['상한 충돌', '없음'], ['재시도와 결과 불명', '재시도 0회 · 안전']]};
         case 'notifications:condition-test': {
-          const hit = Number(input.sample) >= 3;
+          const rule = valuesOf(screen, r);
+          const field = spec(screen).form?.find(f => f.key === 'threshold');
+          const numeric = field?.when?.(rule);
+          const actual = Number(input.sample);
+          const threshold = Number(rule.threshold);
+          const hit = rule.enabled === '사용' && (numeric
+            ? rule.event === '인증서 만료 임박' ? actual <= threshold : actual >= threshold
+            : actual > 0);
           return {message: hit ? '조건 충족 · 발송 대상입니다(실제 발송 없음).' : '조건 미충족 · 발송하지 않습니다.', tone: hit ? 'warning' : 'success'};
         }
         case 'notifications:send-test':
-          return {message: `${r[3]} 채널로 시험 메시지를 보냈습니다.`, result: [['채널', 'Slack #jag-ops'], ['결과', '전송 성공'], ['처리시간', '312ms']]};
         case 'notification-recipients:send-test':
-          return {message: `${r[1]} 채널로 시험 메시지를 보냈습니다.`, result: [['채널', r[3]], ['결과', '전송 성공'], ['처리시간', '298ms']]};
+          return {message: '검토 화면에서는 실제 발송하지 않습니다.', tone: 'warning'};
         case 'notification-recipients:retire': {
           const used = table('notifications').filter(x => x[3] === r[1]).map(x => x[0]);
           if (used.length) throw new RecordPortError(409, `발송 규칙 ${used.join(', ')}이(가) 이 그룹을 참조합니다. 규칙의 수신 그룹을 먼저 바꾸세요.`);

@@ -52,7 +52,7 @@ public final class DefaultExchangeEngine {
             var trace = TransactionContext.received(id, node.identity().name());
             var receipt = new DispatchLedger.Receipt(TimeOrderedId.next(), id, arrival.at(), arrival.method(),
                     environment, snapshot.release(), snapshot.generation(), plan == null ? null : route(snapshot, plan),
-                    null, io.utililabs.jag.transaction.FlowId.start(null,null,issued.gid()), null);
+                    null, io.utililabs.jag.shared.FlowId.start(null,null,issued.gid()), null);
             var context = new ExchangeContext(reservation, arrival.startedNanos(), plan, receipt, trace);
             // 접수 세대의 풀 수명만 확보한다. 인증 전에는 연결하지 않으며 전환 후에도 다른 풀을 빌리지 않는다.
             if (plan != null && plan.available())
@@ -161,8 +161,8 @@ public final class DefaultExchangeEngine {
         var mapping=context.plan.responses().target(context.targetStatus);
         if (mapping!=null) {
             context.responsePolicyVersion=mapping.version();
-            context.status=mapping.mapping().status();
-            if (context.status>=400) context.error=mapping.mapping().internal();
+            context.status=mapping.status();
+            if (context.status>=400) context.error=mapping.internal();
         }
         context.response = new BoundedBodyStream(target.body(), target.length(), context.plan.trade().responseBytes(), context.deadline);
         var check=context.plan.responseCheck();

@@ -16,11 +16,15 @@ public record ConfigurationChange<T extends ConfigurationDocument>(Configuration
     /** 삭제는 기존 대상에만 할 수 있다. */
     public ConfigurationChange {
         Objects.requireNonNull(type);
+        secret=secret==null?null:secret.clone();
         Objects.requireNonNull(code);
         if (revision == null && document == null) {
             throw new IllegalArgumentException("삭제할 대상의 변경 번호가 필요합니다.");
         }
     }
+
+    /** 검증한 보호 값이 저장 전에 바뀌지 않게 한다. */
+    @Override public byte[] secret() { return secret==null?null:secret.clone(); }
 
     /** 등록·수정 경로에서 삭제 요청을 저장하기 전에 차단한다. */
     public @NonNull T requiredDocument() {

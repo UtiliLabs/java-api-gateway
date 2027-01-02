@@ -13,6 +13,8 @@ import java.util.function.Function;
 public interface ListReport<T> {
     /** 서버가 소유한 메뉴 권한 키의 접두사다. */
     String menu();
+    /** 동일 메뉴 안의 별도 목록을 구분한다. 권한은 항상 소유 메뉴에서 판정한다. */
+    default String reportId() { return menu(); }
     /** 엑셀 시트의 이름으로 사용할 한글 메뉴명이다. */
     String title();
     /** 개인정보나 감사 내역처럼 사유를 필수로 받는 메뉴인지 결정한다. */

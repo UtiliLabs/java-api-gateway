@@ -25,10 +25,10 @@ class JournalStoreTest {
         var json=tools.jackson.databind.json.JsonMapper.shared();
         var flow=requireNonNull(json.readValue("""
                 {"value":"EXT-23","source":"SRC_HEADER"}
-                """,io.utililabs.jag.transaction.FlowId.class));
+                """,io.utililabs.jag.shared.FlowId.class));
         assertEquals("EXT-23",flow.value());
         var retained=flow.inherited();
-        assertEquals(retained,io.utililabs.jag.transaction.FlowId.start(retained,null,"unused"));
+        assertEquals(retained,io.utililabs.jag.shared.FlowId.start(retained,null,"unused"));
         assertTrue(retained.retained());
         assertEquals(json.readTree("""
                 {"value":"EXT-23"}
@@ -60,8 +60,8 @@ class JournalStoreTest {
             var now = Instant.now();
             var receipt = new DispatchLedger.Receipt(UUID.randomUUID(), "20261213002955123-JAG-01-00001",
                     now, "GET", "TEST", snapshot, generation, route)
-                    .withFlow(new io.utililabs.jag.transaction.FlowId("G".repeat(100)),
-                            new io.utililabs.jag.transaction.TraceInfo("E".repeat(100),"한".repeat(100),null,null,null,null));
+                    .withFlow(new io.utililabs.jag.shared.FlowId("G".repeat(100)),
+                            new io.utililabs.jag.shared.TraceInfo("E".repeat(100),"한".repeat(100),null,null,null,null));
             var other = new DispatchLedger.Receipt(UUID.randomUUID(), "it2", now, "GET", "TEST", snapshot, generation, null);
             var attempt = new DispatchLedger.Attempt(UUID.randomUUID(), 1, UUID.randomUUID(), now);
             var start = new JournalRecord(1, node, "test1", boot, 1, JournalRecord.Kind.CONFIRM, receipt, attempt, null);

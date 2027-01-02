@@ -12,7 +12,9 @@ public enum ProtectionPurpose {
     /** 관리자 계정의 개인정보 */
     ADMIN_PRIVACY("jag-admin-pii", "AES"),
     /** 개인정보를 정확히 일치하는 값으로 찾는 색인 */
-    ADMIN_INDEX("jag-admin-index", "HmacSHA256");
+    ADMIN_INDEX("jag-admin-index", "HmacSHA256"),
+    /** 알림 채널의 전달 주소 및 인증정보 전용이다. */
+    ALERT("jag-alert", "AES");
 
     private final String alias;
     private final String algorithm;

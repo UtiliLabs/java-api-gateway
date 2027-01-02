@@ -28,7 +28,8 @@ public final class LogWorkbookTemplate implements SettingsTemplate<@NonNull LogP
     private final Kind kind;
     private final LogExceptionQuery query;
 
-    LogWorkbookTemplate(Kind kind,LogExceptionQuery query) { this.kind=kind;this.query=query; }
+    /** 로그 종류에 맞는 예외 양식과 검색 조건을 함께 조립한다. */
+    public LogWorkbookTemplate(Kind kind,LogExceptionQuery query) { this.kind=kind;this.query=query; }
 
     @Override public ConfigurationType<@NonNull LogPolicy> type() { return LogPolicy.TYPE; }
     @Override public String workbookId() { return kind==Kind.DB ? type().menu() : "log-settings-file"; }

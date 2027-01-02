@@ -31,6 +31,7 @@ public record ActionApproval(boolean required, boolean instant) {
         var difference = db.sql("""
                 SELECT b.version_id IS NOT NULL AND (v.document->'enabled') IS DISTINCT FROM (b.document->'enabled'),
                        (v.document - 'enabled') IS DISTINCT FROM (b.document - 'enabled')
+                           OR v.secret_cipher IS DISTINCT FROM b.secret_cipher
                   FROM config_version v JOIN config_object o ON o.object_id=v.object_id
                   LEFT JOIN config_version b ON b.version_id=o.current_version_id AND b.object_id=o.object_id
                  WHERE v.version_id=:version AND o.object_id=:object

@@ -1,8 +1,8 @@
 package io.utililabs.jag.apicatalog;
 
 import org.jspecify.annotations.NonNull;
-import io.utililabs.jag.apicatalog.routing.HttpPathTemplate;
-import io.utililabs.jag.configuration.ConfigurationDocument;
+import io.utililabs.jag.shared.HttpPathTemplate;
+import io.utililabs.jag.configuration.ConfigurationTopology;
 import io.utililabs.jag.configuration.ConfigurationKind;
 import io.utililabs.jag.configuration.ConfigurationLink;
 import io.utililabs.jag.configuration.ConfigurationType;
@@ -20,7 +20,7 @@ public record TradeDocument(String name, boolean enabled, List<ChannelRef> sourc
                             @JsonInclude(JsonInclude.Include.NON_NULL) String requestValidation,
                             @JsonInclude(JsonInclude.Include.NON_NULL) String responseValidation,
                             @JsonInclude(JsonInclude.Include.NON_NULL) String requestAssignment,
-                            @JsonInclude(JsonInclude.Include.NON_NULL) String responseAssignment) implements ConfigurationDocument {
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String responseAssignment) implements ConfigurationTopology.Trade {
     /** 값 설정이 없는 기존 거래의 승인 해시를 유지한다. */
     public TradeDocument(String name,boolean enabled,List<ChannelRef> sources,ChannelRef target,
                          String inboundPath,Set<String> methods,String targetPath,Transfer transfer,
@@ -50,7 +50,7 @@ public record TradeDocument(String name, boolean enabled, List<ChannelRef> sourc
             new ConfigurationType<>(ConfigurationKind.TRADE, "apis", TradeDocument.class, 1, true, true);
 
     /** 업무 Adapter ID와 그 안에서 유지되는 통신 설정 키다. */
-    public record ChannelRef(String adapter, String channel) {
+    public record ChannelRef(String adapter, String channel) implements ConfigurationTopology.Link {
         /** 첫 번째 통신 설정으로 암묵적으로 대체하지 않는다. */
         public ChannelRef {
             if (adapter.isBlank() || channel.isBlank()) throw new IllegalArgumentException("통신 설정을 지정하세요.");

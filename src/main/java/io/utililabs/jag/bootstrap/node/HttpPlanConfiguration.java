@@ -5,8 +5,6 @@ import io.utililabs.jag.adapter.AdapterDocument;
 import io.utililabs.jag.traffic.TrafficDocument;
 import io.utililabs.jag.traffic.TrafficLimits;
 import io.utililabs.jag.policy.ValueItemDocument;
-import io.utililabs.jag.policy.response.ResponseDocument;
-import io.utililabs.jag.policy.response.ResponseSetting;
 import io.utililabs.jag.policy.AssignmentDocument;
 import io.utililabs.jag.policy.ValidationDocument;
 import io.utililabs.jag.policy.ValidationPlans;
@@ -25,8 +23,9 @@ import org.springframework.context.annotation.Configuration;
 /** 관리 전용 인스턴스에서도 거래 저장 전에 같은 문서를 검증한다. 소켓·풀·처리 스레드는 만들지 않는다. */
 @Configuration(proxyBeanMethods = false)
 @org.springframework.context.annotation.Import({io.utililabs.jag.oauth.PolicyConfiguration.class,
-        io.utililabs.jag.policy.communication.CommunicationConfiguration.class,
-        io.utililabs.jag.logconfig.policy.LogPolicyConfiguration.class})
+        io.utililabs.jag.policy.PolicyPlanConfiguration.class,
+        io.utililabs.jag.logconfig.LogPolicyConfiguration.class,
+        io.utililabs.jag.notification.AlertConfiguration.class})
 class HttpPlanConfiguration {
     @Bean
     ConfigurationType<@NonNull TrafficDocument> trafficPolicyType() { return TrafficDocument.POLICY; }
@@ -47,21 +46,6 @@ class HttpPlanConfiguration {
 
     @Bean
     CodeGroupBinding trafficOverflow() { return CodeGroupBinding.of("OVERFLOW_ACTION",TrafficLimits.Overflow.class); }
-
-    @Bean
-    ConfigurationType<@NonNull ResponseSetting> responsePolicyType() {
-        return ResponseSetting.CODE;
-    }
-
-    @Bean
-    ConfigurationType<@NonNull ResponseSetting> errorMessageType() {
-        return ResponseSetting.MESSAGE;
-    }
-
-    @Bean
-    CodeGroupBinding errorStages() {
-        return CodeGroupBinding.of("ERROR_STAGE",ResponseDocument.Stage.class);
-    }
 
     @Bean
     ConfigurationType<@NonNull AssignmentDocument> assignmentType() { return AssignmentDocument.TYPE; }

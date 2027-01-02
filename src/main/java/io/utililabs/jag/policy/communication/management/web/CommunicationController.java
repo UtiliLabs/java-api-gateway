@@ -45,7 +45,7 @@ public class CommunicationController {
     PageResult<CommunicationQuery.Row> list(@RequestParam MultiValueMap<String,String> params) { return query.list(params); }
 
     @GetMapping("/processing-policies/{kind}/{code}")
-    io.utililabs.jag.policy.PolicyManagement.Detail<@NonNull CommunicationPolicy> detail(
+    io.utililabs.jag.configuration.ConfigurationPolicyService.Detail<@NonNull CommunicationPolicy> detail(
             @PathVariable Kind kind,@PathVariable String code) { return service.handler(kind).detail(code); }
 
     @PostMapping("/processing-policies/validate")

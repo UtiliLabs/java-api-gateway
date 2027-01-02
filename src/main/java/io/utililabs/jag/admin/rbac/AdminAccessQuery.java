@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * 관리자의 유효한 권한 그룹과 실효 권한을 계산한다. 같은 권한 키를 한 그룹이라도 거부하면 허용보다 거부가 우선한다.
  * 요청 트랜잭션 안에서 매번 DB를 읽고 결과를 보관하지 않으므로 회수한 권한이 다음 요청부터 바로 반영된다.
  */
-public final class AdminAccessQuery {
+public final class AdminAccessQuery implements io.utililabs.jag.shared.ObjectScopeReader {
     private static final String MEMBERSHIP = """
               FROM admin_user_role ur JOIN admin_role r ON r.role_id = ur.role_id
              WHERE ur.user_id = :user AND r.environment = :env AND r.enabled AND r.state = 'ACTIVE'

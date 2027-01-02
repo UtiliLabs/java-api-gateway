@@ -1,6 +1,6 @@
 package io.utililabs.jag.approval.request;
 
-import io.utililabs.jag.admin.rbac.AdminAccessQuery;
+import io.utililabs.jag.shared.ObjectScopeReader;
 import io.utililabs.jag.configuration.ActionApproval;
 import io.utililabs.jag.configuration.CandidateAuthority;
 import io.utililabs.jag.shared.ObjectAccess;
@@ -16,11 +16,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 final class ApprovalRecheck {
     private static final ObjectAccess NONE = new ObjectAccess(false, Set.of());
     private final JdbcClient db;
-    private final AdminAccessQuery access;
+    private final ObjectScopeReader access;
 
     private final CandidateAuthority candidates;
 
-    ApprovalRecheck(JdbcClient db, AdminAccessQuery access, CandidateAuthority candidates) {
+    ApprovalRecheck(JdbcClient db, ObjectScopeReader access, CandidateAuthority candidates) {
         this.candidates = candidates;
         this.db = db;
         this.access = access;

@@ -1,5 +1,8 @@
 package io.utililabs.jag.transaction;
 
+import io.utililabs.jag.shared.FlowId;
+import io.utililabs.jag.shared.TraceInfo;
+
 import java.io.IOException;
 import java.time.Instant;
 import java.util.UUID;

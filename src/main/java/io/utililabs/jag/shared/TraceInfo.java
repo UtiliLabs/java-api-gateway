@@ -1,4 +1,4 @@
-package io.utililabs.jag.transaction;
+package io.utililabs.jag.shared;
 
 /** 저장 정책이 이미 적용된 선택 정보다. 원문을 진단 로그에 남기지 않으며 초과값·제어문자는 부분 저장하지 않는다. */
 public record TraceInfo(String eid,String info1,String info2,String info3,String info4,String info5) {

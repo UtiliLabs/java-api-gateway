@@ -54,7 +54,7 @@ ROOT/
 |---|---|---|
 | `bootstrap` | Spring 구성, lifecycle·조립; 제품 진입점은 루트에 단일 배치, 업무 로직 없음 | D01/D02 |
 | `shared` | 업무에 독립적인 오류·검증·공통 DTO·시간·상관 식별자·Excel 기반; 도메인 역참조 금지 | D01/D02 |
-| `configuration` | 권위 설정 객체·version/참조, 검증/스냅샷, 활성 release와 노드 적용 계약 | D02/D06/D10 |
+| `configuration` | 권위 설정 객체·version/참조, 검증/스냅샷, 활성 release와 노드 적용 계약. ConfigurationTopology는 거래와 통신 설정 참조, ConfigurationPolicyService는 단건 설정 편집의 공통 진입점 | D02/D06/D10 |
 | `admin` | 관리자 계정·세션/MFA·권한 그룹/데이터 범위·메뉴/내 계정; `identity`, `rbac`, `menu` | D02/D11 |
 | `adapter` | SRC/TGT/Endpoint·Connector·HTTP 클라이언트·TLS·연결 시험; `source`, `target`, `transport` | D03 |
 | `gateway` | 업무 요청 수명주기, context/deadline·중계 조립·원본/streaming·단회 종료; 도메인 권위 상태 재구현 금지 | D03/D04/D06/D07/D08/D09 |
@@ -102,7 +102,7 @@ ROOT/
 
 | 대상 | 규칙과 예시(설계용 파일명, 미생성) |
 |---|---|
-| package | 소문자 영문 단일 단어 또는 붙여 쓴 의미 있는 단어, 예약어·한글·숫자 버전 금지. `apicatalog.routing`, `policy.extraction` |
+| package | 소문자 영문 단일 단어 또는 붙여 쓴 의미 있는 단어, 예약어·한글·숫자 버전 금지. `notification.rule`, `policy.extraction` |
 | 파일/클래스 | `UpperCamelCase.java`, public 최상위 타입 하나와 파일명 일치. `ApiDefinitionController.java`, `ApiDefinitionService.java`, `ApiRouteMatcher.java` |
 | DTO/명령/조회 | `CreateApiRequest`, `ApiDetailResponse`, `CreateApiCommand`, `ApiSearchQuery`; 경계별 필요한 타입만 사용. 공통 field/action 계약과 불일치하는 중복 DTO 금지 |
 | persistence | `ApiDefinitionRepository`(소유 port), `JdbcApiDefinitionRepository`(구현) 등 실제 책임으로 명명. 승인된 접근 기술만 사용; 새 ORM 의존 임의 도입 금지 |

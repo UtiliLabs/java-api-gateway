@@ -90,6 +90,11 @@ public final class ConfigurationSnapshot {
         return values;
     }
 
+    /** 설정 타입을 소유하지 않은 모듈은 공통 참조 계약만 사용한다. */
+    public Collection<ConfigurationItem<?>> all(ConfigurationKind kind) {
+        return codes.getOrDefault(kind,Map.of()).values();
+    }
+
     /** 전체 항목이다. 다음 구성을 만들 때 바뀌지 않은 항목을 다시 읽지 않으려고 쓴다. */
     public Map<UUID, ConfigurationItem<?>> items() {
         return items;

@@ -1,8 +1,6 @@
 package io.utililabs.jag.policy.communication;
 
 import io.utililabs.jag.configuration.*;
-import io.utililabs.jag.adapter.AdapterDocument;
-import io.utililabs.jag.adapter.HttpClientChannel;
 import io.utililabs.jag.policy.ValueItemDocument;
 import io.utililabs.jag.shared.RelayHeaderPolicy;
 import java.util.*;
@@ -14,7 +12,7 @@ public final class CommunicationPlans implements SnapshotContributor<Communicati
     @FunctionalInterface
     public interface CallbackAuthority {
         /** 해당 채널에서 백그라운드 전달에 쓸 수 있는 프로필일 때만 허용한다. */
-        Set<String> profiles(SnapshotDraft draft,ConfigurationItem<@NonNull AdapterDocument> adapter,HttpClientChannel channel);
+        Set<String> profiles(SnapshotDraft draft,ConfigurationItem<?> adapter,ConfigurationTopology.HttpSender channel);
     }
 
     private final List<CallbackAuthority> authorities;
@@ -39,8 +37,8 @@ public final class CommunicationPlans implements SnapshotContributor<Communicati
     @Override public Compiled contribute(SnapshotDraft draft) {
         var versions=new HashMap<UUID,CommunicationPolicy>();
         var profiles=new HashMap<Channel,Set<String>>();
-        for (var adapter:draft.all(AdapterDocument.TYPE)) for (var entry:adapter.document().channels()) {
-            if (!(entry instanceof HttpClientChannel channel) || !channel.enabled()) continue;
+        for (var adapter:draft.all(ConfigurationKind.ADAPTER)) for (var entry:ConfigurationTopology.adapter(adapter).channels()) {
+            if (!(entry instanceof ConfigurationTopology.HttpSender channel) || !channel.enabled()) continue;
             for (var source:authorities) {
                 var names=source.profiles(draft,adapter,channel);
                 if (!names.isEmpty()) profiles.computeIfAbsent(new Channel(adapter.id(),channel.key()),_->new TreeSet<>()).addAll(names);
@@ -70,7 +68,7 @@ public final class CommunicationPlans implements SnapshotContributor<Communicati
     }
 
     private static boolean available(SnapshotDraft draft,Map<Channel,Set<String>> profiles,AsyncPolicy.Callback callback) {
-        var adapter=draft.find(AdapterDocument.TYPE,callback.adapter()).orElse(null);
+        var adapter=draft.find(ConfigurationKind.ADAPTER,callback.adapter()).orElse(null);
         return adapter!=null && profiles.getOrDefault(new Channel(adapter.id(),callback.channel()),Set.of())
                 .contains(callback.authentication());
     }

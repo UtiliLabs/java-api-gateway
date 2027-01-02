@@ -76,7 +76,7 @@ export function ReferencePicker({
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setOpen(true);
-      setActive(a => Math.min(a + 1, shown.length - 1));
+      setActive(a => Math.max(0, Math.min(a + 1, shown.length - 1)));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
       setActive(a => Math.max(a - 1, 0));
@@ -101,8 +101,8 @@ export function ReferencePicker({
     setOpen(false);
   };
   const single = !multiple && picked[0];
-  // 단일 값이 후보에 없는 글자(미확정)면 확정 표시 대신 입력란에 그대로 보이고 경고한다.
-  const unconfirmed = !multiple && !!single && !options.includes(single);
+  // 원격 검색 결과는 일부다. 기존 선택이 첫 페이지에 없어도 유효하며 직접 입력한 미확정 문구는 query로 구분한다.
+  const unconfirmed = !onSearch && !multiple && !!single && !options.includes(single);
   const pending = !open && (!!query.trim() || unconfirmed);
   return (
     <div className={'ref-picker' + (invalid ? ' invalid' : '') + (disabled ? ' disabled' : '')} ref={box}>

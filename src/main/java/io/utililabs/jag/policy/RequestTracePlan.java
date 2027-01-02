@@ -1,9 +1,9 @@
 package io.utililabs.jag.policy;
 
 import io.utililabs.jag.configuration.*;
-import io.utililabs.jag.transaction.FlowId;
+import io.utililabs.jag.shared.FlowId;
 import io.utililabs.jag.policy.assignment.AssignmentPlan;
-import io.utililabs.jag.transaction.TraceInfo;
+import io.utililabs.jag.shared.TraceInfo;
 import java.util.*;
 
 /** 승인된 수신 설정 하나에 연결된 불변 추출 계획이다. 거래 실행 중에는 DB를 읽거나 경로를 컴파일하지 않는다. */

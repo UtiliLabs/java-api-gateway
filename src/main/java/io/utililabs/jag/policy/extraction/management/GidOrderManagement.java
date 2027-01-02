@@ -1,7 +1,6 @@
 package io.utililabs.jag.policy.extraction.management;
 
 import io.utililabs.jag.configuration.*;
-import io.utililabs.jag.configuration.revision.ReleaseReader;
 import io.utililabs.jag.policy.GidOrderDocument;
 import io.utililabs.jag.policy.ValueItemDocument;
 import io.utililabs.jag.policy.ValueSample;
@@ -13,16 +12,14 @@ import org.jspecify.annotations.NonNull;
 public final class GidOrderManagement implements ConfigurationImportRule<@NonNull GidOrderDocument> {
     private static final String MENU=GidOrderDocument.TYPE.menu();
     private final ManagementGuard guard;
-    private final ReleaseReader reader;
     private final ConfigurationAuthority authority;
     private final ConfigurationBatch batch;
     private final ConfigurationBatch.Submission submission;
 
     /** 기존 저장·결재·동기화 트랜잭션을 사용한다. */
-    public GidOrderManagement(ManagementGuard guard,ReleaseReader reader,ConfigurationAuthority authority,
+    public GidOrderManagement(ManagementGuard guard,ConfigurationAuthority authority,
                               ConfigurationBatch batch,ConfigurationBatch.Submission submission) {
         this.guard=guard;
-        this.reader=reader;
         this.authority=authority;
         this.batch=batch;
         this.submission=submission;
@@ -58,7 +55,7 @@ public final class GidOrderManagement implements ConfigurationImportRule<@NonNul
     public Detail detail() {
         return guard.readScoped(MENU+":view",actor->{
             var active=authority.operating(actor);
-            var latest=reader.latest(actor.environment(),type(),TraceBinding.DEFAULT_ORDER).orElse(null);
+            var latest=authority.findLatest(actor,type(),TraceBinding.DEFAULT_ORDER).orElse(null);
             var id=latest==null?null:latest.id();
             actor.requireObject(MENU+":view",id);
             var order=latest==null?new GidOrderDocument(List.of()):latest.document();

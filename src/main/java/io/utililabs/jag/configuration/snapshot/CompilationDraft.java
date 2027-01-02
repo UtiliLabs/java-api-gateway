@@ -52,6 +52,14 @@ final class CompilationDraft implements SnapshotDraft {
         return next.find(type, code);
     }
 
+    @Override public Optional<ConfigurationItem<?>> find(ConfigurationKind kind,String code) {
+        return next.find(kind,code);
+    }
+
+    @Override public Collection<ConfigurationItem<?>> all(ConfigurationKind kind) {
+        return next.all(kind);
+    }
+
     @Override
     public <V> @NonNull V part(Class<V> type) {
         Object value = parts.get(type);

@@ -1,10 +1,7 @@
-package io.utililabs.jag.policy.response;
+package io.utililabs.jag.policy;
 
-import io.utililabs.jag.adapter.AdapterDocument;
-import io.utililabs.jag.adapter.HttpClientChannel;
-import io.utililabs.jag.apicatalog.TradeDocument;
 import io.utililabs.jag.configuration.*;
-import io.utililabs.jag.policy.*;
+import io.utililabs.jag.policy.response.*;
 import io.utililabs.jag.policy.response.ResponseDocument.*;
 import java.util.*;
 
@@ -15,7 +12,22 @@ public final class ResponsePlans {
 
     /** 원본 상태로 선택한 한 행과 그 행이 참조한 같은 세대의 자원이다. */
     public record Match(UUID version,Mapping mapping,ErrorMessageDocument.Renderer renderer,
-                        String language,AssignmentPlans.Bound headers) {}
+                        String language,AssignmentPlans.Bound headers) {
+        /** 대상 응답에 적용할 최종 HTTP 상태다. */
+        public int status() { return mapping.status(); }
+        /** 거래 오류를 식별하는 내부 코드다. */
+        public String internal() { return mapping.internal(); }
+        /** 오류 본문이 설정되지 않으면 원래 응답을 유지한다. */
+        public boolean replacesBody() { return renderer!=null; }
+        /** 정책이 지정한 오류 응답을 렌더링한다. 교체 정책이 있을 때만 호출한다. */
+        public byte[] render(String tid) { return Objects.requireNonNull(renderer).render(tid); }
+        /** 헤더 값 설정기의 세부 구현을 실행 엔진에 전달하지 않는다. */
+        public Map<String,List<String>> apply(Map<String,List<String>> input,String tid,String gid,String uid,long limit) {
+            if (headers==null) return input;
+            var ids=new io.utililabs.jag.policy.assignment.AssignmentPlan.Identifiers(tid,gid,uid);
+            return headers.applyHeaders(input,ids,limit);
+        }
+    }
 
     private record Group(Map<Integer,Match> target,Map<String,Match> gateway) {}
 
@@ -118,19 +130,19 @@ public final class ResponsePlans {
 
     private static void verifyScope(SnapshotDraft draft,ResponseDocument doc) {
         if (doc.trade()!=null) {
-            var trade=draft.find(TradeDocument.TYPE,doc.trade()).orElseThrow(ResponsePlans::invalid).document();
+            var trade=ConfigurationTopology.trade(draft.find(ConfigurationKind.TRADE,doc.trade()).orElseThrow(ResponsePlans::invalid));
             if (doc.scope()==Scope.TGT && (!trade.target().adapter().equals(doc.adapter())
                     || !trade.target().channel().equals(doc.channel()))) throw invalid();
         }
         if (doc.adapter()!=null) {
-            var adapter=draft.find(AdapterDocument.TYPE,doc.adapter()).orElseThrow(ResponsePlans::invalid).document();
-            if (adapter.channels().stream().noneMatch(channel->channel instanceof HttpClientChannel
+            var adapter=ConfigurationTopology.adapter(draft.find(ConfigurationKind.ADAPTER,doc.adapter()).orElseThrow(ResponsePlans::invalid));
+            if (adapter.channelStream().noneMatch(channel->channel instanceof ConfigurationTopology.HttpSender
                     && (doc.channel()==null || doc.channel().equals(channel.key())))) throw invalid();
         }
     }
 
     /** 선택한 통신 설정의 매핑만 거래·Adapter·시스템 순으로 결합한다. */
-    public Bound forTrade(String code,TradeDocument.ChannelRef target) {
+    public Bound forTrade(String code,ConfigurationTopology.Link target) {
         if (groups.isEmpty()) return Bound.EMPTY;
         var result=new ArrayList<Group>();
         for (var key:List.<ScopeKey>of(new ScopeKey(Scope.TGT,code,target.adapter(),target.channel()),

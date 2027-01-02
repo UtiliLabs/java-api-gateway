@@ -331,7 +331,9 @@ public final class CandidateAuthority {
                     throw SafeFailure.forbidden();
             }
             var item = reader.latest(actor.environment(),type,member.code()).orElseThrow(SafeFailure::missing);
-            if (!describe(item,member.dependencies()).equals(member) || item.secret()!=null) throw stale();
+            // 채널의 보호 값은 버전 요약값에 포함하고 결재 화면으로는 내보내지 않는다.
+            if (!describe(item,member.dependencies()).equals(member)
+                    || item.secret()!=null && type.kind()!=ConfigurationKind.ALERT_CHANNEL) throw stale();
             items.add(item);
         }
         return items;

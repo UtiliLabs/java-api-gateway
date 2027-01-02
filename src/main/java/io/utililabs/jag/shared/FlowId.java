@@ -1,4 +1,4 @@
-package io.utililabs.jag.transaction;
+package io.utililabs.jag.shared;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonIgnore;

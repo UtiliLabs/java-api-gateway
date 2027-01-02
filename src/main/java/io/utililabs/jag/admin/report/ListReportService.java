@@ -19,7 +19,7 @@ public final class ListReportService {
 
     /** 같은 메뉴에 중복 등록된 조회기가 있으면 시작을 거절한다. */
     public ListReportService(List<ListReport<?>> sources, ManagementGuard guard, AdministrationAudit audit, ActiveConfiguration active) {
-        this.sources = sources.stream().collect(Collectors.toUnmodifiableMap(value -> value.menu(), r -> r));
+        this.sources = sources.stream().collect(Collectors.toUnmodifiableMap(value -> value.reportId(), r -> r));
         this.guard=guard;
         this.audit=audit;
         this.active=active;
@@ -32,9 +32,10 @@ public final class ListReportService {
     private record Result(UUID session, Map<String,ObjectAccess> scopes, File file, String reason) {}
 
     /** 공통 가드의 사용자별·서버별 동시 한도 내에서만 파일을 생성한다. */
-    public File download(String menu, Map<String,List<String>> query, Request request) {
-        var source = sources.get(menu);
+    public File download(String reportId, Map<String,List<String>> query, Request request) {
+        var source = sources.get(reportId);
         if (source==null) throw SafeFailure.missing();
+        var menu=source.menu();
         var report = guard.<Result>report(menu, actor -> {
             var reason = request.reason()==null ? "" : request.reason().strip();
             if (reason.length()>500 || reason.chars().anyMatch(Character::isISOControl)
@@ -46,7 +47,7 @@ public final class ListReportService {
         return guard.changeObject(menu+":export",actor -> {
             if (!actor.sessionId().equals(report.session) || !actor.scopes().equals(report.scopes)) throw SafeFailure.forbidden();
             source.authorize(actor);
-            audit.record(actor,AuditEntry.of(AuditAction.EXPORT,menu,null,menu).reason(report.reason)
+            audit.record(actor,AuditEntry.of(AuditAction.EXPORT,menu,null,reportId).reason(report.reason)
                     .summary("검색 결과 "+report.file.count()+"건 내려받기"));
             return report.file;
         });

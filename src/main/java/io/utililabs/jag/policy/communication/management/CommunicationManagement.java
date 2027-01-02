@@ -2,7 +2,6 @@ package io.utililabs.jag.policy.communication.management;
 
 import io.utililabs.jag.audit.AdministrationAudit;
 import io.utililabs.jag.configuration.*;
-import io.utililabs.jag.policy.PolicyManagement;
 import io.utililabs.jag.policy.communication.CommunicationPolicy;
 import io.utililabs.jag.shared.ManagementGuard;
 import java.util.EnumMap;
@@ -20,11 +19,11 @@ public final class CommunicationManagement {
     }
 
     /** 유형과 업무 ID를 독립적으로 대조한다. */
-    public PolicyManagement<@NonNull CommunicationPolicy> handler(CommunicationPolicy.Kind kind) {
+    public ConfigurationPolicyService<@NonNull CommunicationPolicy> handler(CommunicationPolicy.Kind kind) {
         return handlers.get(kind);
     }
 
-    private static final class Handler extends PolicyManagement<@NonNull CommunicationPolicy> {
+    private static final class Handler extends ConfigurationPolicyService<@NonNull CommunicationPolicy> {
         Handler(CommunicationPolicy.Kind kind,ManagementGuard guard,ConfigurationAuthority authority,
                 ConfigurationBatch batch,ConfigurationBatch.Submission submission,AdministrationAudit audit) {
             super(kind.type(),"통신·비동기 정책",guard,authority,batch,submission,audit);

@@ -3,7 +3,7 @@ package io.utililabs.jag.adapter;
 import org.jspecify.annotations.NonNull;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import io.utililabs.jag.configuration.ConfigurationDocument;
+import io.utililabs.jag.configuration.ConfigurationTopology;
 import io.utililabs.jag.configuration.ConfigurationKind;
 import io.utililabs.jag.configuration.ConfigurationLink;
 import io.utililabs.jag.configuration.ConfigurationType;
@@ -15,7 +15,7 @@ import java.util.Locale;
 public record AdapterDocument(String name, boolean enabled, Protocol protocol, List<Channel> channels,
                               @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
                               List<String> dashboardHidden)
-        implements ConfigurationDocument {
+        implements ConfigurationTopology.Adapter {
     /** 설정 참조는 이 객체의 업무 ID와 하위 통신 설정 키를 함께 사용한다. */
     public static final ConfigurationType<@NonNull AdapterDocument> TYPE =
             new ConfigurationType<>(ConfigurationKind.ADAPTER, "adapters", AdapterDocument.class, 1, false, true);
@@ -29,7 +29,7 @@ public record AdapterDocument(String name, boolean enabled, Protocol protocol, L
         @JsonSubTypes.Type(value = HttpServerChannel.class, name = "SERVER"),
         @JsonSubTypes.Type(value = HttpClientChannel.class, name = "CLIENT")
     })
-    public sealed interface Channel permits HttpServerChannel, HttpClientChannel {
+    public sealed interface Channel extends ConfigurationTopology.Channel permits HttpServerChannel, HttpClientChannel {
         /** 이 Adapter 안에서 변경되지 않는 식별자다. */
         String key();
         /** 관리 화면에서 같은 Adapter 안의 통신 설정을 구분하는 이름이다. */

@@ -1,6 +1,6 @@
 {
   "source_sha256": {
-    "JAG-02-Admin-UI-Contract.md": "36561a4f000b2215bc05606032a005267c23680b4b112e18d43e78c5d1b9583b",
+    "JAG-02-Admin-UI-Contract.md": "de134b2b08e43c0ff1822f7925fd23fe794958c1a39ed73ea31c06bf3e5adf66",
     "docs/reference/development-standards.md": "c7c89e875cb8ee3cbba5c8c1f7f116cb42fb588ce2b7a49ab0aeb8c17b144f4f"
   },
   "legacy_actions": 437,
@@ -5807,10 +5807,10 @@
           "location": "ALT-05 / 시험·상태",
           "action": "시험 발송",
           "authority": "alert.read + alert.test",
-          "expected": "alert.test 전용. 현재 승인된 Slack/Mattermost 채널과 revision·마스킹 목적지·안전 시험 메시지·사유 확인. 실제 발송 전 명시 확인, 목적지/SSRF·권한·한도 재검증. 취소 0회, 결과 성공/확정 실패/결과 불명 구분, 자동 재발송 금지. 원문 인증정보 미반환, 원 상세 복귀.",
+          "expected": "alert.test 전용. 현재 승인된 전달 채널과 revision·마스킹 목적지·안전 시험 메시지·사유 확인. 실제 발송 전 명시 확인, 목적지/SSRF·권한·한도 재검증. 취소 0회, 결과 성공/확정 실패/결과 불명 구분, 자동 재발송 금지. 원문 인증정보 미반환, 원 상세 복귀.",
           "state": "UNVERIFIED",
           "line_1based": 4103,
-          "sha256": "aa5bd512cfdd71ae31d1d0bf1037b981ef0528a6738a8bc0e75e12508c488bd7",
+          "sha256": "1971a65be194338d19d2833c336c76a31f8d110fca7ae067bd8f54398e93a18d",
           "legacy_source": {
             "file": "JAG-02-Admin-UI-Manual.docx",
             "table": 556,
@@ -5841,10 +5841,10 @@
           "location": "ALT-07 / 목록",
           "action": "등록",
           "authority": "alert.read + alert.create",
-          "expected": "수신 대상 또는 발송 규칙 등록 선택. 수신 그룹 ID·이름·담당자/팀·Slack/Mattermost 채널 1개 이상; 규칙은 대상·이벤트·조건·수신 그룹·메시지 및 사용 여부. Email·Webhook도 등록할 수 있다(U69). SMS는 제공하지 않는다. 신규 양식, 취소 원 목록. 채널 1개 이상을 부모 후보에 추가하고 그룹 검증 저장/동기화 후 실제 시험 발송 가능. 후보에 아직 적용되지 않은 목적지로 실제 발송하지 않는다. 규칙 등록은 현재 허용 그룹 또는 함께 적용 가능한 후보만 참조하며 발송 전 운영 적용을 확인한다. 그룹 ID/이름/담당자·사용 여부, 채널 ID·유형·채널명·필수 HTTPS Webhook·필요 인증정보 입력. 채널 확인은 부모 후보에만 반영; 취소는 기존 부모 값 유지. S16-06.",
+          "expected": "수신 대상 또는 발송 규칙 등록 선택. 수신 그룹 ID·이름·담당자/팀·내부 수신자 또는 전달 채널 1개 이상; 규칙은 대상·이벤트·조건·수신 그룹·메시지 및 사용 여부. SMS는 제공하지 않는다. 신규 양식, 취소 원 목록. 채널 1개 이상을 부모 후보에 추가하고 그룹 검증 저장/동기화 후 실제 시험 발송 가능. 후보에 아직 적용되지 않은 목적지로 실제 발송하지 않는다. 규칙 등록은 현재 허용 그룹 또는 함께 적용 가능한 후보만 참조하며 발송 전 운영 적용을 확인한다. 그룹 ID/이름/담당자·사용 여부, 채널 ID·유형·채널명·필수 HTTPS Webhook·필요 인증정보 입력. 채널 확인은 부모 후보에만 반영; 취소는 기존 부모 값 유지. S16-06.",
           "state": "UNVERIFIED",
           "line_1based": 4105,
-          "sha256": "627fc4cacde32ef4a37bec633392a8da3130b4c1a9a9d2d2f60d0bd7ab8776c7",
+          "sha256": "ca28076d6d17b8ae9399ec5ec0ca304cceb73011573ed7a7b5ed5861aadffc72",
           "legacy_source": {
             "file": "JAG-02-Admin-UI-Manual.docx",
             "table": 556,
@@ -5909,10 +5909,10 @@
           "location": "ALT-11 / 편집",
           "action": "설정 검증",
           "authority": "alert.read + alert.validate",
-          "expected": "§3.4 검증 공통. 허용 채널 유형 Slack/Mattermost 및 HTTPS 목적지/SSRF·보호 입력·그룹 1개 이상 채널·규칙 참조·조건/단위·억제/복구·권한 검증. 외부 송신·저장 없음, 오류 필드/부모 복귀. S16-08의 사건형/횟수형/자원형 입력 분기 및 필수 필드만 검사. 지속 반복은 기본 꺼짐이다. 사용 시 주기를 중복 억제와 별도로 저장한다. 복구 시 반복을 끝내고 누락 회차를 몰아서 보내지 않는다.",
+          "expected": "§3.4 검증 공통. 허용 채널 유형(U69)과 SMTP 프로필·수신 주소 또는 HTTPS 목적지/SSRF·보호 입력·그룹 1개 이상 채널·규칙 참조·조건/단위·억제/복구·권한 검증. 외부 송신·저장 없음, 오류 필드/부모 복귀. S16-08의 사건형/횟수형/자원형 입력 분기 및 필수 필드만 검사. 지속 반복은 기본 꺼짐이다. 사용 시 주기를 중복 억제와 별도로 저장한다. 복구 시 반복을 끝내고 누락 회차를 몰아서 보내지 않는다.",
           "state": "UNVERIFIED",
           "line_1based": 4109,
-          "sha256": "3d0eef6ef95388212b19605ba2d9f09451dee6eca37d36736ed55278f04468fc",
+          "sha256": "9438dd3801f0f0e2ca060f92d373549e86b8c32228f0d65f21d3e276a5891d0b",
           "legacy_source": {
             "file": "JAG-02-Admin-UI-Manual.docx",
             "table": 556,

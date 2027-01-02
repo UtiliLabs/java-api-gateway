@@ -46,7 +46,7 @@ public class AssignmentController {
     PageResult<AssignmentQuery.Row> list(@RequestParam MultiValueMap<String,String> params) { return query.list(params); }
 
     @GetMapping("/value-assignments/{code}")
-    io.utililabs.jag.policy.PolicyManagement.Detail<@NonNull AssignmentDocument> detail(@PathVariable String code) { return service.detail(code); }
+    io.utililabs.jag.configuration.ConfigurationPolicyService.Detail<@NonNull AssignmentDocument> detail(@PathVariable String code) { return service.detail(code); }
 
     @PostMapping("/value-assignments/validate")
     ConfigurationBatch.Evidence validate(@RequestBody Input input) { return service.validate(input.change()); }

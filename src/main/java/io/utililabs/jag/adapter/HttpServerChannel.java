@@ -12,7 +12,7 @@ public record HttpServerChannel(String key, String name, boolean enabled, String
                                 String scheme, String clientCertificate, String httpVersion,
                                 long maxBodyBytes, int maxHeaderBytes, List<String> allowedNetworks,
                                 @JsonInclude(JsonInclude.Include.NON_EMPTY) List<TraceBinding> traceBindings)
-        implements AdapterDocument.Channel {
+        implements AdapterDocument.Channel, io.utililabs.jag.configuration.ConfigurationTopology.HttpReceiver {
     /** 추적 매핑이 없는 설치·기존 버전은 미수집 상태로 읽고 승인 해시를 유지한다. */
     public HttpServerChannel(String key,String name,boolean enabled,String host,int port,String scheme,
                              String clientCertificate,String httpVersion,long maxBodyBytes,int maxHeaderBytes,

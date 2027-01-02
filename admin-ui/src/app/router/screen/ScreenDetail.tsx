@@ -10,6 +10,8 @@ import {DeploymentEvidence} from '../../../features/deployment-history/model/dep
 import {GidOrderPage} from '../../../features/configuration-management/components/GidOrderPage';
 import {ValidationPage} from '../../../features/configuration-management/components/validation/ValidationPage';
 import {ProcessingPage} from '../../../features/configuration-management/components/communication/ProcessingPage';
+import {AlertGroupPage} from '../../../features/notifications/components/AlertGroupPage';
+import {AlertRulePage} from '../../../features/notifications/components/AlertRulePage';
 import {TrafficPage} from '../../../features/traffic-control/components/traffic/TrafficPage';
 import {ResponsePage} from '../../../features/configuration-management/components/response/ResponsePage';
 import {AssignmentPage} from '../../../features/configuration-management/components/assignment/AssignmentPage';
@@ -91,7 +93,7 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   const {screen, port} = props;
   const syncItem=port.pendingDeployment && props.tabAvailable?.('sync-management')
     ? (kind:string,code:string,revision:number)=><ItemSync kind={kind} key={JSON.stringify([screen.id,kind,code,revision])} port={port.pendingDeployment!}
-        menu={screen.id==='log-settings-file'?'log-settings':screen.id} code={code} revision={revision} title={key=>screens.find(s=>s.id===key)?.title ?? key}
+        menu={screen.id==='log-settings-file'?'log-settings':screen.id==='notification-recipients'?'notifications':screen.id} code={code} revision={revision} title={key=>screens.find(s=>s.id===key)?.title ?? key}
         result={props.tabAvailable?.('deployment-history') ? id=>props.route('deployment-history',undefined,id) : undefined}/>
     : undefined;
   const d = state.dialog;
@@ -117,6 +119,16 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
     if (d.row && !d.row.processingKind) return <p role="alert">정책 유형을 확인할 수 없습니다. 목록에서 다시 선택하세요.</p>;
     return <ProcessingPage key={d.row?.objectId??'create'} id={d.row?.[0]} type={d.row?.processingKind} port={port.processing}
       syncItem={syncItem} guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
+  if (d && screen.id==='notification-recipients' && port.alertGroups) {
+    return <AlertGroupPage key={d.row?.objectId??'create'} id={d.row?.[0]} port={port.alertGroups} accounts={!!props.permissions?.can('admin-accounts','view')}
+      syncItem={syncItem} guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
+  if (d && screen.id==='notifications' && port.alertRules) {
+    return <AlertRulePage key={d.row?.objectId??'create'} id={d.row?.[0]} port={port.alertRules}
+      operate={!!props.permissions?.can(screen.id,'operate')} syncItem={syncItem} guard={props.onGuard} leave={props.requestLeave}
       close={message=>{close();if(message) update({message});void load();}}/>;
   }
   if (d && screen.id==='traffic-control' && port.traffic) {

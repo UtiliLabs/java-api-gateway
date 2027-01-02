@@ -1,18 +1,14 @@
 package io.utililabs.jag.traffic.management;
 
-import io.utililabs.jag.adapter.*;
 import io.utililabs.jag.audit.AdministrationAudit;
-import io.utililabs.jag.apicatalog.TradeDocument;
-import io.utililabs.jag.oauth.ClientDocument;
 import io.utililabs.jag.configuration.*;
-import io.utililabs.jag.policy.PolicyManagement;
 import io.utililabs.jag.shared.*;
 import io.utililabs.jag.traffic.TrafficDocument;
 import java.util.*;
 import org.jspecify.annotations.NonNull;
 
 /** 설정 종류별 저장 권한은 공통 처리하고 선택 목록은 권한과 방향을 확인한 운영본으로 한정한다. */
-public final class TrafficManagement extends PolicyManagement<@NonNull TrafficDocument> {
+public final class TrafficManagement extends ConfigurationPolicyService<@NonNull TrafficDocument> {
     private final GroupManagement groups;
 
     /** 같은 메뉴에서 그룹과 정책의 변경 번호·식별자를 별도로 확인한다. */
@@ -22,7 +18,7 @@ public final class TrafficManagement extends PolicyManagement<@NonNull TrafficDo
         groups=new GroupManagement(submission,audit);
     }
 
-    private final class GroupManagement extends PolicyManagement<@NonNull TrafficDocument> {
+    private final class GroupManagement extends ConfigurationPolicyService<@NonNull TrafficDocument> {
         GroupManagement(ConfigurationBatch.Submission submission,AdministrationAudit audit) {
             super(TrafficDocument.GROUP,"공유 용량 그룹",TrafficManagement.this.guard,TrafficManagement.this.authority,
                     TrafficManagement.this.batch,submission,audit);
@@ -33,7 +29,7 @@ public final class TrafficManagement extends PolicyManagement<@NonNull TrafficDo
     public enum Kind { POLICY, GROUP }
 
     /** 등록과 수정 시 검증한 설정의 종류를 선택한다. */
-    public PolicyManagement<@NonNull TrafficDocument> handler(Kind kind) {
+    public ConfigurationPolicyService<@NonNull TrafficDocument> handler(Kind kind) {
         return kind==Kind.GROUP?groups:this;
     }
 
@@ -51,8 +47,8 @@ public final class TrafficManagement extends PolicyManagement<@NonNull TrafficDo
             var book=current.part(CodeBook.class);
             if (input.calls()>Integer.parseInt(book.name("TRAFFIC_POLICY","SAMPLE_CALLS")))
                 throw SafeFailure.invalid("calls","모의 시험의 요청 수 상한을 초과했습니다.");
-            var trade=current.find(TradeDocument.TYPE,input.trade()).orElseThrow(SafeFailure::missing);
-            var client=current.find(ClientDocument.TYPE,input.client()).orElseThrow(SafeFailure::missing);
+            var trade=current.find(ConfigurationKind.TRADE,input.trade()).orElseThrow(SafeFailure::missing);
+            var client=current.find(ConfigurationKind.CLIENT,input.client()).orElseThrow(SafeFailure::missing);
             actor.requireObject(trade.type().menu()+":view",trade.id());
             actor.requireObject(client.type().menu()+":view",client.id());
             var policy=change.requiredDocument();
@@ -70,14 +66,14 @@ public final class TrafficManagement extends PolicyManagement<@NonNull TrafficDo
         });
     }
 
-    private static boolean matches(TrafficDocument policy,ConfigurationItem<@NonNull TradeDocument> trade,
-                                   ConfigurationItem<@NonNull ClientDocument> client) {
+    private static boolean matches(TrafficDocument policy,ConfigurationItem<?> trade,
+                                   ConfigurationItem<?> client) {
         return switch (policy.scope()) {
             case GLOBAL,CAPACITY_GROUP -> true;
             case API -> trade.code().equals(policy.target());
             case CLIENT,SUBJECT -> client.code().equals(policy.target());
-            case SOURCE -> trade.document().sources().stream().anyMatch(source->source.adapter().equals(policy.target()));
-            case ADAPTER -> trade.document().target().adapter().equals(policy.target());
+            case SOURCE -> ConfigurationTopology.trade(trade).receivesFrom(policy.target());
+            case ADAPTER -> ConfigurationTopology.trade(trade).target().adapter().equals(policy.target());
         };
     }
 
@@ -100,9 +96,9 @@ public final class TrafficManagement extends PolicyManagement<@NonNull TrafficDo
             return authority.operating(actor).items().values().stream()
                     .filter(item->item.type().kind()==kind && item.document().enabled()
                             && actor.scope(item.type().menu()+":view").allows(item.id()))
-                    .filter(item->!(item.document() instanceof AdapterDocument adapter)
-                            || adapter.channels().stream().anyMatch(c->c.enabled() && (scope==TrafficDocument.Scope.SOURCE
-                                    ? c instanceof HttpServerChannel : c instanceof HttpClientChannel)))
+                    .filter(item->!(item.document() instanceof ConfigurationTopology.Adapter adapter)
+                            || adapter.channelStream().anyMatch(c->c.enabled() && (scope==TrafficDocument.Scope.SOURCE
+                                    ? c instanceof ConfigurationTopology.HttpReceiver : c instanceof ConfigurationTopology.HttpSender)))
                     .filter(item->(item.code()+" "+item.document().name()).toLowerCase(Locale.ROOT).contains(term))
                     .sorted(Comparator.comparing(item->item.code())).limit(101)
                     .<Option>map(item->new Option(item.code(),item.document().name())).toList();
