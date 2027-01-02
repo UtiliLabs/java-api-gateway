@@ -24,6 +24,8 @@ export interface InstanceStatus {
   allowed:boolean;
   blocked?:string;
   membershipBlock?:string;
+  /** 최근 배정은 기동이 다를 수 있다. 현재 기동의 재적재 작업과 구별한다. */
+  application?:{job:string;boot:string;generation?:number;requested:string};
   lastJob?:string;
   lastState?:string;
 }

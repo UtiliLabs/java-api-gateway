@@ -21,14 +21,16 @@ export const deployments: ScreenSpec = {
       group: '되돌리기',
       danger: true,
       reauth: true,
-      help: '이 버전의 설정으로 되돌립니다. 기존 이력을 덮어쓰지 않고, 같은 내용의 새 설정 버전을 만들어 모든 인스턴스에 재시작 없이 적용합니다.',
-      effect: '확인하면 바로 모든 인스턴스에 반영합니다. 이후 버전에서 바뀐 설정도 함께 되돌아갑니다. 계정·권한·차단·키 폐기는 되돌리지 않습니다.',
+      help: '이 버전의 설정으로 되돌립니다. 기존 이력을 덮어쓰지 않고, 같은 내용의 새 설정 버전을 만들어 현재 대상 업무 서버에 재시작 없이 적용합니다.',
+      effect: '확인하면 바로 현재 대상 업무 서버에 반영합니다. 이후 버전에서 바뀐 설정도 함께 되돌아갑니다. 계정·권한·차단·키 폐기는 되돌리지 않습니다.',
       blockedBy: (r, l) => rollbackBlocked(r, deploymentRows(l)),
       confirmation: (row, lists) => {
         const current = latestAppliedVersion(deploymentRows(lists));
+        const targets=lists['deployment-targets']??[];
+        const summary=targets.map(([name,boot])=>name+' (기동 ID '+boot+')').join(' · ');
         return {
-          impact: `현재 설정 버전 ${current} → 버전 ${row[1]}(${row[0]})의 설정으로 복원합니다. 버전 ${Number(row[1]) + 1}~${current} 사이의 변경이 대상입니다.`,
-          expected: {expectedVersion: String(current), targetVersion: row[1]}
+          impact: `현재 설정 버전 ${current} → 버전 ${row[1]}(${row[0]})의 설정으로 복원합니다. 버전 ${Number(row[1]) + 1}~${current} 사이의 변경이 대상입니다. 현재 대상 업무 서버 ${targets.length}대 · ${summary}`,
+          expected: {expectedVersion: String(current), targetVersion: row[1], expectedTargets:JSON.stringify(targets)}
         };
       },
       fields: [{key: 'checked', label: '이후 버전에서 바뀐 설정이 함께 되돌아가는 영향 범위를 확인했습니다', kind: 'check', required: true}]

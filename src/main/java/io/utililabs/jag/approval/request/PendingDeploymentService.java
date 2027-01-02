@@ -1,5 +1,6 @@
 package io.utililabs.jag.approval.request;
 
+import io.utililabs.jag.configuration.DeploymentTarget;
 import io.utililabs.jag.approval.request.PendingDeploymentQuery.*;
 import io.utililabs.jag.audit.*;
 import io.utililabs.jag.configuration.CandidateAuthority.Candidate;
@@ -40,7 +41,7 @@ public final class PendingDeploymentService {
     public record Scope(List<Selection> selected,String menu,Map<String,List<String>> filters,boolean all,boolean cancel) {}
     /** 사용자가 본 신청·운영 세대·기동·참조 정보다. */
     public record Evidence(long generation,boolean cancel,List<Selection> selected,
-                           List<PendingConfiguration.Destination> targets,TradeApprovalService.Preview renewal) {}
+                           List<DeploymentTarget> targets,TradeApprovalService.Preview renewal) {}
     /** 화면은 범위를 확정하기 전에 실제 포함된 모든 설정과 영향 거래 수를 표시한다. */
     public record Plan(Evidence evidence,List<Row> rows,int affected,List<String> rollingBlockers,DeploymentAvailability availability) {}
     /** 실행 요청에는 문서나 자격 증명이 들어가지 않는다. */

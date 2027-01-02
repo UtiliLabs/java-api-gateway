@@ -106,7 +106,7 @@ export function createReviewPort(): UiPort {
     if (!who()) throw new Error('세션이 종료되었습니다. 다시 로그인하세요.');
   };
   const has = (k: string) => keys().includes(k);
-  const instances=instanceStore(()=>rows.instances,()=>latestAppliedVersion(rows['deployment-history']),assertSession,has,()=>new Date().toISOString());
+
   reviewEvents.choices = perms.currentChoices;
   reviewEvents.confirmChannel = value => has('adapters:operate') && signed.confirms(value);
   reviewEvents.verifyControl = value => has('instances:operate') && signed.confirms(value);
@@ -132,6 +132,12 @@ export function createReviewPort(): UiPort {
     const live = new Set(liveDeployments.map(e => e.id));
     return [...liveDeployments, ...deploymentExamples(rows['deployment-history'].filter(r => !live.has(r[0])))];
   };
+  const instances=instanceStore(()=>rows.instances,()=>latestAppliedVersion(rows['deployment-history']),assertSession,has,
+    ()=>new Date().toISOString(),name=>{
+      const latest=allEvidence().find(e=>!e.cancelled && !e.scheduledAt && e.targets.some(t=>t.id===name));
+      const node=latest?.targets.find(t=>t.id===name);
+      return latest && node ? {job:latest.id,boot:node.boot,generation:Number(latest.version),requested:latest.requestedAt} : undefined;
+    });
   reviewEvents.deployed = e => {
     const actor = rows['admin-accounts'].find(r => r[0] === who())?.[1] || '시스템 관리자';
     const history = rows['deployment-history'];
@@ -257,7 +263,7 @@ export function createReviewPort(): UiPort {
     ),
     adminAccounts: accounts,
     records,
-    excel: createExcelStore(() => ({...rows, 'notification-recipients': recipientRows}), who, has, () => catalog.activeCodes()),
+    excel: createExcelStore(() => ({...rows, instances:instances.list(), 'notification-recipients': recipientRows}), who, has, () => catalog.activeCodes()),
     workbook: createSettingsWorkbookStore({rows: () => rows, user: who, can: has, records, catalog, dbException, codes: () => catalog.activeCodes()}),
     approvals: createApprovalStore(() => rows, who, has),
     work: createWorkStore(() => rows, who, has, () => keys().some(k => k.endsWith(':sync')), () => allEvidence()),

@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.deployment;
 
+import io.utililabs.jag.configuration.DeploymentTarget;
 import io.utililabs.jag.audit.*;
 import io.utililabs.jag.configuration.revision.ReleaseStore;
 import io.utililabs.jag.shared.*;
@@ -27,10 +28,8 @@ public final class DeploymentRetry {
         this.audit=audit;
     }
 
-    /** 작업이 진행된 뒤 바뀐 기동으로 조용히 요청을 넘기지 않는다. */
-    public record Target(String name,UUID boot) {}
     /** 확인창에서 본 최신 세대와 재적용 범위다. */
-    public record Preview(long generation,List<Target> targets) {}
+    public record Preview(long generation,List<DeploymentTarget> targets) {}
     /** 클라이언트가 보낸 대상 목록은 실행 입력이 아닌 대조용이다. */
     public record Command(Preview expected,String reason) {}
     private record Source(DeploymentPlan plan,byte[] digest) {}
@@ -96,6 +95,6 @@ public final class DeploymentRetry {
         if (selected.stream().anyMatch(item->!item.alive()))
             throw SafeFailure.conflict("CONFIG.NODE_LOST","미접속 인스턴스가 있습니다. 인스턴스 관리에서 연결을 복구한 뒤 다시 확인하세요.");
         return new Decision(source,selected,new Preview(active.generation(),selected.stream()
-                .map(item->new Target(item.name(),item.target().boot())).toList()));
+                .map(item->new DeploymentTarget(item.name(),item.target().boot())).toList()));
     }
 }

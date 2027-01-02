@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.deployment;
 
+import io.utililabs.jag.configuration.DeploymentTarget;
 import io.utililabs.jag.configuration.DeploymentPolicy;
 import java.util.List;
 import java.util.Set;
@@ -88,18 +89,16 @@ public final class ActivationCoordinator {
         return id;
     }
 
-    /** 실행 전 확인한 인스턴스 이름과 기동 식별자다. 재기동하면 같은 이름이어도 다시 확인한다. */
-    public record Destination(String name,UUID boot) {}
 
     /** 미리보기와 확정에서 같은 대상을 계산한다. 확정 호출은 환경 잠금 다음에 노드 잠금을 얻는다. */
-    public List<Destination> destinations(String environment,boolean lock) {
+    public List<DeploymentTarget> destinations(String environment,boolean lock) {
         if (ledger.running(environment).isPresent() || ledger.waiting(environment).isPresent())
             throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.BUSY","진행 중인 적용이 끝나면 다시 확인하세요.");
-        return ledger.targets(environment,lock).stream().map(t->new Destination(t.name(),t.boot())).toList();
+        return ledger.targets(environment,lock).stream().map(t->new DeploymentTarget(t.name(),t.boot())).toList();
     }
 
     /** 실제 작업에 배정된 기동 목록과 사전 확인 목록이 다르면 접수 트랜잭션을 취소한다. */
-    public void requireDestinations(UUID job,List<Destination> expected) {
+    public void requireDestinations(UUID job,List<DeploymentTarget> expected) {
         if (expected.isEmpty() || !expected.equals(ledger.requested(job)))
             throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.NODE_CHANGED","대상 인스턴스가 달라졌습니다. 적용 계획을 다시 확인하세요.");
     }

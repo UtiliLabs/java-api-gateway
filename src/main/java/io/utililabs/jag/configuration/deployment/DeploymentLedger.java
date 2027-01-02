@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.deployment;
 
+import io.utililabs.jag.configuration.DeploymentTarget;
 import io.utililabs.jag.configuration.DeploymentPolicy;
 import java.sql.Types;
 import java.util.Collection;
@@ -107,11 +108,11 @@ final class DeploymentLedger {
     }
 
     /** 확인 후 대상의 신규 참여·만료가 발생한 경우 다른 인스턴스 집합을 그대로 적용하지 않는다. */
-    List<ActivationCoordinator.Destination> requested(UUID job) {
+    List<DeploymentTarget> requested(UUID job) {
         return db.sql("""
                 SELECT DISTINCT n.node_name,s.boot_id FROM node_deployment_status s
                   JOIN node_instance n ON n.node_id=s.node_id WHERE s.job_id=:job ORDER BY n.node_name
-                """).param("job",job).query((r,i)->new ActivationCoordinator.Destination(r.getString(1),
+                """).param("job",job).query((r,i)->new DeploymentTarget(r.getString(1),
                         r.getObject(2,UUID.class))).list();
     }
 

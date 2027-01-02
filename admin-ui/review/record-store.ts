@@ -53,7 +53,9 @@ export function createRecordStore(
   /** 등록했지만 아직 적용하지 않은 항목. 현재 값이 없으므로 목록 행 자체가 후보다. */
   const created = new Set<string>();
   const k = (screen: string, id: string) => screen + '|' + id;
-  const lists = (): Lists => ({...rows(), 'reprocess-policy': reviewEvents.choices?.().immediateApproval ? [['allowed']] : [], 'notification-recipients': recipientRows, 'management-environment': [['개발']]});
+  // 고정 표본은 모두 첫 기동이다. 운영 화면은 서버의 현재 기동 ID를 직접 사용한다.
+  const deploymentTargets=()=>(rows().instances??[]).filter(r=>r[6]!=='관리 전용' && r[2]!=='장애');
+  const lists = (): Lists => ({...rows(), 'deployment-targets':deploymentTargets().map(r=>[r[0],'1']), 'reprocess-policy': reviewEvents.choices?.().immediateApproval ? [['allowed']] : [], 'notification-recipients': recipientRows, 'management-environment': [['개발']]});
   const table = (screen: string) => {
     const t = screen === 'notification-recipients' ? recipientRows : rows()[screen];
     if (!t) throw new RecordPortError(503, '이 메뉴는 등록·조치 API가 정의되지 않았습니다.');
@@ -686,9 +688,10 @@ export function createRecordStore(
           if (input.expectedVersion !== String(latest) || input.targetVersion !== r[1])
             throw new RecordPortError(409, '설정 버전이 변경되었습니다. 적용 이력을 다시 조회하고 롤백 범위를 확인하세요.');
           // 확인·사유·재인증 뒤 바로 실행한다(04 U103). 이전 버전의 내용으로 새 버전을 만들어 전체 동시 적용하고 기존 이력은 그대로 둔다.
-          // 대상은 업무 거래를 처리하는 인스턴스다. 응답하지 않는 인스턴스는 '적용 실패', Drain 중이면 복귀할 때 적재한다.
-          const nodes = (rows().instances || [])
-            .filter(x => x[6] !== '관리 전용')
+          const targets=deploymentTargets();
+          if (input.expectedTargets!==JSON.stringify(targets.map(r=>[r[0],'1'])))
+            throw new RecordPortError(409,'대상 서버 또는 기동이 달라졌습니다. 롤백 영향을 다시 확인하세요.');
+          const nodes = targets
             .map((x, i) => ({
               id: x[0],
               boot: 1,

@@ -67,9 +67,9 @@ export function deploymentHistoryApi(http:AdminHttp,environment:()=>string):Depl
       return receipt.deployment;
     },
     impact:id=>http.get(route`deployments/${id}/rollback`),
-    async restore({source,current,target},reason,password,requestId) {
+    async restore({source,current,target,targets},reason,password,requestId) {
       const receipt=await http.send<{deployment:string}>('POST',route`deployments/${source}/rollback`,
-        {current,target,checked:true,reason,password},{requestId});
+        {current,target,targets,checked:true,reason,password},{requestId});
       if (!receipt?.deployment) throw Error('적용 결과를 다시 확인하세요.');
       return receipt.deployment;
     },

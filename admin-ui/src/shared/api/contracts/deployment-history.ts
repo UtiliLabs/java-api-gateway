@@ -26,6 +26,8 @@ export interface RollbackImpact {
   changes:readonly {menu:string;code:string;removed:boolean}[];
   hidden:number;
   affectedTrades:number;
+  /** 확인한 현재 대상 기동만 복구한다. 과거 작업 당시의 서버 목록과 다를 수 있다. */
+  targets:RetryPreview['targets'];
 }
 
 /** 원 작업과 같은 세대를 확인할 기동 목록이다. 실행 직전에 서버가 다시 대조한다. */

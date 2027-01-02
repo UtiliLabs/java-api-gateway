@@ -39,9 +39,10 @@ public final class RollbackService {
     /** 조회 권한이 없는 대상은 개수로만 표시한다. */
     public record Target(String menu,String code,boolean removed) {}
     /** 원래 작업과 현재 세대, 복구할 세대를 함께 확인한다. */
-    public record Impact(UUID source,long current,long target,List<Target> changes,int hidden,int affectedTrades) {}
+    public record Impact(UUID source,long current,long target,List<Target> changes,int hidden,int affectedTrades,
+                         List<DeploymentTarget> targets) {}
     /** 비밀번호가 포함된 자료를 문자열로 출력하지 않는다. */
-    public record Command(long current,long target,boolean checked,String reason,char[] password) {
+    public record Command(long current,long target,List<DeploymentTarget> targets,boolean checked,String reason,char[] password) {
         @Override public String toString() { return "설정 복구 확인"; }
     }
     private record Prepared(Impact impact,RollbackPlan.Difference difference) {}
@@ -51,7 +52,7 @@ public final class RollbackService {
     public Impact preview(UUID job) {
         return guard.readScoped(PERMISSION,actor -> {
             actor.require(PERMISSION);
-            return prepare(actor,job,releases.active(actor.environment())).impact();
+            return prepare(actor,job,releases.active(actor.environment()),false).impact();
         });
     }
 
@@ -65,10 +66,14 @@ public final class RollbackService {
                     throw SafeFailure.invalid("reason","영향 범위를 확인하고 사유를 1~500자로 입력하세요.");
                 var pointer = releases.lock(actor.environment());
                 if (pointer.generation()!=command.current()) throw SafeFailure.conflict();
-                var prepared = prepare(actor,job,pointer);
+                var prepared = prepare(actor,job,pointer,true);
+                if (!prepared.impact().targets().equals(command.targets()))
+                    throw SafeFailure.conflict("CONFIG.NODE_CHANGED","대상 서버 또는 기동이 달라졌습니다. 롤백 영향을 다시 확인하세요.");
                 if (prepared.impact().target()!=command.target()) throw SafeFailure.conflict();
                 var plan = DeploymentPlan.waiting(DeploymentPlan.Cause.ROLLBACK,reason,restoreVersions(actor,prepared));
                 var deployment = coordinator.request(actor.environment(),actor.userId(),plan,job);
+                // 잠금 뒤에도 다른 ID의 신규 기동은 합류할 수 있다. 실제 배정까지 같은 트랜잭션에서 대조한다.
+                coordinator.requireDestinations(deployment,prepared.impact().targets());
                 audit.record(actor,AuditEntry.of(AuditAction.ROLLBACK,"deployment-history",job,job.toString())
                         .reason(reason).linked(null,null,deployment).summary("현재 세대 "+pointer.generation()+
                                 "에서 "+command.target()+"세대 내용으로 복구 요청 · "+prepared.difference().changes().size()+"건"));
@@ -91,7 +96,7 @@ public final class RollbackService {
         return prepared.difference().changes();
     }
 
-    private Prepared prepare(ManagementActor actor,UUID job,ReleaseStore.Active pointer) {
+    private Prepared prepare(ManagementActor actor,UUID job,ReleaseStore.Active pointer,boolean lock) {
         actor.require("deployment-history:view");
         var source = db.sql("""
                 SELECT r.snapshot_id,CAST(j.payload->>'from' AS bigint)+1 AS generation
@@ -111,8 +116,10 @@ public final class RollbackService {
         var visible = difference.changes().stream().filter(c -> actor.scope(c.menu()+":view").allows(c.object()))
                 .map(c -> new Target(c.menu(),c.code(),c.version()==null)).toList();
         var affected = CandidateGraph.impacted(active,difference.changes().stream().map(DeploymentPlan.Change::object).toList());
+        var targets=coordinator.destinations(actor.environment(),lock);
+        if (targets.isEmpty()) throw SafeFailure.conflict("CONFIG.NO_TARGET","롤백할 업무 서버가 없습니다. 인스턴스 상태를 확인하세요.");
         var impact = new Impact(job,pointer.generation(),source.generation(),visible,
-                difference.changes().size()-visible.size(),affected.size());
+                difference.changes().size()-visible.size(),affected.size(),targets);
         return new Prepared(impact,difference);
     }
 }

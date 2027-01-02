@@ -46,8 +46,6 @@ public final class PendingConfiguration {
 
     /** 승인에서 변경 직전 대조할 불변 운영 기준이다. */
     public record Basis(UUID release,long generation) {}
-    /** 인스턴스 이름과 기동을 동시에 고정한다. */
-    public record Destination(String name,UUID boot) {}
 
     /** 실행 시 신청과 개별 설정에 앞서 환경 잠금을 획득한다. */
     public Basis begin(ManagementActor actor,boolean lock) {
@@ -56,16 +54,14 @@ public final class PendingConfiguration {
     }
 
     /** 실제로 배정할 대상만 반환한다. 관리 전용 노드는 업무 설정의 재적재 대상에서 제외한다. */
-    public List<Destination> destinations(ManagementActor actor,Prepared config,boolean lock) {
+    public List<DeploymentTarget> destinations(ManagementActor actor,Prepared config,boolean lock) {
         if (config.changes().isEmpty()) return List.of();
-        return coordinator.destinations(actor.environment(),lock)
-                .stream().map(t->new Destination(t.name(),t.boot())).toList();
+        return coordinator.destinations(actor.environment(),lock);
     }
 
     /** 확인한 기동과 배정된 기동이 다르면 접수를 취소한다. */
-    public void requireDestinations(UUID job,List<Destination> expected) {
-        coordinator.requireDestinations(job,expected.stream()
-                .map(t->new ActivationCoordinator.Destination(t.name(),t.boot())).toList());
+    public void requireDestinations(UUID job,List<DeploymentTarget> expected) {
+        coordinator.requireDestinations(job,expected);
     }
 
     /** 서버가 권한과 승인 묶음을 확인한 후 넘기는 항목이다. 폐기 요청만 version이 비어 있다. */

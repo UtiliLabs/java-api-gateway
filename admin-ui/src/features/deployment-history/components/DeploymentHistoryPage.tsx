@@ -8,6 +8,14 @@ import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
 import {DeploymentDetail} from './DeploymentDetail';
 import {deploymentRow} from '../api/deployment-history-api';
 
+/** 적용 이력의 과거 기동과 현재 작업 대상을 구별하고 긴 목록은 필요할 때만 펼친다. */
+function RecoveryTargets({targets}:{targets:RetryPreview['targets']}) {
+  return <details>
+    <summary>현재 대상 업무 서버 {targets.length}대 · 기동 ID 확인</summary>
+    {targets.map(t=><p key={t.name}>{t.name} · {t.boot}</p>)}
+  </details>;
+}
+
 interface Props {
   port:DeploymentHistoryPort;
   id:string;
@@ -118,7 +126,7 @@ export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
       confirmLabel="재적용" onCancel={cancel} onConfirm={()=>void restore()}
       message={`운영 버전 ${retry.generation}을 실패·미확인 인스턴스 ${retry.targets.length}대에 다시 적용합니다. 이미 완료된 인스턴스는 유지합니다.`}
       details={<>
-        <p>{retry.targets.map(t=>t.name).join(' · ')}</p>
+        <RecoveryTargets targets={retry.targets}/>
         <label>사유<input aria-required="true" value={reason} disabled={busy} maxLength={500} onChange={e=>setReason(e.target.value)}/></label>
       </>}/>}
     {impact && canSync && <ConfirmDialog title="설정 롤백 확인" busy={busy} confirmDisabled={!ready}
@@ -126,6 +134,7 @@ export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
       message={`현재 운영 버전 ${impact.current}에서 버전 ${impact.target}의 내용으로 새 버전을 만듭니다. 모든 대상에 동시 적용하며 계정·권한·차단·키 폐기는 유지합니다.`}
       details={<>
         <p>변경 대상 {impact.changes.length+impact.hidden}건 · 영향 거래 {impact.affectedTrades}건</p>
+        <RecoveryTargets targets={impact.targets}/>
         <details><summary>복구 범위 보기</summary>
           {impact.changes.map(c=><p key={c.menu+'/'+c.code}>{c.code} · {c.removed?'운영 구성에서 제외':'이전 내용 복원'}</p>)}
           {impact.hidden>0 && <p>조회 권한이 없는 설정 {impact.hidden}건 포함</p>}

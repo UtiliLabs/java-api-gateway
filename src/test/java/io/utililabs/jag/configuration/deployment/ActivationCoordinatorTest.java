@@ -174,6 +174,13 @@ class ActivationCoordinatorTest {
                 return request;
             });
             var pending = assignments.read(gateway);
+            // 미리보기와 실제 배정은 업무 기동 기준으로 일치해야 한다. 관리 전용·다른 기동은 포함할 수 없다.
+            var expected=new io.utililabs.jag.configuration.DeploymentTarget(gateway.name(),gateway.boot());
+            first.requireDestinations(pending.job(),List.of(expected));
+            assertThrows(io.utililabs.jag.shared.SafeFailure.class,()->first.requireDestinations(pending.job(),
+                    List.of(new io.utililabs.jag.configuration.DeploymentTarget(gateway.name(),UUID.randomUUID()))));
+            assertThrows(io.utililabs.jag.shared.SafeFailure.class,()->first.requireDestinations(pending.job(),
+                    List.of(expected,new io.utililabs.jag.configuration.DeploymentTarget(admin.name(),admin.boot()))));
             assertEquals(NodeResult.PENDING, pending.state());
             assertNull(assignments.read(admin).state());
             assignments.prepared(gateway, pending.job());

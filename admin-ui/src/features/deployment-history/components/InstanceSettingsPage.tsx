@@ -74,6 +74,7 @@ export function InstanceSettingsPage({name,port,close,history,pending}:Props) {
     finally {setBusy(false);}
   };
   const row=detail?.row;
+  const application=detail?.application;
   const waiting=detail?.lastState==='RUNNING'||detail?.lastState==='PENDING';
   return <RecordFrame label="인스턴스 관리" title={'인스턴스 관리 · '+name} recordId={name}
     actions={<>
@@ -102,7 +103,16 @@ export function InstanceSettingsPage({name,port,close,history,pending}:Props) {
         ['최근 재적재',detail.lastJob?jobState(detail.lastState):'조회된 작업 없음'],
         ['적용 요약값',detail.evidence.observedDigest??'미확인'],['목표 요약값',detail.evidence.digest]
       ]}/>
-      {history && detail.lastJob && <button onClick={()=>history(detail.lastJob!)}>적용 결과 보기</button>}
+      {history && detail.lastJob && detail.lastJob!==application?.job &&
+        <button onClick={()=>history(detail.lastJob!)}>재적재 결과 보기</button>}
+      </Section>}
+      {history && application && <Section title="최근 설정 적용 이력">
+        <DetailFields fields={[
+          ['적용 ID',application.job],['요청일시',formatTimestamp(application.requested)],
+          ['당시 목표 버전',String(application.generation??'미확인')],['당시 기동 ID',application.boot]
+        ]}/>
+        {application.boot!==detail.evidence.boot && <p>이전 기동에 배정된 작업입니다. 현재 서버 상태는 기본 정보에서 확인하세요.</p>}
+        <button disabled={busy} onClick={()=>history(application.job)}>적용 결과 보기</button>
       </Section>}
       {detail.allowed && row.managed && row.match!=='MATCH' && row.role!=='ADMIN' && <Section title="이 인스턴스 설정 맞추기">
         {detail.blocked && <Feedback kind="warning">{detail.blocked}</Feedback>}

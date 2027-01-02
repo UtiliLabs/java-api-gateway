@@ -64,8 +64,10 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
                       String software,Integer servicePort,Integer managementPort,boolean managed) {}
     /** 실행 근거로 사용자가 본 기동과 운영 설정을 고정한다. */
     public record Evidence(UUID boot,long generation,String digest,Long observed,String observedDigest) {}
+    /** 현재 기동과 구별해 표시할 실제 배정 당시의 작업 번호·기동·목표 세대·요청 시각이다. */
+    public record Application(UUID job,UUID boot,Long generation,OffsetDateTime requested) {}
     /** 적용 상태와 조치 가능 여부는 해당 노드의 최신 자료로 계산한다. */
-    public record Detail(Row row,Evidence evidence,boolean allowed,String blocked,UUID lastJob,String lastState,String membershipBlock) {}
+    public record Detail(Row row,Evidence evidence,boolean allowed,String blocked,UUID lastJob,String lastState,String membershipBlock,Application application) {}
     private record Status(UUID id,Row row,Evidence evidence,boolean alive) {}
 
     /** 설정 적용에 필요한 운영 상태와 관측 시각만 노출한다. */
@@ -96,8 +98,21 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
                     .param("boot",status.evidence().boot(),java.sql.Types.OTHER)
                     .query((r,i)->Map.entry(r.getObject(1,UUID.class),r.getString(2))).optional();
             return new Detail(status.row(),status.evidence(),allowed,blocked(actor,status),
-                    result.map(Map.Entry::getKey).orElse(null),result.map(Map.Entry::getValue).orElse(null),allowed?membershipBlock(status):null);
+                    result.map(Map.Entry::getKey).orElse(null),result.map(Map.Entry::getValue).orElse(null),allowed?membershipBlock(status):null,
+                    actor.can("deployment-history:view")?latest(actor.environment(),status.id()):null);
         });
+    }
+
+    private Application latest(String environment,UUID node) {
+        // 노드 ID는 재기동 뒤에도 유지된다. 현재 기동으로 필터링하면 교체 직전의 실패 근거가 사라진다.
+        return db.sql("""
+                SELECT s.job_id,s.boot_id,s.target_generation,s.requested_at
+                  FROM node_deployment_status s JOIN operation_job j ON j.job_id=s.job_id
+                 WHERE s.node_id=:node AND j.scope=:env AND j.kind='SYNC'
+                 ORDER BY s.requested_at DESC,s.job_id DESC LIMIT 1
+                """).param("node",node).param("env",environment)
+                .query((r,i)->new Application(r.getObject(1,UUID.class),r.getObject(2,UUID.class),
+                        r.getObject(3,Long.class),r.getObject(4,OffsetDateTime.class))).optional().orElse(null);
     }
 
     private Status lookup(ManagementActor actor,String name) {
