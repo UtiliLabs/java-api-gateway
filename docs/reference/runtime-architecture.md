@@ -93,8 +93,8 @@
 | HTTP 송신(업무·Health·Callback·OAuth·알림 공통) | GATEWAY(1) | `org.apache.httpcomponents.client5:httpclient5` + Spring `RestClient` | Boot BOM | `PoolingHttpClientConnectionManager`, `HttpComponentsClientHttpRequestFactory` | 용도별 풀 분리·송신 증거 | OkHttp·JDK `HttpClient`·HC5 Async(같은 목적) |
 | 장애 격리 | GATEWAY(1) | `io.github.resilience4j:resilience4j-circuitbreaker`·`-bulkhead`·`-retry` | 2.x 계열 고정 | `CircuitBreakerRegistry`, `SemaphoreBulkhead`, `Retry` predicate | 통신 설정·대상 서버 키 연결 | SCG CircuitBreaker 필터·Resilience4j RateLimiter |
 | 노드 호출량 | GATEWAY(1) | `com.bucket4j:bucket4j_jdk17-core` | 8.x 계열 고정 | 로컬 `Bucket`, 복수 bandwidth | 전역 엄격 한도(PostgreSQL, G3) | Guava RateLimiter(같은 목적) |
-| OAuth·JWT | GATEWAY(1) | `spring-boot-starter-oauth2-authorization-server`·`-oauth2-resource-server`·`-oauth2-client` | Boot BOM | `RegisteredClientRepository`, `JwtDecoder`, `OAuth2AuthorizedClientManager` | 업무 Client·grant 도메인 | 자체 JWT 서명·검증 |
-| 거래 기록 저널 | GATEWAY(1) | `spring-boot-starter-artemis`, `org.apache.activemq:artemis-jakarta-server` | Boot BOM | in-VM embedded, NIO 저널 fsync(§5.4) | 기록 형식·적재 transaction | Chronicle Queue·외부 broker |
+| OAuth·JWT | GATEWAY(1) | `spring-boot-starter-security-oauth2-authorization-server`·`spring-boot-starter-security-oauth2-resource-server`·`spring-boot-starter-security-oauth2-client` | Boot BOM | `RegisteredClientRepository`, `JwtDecoder`, `OAuth2AuthorizedClientManager` | 업무 Client·grant 도메인 | 자체 JWT 서명·검증 |
+| 거래 기록 저널 | GATEWAY(1) | `spring-boot-starter-artemis`, `org.apache.activemq:artemis-jakarta-server` | Boot BOM | in-VM embedded, NIO 저널 fsync(§5.4). 브로커 외부 TLS용 pem-keystore 제외 | 기록 형식·적재 transaction | Chronicle Queue·외부 broker |
 | 엑셀·CSV | GATEWAY(1) | `org.apache.poi:poi-ooxml`(SXSSF), `org.apache.commons:commons-csv` | 6.0.1 / 1.14.1 | 스트리밍 쓰기·읽기 상한 | 공통 엑셀 엔진(명세 등록형) | EasyExcel 등(같은 목적) |
 | TCP 중계·Polling·Health | TCP(2) | `org.apache.camel.springboot:camel-netty-starter`(하부 `io.netty` 4.2) | Camel SB BOM | `netty:tcp://`, `sync`, `correlationManager`, `ChannelHandlerFactories`, `sslContextParameters`, `producerPoolMaxTotal` | 전문 코드 식별·응답 매핑 규칙·연결 세대 fence(§3.6) | 원시 Netty 직접 구성(P13 반증 시만), Spring Integration IP |
 | Kafka | KAFKA(2) | `org.apache.camel.springboot:camel-kafka-starter` | Camel SB BOM | `allowManualCommit`·`KafkaManualCommit`, `breakOnFirstError`, `maxPollRecords`, `pausable` | 원천 완료 시점 규칙 | spring-kafka(같은 목적), 원시 poll 루프 |
@@ -562,6 +562,7 @@ DB가 멈추면 보안 권위 확인이 필요 없는 HTTP·TCP 요청 거래는
 ### G2 인증·인가·OAuth (A04·A10)
 
 - **기술:** Spring Security 7.1(관리 로그인·세션·CSRF), Spring Authorization Server(Client Credentials, Authorization Code + PKCE, Refresh Token), Resource Server(JWT 검증·JWKS 캐시), OAuth2 Client(외부 토큰·업무 IdP).
+- **자체 Client와 거래 허용 범위** 운영 포인터 전환 시 같은 트랜잭션에서 승인된 Client·서버·실효 발급 정책을 `oauth_client`에 연결한다. 일반 설정으로 긴급 차단을 해제하지 않는다. 등록된 업무 채널 코드(`allowed_channels`)는 수신 경로가 아니다. 인증서로 식별한 등록 Client는 승인 조건 한 행의 `callerChannel`이 등록 채널과 같고 `channel`의 Adapter·통신 설정 및 `cidrs`도 같은 행에서 요청과 일치해야 한다. 인증서 전용 등록의 경로 목록은 기존 경로와 승인 조건의 교집합만 허용한다. 적용 대기 중인 다른 버전에서 변경된 권한을 가져다 쓰지 않는다.
 - **자체 개발:** 권한 키 `메뉴 ID:행위` 판정(U52), 보안 세대와 세션 차단, Client·거래 사용 권한 도메인, 서버 2차 검증 가드(U56). 제품 고유의 권한 모델이다.
 - **금지:** 자체 JWT 서명·검증, 자체 비밀번호 해시, 자체 세션 저장소.
 - **검증:** P04.

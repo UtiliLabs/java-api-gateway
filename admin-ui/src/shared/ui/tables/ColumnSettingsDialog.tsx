@@ -83,9 +83,13 @@ export function ColumnSettingsDialog({lists,initial,defaults=[],admin,busy,cance
         <label>너비 (px)<input type="number" min={64} max={800} placeholder="자동" value={active.width}
           aria-invalid={!valid(active)} onChange={e=>patch(active,{width:e.target.value})}/></label>
         {!valid(active)&&<small>64~800 사이의 정수를 입력하세요.</small>}
-        <div>내용 맞춤</div>
-        <div className="column-switch">{([['','자동'],['L','왼쪽'],['C','가운데'],['R','오른쪽']] as const).map(([key,label])=>
-          <button key={key} type="button" aria-pressed={active.align===key} onClick={()=>patch(active,{align:key})}>{label}</button>)}</div>
+        {/* 머리글 맞춤의 자동은 내용 맞춤을 따른다. 내용 맞춤의 자동은 열 종류별 표준이다. */}
+        {([['head','머리글 맞춤','내용 맞춤과 같게'],['align','내용 맞춤','열 종류에 맞게']] as const).map(([field,title,hint])=><div key={field} className="column-align-row">
+          <div>{title}</div>
+          <div className="column-switch" role="group" aria-label={title}>{([['','자동'],['L','왼쪽'],['C','가운데'],['R','오른쪽']] as const).map(([key,label])=>
+            <button key={key} type="button" aria-pressed={active[field]===key} title={key?undefined:hint}
+              onClick={()=>patch(active,{[field]:key})}>{label}</button>)}</div>
+        </div>)}
         <div>기본 행 정렬</div>
         <div className="column-switch">{([['','없음'],['A','오름차순'],['D','내림차순']] as const).map(([key,label])=>
           <button key={key} type="button" disabled={!canSort} aria-pressed={active.sort===key}

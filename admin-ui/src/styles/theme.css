@@ -2013,6 +2013,9 @@ input[aria-invalid='true'] {
 /* GID는 기본 32자와 UUID 전체를 표시한다. 긴 외부 ID와 INFO는 공통 셀의 전체 값 도움말을 쓴다. */
 .transaction-table table:has(th[data-field='GID']) { --tx-gid: 312px; }
 .transaction-table [data-field='GID'] { width: var(--tx-gid); }
+/* GID·EID는 폭이 넓은 식별자 열이라 머리글만 가운데에 둔다(값은 왼쪽). 컬럼 설정의 맞춤을 지정하면 그 값이 우선한다. */
+.transaction-table :is(th[data-field='GID'], th[data-field='외부 거래 ID(EID)']),
+.transaction-table :is(th[data-field='GID'], th[data-field='외부 거래 ID(EID)']) :is(button, .th-label) { text-align: center; }
 .transaction-table [data-field^='INFO'] { width: 150px; }
 .transaction-table table:has(th[data-field='INFO1']) { --tx-info1: 150px; }
 .transaction-table table:has(th[data-field='INFO2']) { --tx-info2: 150px; }
@@ -3125,7 +3128,6 @@ td[data-field$='일시'] {
   color: #3c4f63;
 }
 thead th {
-  text-align: center;
   border-bottom: 2px solid var(--head-line);
 }
 tbody tr:nth-child(even) td {
@@ -6026,13 +6028,12 @@ dl.details > div.wide {
   margin: 0;
   font-size: var(--fs-body);
 }
-.detail-table-box .detail-table :is(th, td) {
+/* 상세 안 표는 머리글과 값을 같은 쪽에 둔다(숫자만 오른쪽). */
+.detail-table-box .detail-table :is(th, td),
+.detail-table-box .detail-table :is(th, td).col-center {
   padding: 10px 16px;
-  vertical-align: middle;
-}
-.detail-table-box .detail-table td,
-.detail-table-box .detail-table td.col-center {
   text-align: left;
+  vertical-align: middle;
 }
 .detail-table-box .detail-table :is(th, td).col-num {
   text-align: right;
@@ -7251,6 +7252,8 @@ dl.details > div.wide {
 .column-options { display:flex;flex-direction:column;gap:12px;padding:0 16px 16px; }
 .column-options .column-heading { margin:0 -16px; }
 .column-options input { width:105px; }
+/* 머리글 맞춤·내용 맞춤은 같은 모양의 두 줄이다. 제목과 버튼 간격은 옵션 칸 간격(12px)과 같다. */
+.column-align-row { display:flex;flex-direction:column;gap:12px; }
 .column-switch { display:flex;gap:5px;flex-wrap:wrap; }
 .column-switch button { flex:1;white-space:nowrap; }
 .column-layout > .column-switch { grid-column:1/-1; }

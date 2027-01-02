@@ -13,6 +13,19 @@ CHOICE = {
     "ch.qos.logback:logback-classic": "EPL-2.0",
     "ch.qos.logback:logback-core": "EPL-2.0",
     "jakarta.annotation:jakarta.annotation-api": "EPL-2.0",
+    # 원본 JAR의 META-INF/LICENSE.md에 명시된 기본 배포 조건을 채택한다.
+    "jakarta.jms:jakarta.jms-api": "EPL-2.0",
+    "jakarta.transaction:jakarta.transaction-api": "EPL-2.0",
+    "jakarta.mail:jakarta.mail-api": "EPL-2.0",
+    "org.eclipse.angus:angus-mail": "EPL-2.0",
+}
+# CycloneDX가 POM의 BSD 이름을 오인한 배포본만 원문과 대조한다. 버전·파일·표기 변경 시 재검토한다.
+# CurvesAPI 소스 헤더와 RE2/J re2j-1.9 태그 LICENSE의 세 조건은 NOTICE에 동봉한다.
+BSD_ORIGINALS = {
+    "com.github.virtuald:curvesapi": ("1.08", "ad95b08b8bbf9d7d17e5e00814898fa23324f32bc5b62f1a37801e6a56ce0079",
+                                     {"id": "BSD-4-Clause"}, "CurvesAPI 1.08"),
+    "com.google.re2j:re2j": ("1.9", "9ec75b9e5997f2bcd2b522fa2be7e646bbc840265f0685fdc804d47773cac681",
+                             {"name": "Go License", "url": "https://golang.org/LICENSE"}, "RE2/J 1.9"),
 }
 JCK_VERSION = "0.2.1"
 JCK_HASH = "53f85734ca51492878834f6426c34ae7159aaf06c1bdf1bac6ff0fabe38fb423"
@@ -61,6 +74,13 @@ def check_licenses(bom):
         if key == "org.bouncycastle:bcprov-jdk18on" and entry["version"] == "1.86":
             if [x.get("license", {}).get("name") for x in entry.get("licenses", [])] == ["Bouncy Castle Licence"]:
                 ids = {"MIT"}
+        if key in BSD_ORIGINALS:
+            version, digest, label, title = BSD_ORIGINALS[key]
+            hashes = {x["content"] for x in entry.get("hashes", []) if x["alg"] == "SHA-256"}
+            require(entry["version"] == version and hashes == {digest}
+                    and entry["licenses"] == [{"license": label}]
+                    and title in (ROOT / "NOTICE").read_text(encoding="utf-8"), f"배포 원문 확인 필요 {key}")
+            ids = {"BSD-3-Clause"}
         approved = CHOICE.get(key)
         require(approved in ids and approved in ALLOWED if approved else ids and ids <= ALLOWED,
                 f"서버 라이선스 확인 필요 {key}")

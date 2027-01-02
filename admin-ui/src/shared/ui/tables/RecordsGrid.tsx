@@ -86,6 +86,8 @@ export function RecordsGrid({props, state, update, shown, columns, identity, pic
   const indices = visibleIndices(props,state);
   const options = new Map(choices(tableList(props),state.order).map(item=>[item.name,item]));
   const styles=columns.map(name=>columnStyle(options.get(name)));
+  // 머리글은 컬럼 설정의 머리글 맞춤 → 내용 맞춤 → 열 표준(값과 같은 클래스) 순서로 맞춘다.
+  const heads=columns.map(name=>headingStyle(options.get(name)));
   // 공통 코드 열은 운영자가 바꾼 표시 이름으로 보인다. 정렬·비교·상태 색은 원래 값을 쓴다.
   const book = React.useContext(CodeBookContext);
   const labelOf = (i: number, value: string) => codeLabel(book, props.filters?.find(f => f.column === i)?.codeGroup, value);
@@ -115,12 +117,12 @@ export function RecordsGrid({props, state, update, shown, columns, identity, pic
             )}
             {indices.map(i =>
               props.unsortableColumns?.includes(columns[i]) ? (
-                <th key={i} data-field={columns[i]} style={headingStyle(styles[i])} className="col-center" title="정렬할 수 없는 항목입니다.">
-                  <span className="th-label">{headingLabel(columns[i])}</span>
+                <th key={i} data-field={columns[i]} style={heads[i]} className={align(i)} title="정렬할 수 없는 항목입니다.">
+                  <span style={{textAlign:heads[i].textAlign}} className="th-label">{headingLabel(columns[i])}</span>
                 </th>
               ) : (
-                <th key={i} data-field={columns[i]} style={headingStyle(styles[i])} className="col-center" aria-sort={state.sort === i ? (state.asc ? 'ascending' : 'descending') : undefined}>
-                  <button
+                <th key={i} data-field={columns[i]} style={heads[i]} className={align(i)} aria-sort={state.sort === i ? (state.asc ? 'ascending' : 'descending') : undefined}>
+                  <button style={{textAlign:heads[i].textAlign}}
                     onClick={() => update(s => ({sort: i, asc: s.sort === i ? !s.asc : true, page: 1}))}
                   >
                     {headingLabel(columns[i])}
@@ -168,7 +170,7 @@ export function RecordsGrid({props, state, update, shown, columns, identity, pic
                     }
                   >
                     {i === identity ? (
-                      <button className="record-identity" title={values[i]} onClick={() => props.onOpen(r)}>
+                      <button style={{textAlign:styles[i].textAlign}} className="record-identity" title={values[i]} onClick={() => props.onOpen(r)}>
                         {values[i]}
                       </button>
                     ) : stateLabel(values[i], columns[i]) !== values[i] ||

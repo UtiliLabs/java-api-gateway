@@ -71,7 +71,7 @@ public final class CertificateTradeAccess implements TradeAccess, SecurityAuthor
             for (var grant : data.grants()) {
                 try {
                     var entry = ChannelPermission.compile(grant.grant(), grant.approval(), grant.from(),
-                            grant.until(), grant.channels(), grant.networks(), grant.conditions());
+                            grant.until(), grant.channels(), grant.networks(), grant.conditions(), grant.callerChannel());
                     var key = new Key(grant.client(), grant.version());
                     var group = byTrade.computeIfAbsent(key, _ -> new ArrayList<>());
                     if (group.size() >= MAX_PER_PAIR) overflow.add(key);

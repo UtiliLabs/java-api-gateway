@@ -34,8 +34,14 @@ dependencies {
     // 업무 노드에서만 HTTP 라우팅·송신과 내장 거래 저널을 조립한다.
     implementation libs.gateway
     implementation libs.httpclient
-    implementation libs.journal.starter
-    implementation libs.journal.server
+    implementation(libs.journal.starter) {
+        // 내장 저널은 in-VM 전용이다. 외부 브로커 PEM 저장소 모듈을 포함하지 않는다.
+        exclude group: 'de.dentrassi.crypto', module: 'pem-keystore'
+    }
+    implementation(libs.journal.server) {
+        // 내장 저널은 in-VM 전용이다. 외부 브로커 PEM 저장소 모듈을 포함하지 않는다.
+        exclude group: 'de.dentrassi.crypto', module: 'pem-keystore'
+    }
     constraints {
         // Boot가 가져오는 구현과 코어를 같은 보안 유지보수 버전에 맞춘다.
         implementation("ch.qos.logback:logback-classic:${libs.versions.logback.get()}")
@@ -51,6 +57,10 @@ dependencies {
     implementation libs.validation
     implementation libs.jdbc
     implementation libs.security
+    // 업무 인증의 발급·검증·외부 연동 버전은 Boot BOM으로 맞춘다. 관리 로그인 체인과 분리한다.
+    implementation libs.oauth.issuer
+    implementation libs.oauth.resource
+    implementation libs.oauth.client
     implementation libs.mail
     // 관리 노드의 공통 엑셀 읽기·쓰기 및 보고서 차트에서만 사용한다.
     implementation libs.poi.ooxml

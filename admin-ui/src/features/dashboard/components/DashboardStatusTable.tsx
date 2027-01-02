@@ -32,7 +32,7 @@ export function DashboardStatusTable({preferences,refreshSeconds,s, can, open, a
   const column=sorted?statusCols.indexOf(sorted.name):-1;
   const shown=sorted?[...rows].sort((a,b)=>compareDisplayValues(a[column],b[column],sorted.name,sorted.sort==='A')):rows;
   const align=tableAlign(statusCols,rows);
-  const indices=items.map(item=>({item,i:statusCols.indexOf(item.name),style:columnStyle(item)}));
+  const indices=items.map(item=>({item,i:statusCols.indexOf(item.name),style:columnStyle(item),head:headingStyle(item)}));
   return (
     <section className="panel mon-status">
       <div className="mon-status-head">
@@ -80,8 +80,8 @@ export function DashboardStatusTable({preferences,refreshSeconds,s, can, open, a
         <table>
           <thead>
             <tr>
-              {indices.map(({item,i,style}) => (
-                <th key={i} style={headingStyle(style)} className="col-center">
+              {indices.map(({item,i,head}) => (
+                <th key={i} style={head} className={align[i]}>
                   {item.name}
                 </th>
               ))}

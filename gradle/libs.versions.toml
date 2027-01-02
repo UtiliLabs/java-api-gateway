@@ -57,7 +57,14 @@ bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bc" }
 jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc" }
 # 메일 사용 설치의 등록 채널로만 발송한다. Boot BOM이 Jakarta Mail과 Angus 버전을 함께 정한다.
 mail = { module = "org.springframework.boot:spring-boot-starter-mail" }
+# 관리 인증과 업무 인증에서 공통으로 쓰는 Spring Security 기반이다.
 security = { module = "org.springframework.boot:spring-boot-starter-security" }
+# 업무 노드 자체 발급용이다. 허용 Grant와 PKCE 조건은 서버·Client의 승인 설정을 따른다.
+oauth-issuer = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-authorization-server" }
+# 수신 Bearer 토큰 검증용이다. 인증서 전용 경로에는 토큰 인증을 강제하지 않는다.
+oauth-resource = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server" }
+# 외부 인가와 업무 사용자 IdP 연계용이다. 승인된 설정 없이 외부 서버에 연결하지 않는다.
+oauth-client = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-client" }
 postgresql = { module = "org.postgresql:postgresql" }
 flyway-core = { module = "org.flywaydb:flyway-core" }
 flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }

@@ -20,7 +20,7 @@ class ChannelPermissionTest {
 
     private static ChannelPermission compile(String rules) {
         return ChannelPermission.compile(UUID.randomUUID(), UUID.randomUUID(), START, START.plusSeconds(10),
-                CHANNELS, "[\"192.0.2.0/25\",\"198.51.100.0/24\"]", rules);
+                CHANNELS, "[\"192.0.2.0/25\",\"198.51.100.0/24\"]", rules, null);
     }
 
     @Test
@@ -34,6 +34,19 @@ class ChannelPermissionTest {
         assertFalse(grant.permits(a, "192.0.2.1", START.plusSeconds(10)));
         assertFalse(grant.permits(new ChannelRef("OTHER", "A"), "192.0.2.1", START));
         assertTrue(grant.permits(new ChannelRef("SRC", "B"), "198.51.100.1", START));
+    }
+
+    @Test
+    void registeredChannelAndListenerAreDifferentConditions() {
+        var rules=RULES.replace("\"enabled\":","\"callerChannel\":\"WEB\",\"enabled\":")
+                .replaceFirst("WEB","APP");
+        var grant=ChannelPermission.compile(UUID.randomUUID(),UUID.randomUUID(),START,START.plusSeconds(10),
+                "[\"WEB\"]","[\"192.0.2.0/24\",\"198.51.100.0/24\"]",rules,"WEB");
+        assertFalse(grant.permits(new ChannelRef("SRC","A"),"192.0.2.1",START));
+        assertFalse(grant.permits(new ChannelRef("SRC","A"),"198.51.100.1",START));
+        assertTrue(grant.permits(new ChannelRef("SRC","B"),"198.51.100.1",START));
+        assertThrows(RuntimeException.class,()->ChannelPermission.compile(UUID.randomUUID(),UUID.randomUUID(),
+                START,START.plusSeconds(10),"[\"WEB\"]","[\"192.0.2.0/24\"]",RULES,"WEB"));
     }
 
     @Test

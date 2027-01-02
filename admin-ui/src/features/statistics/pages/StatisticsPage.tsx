@@ -269,7 +269,7 @@ export class StatisticsPage extends React.Component<Props, State> {
     const exportDenied = this.props.port.exportUsage ? '' : '엑셀 서버에 연결되지 않아 사용할 수 없습니다.';
     const size = this.state.size;
     const layout=reportColumns(statList,this.props.preferences).filter(c=>c.visible);
-    const visible=layout.map(c=>({metric:metrics[statList.columns.indexOf(c.name)],style:columnStyle(c)}));
+    const visible=layout.map(c=>({metric:metrics[statList.columns.indexOf(c.name)],style:columnStyle(c),head:headingStyle(c)}));
     const rows=orderedRows(result?.rows??[],layout.find(c=>c.sort));
     return (
       <div className="stat-page">
@@ -394,8 +394,8 @@ export class StatisticsPage extends React.Component<Props, State> {
                 <table className="detail-table stat-table">
                   <thead>
                     <tr>
-                      {visible.map(({metric,style})=><th key={metric.label} style={headingStyle(style)} title={metric.hint}
-                        className="col-center">{metric===metrics[0]?groupLabels[q.group]:metric.label}</th>)}
+                      {visible.map(({metric,head})=><th key={metric.label} style={head} title={metric.hint}
+                        className={metric===metrics[0]?'':'col-num'}>{metric===metrics[0]?groupLabels[q.group]:metric.label}</th>)}
                       {narrowable(q.group) && <th className="col-center" title="이 행만 남기고 다른 기준으로 나눠 봅니다">좁혀 보기</th>}
                     </tr>
                   </thead>

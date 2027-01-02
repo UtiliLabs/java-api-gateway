@@ -28,7 +28,7 @@ final class TradeAuthorityReader {
     record Asset(UUID id, String purpose, byte[] der, Instant expiry) {}
     record Caller(UUID object, UUID id, String code, long epoch) {}
     record Permit(UUID client, UUID version, UUID grant, UUID approval, Instant from, Instant until,
-                  String channels, String networks, String conditions) {}
+                  String channels, String networks, String conditions, String callerChannel) {}
     record Data(long revision, OperatingChoices choices, List<Asset> assets, List<Caller> callers, List<Permit> grants) {}
 
     Data read(NodeIdentity node, ConfigurationSnapshot snapshot, long knownRevision) {
@@ -95,14 +95,23 @@ final class TradeAuthorityReader {
     private List<Permit> grants(String environment, UUID release) {
         return db.sql("""
                 SELECT g.client_id,r.to_version_id,g.grant_id,g.approval_id,g.valid_from,g.valid_to,
-                       c.allowed_channels,c.allowed_cidrs,g.conditions
+                       c.allowed_channels,c.allowed_cidrs,g.conditions,cv.document#>>'{registration,channel}'
                   FROM api_access_grant g JOIN oauth_client c USING(client_id)
+                  JOIN config_object co ON co.object_id=c.object_id
+                  JOIN config_reference cr ON cr.object_id=co.object_id AND cr.snapshot_id=:release
+                  JOIN config_version cv ON cv.version_id=cr.to_version_id
                   JOIN config_object o ON o.object_id=g.api_id
                   JOIN config_reference r ON r.object_id=o.object_id AND r.snapshot_id=:release
                   JOIN approval_request a ON a.approval_id=g.approval_id
                  WHERE o.environment=:env AND o.object_type='TRADE' AND o.state='ACTIVE'
                    AND g.state='ACTIVE' AND g.valid_to>transaction_timestamp()
                    AND c.state='ACTIVE' AND c.caller_system_code=g.caller_system_code
+                   AND co.environment=:env AND co.object_type='CLIENT' AND co.state='ACTIVE'
+                   AND (cv.document->>'registration' IS NULL AND c.server_policy_version_id IS NULL
+                     OR cr.to_version_id=co.current_version_id AND cv.document#>>'{registration,method}'='TLS_CLIENT_AUTH'
+                       AND cv.document#>>'{registration,system}'=c.caller_system_code
+                       AND cv.document#>'{registration,networks}'=c.allowed_cidrs
+                       AND jsonb_build_array(cv.document#>>'{registration,channel}')=c.allowed_channels)
                    AND g.scopes='[]' AND g.quota_version_id IS NULL
                    AND a.environment=:env AND a.kind='ACCESS' AND a.status IN ('APPROVED','APPLIED')
                    AND a.target_ref=CAST(g.grant_id AS text) AND a.target_version_id=r.to_version_id
@@ -118,6 +127,6 @@ final class TradeAuthorityReader {
                 """).param("env", environment).param("release", release)
                 .query((r,_) -> new Permit(r.getObject(1,UUID.class), r.getObject(2,UUID.class),
                         r.getObject(3,UUID.class), r.getObject(4,UUID.class), r.getTimestamp(5).toInstant(),
-                        r.getTimestamp(6).toInstant(), r.getString(7), r.getString(8), r.getString(9))).list();
+                        r.getTimestamp(6).toInstant(), r.getString(7), r.getString(8), r.getString(9), r.getString(10))).list();
     }
 }
