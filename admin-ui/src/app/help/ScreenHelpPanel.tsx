@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {screen, Screen, approvalTarget} from '../router/catalog';
+import {screen, Screen} from '../router/catalog';
 import {recordSpecs} from '../router/record-specs';
 import {screenHelp, HelpLink} from '../../shared/help/screen-help';
 import {columnHelp} from '../../shared/help/column-help';
@@ -252,7 +252,7 @@ export class ScreenHelpPanel extends React.Component<Props, {tab: HelpMode}> {
             <li>저장 전에 서버가 형식·중복·참조를 다시 검사합니다. 화면 표시만으로 허용되지 않습니다.</li>
             <li>[취소]하면 입력한 내용은 저장되지 않습니다. 고친 내용이 있으면 한 번 더 확인합니다.</li>
             {spec?.approval !== false && lifecycleScreens.has(s.id) && (
-              <li>{approvalTarget(s.id) ? '일반 개발자가 저장하면 승인 신청이 되고, 승인·적용 후 인스턴스에 반영됩니다. 승인 권한이 있으면 [저장 후 즉시 승인]으로 바로 승인합니다.' : '관리 메뉴라 승인 없이 저장하면 모든 인스턴스에 바로 반영됩니다.'}</li>
+              <li>그룹의 기능별 결재 설정에 따라 승인 절차가 달라집니다. 즉시 승인 버튼은 승인 권한과 허용 설정이 모두 필요합니다. 저장 전 운영 반영 안내를 확인하세요.</li>
             )}
           </ul>
         </section>

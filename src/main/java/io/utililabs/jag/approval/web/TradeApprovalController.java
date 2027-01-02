@@ -27,6 +27,16 @@ public class TradeApprovalController {
         return candidates.list(params);
     }
 
+    @GetMapping("/apis/options/approval")
+    io.utililabs.jag.configuration.ActionApproval approval() {
+        return candidates.approval();
+    }
+
+    @GetMapping("/apis/options/scopes")
+    List<io.utililabs.jag.configuration.ScopeReference> scopes(@RequestParam(defaultValue="") String keyword) {
+        return candidates.scopeOptions(keyword);
+    }
+
     @GetMapping("/apis/options/channels")
     List<TradeCandidateQuery.Channel> channels(@RequestParam(defaultValue="") String keyword) {
         return candidates.channels(keyword);
@@ -46,7 +56,7 @@ public class TradeApprovalController {
     record Draft(JsonNode document, boolean submit, boolean immediate, String reason) {}
     record Submit(boolean immediate, String reason) {}
     record Decision(List<Selection> selected, String reason) {}
-    record Apply(String digest, String reason, List<UUID> versions) {}
+    record Apply(String digest, String reason, List<UUID> versions, boolean policyChanged) {}
     record Action(String digest, String reason) {}
 
     @GetMapping("/api-requests")
@@ -111,6 +121,6 @@ public class TradeApprovalController {
 
     @PostMapping("/approvals/{id}/apply")
     Outcome apply(@PathVariable UUID id, @RequestBody Apply body) {
-        return service.apply(new Selection(id,body.digest()),body.reason(),body.versions());
+        return service.apply(new Selection(id,body.digest()),body.reason(),body.versions(),body.policyChanged());
     }
 }

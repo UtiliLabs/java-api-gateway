@@ -46,9 +46,9 @@ public final class ActivationCoordinator {
         // 승인 시 대조한 기준을 대기열에 보존한다. 앞선 작업이 운영 구성을 바꾸면 묵시적으로 재승인하지 않는다.
         if (plan.cause()==DeploymentPlan.Cause.RETRY || plan.cause()==DeploymentPlan.Cause.NODE_RESYNC) throw new IllegalArgumentException("재적용은 현재 세대만 사용합니다.");
         ledger.requireAvailable(environment, plan);
-        if (plan.cause() == DeploymentPlan.Cause.APPLY) {
+        if (plan.cause() == DeploymentPlan.Cause.APPLY || plan.cause()==DeploymentPlan.Cause.SAVE) {
             var base = releases.active(environment);
-            plan = new DeploymentPlan(plan.cause(), plan.reason(), plan.changes(), base.release(), base.generation(), null,plan.mode());
+            plan = new DeploymentPlan(plan.cause(), plan.reason(), plan.changes(), base.release(), base.generation(), null,plan.mode(),plan.policy(),plan.minimum());
         }
         UUID job = ledger.enqueue(environment, owner, plan, parent);
         step(environment);
@@ -91,16 +91,24 @@ public final class ActivationCoordinator {
 
 
     /** 미리보기와 확정에서 같은 대상을 계산한다. 확정 호출은 환경 잠금 다음에 노드 잠금을 얻는다. */
-    public List<DeploymentTarget> destinations(String environment,boolean lock) {
+    public List<DeploymentTarget> destinations(String environment,boolean lock,boolean needsGateway) {
         if (ledger.running(environment).isPresent() || ledger.waiting(environment).isPresent())
             throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.BUSY","진행 중인 적용이 끝나면 다시 확인하세요.");
-        return ledger.targets(environment,lock).stream().map(t->new DeploymentTarget(t.name(),t.boot())).toList();
+        return ledger.targets(environment,lock,needsGateway).stream().<DeploymentTarget>map(t->new DeploymentTarget(t.name(),t.boot())).toList();
     }
 
     /** 실제 작업에 배정된 기동 목록과 사전 확인 목록이 다르면 접수 트랜잭션을 취소한다. */
     public void requireDestinations(UUID job,List<DeploymentTarget> expected) {
         if (expected.isEmpty() || !expected.equals(ledger.requested(job)))
             throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.NODE_CHANGED","대상 인스턴스가 달라졌습니다. 적용 계획을 다시 확인하세요.");
+    }
+
+    /** 편집과 동기화가 분리된 그룹은 저장 근거만 봉인한다. 배포 작업이나 운영 세대는 만들지 않는다. */
+    public UUID defer(String environment,UUID owner,DeploymentPlan plan,List<ConfigurationItem<?>> impacted) {
+        if (plan.cause()!=DeploymentPlan.Cause.SAVE || plan.changes().stream().anyMatch(c->c.version()==null))
+            throw io.utililabs.jag.shared.SafeFailure.forbidden();
+        ledger.requireAvailable(environment,plan);
+        return new SystemApprovalStore(db).record(environment,owner,null,plan,impacted);
     }
 
     /** 관리 메뉴의 저장과 영향 거래 재검증 결과를 같은 적용 작업에 연결한다. 실패하면 작업 접수도 취소된다. */
@@ -141,15 +149,15 @@ public final class ActivationCoordinator {
     /** 대기 작업을 시작한다. 대상이 없으면 저장된 변경을 적용 대기로 남기고 끝낸다. 진행 중이 되면 참이다. */
     private boolean start(String environment, Job job) {
         // 거래 자원을 열지 않는 관리 전용 노드는 거래 배포의 준비·전환 확인 대상이 아니다.
-        var targets = ledger.targets(environment,true);
+        var targets = ledger.targets(environment,true,job.plan().needsGateway());
         if (targets.isEmpty()) {
             ledger.finish(job.id(), JobState.FAILED, "NO_TARGET");
             return false;
         }
         var active = releases.active(environment);
-        if (job.plan().cause() == DeploymentPlan.Cause.APPLY
-                && !active.release().equals(job.plan().base())
-                && ledger.referencesChanged(job.plan(), active.release())) {
+        if ((job.plan().cause() == DeploymentPlan.Cause.APPLY || job.plan().cause()==DeploymentPlan.Cause.SAVE)
+                && (job.plan().base()==null || !active.release().equals(job.plan().base())
+                && ledger.referencesChanged(job.plan(), active.release()))) {
             ledger.finish(job.id(), JobState.FAILED, "BASE_CHANGED");
             return false;
         }
@@ -165,6 +173,13 @@ public final class ActivationCoordinator {
     private boolean progress(String environment, Job job) {
         var active = releases.active(environment);
         var results = ledger.results(job.id());
+        // 전환 직전 기동 교체·제외·기한 경합을 잠금 안에서 다시 확인한다.
+        if (job.plan().mode()==DeploymentPolicy.Mode.ROLLING
+                || !active.release().equals(job.plan().release()) && results.stream().allMatch(r->r.state()==NodeResult.RUNNING)) {
+            ledger.lockTargets(job.id());
+            job=ledger.running(environment).orElseThrow();
+            results=ledger.results(job.id());
+        }
         if (job.plan().mode()==DeploymentPolicy.Mode.ROLLING) {
             var limits=job.plan().policy();
             new RollingDeployment(db,ledger,releases).advance(environment,job,active,results,
@@ -177,7 +192,7 @@ public final class ActivationCoordinator {
     private boolean prepare(String environment, Job job, Active active, List<Result> results) {
         var failed = results.stream().filter(result -> result.state() == NodeResult.FAILED).findFirst().orElse(null);
         boolean ready = !results.isEmpty() && results.stream().allMatch(result -> result.state() == NodeResult.RUNNING);
-        boolean lost = results.isEmpty() || results.stream().anyMatch(Result::gone);
+        boolean lost = results.isEmpty() || results.stream().anyMatch(value -> value.gone());
         boolean insufficient=ready && !lost && !job.expired() && !ledger.enough(environment,job);
         if (ready && !lost && !job.expired() && !insufficient) {
             releases.activate(environment, active, job.plan().release(), changes(job.plan()));
@@ -198,11 +213,15 @@ public final class ActivationCoordinator {
     }
 
     private boolean confirm(Job job, List<Result> results) {
-        var states = results.stream().map(Result::state).collect(Collectors.toSet());
+        var states = results.stream().map(value -> value.state()).collect(Collectors.toSet());
         if (states.equals(Set.of(NodeResult.SUCCESS))) {
             if (job.plan().cause()==DeploymentPlan.Cause.RETRY)
                 releases.state(job.plan().release(),ReleaseState.ACTIVE);
             ledger.finish(job.id(), JobState.SUCCESS, null);
+            return true;
+        }
+        if (job.plan().cause()==DeploymentPlan.Cause.NODE_RESYNC && states.equals(Set.of(NodeResult.FAILED))) {
+            ledger.finish(job.id(),JobState.FAILED,results.getFirst().reason());
             return true;
         }
         boolean open = results.stream().anyMatch(result -> result.state() == NodeResult.RUNNING && !result.gone());
@@ -218,6 +237,6 @@ public final class ActivationCoordinator {
 
     private static List<ReleaseStore.Change> changes(DeploymentPlan plan) {
         return plan.changes().stream()
-                .map(change -> new ReleaseStore.Change(change.object(), change.version(), change.menu())).toList();
+                .<ReleaseStore.Change>map(change -> new ReleaseStore.Change(change.object(), change.version(), change.menu())).toList();
     }
 }

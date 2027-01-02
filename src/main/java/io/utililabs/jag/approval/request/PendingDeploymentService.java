@@ -77,13 +77,13 @@ public final class PendingDeploymentService {
             if (command.schedule()!=null) {
                 if (evidence.cancel() || evidence.renewal()!=null || evidence.targets().isEmpty()) throw SafeFailure.conflict();
                 var schedule=command.schedule();
-                var zone=db.sql("""
+                var zone=JdbcRows.required(db.sql("""
                         SELECT item->>'name' FROM config_object o JOIN config_version v ON v.version_id=o.current_version_id
                         CROSS JOIN LATERAL jsonb_array_elements(v.document->'codes') c(item)
                         WHERE o.environment=:env AND o.object_type='COMMON_CODE' AND o.object_code='TIME_ZONE'
                           AND item->>'enabled'='true' AND item->>'code'=:zone
                         """).param("env",actor.environment()).param("zone",Objects.toString(schedule.zone(),""))
-                        .query(String.class).optional().orElseThrow(()->SafeFailure.invalid("zone","사용할 시간대를 선택하세요."));
+                        .query(String.class).optional(), ()->SafeFailure.invalid("zone","사용할 시간대를 선택하세요."));
                 job=pending.reserve(actor,action.configuration(),mode,reason,execution(schedule.local(),zone),zone,
                         JsonMapper.shared().writeValueAsString(new Reservation(evidence,command.minimum())));
             } else if (evidence.cancel()) {
@@ -92,7 +92,7 @@ public final class PendingDeploymentService {
                 if (evidence.targets().isEmpty())
                     throw SafeFailure.conflict("CONFIG.NO_TARGET","연결된 대상 인스턴스가 없습니다. 인스턴스 상태를 확인하세요.");
                 if (evidence.renewal()!=null) {
-                    var renewed=approvals.apply(actor,selection(action.plan().rows().getFirst()),reason,evidence.renewal().versions(),mode);
+                    var renewed=approvals.apply(actor,selection(action.plan().rows().getFirst()),reason,evidence.renewal().versions(),mode,evidence.renewal().policyChanged());
                     if (renewed.deployment()==null) return new Receipt(null,renewed.approval(),false);
                     job=renewed.deployment();
                 } else {
@@ -117,11 +117,7 @@ public final class PendingDeploymentService {
     }
 
     static OffsetDateTime execution(LocalDateTime local,String zone) {
-        if (local!=null && ZoneId.getAvailableZoneIds().contains(zone)) {
-            var offsets=ZoneId.of(zone).getRules().getValidOffsets(local);
-            if (offsets.size()==1) return local.atOffset(offsets.getFirst());
-        }
-        throw SafeFailure.invalid("local","시간대와 예약 시각을 확인하세요. 중복되거나 존재하지 않는 시각은 예약할 수 없습니다.");
+        return ScheduledTime.resolve(local,zone,"local");
     }
 
     /** 실행기 트랜잭션에서 신청 범위·기동·권한을 다시 검사한다. 변경된 예약은 자동 갱신하지 않는다. */
@@ -170,9 +166,14 @@ public final class PendingDeploymentService {
             throw SafeFailure.invalid("selected","취소할 때는 대상 묶음을 직접 선택하세요.");
         var active=pending.begin(actor,lock);
         var rows=query.resolve(actor,scope.selected(),scope.menu(),scope.filters());
+        // 미리보기·접수·예약 실행이 같은 경로를 사용한다. 정책 변경으로 막힌 대기 건은 취소할 수 있다.
+        if (!scope.cancel()) approvals.requireManaged(actor,rows);
         var expected=new ArrayList<Expected>();
+        boolean policyChanged=false;
         for (var row : rows) {
-            var approved=verified(actor,row,lock);
+            var record=row.system() ? null : requests.select(actor,row.id(),row.digest(),lock);
+            var approved=verified(record,row);
+            if (!scope.cancel() && record!=null && approvals.needsReview(actor,record)) policyChanged=true;
             for (var e : row.entries()) {
                 var candidate=approved.get(e.object());
                 if (!row.system() && candidate==null) throw SafeFailure.conflict();
@@ -181,14 +182,14 @@ public final class PendingDeploymentService {
         }
         var config=pending.prepare(actor,active,expected,scope.cancel(),lock);
         TradeApprovalService.Preview renewal=null;
-        if (!config.changedReferences().isEmpty()) {
+        if (policyChanged || !config.changedReferences().isEmpty()) {
             if (rows.size()!=1) throw SafeFailure.conflict("CONFIG.REFERENCES_CHANGED",
-                    "참조가 바뀐 설정이 있습니다. 관련 설정을 먼저 적용한 뒤 해당 승인 묶음을 따로 확인하세요.");
+                    "참조 또는 결재 조건이 바뀐 승인 묶음을 개별 확인하세요.");
             renewal=approvals.preview(actor,selection(rows.getFirst()));
         }
         var targets=pending.destinations(actor,config,lock);
         var evidence=new Evidence(active.generation(),scope.cancel(),rows.stream()
-                .map(r->new Selection(r.id(),r.digest())).toList(),targets,renewal);
+                .<Selection>map(r->new Selection(r.id(),r.digest())).toList(),targets,renewal);
         return new Prepared(new Plan(evidence,rows,config.affected(),config.rollingBlockers(),pending.availability(actor,config)),expected,config);
     }
 
@@ -196,9 +197,8 @@ public final class PendingDeploymentService {
         return new TradeApprovalService.Selection(row.id(),row.digest());
     }
 
-    private Map<UUID,Candidate> verified(ManagementActor actor,Row row,boolean lock) {
-        if (row.system()) return Map.of();
-        var record=requests.select(actor,row.id(),row.digest(),lock);
+    private static Map<UUID,Candidate> verified(ConfigurationRequestStore.Request record,Row row) {
+        if (record==null) return Map.of();
         if (!"APPROVED".equals(record.status())) throw SafeFailure.conflict();
         var contents=record.members().isEmpty() ? List.of(record.candidate()) : record.members();
         var items=new HashMap<UUID,Candidate>();

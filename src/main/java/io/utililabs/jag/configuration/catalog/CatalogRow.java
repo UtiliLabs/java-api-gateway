@@ -42,7 +42,7 @@ public record CatalogRow(String id, String group, String groupName, String name,
     /** 등록자와 수정자의 이름을 한 번에 채운다. */
     static PageResult<CatalogRow> named(PageResult<CatalogRow> page, AdministratorDirectory directory, ObjectActions scope) {
         var names = directory.labels(page.items().stream().flatMap(row -> Stream.of(row.creator, row.editor))
-                .filter(Objects::nonNull).distinct().toList());
+                .filter(Objects::nonNull).collect(java.util.stream.Collectors.<java.util.UUID>toSet()));
         return page.map(row -> row.named(names, scope));
     }
 }

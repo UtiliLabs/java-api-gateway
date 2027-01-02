@@ -37,6 +37,12 @@ public final class CandidateAuthority {
         this.coordinator = coordinator;
     }
 
+    /** 거래처럼 결재 생략 시에도 별도 신청 권한을 요구하는 설정인지 등록된 메뉴에서 판정한다. */
+    public boolean requiresRequest(String menu) {
+        return codec.types().stream().filter(type -> type.menu().equals(menu)).findFirst()
+                .orElseThrow(SafeFailure::missing).approval();
+    }
+
     /** 업무 모듈이 보관할 후보의 식별 정보다. 문서와 보호 값은 승인 응답으로 노출하지 않는다. */
     public record Candidate(UUID object, UUID version, long revision, String code, String menu,
                             String digest, List<UUID> dependencies) {
@@ -48,7 +54,7 @@ public final class CandidateAuthority {
 
     /** 서버가 정한 종류만 허용한다. 승인 모듈은 다른 업무 모듈의 문서 구현을 직접 참조하지 않는다. */
     public ConfigurationType<?> type(ConfigurationKind kind) {
-        return codec.type(kind).filter(ConfigurationType::approval).orElseThrow(SafeFailure::missing);
+        return codec.type(kind).filter(value -> value.approval()).orElseThrow(SafeFailure::missing);
     }
 
     /** 등록된 승인 문서의 형식으로만 읽는다. 클라이언트가 클래스나 스키마를 고르지 못한다. */
@@ -71,6 +77,7 @@ public final class CandidateAuthority {
         var type = change.type();
         if (change.document() == null || !type.approval()) throw SafeFailure.forbidden();
         var base = authority.base(releases.lock(actor.environment()));
+        ScopeReference.requireAccess(actor,base,change.requiredDocument());
         UUID object;
         long revision;
         if (change.revision() == null) {
@@ -83,7 +90,8 @@ public final class CandidateAuthority {
             object = head.object();
             actor.requireObject(type.menu() + ":edit", object);
             var latest = reader.latest(actor.environment(), type, change.code()).orElseThrow(SafeFailure::missing);
-            if (change.document().enabled() != latest.document().enabled()) {
+            ScopeReference.requireAccess(actor,base,latest.document());
+            if (change.requiredDocument().enabled() != latest.document().enabled()) {
                 actor.requireObject(type.menu() + ":status", object);
             }
             if (!head.version().equals(head.active())) {
@@ -94,12 +102,14 @@ public final class CandidateAuthority {
             }
             revision = head.revision() + 1;
         }
-        var saved = revisions.append(type, object, change.code(), revision, change.document(), change.secret(),
+        var saved = revisions.append(type, object, change.code(), revision, change.requiredDocument(), change.secret(),
                 VersionState.DRAFT, actor.userId());
         // 작성 시 참조한 운영 버전을 남긴다. 초안의 참조는 운영 스냅샷 계산이나 관리 메뉴 저장에 쓰지 않는다.
         for (var link : saved.document().links()) {
             var target = base.find(link.kind(), link.code()).orElseThrow(() ->
                     SafeFailure.invalid("document", "현재 운영 중인 참조 설정을 선택하세요."));
+            if (!target.document().selectable(type.kind(),link))
+                actor.requireObject(target.type().menu()+":view",target.id());
             revisions.link(saved.version(), link, target.id(), target.version());
         }
         return describe(saved, CandidateGraph.dependencies(base, saved));
@@ -113,6 +123,7 @@ public final class CandidateAuthority {
         if (!type.approval() || !List.of(VersionState.DRAFT, VersionState.VALIDATED).contains(head.stage())) throw stale();
         owner(actor, head.version());
         var item = reader.latest(actor.environment(), type, code).orElseThrow(SafeFailure::missing);
+        ScopeReference.requireAccess(actor,base,item.document());
         // 철회한 신청의 참조 이력을 덮어쓰지 않는다.
         var previous = db.sql("""
                 SELECT EXISTS (SELECT 1 FROM approval_request WHERE target_version_id=:version)
@@ -146,7 +157,7 @@ public final class CandidateAuthority {
     }
 
     /** 승인 결정은 적용 요청과 구분한다. 신청 철회 시에만 같은 내용을 편집 가능한 초안으로 돌린다. */
-    public enum Decision { APPROVE, REJECT, WITHDRAW }
+    public enum Decision { APPROVE, REJECT, WITHDRAW, SYSTEM }
 
     /** 동일 환경의 최신 신청만 결정할 수 있다. 거절·철회는 참조가 바뀐 신청도 정리할 수 있다. */
     public void decide(ManagementActor actor, ConfigurationType<?> type, Candidate expected, Decision decision) {
@@ -158,10 +169,15 @@ public final class CandidateAuthority {
             actor.requireObject(type.menu() + ":request", head.object());
             owner(actor, head.version());
         }
-        else actor.requireObject(type.menu() + ":approve", head.object());
-        if (decision == Decision.APPROVE) checked(actor, type, expected, base);
+        else if (decision == Decision.SYSTEM) {
+            actor.requireObject(type.menu() + ":request", head.object());
+            owner(actor, head.version());
+            if (ActionApproval.candidate(db,expected,key -> ActionApproval.resolve(db,actor,key,head.object())).required())
+                throw SafeFailure.forbidden();
+        } else actor.requireObject(type.menu() + ":approve", head.object());
+        if (decision == Decision.APPROVE || decision == Decision.SYSTEM) checked(actor, type, expected, base);
         move(actor, head.version(), VersionState.SUBMITTED, switch (decision) {
-            case APPROVE -> VersionState.APPROVED;
+            case APPROVE, SYSTEM -> VersionState.APPROVED;
             case REJECT -> VersionState.REJECTED;
             case WITHDRAW -> VersionState.DRAFT;
         });
@@ -183,12 +199,12 @@ public final class CandidateAuthority {
 
     /** 원 승인과 당시 문서는 보존한다. 확인한 참조가 또 바뀌면 새 신청도 남기지 않는다. */
     public Candidate renew(ManagementActor actor, ConfigurationType<?> type, Candidate expected,
-                           List<UUID> confirmed, UUID applicant) {
+                           List<UUID> confirmed, UUID applicant, boolean policyChanged) {
         var base = authority.base(releases.lock(actor.environment()));
         var head = lock(actor, type, expected.code(), expected.revision());
         requireSame(head, expected, VersionState.APPROVED);
         var current = preview(actor, type, expected);
-        if (current.equals(expected) || !current.dependencies().equals(confirmed)) throw stale();
+        if ((!policyChanged && current.equals(expected)) || !current.dependencies().equals(confirmed)) throw stale();
         var source = reader.latest(actor.environment(), type, expected.code()).orElseThrow(SafeFailure::missing);
         // 원 신청자가 새 승인 대기 건도 조회·철회할 수 있게 작성자를 유지한다. 실행자는 감사에 따로 기록한다.
         var saved = copy(source, applicant, VersionState.SUBMITTED);
@@ -223,16 +239,16 @@ public final class CandidateAuthority {
         var plan = new DeploymentPlan.Change(item.id(), item.version(), type.kind(), item.code(),
                 item.document().name(), type.menu(), type.gateway());
         return coordinator.request(actor.environment(), actor.userId(),
-                new DeploymentPlan(DeploymentPlan.Cause.APPLY,reason,List.of(plan),null,null,null,mode), null);
+                new DeploymentPlan(DeploymentPlan.Cause.APPLY,reason,List.<DeploymentPlan.Change>of(plan),null,null,null,mode), null);
     }
 
     /** 묶음 신청의 전건 권한과 봉인 내용을 확인하고 한 트랜잭션에서 결정한다. */
     public void decideGroup(ManagementActor actor,List<Candidate> members,Decision decision) {
         var base = authority.base(releases.lock(actor.environment()));
         var items = group(actor,members,decision,true);
-        if (decision==Decision.APPROVE && !refresh(base,items).equals(members)) throw stale();
+        if ((decision==Decision.APPROVE || decision==Decision.SYSTEM) && !refresh(base,items).equals(members)) throw stale();
         var target = switch (decision) {
-            case APPROVE -> VersionState.APPROVED;
+            case APPROVE, SYSTEM -> VersionState.APPROVED;
             case REJECT -> VersionState.REJECTED;
             case WITHDRAW -> VersionState.WITHDRAWN;
         };
@@ -245,10 +261,10 @@ public final class CandidateAuthority {
     }
 
     /** 변경된 참조를 확인한 묶음은 전체 버전을 함께 복제하고 참조도 새 번호로 연결한다. */
-    public List<Candidate> renewGroup(ManagementActor actor,List<Candidate> members,List<Candidate> confirmed,UUID applicant) {
+    public List<Candidate> renewGroup(ManagementActor actor,List<Candidate> members,List<Candidate> confirmed,UUID applicant,boolean policyChanged) {
         var base = authority.base(releases.lock(actor.environment()));
         var original = group(actor,members,null,true);
-        if (members.equals(confirmed) || !refresh(base,original).equals(confirmed)) throw stale();
+        if ((!policyChanged && members.equals(confirmed)) || !refresh(base,original).equals(confirmed)) throw stale();
         var copies = new java.util.ArrayList<ConfigurationItem<?>>();
         for (var item : original) copies.add(copy(item,applicant,VersionState.SUBMITTED));
         var next = combine(base,copies);
@@ -273,27 +289,33 @@ public final class CandidateAuthority {
         var items = group(actor,members,null,true);
         if (!refresh(base,items).equals(members)) throw stale();
         items.forEach(item->requireMode(item,mode));
-        var changes = items.stream().map(item -> new DeploymentPlan.Change(item.id(),item.version(),
+        var changes = items.stream().<DeploymentPlan.Change>map(item -> new DeploymentPlan.Change(item.id(),item.version(),
                 item.type().kind(),item.code(),item.document().name(),item.type().menu(),item.type().gateway())).toList();
         return coordinator.request(actor.environment(),actor.userId(),
                 new DeploymentPlan(DeploymentPlan.Cause.APPLY,reason,changes,null,null,null,mode),null);
     }
 
     private List<ConfigurationItem<?>> group(ManagementActor actor,List<Candidate> members,Decision decision,boolean lock) {
-        if (members.isEmpty() || members.size()>100 || members.stream().map(Candidate::object).distinct().count()!=members.size()) {
+        if (members.isEmpty() || members.size()>100 || members.stream().map(value -> value.object()).distinct().count()!=members.size()) {
             throw stale();
         }
         var items = new java.util.ArrayList<ConfigurationItem<?>>();
+        var governed = ActionApproval.menus(db);
         for (var member : members) {
             var type = codec.types().stream().filter(t -> t.menu().equals(member.menu())).findFirst().orElseThrow(SafeFailure::missing);
-            String action = decision==null ? ":sync" : !type.approval() ? ":view"
-                    : decision==Decision.WITHDRAW ? ":request" : ":approve";
+            boolean approval = type.approval() || governed.contains(type.menu());
+            String action = decision==null ? ":sync" : !approval ? ":view"
+                    : decision==Decision.WITHDRAW || decision==Decision.SYSTEM
+                    ? type.approval() ? ":request" : ":edit" : ":approve";
             actor.requireObject(type.menu()+action,member.object());
             if (lock) {
                 var head = lock(actor,type,member.code(),member.revision());
                 requireSame(head,member,decision==null ? VersionState.APPROVED : VersionState.SUBMITTED);
                 if (head.version().equals(head.active())) throw stale();
-                if (decision==Decision.WITHDRAW) owner(actor,member.version());
+                if (decision==Decision.WITHDRAW || decision==Decision.SYSTEM) owner(actor,member.version());
+                if (decision==Decision.SYSTEM && approval
+                        && ActionApproval.candidate(db,member,key -> ActionApproval.resolve(db,actor,key,member.object())).required())
+                    throw SafeFailure.forbidden();
             }
             var item = reader.latest(actor.environment(),type,member.code()).orElseThrow(SafeFailure::missing);
             if (!describe(item,member.dependencies()).equals(member) || item.secret()!=null) throw stale();

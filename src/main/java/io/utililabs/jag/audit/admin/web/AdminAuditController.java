@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
-/** 관리자 작업 이력 조회. 수정과 삭제 경로는 제공하지 않는다. */
+/** 작업 이력 조회. 수정과 삭제 경로는 제공하지 않는다. */
 @ManagementApi
 public class AdminAuditController {
     private static final String VIEW = "admin-audit:view";

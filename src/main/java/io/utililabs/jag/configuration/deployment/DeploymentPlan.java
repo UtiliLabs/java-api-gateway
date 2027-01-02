@@ -53,12 +53,12 @@ public record DeploymentPlan(Cause cause, String reason, List<Change> changes, U
 
     /** 게이트웨이 인스턴스가 있어야 하는 변경이 들어 있는지 알려 준다. */
     boolean needsGateway() {
-        return changes.stream().anyMatch(Change::gateway);
+        return changes.stream().anyMatch(value -> value.gateway());
     }
 
     /** 바뀌는 메뉴다. 인스턴스별 적용 결과를 이 단위로 남긴다. */
     List<String> menus() {
-        return changes.stream().map(Change::menu).distinct().sorted().toList();
+        return changes.stream().map(value -> value.menu()).distinct().sorted().toList();
     }
 
     /** 적용하게 된 계기다. */

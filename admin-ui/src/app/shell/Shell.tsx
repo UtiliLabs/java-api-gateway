@@ -133,7 +133,7 @@ export class Shell extends React.Component<
     const walk = (parent: string | null, path: string[]) => {
       for (const n of childrenOf(this.props.nodes, parent).filter(x => x.visible && this.viewable(x))) {
         if (n.kind === 'screen' && n.route) {
-          // 메뉴 자체 + 그 메뉴 안의 탭(적용 이력·설정 변경 승인·파일 로그)을 후보로 둔다.
+          // 메뉴 자체 + 그 메뉴 안의 탭(적용 이력·파일 로그)을 후보로 둔다.
           const tabs = screenTabs[n.route]?.filter(([id]) => id !== n.route && (this.props.canOpen ?? this.props.canView ?? (() => true))(id)) ?? [];
           const entries: [string, string][] = [[n.route, n.name], ...tabs.map(([id, label]) => [id, `${n.name} › ${label}`] as [string, string])];
           for (const [route, title] of entries) {

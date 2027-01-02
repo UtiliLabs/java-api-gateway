@@ -1,5 +1,6 @@
 package io.utililabs.jag.bootstrap.setup;
 
+import static java.util.Objects.requireNonNull;
 import java.io.Console;
 import java.io.IOException;
 import java.nio.file.FileAlreadyExistsException;
@@ -27,7 +28,7 @@ final class SetupDialogue {
 
     private SetupDialogue(ConfigurableEnvironment env) {
         this.env = env;
-        env.getPropertySources().addFirst(new MapPropertySource("setup-dialogue", applied));
+        env.getPropertySources().addFirst(new MapPropertySource("setup-dialogue", requireNonNull(applied)));
     }
 
     /** 빠진 필수 설정이 없으면 아무것도 묻지 않는다. 저장을 거절하면 입력한 값은 이번 실행에만 쓴다. */
@@ -119,7 +120,7 @@ final class SetupDialogue {
     }
 
     private void ask(String key, String label, String suggestion, Predicate<String> valid) {
-        if (env.getProperty(key, "").isBlank()) {
+        if (env.getProperty(requireNonNull(key), "").isBlank()) {
             keep(key, prompt(label, suggestion, valid));
         }
     }
@@ -152,7 +153,7 @@ final class SetupDialogue {
     }
 
     private void secret(String key, String label, boolean saved) {
-        if (!env.getProperty(key, "").isBlank()) {
+        if (!env.getProperty(requireNonNull(key), "").isBlank()) {
             return;
         }
         char[] value = console.readPassword("%s: ", label);

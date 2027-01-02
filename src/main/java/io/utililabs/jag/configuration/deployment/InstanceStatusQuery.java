@@ -67,7 +67,24 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
     /** 현재 기동과 구별해 표시할 실제 배정 당시의 작업 번호·기동·목표 세대·요청 시각이다. */
     public record Application(UUID job,UUID boot,Long generation,OffsetDateTime requested) {}
     /** 적용 상태와 조치 가능 여부는 해당 노드의 최신 자료로 계산한다. */
-    public record Detail(Row row,Evidence evidence,boolean allowed,String blocked,UUID lastJob,String lastState,String membershipBlock,Application application) {}
+    public record Detail(Row row,Evidence evidence,boolean allowed,boolean resyncAllowed,String blocked,UUID lastJob,String lastState,String membershipBlock,Application application,List<Domain> domains) {}
+    /** 현재 운영본이 있고 해당 메뉴 전체를 확인·동기화할 수 있는 기능이다. */
+    public record Domain(String menu,String name) {}
+
+    private List<Domain> domains(ManagementActor actor,Status s) {
+        if (!"MATCH".equals(s.row().match())) return List.of();
+        return db.sql("""
+                SELECT m.route_key,m.display_name FROM admin_menu m
+                 WHERE m.enabled AND EXISTS (
+                     SELECT 1 FROM node_cache_state c WHERE c.node_id=:node AND c.boot_id=:boot
+                       AND c.domain_code=m.route_key AND c.applied_generation IS NOT NULL)
+                 ORDER BY m.sort_order,m.menu_code
+                """).param("node",s.id()).param("boot",s.evidence().boot())
+                .query((r,_)->new Domain(r.getString(1),r.getString(2))).list().stream()
+                .filter(d->actor.scope(d.menu()+":view").allows(null) && actor.scope(d.menu()+":sync").allows(null))
+                .toList();
+    }
+
     private record Status(UUID id,Row row,Evidence evidence,boolean alive) {}
 
     /** 설정 적용에 필요한 운영 상태와 관측 시각만 노출한다. */
@@ -96,29 +113,31 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
                     """).param("env",actor.environment()).param("actor",actor.userId())
                     .param("history",actor.can("deployment-history:view")).param("node",status.id())
                     .param("boot",status.evidence().boot(),java.sql.Types.OTHER)
-                    .query((r,_)->Map.entry(r.getObject(1,UUID.class),r.getString(2))).optional();
-            return new Detail(status.row(),status.evidence(),allowed,blocked(actor,status),
-                    result.map(Map.Entry::getKey).orElse(null),result.map(Map.Entry::getValue).orElse(null),allowed?membershipBlock(status):null,
-                    actor.can("deployment-history:view")?latest(actor.environment(),status.id()):null);
+                    .query((r,_)->Map.entry(JdbcRows.required(r, 1, UUID.class),r.getString(2))).optional();
+            boolean resync = actor.scope("instances:resync").allows(status.id());
+            return new Detail(status.row(),status.evidence(),allowed,resync,resync ? blocked(actor,status) : null,
+                    JdbcRows.nullable(result.map(entry->entry.getKey())),result.map(value -> value.getValue()).orElse(null),allowed?membershipBlock(status):null,
+                    actor.can("deployment-history:view")?latest(actor.environment(),status.id()):null,resync?domains(actor,status):List.of());
         });
     }
 
     private Application latest(String environment,UUID node) {
         // 노드 ID는 재기동 뒤에도 유지된다. 현재 기동으로 필터링하면 교체 직전의 실패 근거가 사라진다.
-        return db.sql("""
+        var application=db.sql("""
                 SELECT s.job_id,s.boot_id,s.target_generation,s.requested_at
                   FROM node_deployment_status s JOIN operation_job j ON j.job_id=s.job_id
                  WHERE s.node_id=:node AND j.scope=:env AND j.kind='SYNC'
                  ORDER BY s.requested_at DESC,s.job_id DESC LIMIT 1
                 """).param("node",node).param("env",environment)
                 .query((r,_)->new Application(r.getObject(1,UUID.class),r.getObject(2,UUID.class),
-                        r.getObject(3,Long.class),r.getObject(4,OffsetDateTime.class))).optional().orElse(null);
+                        r.getObject(3,Long.class),r.getObject(4,OffsetDateTime.class))).optional();
+        return application.isPresent()?application.get():null;
     }
 
     private Status lookup(ManagementActor actor,String name) {
-        var found=db.sql("SELECT "+COLUMNS+" FROM "+SOURCE+" WHERE o.node_name=:name")
+        var found=JdbcRows.existing(db.sql("SELECT "+COLUMNS+" FROM "+SOURCE+" WHERE o.node_name=:name")
                 .param("name",name).param("env",actor.environment()).query((r,_)->status(r)).optional()
-                .filter(s->actor.scope(VIEW).allows(s.id())).orElseThrow(SafeFailure::missing);
+                .filter(s->actor.scope(VIEW).allows(s.id())));
         actor.requireObject(VIEW,found.id());
         return found;
     }
@@ -157,8 +176,8 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
 
     /** 환경을 잠근 후 같은 기동의 마지막 관측과 관리 상태를 다시 확인한다. */
     UUID requireMembership(ManagementActor actor,String name,InstanceMembership.Command command) {
-        var node=db.sql("SELECT node_id FROM node_instance WHERE environment=:env AND node_name=:name FOR UPDATE")
-                .param("env",actor.environment()).param("name",name).query(UUID.class).optional().orElseThrow(SafeFailure::missing);
+        var node=JdbcRows.existing(db.sql("SELECT node_id FROM node_instance WHERE environment=:env AND node_name=:name FOR UPDATE")
+                .param("env",actor.environment()).param("name",name).query(UUID.class).optional());
         actor.requireObject("instances:operate",node);
         var status=lookup(actor,name);
         if (!node.equals(status.id()) || status.row().managed()==command.managed()
@@ -176,18 +195,19 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
         if (!s.alive()) return "연결을 복구하고 기동 상태를 다시 확인하세요.";
         if (s.row().target()!=s.row().operating() || RollingDeployment.unfinished(db,actor.environment()))
             return "순차 적용 이력에서 미확인 인스턴스를 복구하세요.";
-        if ("MATCH".equals(s.row().match())) return "현재 운영 설정과 일치합니다.";
         if (s.row().generation()!=null && s.row().generation()>s.row().target()) return "DB 복구 상태를 먼저 확인하세요.";
         return null;
     }
 
     /** 운영 세대를 잠근 트랜잭션에서만 사용한다. 기동을 잠근 뒤 변경된 관측값은 다시 확인한다. */
-    UUID requireTarget(ManagementActor actor,String name,Evidence expected) {
-        var node=db.sql("SELECT node_id FROM node_instance WHERE environment=:env AND node_name=:name FOR SHARE")
-                .param("env",actor.environment()).param("name",name).query(UUID.class).optional().orElseThrow(SafeFailure::missing);
-        actor.requireObject("instances:operate",node);
+    UUID requireTarget(ManagementActor actor,String name,Evidence expected,String menu) {
+        var node=JdbcRows.existing(db.sql("SELECT node_id FROM node_instance WHERE environment=:env AND node_name=:name FOR SHARE")
+                .param("env",actor.environment()).param("name",name).query(UUID.class).optional());
+        actor.requireObject("instances:resync",node);
         var status=lookup(actor,name);
         if (!status.id().equals(node) || !status.evidence().equals(expected)) throw SafeFailure.conflict();
+        if (menu!=null && domains(actor,status).stream().noneMatch(d->d.menu().equals(menu)))
+            throw SafeFailure.conflict("CONFIG.DOMAIN_CHANGED","기능별 권한과 운영 세대를 다시 확인하세요.");
         var reason=blocked(actor,status);
         if (reason!=null) throw SafeFailure.conflict("CONFIG.RESYNC_BLOCKED",reason);
         return node;
@@ -200,14 +220,14 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
         return select(actor,params,maximum).items();
     }
     @Override public List<ExcelTable.Column<Row>> columns(BiFunction<String,String,String> label) {
-        return List.of(column("인스턴스 ID",24,Row::name),column("관리 대상",16,r->label.apply("USE_YN",r.managed()?"Y":"N")),column("서버 주소",38,Row::address),
+        return List.of(column("인스턴스 ID",24,element -> element.name()),column("관리 대상",16,r->label.apply("USE_YN",r.managed()?"Y":"N")),column("서버 주소",38,element -> element.address()),
                 column("운영 상태",17,r->label.apply("NODE_STATE",r.state())),column("설정 버전",16,r->"ADMIN".equals(r.role())?null:r.generation()),
-                column("목표 버전",16,r->"ADMIN".equals(r.role())?null:r.target()),column("환경 운영 버전",19,Row::operating),
+                column("목표 버전",16,r->"ADMIN".equals(r.role())?null:r.target()),column("환경 운영 버전",19,element -> element.operating()),
                 column("설정 일치",16,r->label.apply("NODE_MATCH",r.match())),
                 column("실행 역할",23,r->label.apply("NODE_ROLE",r.role())),
                 column("운영 모드",16,r->label.apply("ENV",r.environment())),
-                column("업무 포트",14,Row::servicePort),column("관리 포트",14,Row::managementPort),
-                column("소프트웨어 버전",24,Row::software),
+                column("업무 포트",14,element -> element.servicePort()),column("관리 포트",14,element -> element.managementPort()),
+                column("소프트웨어 버전",24,element -> element.software()),
                 column("상태 보고일시",24,r->r.heartbeat()==null?null:ListReport.time(r.heartbeat().toInstant())),
                 column("설정 적용일시",24,r->r.applied()==null?null:ListReport.time(r.applied().toInstant())));
     }

@@ -1,5 +1,7 @@
 package io.utililabs.jag.bootstrap.setup;
 
+import static java.util.Objects.requireNonNull;
+import org.jspecify.annotations.NonNull;
 import static io.utililabs.jag.configuration.InstallationFinding.failed;
 import static io.utililabs.jag.configuration.InstallationFinding.of;
 import static io.utililabs.jag.configuration.InstallationFinding.passed;
@@ -97,7 +99,9 @@ final class DeploymentInspection {
     /** 응답 코드를 돌려준다. 연결하지 못하면 이유를 항목으로 남기고 null을 준다. */
     private Integer call(String uri, String label) {
         try {
-            return client.get().uri(uri).exchange((_, response) -> response.getStatusCode().value());
+            var request=client.get();
+            request.uri(requireNonNull(uri));
+            return request.exchange((_, response) -> response.getStatusCode().value());
         } catch (ResourceAccessException failure) {
             report.add(failed("CONNECTOR", label + " 포트에 접속하지 못했습니다. " + reason(failure)));
             return null;
@@ -145,12 +149,12 @@ final class DeploymentInspection {
 
         VerifiedRequests(SSLContext context) {
             this.context = context;
-            setConnectTimeout(Duration.ofSeconds(5));
-            setReadTimeout(Duration.ofSeconds(5));
+            setConnectTimeout(requireNonNull(Duration.ofSeconds(5)));
+            setReadTimeout(requireNonNull(Duration.ofSeconds(5)));
         }
 
         @Override
-        protected void prepareConnection(HttpURLConnection connection, String method) throws IOException {
+        protected void prepareConnection(@NonNull HttpURLConnection connection, @NonNull String method) throws IOException {
             super.prepareConnection(connection, method);
             connection.setInstanceFollowRedirects(false);
             ((HttpsURLConnection) connection).setSSLSocketFactory(context.getSocketFactory());

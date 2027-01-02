@@ -54,7 +54,7 @@ final class RelatedSheets {
         for (var tab : template.tabs()) {
             var columns = fields(tab,edit);
             var lines = new ArrayList<List<String>>();
-            lines.add(columns.stream().map(Column::title).toList());
+            lines.add(columns.stream().map(element -> element.title()).toList());
             lines.addAll(all.getOrDefault(tab.name(),List.of()));
             var excelColumns = new ArrayList<ExcelTable.Column<List<String>>>();
             for (int i=0;i<columns.size();i++) {
@@ -76,7 +76,7 @@ final class RelatedSheets {
     }
 
     static List<Column> fields(Tab tab,boolean edit) {
-        var columns = new ArrayList<>(tab.columns());
+        var columns = new ArrayList<Column>(tab.columns());
         if (tab.name().equals("DATA")) {
             if (edit) {
                 columns.add(new Column("revision","기준 revision",21));
@@ -91,7 +91,7 @@ final class RelatedSheets {
     }
 
     static Parsed parse(SettingsTemplate<?> template,byte[] file,ExcelInput.Limits limits,String environment) {
-        var names = template.tabs().stream().map(Tab::name).collect(Collectors.toSet());
+        var names = template.tabs().stream().map(element -> element.name()).collect(Collectors.toSet());
         names.addAll(List.of("META","GUIDE"));
         var sheets = ExcelInput.read(file,names,limits);
         var kind = CatalogForm.kind(sheets,template.type().menu(),environment);
@@ -101,12 +101,12 @@ final class RelatedSheets {
         for (var tab : template.tabs()) {
             var columns = fields(tab,kind.equals(CatalogForm.EDIT));
             var grid = sheets.get(tab.name());
-            if (!columns.stream().map(Column::key).toList().equals(grid.get(1))
-                    || !columns.stream().map(Column::title).toList().equals(grid.get(2)))
+            if (!columns.stream().map(element -> element.key()).toList().equals(grid.get(1))
+                    || !columns.stream().map(element -> element.title()).toList().equals(grid.get(2)))
                 throw CatalogForm.invalid(tab.name()+" 시트의 첫 두 행을 복원하세요.");
             for (var entry : grid.entrySet()) {
                 var line = entry.getValue();
-                if (entry.getKey()<=2 || line.stream().allMatch(String::isBlank)) continue;
+                if (entry.getKey()<=2 || line.stream().allMatch(text -> text.isBlank())) continue;
                 if (line.size()>columns.size()) {
                     issues.add(new WorkbookRows.Issue(tab.name(),entry.getKey(),"열","양식에 없는 열이 있습니다.","원본 양식의 열 수를 확인하세요."));
                     continue;
@@ -127,7 +127,7 @@ final class RelatedSheets {
                     cells.put(column.key(),value);
                 }
                 var row = new Row(tab.name(),entry.getKey(),cells);
-                String id = row.get("id");
+                String id = template.parentKey(row);
                 if ("DATA".equals(tab.name())) {
                     if (id.isBlank() || children.putIfAbsent(id,new HashMap<>())!=null) {
                         issues.add(new WorkbookRows.Issue(tab.name(),row.number(),"id",

@@ -1,5 +1,6 @@
 package io.utililabs.jag.transaction.journal;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.configuration.NodeSettings;
 import java.nio.file.Path;
 import org.apache.activemq.artemis.api.core.QueueConfiguration;
@@ -34,7 +35,7 @@ public final class JournalServerConfig implements ArtemisConfigurationCustomizer
 
     /** 내구성 설정과 수신 주소를 서버가 시작하기 전에 고정한다. 네트워크 acceptor가 있으면 기동을 거절한다. */
     @Override
-    public void customize(Configuration config) {
+    public void customize(@NonNull Configuration config) {
         var acceptors = config.getAcceptorConfigurations();
         if (acceptors.size() != 1 || !InVMAcceptorFactory.class.getName().equals(acceptors.iterator().next().getFactoryClassName())) {
             throw new IllegalArgumentException("거래 저널은 프로세스 내부 연결만 허용합니다.");

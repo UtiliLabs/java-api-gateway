@@ -1,5 +1,6 @@
 package io.utililabs.jag.oauth.internal.policy;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.audit.*;
 import io.utililabs.jag.configuration.*;
 import io.utililabs.jag.keymaterial.CertificateDocument;
@@ -38,14 +39,14 @@ public final class PolicyManagement {
         return guard.readScoped("auth-policies:view",actor->{
             var snapshot=authority.operating(actor);
             var policies=snapshot.all(TOKEN).stream().filter(p->p.document().enabled()
-                    && actor.scope("auth-policies:view").allows(p.id())).map(p->{
+                    && actor.scope("auth-policies:view").allows(p.id())).<Option>map(p->{
                 var access=p.document().access();
                 return new Option(p.code(),p.document().name(),access.format().name(),Objects.toString(access.algorithm(),null));
             }).toList();
             var assets=snapshot.all(CertificateDocument.TYPE).stream().filter(k->k.document().enabled()
                     && actor.scope("keys-certificates:view").allows(k.id())).toList();
-            var algorithms=keys.algorithms(assets.stream().map(ConfigurationItem::id).collect(Collectors.toSet()));
-            return new Choices(policies,assets.stream().filter(k->algorithms.containsKey(k.id())).map(k->
+            var algorithms=keys.algorithms(assets.stream().map(element -> element.id()).collect(Collectors.toSet()));
+            return new Choices(policies,assets.stream().filter(k->algorithms.containsKey(k.id())).<Option>map(k->
                     new Option(k.code(),k.document().name(),null,algorithms.get(k.id()))).toList(),
                     ObjectActions.of(actor,"auth-policies").create(),PolicyDefaults.read(snapshot.part(CodeBook.class)));
         });
@@ -61,7 +62,7 @@ public final class PolicyManagement {
         });
     }
 
-    private static ConfigurationType<OAuthPolicyDocument> resolve(String kind) {
+    private static ConfigurationType<@NonNull OAuthPolicyDocument> resolve(String kind) {
         return switch(kind) {
             case "AUTH_SERVER" -> SERVER;
             case "ACCESS_POLICY" -> TOKEN;
@@ -78,13 +79,14 @@ public final class PolicyManagement {
         }
     }
 
-    private ConfigurationChange<OAuthPolicyDocument> prepare(ManagementActor actor,String kind,String code,
+    private ConfigurationChange<@NonNull OAuthPolicyDocument> prepare(ManagementActor actor,String kind,String code,
             Long revision,OAuthPolicyDocument document) {
         var type=resolve(kind);
         if (document==null) throw SafeFailure.invalid("document","정책 내용을 입력하세요.");
         var before=revision==null?null:authority.latest(actor,type,code);
         actor.requireObject("auth-policies:edit",before==null?null:before.id());
         if (before!=null) {
+            if (revision==null) throw SafeFailure.conflict();
             RowRevision.require(before.revision(),revision);
             references(actor,before.document());
             if (before.document().enabled()!=document.enabled()) actor.requireObject("auth-policies:status",before.id());
@@ -112,7 +114,7 @@ public final class PolicyManagement {
             var result=authority.apply(actor,text,List.of(change));
             var item=authority.latest(actor,change.type(),code);
             audit.record(actor,AuditEntry.of(AuditAction.SAVE,"auth-policies",item.id(),code)
-                    .linked(null,null,result.deployment()).reason(text).change("revision",revision,item.revision())
+                    .linked(result.approval(),null,result.deployment()).reason(text).change("revision",revision,item.revision())
                     .summary("인증 정책 저장"));
             return result;
         });

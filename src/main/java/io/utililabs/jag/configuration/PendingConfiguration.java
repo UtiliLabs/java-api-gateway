@@ -31,7 +31,7 @@ public final class PendingConfiguration {
 
     /** 승인된 최소 정상 수와 가용한 업무 서버 수를 적용 확인창에 제공한다. */
     public DeploymentAvailability availability(ManagementActor actor,Prepared config) {
-        return config.changes().stream().anyMatch(DeploymentPlan.Change::gateway)
+        return config.changes().stream().anyMatch(element -> element.gateway())
                 ? DeploymentAvailability.read(db,actor.environment(),null) : null;
     }
 
@@ -56,7 +56,7 @@ public final class PendingConfiguration {
     /** 실제로 배정할 대상만 반환한다. 관리 전용 노드는 업무 설정의 재적재 대상에서 제외한다. */
     public List<DeploymentTarget> destinations(ManagementActor actor,Prepared config,boolean lock) {
         if (config.changes().isEmpty()) return List.of();
-        return coordinator.destinations(actor.environment(),lock);
+        return coordinator.destinations(actor.environment(),lock,config.changes().stream().anyMatch(change -> change.gateway()));
     }
 
     /** 확인한 기동과 배정된 기동이 다르면 접수를 취소한다. */
@@ -72,8 +72,8 @@ public final class PendingConfiguration {
 
     /** 잠금 순서는 환경, 신청, 객체 순이다. 취소는 구성 컴파일이 실패한 경우에도 허용한다. */
     public Prepared prepare(ManagementActor actor,Basis active,List<Expected> expected,boolean cancel,boolean lock) {
-        var base=cancel ? null : authority.base(new ReleaseStore.Active(active.release(),active.generation()));
-        var items=cancel ? null : new HashMap<>(base.items());
+        var base=cancel ? ConfigurationSnapshot.EMPTY : authority.base(new ReleaseStore.Active(active.release(),active.generation()));
+        var items=new HashMap<>(base.items());
         var changes=new ArrayList<DeploymentPlan.Change>();
         var ids=new HashSet<UUID>();
         var blockers=new ArrayList<String>();

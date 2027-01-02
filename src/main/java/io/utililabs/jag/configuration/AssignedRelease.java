@@ -18,7 +18,9 @@ public final class AssignedRelease {
                       SELECT CAST(j.payload->>'base' AS uuid) AS base,
                              s.status IN ('PENDING','FAILED') OR s.reason_code='ROLLING_HELD' AS held
                         FROM operation_job j JOIN node_deployment_status s ON s.job_id=j.job_id AND s.node_id=n.node_id
-                       WHERE n.service_port IS NOT NULL AND j.scope=a.environment AND j.kind='SYNC' AND (j.state='RUNNING'
+                       WHERE (n.service_port IS NOT NULL OR (n.management_port IS NOT NULL AND NOT EXISTS (
+                               SELECT 1 FROM jsonb_array_elements(j.payload->'changes') c WHERE c->>'gateway'='true')))
+                         AND j.scope=a.environment AND j.kind='SYNC' AND (j.state='RUNNING'
                             OR (j.state='PARTIAL' AND EXISTS (SELECT 1 FROM release_snapshot r
                                   WHERE r.snapshot_id=a.snapshot_id AND r.state='PARTIAL')
                                 AND NOT EXISTS (SELECT 1 FROM operation_job child

@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.installation;
 
+import static java.util.Objects.requireNonNull;
 import io.utililabs.jag.configuration.DeploymentEnvironment;
 import io.utililabs.jag.configuration.SchemaInstallation.State;
 import javax.sql.DataSource;
@@ -13,7 +14,7 @@ public final class SchemaStateInspector {
 
     /** 설치 이력과 대상 스키마를 읽어 변경 없이 구분한다. 무결성이 불분명한 경우 변경할 수 없다. */
     public static State inspect(DataSource migration, String schema, DeploymentEnvironment environment, Flyway flyway) {
-        JdbcClient db = JdbcClient.create(migration);
+        JdbcClient db = JdbcClient.create(requireNonNull(migration));
         String current = db.sql("SELECT current_schema()").query(String.class).single();
         if (!schema.equals(current)) {
             return State.CONFLICT;

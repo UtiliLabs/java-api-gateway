@@ -35,22 +35,33 @@ export function createNavigation(
       notificationTab = 'recipients';
     } else if (id === 'notifications' && (linkConditions?.length || openId)) notificationTab = 'rules';
     if (id !== 'my-account' && id !== 'my-password' && !screens.some(s => s.id === id)) return;
-    if (!featureOn(id)) return;
+    const personal = id === 'my-account' || id === 'my-password';
     // 하위 화면(처리 단계 거래)은 따로 목록이 없다: 상세·입력이 아니면 상위 메뉴 목록을 연다(04 U76).
     const createReq = createRequest(openId),
       create = !!createReq;
     if (tabParent[id] && !standaloneTabs.has(id) && !openId) id = tabParent[id];
-    // 메뉴의 첫 탭을 볼 권한이 없으면 볼 수 있는 다음 탭으로 연다(예: 이력 조회 권한만 있으면 [적용 이력], 04 U85).
-    if (current.session) {
+    if (!current.session) return;
+    if (!personal) {
       const p = new Permissions(current.session.permissions);
-      if (!p.can(id, 'view')) id = tabFamily(navOwner(id)).find(t => p.can(t, 'view') && featureOn(t)) || id;
+      const visible = (routeId: string) => p.can(routeId, 'view') && featureOn(routeId);
+      // 상위 메뉴만 열 때는 허용된 첫 탭으로 진입한다. 상세 키나 검색 조건은 다른 탭으로 넘기지 않는다.
+      if (!visible(id) && id === navOwner(id) && !openId && !linkConditions?.length)
+        id = tabFamily(id).find(visible) ?? id;
+      if (!visible(id)) {
+        update({error: '이 화면을 열 수 없습니다. 현재 사용 가능한 메뉴를 선택하세요.'});
+        return;
+      }
+      if (create && !p.can(id, 'edit')) {
+        update({error: '등록 권한이 없습니다. 목록에서 거래나 설정을 조회할 수 있습니다.'});
+        return;
+      }
     }
     requestLeave(() => {
       guard(false, false);
       update(s => ({
         id,
-        linkConditions,
         notificationTab,
+        linkConditions,
         openId: create ? undefined : openId,
         returnTo,
         error: '',

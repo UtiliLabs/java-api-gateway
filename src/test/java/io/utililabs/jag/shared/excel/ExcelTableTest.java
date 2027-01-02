@@ -12,8 +12,8 @@ import org.junit.jupiter.api.Test;
 class ExcelTableTest {
     @Test
     void worksheetPreservesTypesAndRejectsTruncation() throws Exception {
-        var columns = List.of(new ExcelTable.Column<String>("표시 내용", 42, s -> s),
-                              new ExcelTable.Column<String>("참조 수", 14, String::length));
+        var columns = List.<ExcelTable.Column<String>>of(new ExcelTable.Column<String>("표시 내용", 42, s -> s),
+                              new ExcelTable.Column<String>("참조 수", 14, text -> text.length()));
         var rows = java.util.Collections.nCopies(65, "=1+1 한글");
         var file = ExcelTable.write("공통 코드", columns, rows, 1024*1024);
         try (var book = new XSSFWorkbook(new ByteArrayInputStream(file))) {

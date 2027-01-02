@@ -140,7 +140,7 @@ export class HistorySearch extends React.Component<Props, State> {
               </select>
             </div>
             {/* 기간 뒤 조건은 모두 공통 표준 칸([항목 ▾][값])이다. 항목 목록은 이 화면의 검색 항목 전체이며 기본 항목만 화면별로 다르다
-                (거래 로그 거래 이름·처리 결과, 인증 이력 Client ID·결과, 관리자 작업 이력 행위자·행위). 화면 전용 고정 칸을 두지 않는다. */}
+                (거래 로그 거래 이름·처리 결과, 인증 이력 Client ID·결과, 작업 이력 행위자·행위). 화면 전용 고정 칸을 두지 않는다. */}
             {extraFields.length > 0 && this.props.valueAt && (
               <SearchConditions
                 key={this.state.resetToken}

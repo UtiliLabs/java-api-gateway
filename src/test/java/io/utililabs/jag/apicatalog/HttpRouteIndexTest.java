@@ -46,8 +46,8 @@ class HttpRouteIndexTest {
     void ambiguousVariablesNeverDependOnRegistrationOrder() {
         var first = new Route<>("one", "GET", "/orders/{id}/detail", 1);
         var second = new Route<>("one", "GET", "/orders/current/{field}", 2);
-        assertThrows(HttpRouteIndex.Conflict.class, () -> new HttpRouteIndex<>(List.of(first, second)));
-        assertThrows(HttpRouteIndex.Conflict.class, () -> new HttpRouteIndex<>(List.of(second, first)));
-        assertThrows(HttpRouteIndex.Conflict.class, () -> new HttpRouteIndex<>(List.of(first, first)));
+        assertThrows(HttpRouteIndex.Conflict.class, () -> new HttpRouteIndex<>(List.<HttpRouteIndex.Route<Integer>>of(first, second)));
+        assertThrows(HttpRouteIndex.Conflict.class, () -> new HttpRouteIndex<>(List.<HttpRouteIndex.Route<Integer>>of(second, first)));
+        assertThrows(HttpRouteIndex.Conflict.class, () -> new HttpRouteIndex<>(List.<HttpRouteIndex.Route<Integer>>of(first, first)));
     }
 }

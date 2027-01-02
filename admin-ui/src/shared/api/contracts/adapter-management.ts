@@ -12,11 +12,11 @@ export interface Sender extends ChannelBase {
 export type Channel = Receiver | Sender;
 export interface Adapter {dashboardHidden?: string[]; name: string; enabled: boolean; protocol: string; channels: Channel[]}
 export interface AdapterDetail {
-  code: string; revision: number; document: Adapter; edit: boolean; status: boolean; delete: boolean;
+  code: string; revision: number; document: Adapter; edit: boolean; status: boolean; delete: boolean; sync?:boolean;
   impact: {generation: number; trades: string[]; more: boolean};
 }
-export interface AdapterValidation {digest: string; generation: number}
-export interface AdapterReceipt {items: {revision: number; changed: boolean}[]; deployment: string | null}
+export interface AdapterValidation {digest: string; generation: number; required?:boolean; instant?:boolean}
+export interface AdapterReceipt {items: {revision: number; changed: boolean}[]; deployment: string | null; approval?:string}
 /** 확인창을 열 때 사용한 운영 세대와 편집을 시작한 버전을 함께 전송한다. */
 export interface AdapterPort {
   read(code: string): Promise<AdapterDetail>;

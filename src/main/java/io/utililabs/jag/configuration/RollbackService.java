@@ -98,14 +98,14 @@ public final class RollbackService {
 
     private Prepared prepare(ManagementActor actor,UUID job,ReleaseStore.Active pointer,boolean lock) {
         actor.require("deployment-history:view");
-        var source = db.sql("""
+        var source = JdbcRows.existing(db.sql("""
                 SELECT r.snapshot_id,CAST(j.payload->>'from' AS bigint)+1 AS generation
                   FROM operation_job j JOIN release_snapshot r ON r.snapshot_id=CAST(j.payload->>'release' AS uuid)
                  WHERE j.kind='SYNC' AND j.payload->>'cause'<>'NODE_RESYNC' AND j.state='SUCCESS' AND j.scope=:env AND j.job_id=:job
                    AND r.environment=:env AND r.state='RETIRED' AND r.manifest_hash=j.digest
                 """).param("job",job).param("env",actor.environment())
                 .query((row,_)->new Source(row.getObject(1,UUID.class),row.getLong(2)))
-                .optional().orElseThrow(SafeFailure::missing);
+                .optional());
         if (source.generation()>=pointer.generation()) throw SafeFailure.conflict();
         var active = authority.base(pointer);
         var previous = reader.items(source.release(),active.items());
@@ -114,10 +114,10 @@ public final class RollbackService {
         // 현재 키와 접근 정책을 유지한 상태에서 과거 참조 조합이 유효한지 다시 컴파일한다.
         authority.verified(active,difference.restored());
         var visible = difference.changes().stream().filter(c -> actor.scope(c.menu()+":view").allows(c.object()))
-                .map(c -> new Target(c.menu(),c.code(),c.version()==null)).toList();
-        var affected = CandidateGraph.impacted(active,difference.changes().stream().map(DeploymentPlan.Change::object).toList());
-        var targets=coordinator.destinations(actor.environment(),lock);
-        if (targets.isEmpty()) throw SafeFailure.conflict("CONFIG.NO_TARGET","롤백할 업무 서버가 없습니다. 인스턴스 상태를 확인하세요.");
+                .<Target>map(c -> new Target(c.menu(),c.code(),c.version()==null)).toList();
+        var affected = CandidateGraph.impacted(active,difference.changes().stream().map(value -> value.object()).toList());
+        var targets=coordinator.destinations(actor.environment(),lock,difference.changes().stream().anyMatch(change -> change.gateway()));
+        if (targets.isEmpty()) throw SafeFailure.conflict("CONFIG.NO_TARGET","롤백할 대상 서버가 없습니다. 인스턴스 상태를 확인하세요.");
         var impact = new Impact(job,pointer.generation(),source.generation(),visible,
                 difference.changes().size()-visible.size(),affected.size(),targets);
         return new Prepared(impact,difference);

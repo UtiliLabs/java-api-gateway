@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin;
 
+import static java.util.Objects.requireNonNull;
 import io.utililabs.jag.keymaterial.MfaProtection;
 import io.utililabs.jag.keymaterial.ProtectionKeyFile;
 import java.nio.file.Path;
@@ -15,7 +16,7 @@ public final class AdminTestKeys {
         char[] password = MfaProtection.newToken().toCharArray();
         try {
             ProtectionKeyFile.create(file, password);
-            return new MockEnvironment().withProperty("jag.keys.store", file.toString())
+            return new MockEnvironment().withProperty("jag.keys.store", requireNonNull(file.toString()))
                     .withProperty("jag.keys.password", new String(password));
         } finally {
             Arrays.fill(password, (char) 0);

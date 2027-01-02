@@ -13,6 +13,7 @@ export type PermAction =
   | 'request'
   | 'approve'
   | 'sync'
+  | 'resync'
   | 'operate'
   | 'execute'
   | 'export'
@@ -33,6 +34,7 @@ export const permActions: readonly {readonly id: PermAction; readonly label: str
   {id: 'delete', label: '삭제', buttons: '삭제 · 폐기'},
   {id: 'request', label: '승인 신청', buttons: '검증 · 승인 신청'},
   {id: 'approve', label: '승인', buttons: '승인 · 반려 — 해당 메뉴의 승인 권한으로 처리'},
+  {id: 'resync', label: '재적재', buttons: '선택한 인스턴스의 현재 운영 설정 다시 읽기'},
   {id: 'sync', label: '적용', buttons: '적용 · 재적용 · 롤백'},
   {id: 'operate', label: '운영 조치', buttons: 'Drain·복귀 · 재처리 · 재접속·재구동(통신 설정) · 시험 발송 · 키 교체 · 토큰 폐기 · 잠금 해제 등'},
   // 04 U69: 처리 단계 거래를 실제로 실행·중지·재처리하는 권한은 설정 변경·운영 조치와 분리한다(배치 운영자만 부여).

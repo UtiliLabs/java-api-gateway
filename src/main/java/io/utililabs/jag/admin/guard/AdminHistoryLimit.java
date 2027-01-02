@@ -31,7 +31,7 @@ final class AdminHistoryLimit {
             throw SafeFailure.limited();
         }
         try {
-            int count = running.merge(user, 1, Integer::sum);
+            int count = running.merge(user, 1, (countBefore, increment) -> countBefore + increment);
             try {
                 if (count > userLimit) {
                     throw SafeFailure.limited();

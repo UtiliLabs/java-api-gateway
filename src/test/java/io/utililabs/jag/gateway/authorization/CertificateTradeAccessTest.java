@@ -97,7 +97,7 @@ class CertificateTradeAccessTest {
                 VALUES (:client,:object,'CLIENT','SYSTEM','CONFIDENTIAL',
                         '[{"adapter":"SRC","channel":"IN"}]','["192.0.2.0/24"]','ACTIVE')
                 """).param("client",client).param("object",caller.id()).update();
-        return new ConfigurationSnapshot(Map.of(ca.id(), ca, leaf.id(), leaf, caller.id(), caller), Map.of()).released(release, 1);
+        return new ConfigurationSnapshot(Map.<UUID,ConfigurationItem<?>>of(ca.id(), ca, leaf.id(), leaf, caller.id(), caller), Map.of()).released(release, 1);
     }
 
     private void member(JdbcClient db, UUID release, UUID id, UUID revision, String kind, String code) {

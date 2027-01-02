@@ -22,7 +22,7 @@ public final class PendingDeploymentQuery {
             LEFT JOIN operation_job j ON j.job_id=CAST(a.requested_payload->>'deploymentId' AS uuid)
                 AND j.kind='SYNC' AND j.scope=a.environment
             CROSS JOIN LATERAL (
-                SELECT CASE WHEN a.requested_payload->>'decisionBy'='SYSTEM' THEN a.requested_payload->'changes'
+                SELECT CASE WHEN a.requested_payload->'candidate' IS NULL THEN a.requested_payload->'changes'
                             WHEN jsonb_array_length(a.requested_payload->'members')>0 THEN a.requested_payload->'members'
                             ELSE jsonb_build_array(a.requested_payload->'candidate') END AS members
             ) src
@@ -62,12 +62,15 @@ public final class PendingDeploymentQuery {
     private static final String FILTER = """
             a.environment=:env AND a.kind='CONFIG' AND a.status='APPROVED' AND a.validated_at IS NOT NULL
             AND (a.requested_payload->'candidate' IS NOT NULL OR
-                (j.state='FAILED' AND j.payload->>'cause'='SAVE' AND a.requested_payload->'changes'=j.payload->'changes'))
+                (j.state='FAILED' AND j.payload->>'cause'='SAVE' AND a.requested_payload->'changes'=j.payload->'changes')
+                OR (a.requested_payload->>'decisionBy'='SYSTEM' AND a.requested_payload->>'deploymentId' IS NULL
+                    AND jsonb_typeof(a.requested_payload->'changes')='array'))
             AND a.digest=sha256(convert_to(CAST(a.requested_payload AS text),'UTF8'))
             """;
     private static final String COLUMNS = """
             a.approval_id,encode(a.digest,'hex'),a.decided_at,a.request_reason,g.entries,
-            a.requested_payload->>'decisionBy'='SYSTEM',g.executable,j.last_error
+            a.requested_payload->'candidate' IS NULL,g.executable,j.last_error,
+            a.requested_payload->>'approvalMode'='SKIP'
             """;
     private final ManagementGuard guard;
     private final JdbcClient db;
@@ -85,7 +88,7 @@ public final class PendingDeploymentQuery {
                         io.utililabs.jag.configuration.ConfigurationKind kind) {}
     /** 승인과 시스템 저장은 승인 경로가 다르며 동일한 적용 권한이 필요하다. */
     public record Row(UUID id,String digest,OffsetDateTime approved,String reason,List<Entry> entries,
-                      boolean system,boolean executable,String failure) {}
+                      boolean system,boolean executable,String failure,boolean skipped) {}
     /** 확인창을 열 때 표시한 승인 번호와 원문 요약값이다. */
     public record Selection(UUID id,String digest) {}
 
@@ -103,16 +106,36 @@ public final class PendingDeploymentQuery {
         return guard.readScoped(VIEW,actor -> query(actor,params).page(db,COLUMNS,SOURCE,PendingDeploymentQuery::row));
     }
 
+    /** 상세에서 확인한 메뉴·코드·변경 번호가 모두 맞는 묶음만 반환한다. 부분 문자열 검색을 사용하지 않는다. */
+    public List<Row> item(String menu,String code,long revision) {
+        return guard.readScoped(VIEW,actor->query(actor,Map.of()).and("""
+                g.executable AND g.entries @> jsonb_build_array(jsonb_build_object(
+                    'menu',CAST(:menu AS text),'code',CAST(:code AS text),'revision',CAST(:revision AS bigint)))
+                ""","menu",menu).bind("code",code).bind("revision",revision)
+                .all(db,COLUMNS,SOURCE,PendingDeploymentQuery::row,1));
+    }
+
     /** 선택, 지정 메뉴, 전체 범위 모두 같은 조건으로 실행 직전 다시 읽는다. */
     List<Row> resolve(ManagementActor actor,List<Selection> selected,String menu,Map<String,List<String>> filters) {
-        var query = query(actor,filters==null ? Map.of() : filters).and("g.executable");
+        var conditions=new java.util.HashMap<>(filters==null ? Map.<String,List<String>>of() : filters);
+        var fresh=conditions.remove("newOnly");
+        var query=query(actor,conditions).and("g.executable");
+        if (fresh!=null) {
+            if (!List.of("true").equals(fresh) || menu==null || selected!=null)
+                throw SafeFailure.invalid("newOnly","신규 적용 메뉴를 선택하세요.");
+            // 혼합 묶음을 임의로 쪼개거나 기존 설정까지 변경하지 않는다.
+            query.and("""
+                    NOT EXISTS (SELECT 1 FROM jsonb_array_elements(g.entries) e
+                        WHERE e->>'live' IS NOT NULL OR e->>'version' IS NULL OR e->>'menu'<>:menu)
+                    """);
+        }
         if (menu!=null) query.and(":menu=ANY(g.menus)","menu",menu);
         if (selected!=null) {
             if (selected.isEmpty() || selected.size()>ConfigurationBatch.MAX_OBJECTS ||
                     selected.stream().anyMatch(s->s==null || s.id()==null || s.digest()==null) ||
-                    selected.stream().map(Selection::id).distinct().count()!=selected.size())
+                    selected.stream().map(value -> value.id()).distinct().count()!=selected.size())
                 throw SafeFailure.invalid("selected","중복 없이 적용 대상을 선택하세요.");
-            query.and("a.approval_id=ANY(:ids)","ids",selected.stream().map(Selection::id).toArray(UUID[]::new));
+            query.and("a.approval_id=ANY(:ids)","ids",selected.stream().map(value -> value.id()).toArray(UUID[]::new));
         }
         var rows=query.all(db,COLUMNS,SOURCE,PendingDeploymentQuery::row,ConfigurationBatch.MAX_OBJECTS);
         if (selected!=null && (rows.size()!=selected.size() ||
@@ -139,6 +162,6 @@ public final class PendingDeploymentQuery {
 
     private static Row row(java.sql.ResultSet r,int index) throws java.sql.SQLException {
         return new Row(r.getObject(1,UUID.class),r.getString(2),r.getObject(3,OffsetDateTime.class),r.getString(4),
-                List.of(JSON.readValue(r.getString(5),Entry[].class)),r.getBoolean(6),r.getBoolean(7),r.getString(8));
+                List.of(JSON.readValue(r.getString(5),Entry[].class)),r.getBoolean(6),r.getBoolean(7),r.getString(8),r.getBoolean(9));
     }
 }

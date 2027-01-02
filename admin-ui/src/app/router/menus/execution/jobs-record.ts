@@ -1,3 +1,4 @@
+import {manualRun} from './manual-run';
 import {ScreenSpec} from '../../../../shared/ui/forms/record-spec';
 import {ids, useField, nameField, describe} from '../common-fields';
 import {dbSrc, fileSrc, dbTgt, fileTgt, polling, on, processSources, processTargets, processType, sqlField, toggle} from './process-fields';
@@ -74,19 +75,6 @@ export const jobs: ScreenSpec = {
   ],
   actions: [
     {id: 'preflight', label: '실행 전 점검', group: '점검', reason: false, help: '설정 검증, SRC 대상 건수(읽기 전용·제한 시간), 겹치는 실행, 캘린더를 확인합니다. 데이터는 바꾸지 않습니다.', effect: '점검 결과와 예상 대상 건수를 보여 줍니다.', fields: [{key: 'bizDate', label: '업무일자', kind: 'date', required: true}]},
-    {
-      id: 'run-manual',
-      label: '수동 실행',
-      group: '실행',
-      reauth: true,
-      help: '선언된 파라미터로 지금 실행합니다. 스케줄과 같은 실행 엔진·중복 방지를 씁니다.',
-      effect: '새 실행 건(RUN-)을 만들고 [실행 현황 조회]에서 진행을 볼 수 있습니다.',
-      blockedBy: r => (r[6] !== '사용' ? '미사용 거래는 실행할 수 없습니다. 사용으로 바꾸고 적용한 뒤 실행하세요.' : r[7] !== '적용 완료' ? '적용되지 않은 변경이 있습니다. 적용한 뒤 실행하세요.' : ''),
-      fields: [
-        {key: 'bizDate', label: '업무일자', kind: 'date', required: true},
-        {key: 'params', label: '파라미터 값', kind: 'textarea', maxLength: 500, placeholder: 'limit=1000', hint: '거래에 선언된 이름만 받습니다.'},
-        {key: 'checked', label: '실행 전 점검 결과를 확인했습니다', kind: 'check', required: true}
-      ]
-    },
+    manualRun(true)
   ]
 };

@@ -1,5 +1,7 @@
 package io.utililabs.jag.shared;
 
+import static java.util.Objects.requireNonNull;
+import org.jspecify.annotations.NonNull;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.OffsetDateTime;
@@ -33,7 +35,7 @@ public final class ListQuery {
     private static final int MAX_TEXT = 100;
     private static final int MAX_OFFSET = 1_000_000;
     private final StringBuilder where = new StringBuilder(" WHERE TRUE");
-    private final Map<String, Object> parameters = new HashMap<>();
+    private final @NonNull Map<String, Object> parameters = new HashMap<>();
     private final Map<String, String> external = new HashMap<>();
     private final List<FieldFailure> failures = new ArrayList<>();
     private final int page;
@@ -231,7 +233,7 @@ public final class ListQuery {
                 and(column + " IS NULL AND " + recorded + " IS NOT NULL");
                 return;
             }
-            var ids = directory.matching(text).stream().map(UUID::toString).toArray(String[]::new);
+            var ids = directory.matching(text).stream().map(element -> element.toString()).toArray(String[]::new);
             and(column + " = ANY(CAST(:by_" + key + " AS uuid[]))", "by_" + key, ids);
         });
         return this;
@@ -282,6 +284,6 @@ public final class ListQuery {
 
     private <T> List<T> rows(JdbcClient db, String columns, String source, RowMapper<T> mapper, int limit, int offset) {
         return db.sql("SELECT " + columns + " FROM " + source + where + order + " LIMIT :limit_ OFFSET :offset_")
-                .params(parameters).param("limit_", limit).param("offset_", offset).query(mapper).list();
+                .params(parameters).param("limit_", limit).param("offset_", offset).query(requireNonNull(mapper)).list();
     }
 }

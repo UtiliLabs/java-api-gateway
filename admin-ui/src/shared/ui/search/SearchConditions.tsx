@@ -173,7 +173,7 @@ export class SearchConditions extends React.Component<Props, State> {
             list={list}
             placeholder={
               f.placeholder ??
-              (f.kind === 'reference' ? '입력 또는 목록 선택' : f.match === 'exact' ? '정확히 입력' : f.match === 'prefix' ? '앞부분 일치' : '포함 검색')
+              (f.kind === 'reference' ? '입력·선택' : f.match === 'exact' ? '정확히 입력' : f.match === 'prefix' ? '앞부분 일치' : '포함 검색')
             }
             value={slot.value as string}
             onChange={e => set(e.target.value)}

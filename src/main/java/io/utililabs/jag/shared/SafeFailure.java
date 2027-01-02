@@ -50,7 +50,7 @@ public final class SafeFailure extends RuntimeException {
 
     /** 한 칸만 잘못된 입력이다. */
     public static SafeFailure invalid(String path, String message) {
-        return invalid(List.of(new FieldFailure(path, null, message)));
+        return invalid(List.<FieldFailure>of(new FieldFailure(path, null, message)));
     }
 
     /** 다른 사람이 먼저 바꾼 대상이다. 최신 값을 다시 조회해야 한다. */

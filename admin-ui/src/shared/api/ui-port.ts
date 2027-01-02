@@ -11,6 +11,8 @@ import {DbLogPort, unavailableDbLog} from './contracts/db-policy';
 import {HistoryContext} from './contracts/history-query';
 import {MenuPort, unavailableMenu} from './contracts/menu';
 import type {DetailView} from '../ui/pages/detail-view';
+import type {ClientPort} from './contracts/client-registration';
+import type {ScopePort} from './contracts/scope';
 import type {PolicyPort} from './contracts/oauth-policy';
 import type {AdapterPort} from './contracts/adapter-management';
 import type {TransferPort} from './contracts/config-transfer';
@@ -25,7 +27,10 @@ import type {RoleGrantPort} from './contracts/role-grants';
 import type {StatisticsPort} from './contracts/statistics';
 import type {WorkPort} from './work-port';
 /** 화면 전용 데이터 모델. 외부 HTTP DTO나 권한 코드를 확정하는 계약이 아니다. */
-export type Row = readonly string[];
+export type Row = readonly string[] & {
+  /** 표시 ID를 여러 서버에서 공유하는 화면은 행과 함께 불변 상세 키를 보존한다. */
+  readonly objectId?: string;
+};
 export interface Session {
   readonly name: string;
   readonly role: string;
@@ -74,6 +79,8 @@ export interface UiPort {
   readonly dbException: DbExceptionPort;
   /** 거래 신청 승인 판단 정보·처리. 미제공 시 상세는 기본 필드만 표시한다. */
   readonly policies?: PolicyPort;
+  readonly clients?: ClientPort;
+  readonly scopes?: ScopePort;
   readonly adapters?: AdapterPort;
   readonly transfer?: TransferPort;
   readonly trades?: TradePort;
@@ -112,7 +119,6 @@ export interface UiPort {
   listWithAudit?(screen: string): Promise<readonly {readonly row: Row; readonly audit?: RecordAuditMetadata}[]>;
   readDeploymentEvidence?(): Promise<{environment: string; records: readonly DeploymentEvidence[]}>;
   /** 변경 처리 단계별 대기 건수(승인·적용 관리 상단 흐름 띠, 04 U85). 서버가 권한 범위로 집계한다. */
-  changeFlow?(): Promise<import('../ui/pages/ChangeFlow').ChangeFlowCounts>;
   list(screen: string): Promise<readonly Row[]>;
   saveDraft(screen: string, previousId: string | null, values: Row): Promise<void>;
 }

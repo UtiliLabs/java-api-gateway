@@ -1,5 +1,7 @@
 package io.utililabs.jag.admin.rbac;
 
+import io.utililabs.jag.shared.JdbcRows;
+import static java.util.Objects.requireNonNull;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -47,7 +49,7 @@ public final class RoleAuthorityEvidence implements SecurityAuthorityObserver {
      */
     @Override
     public void observe(NodeIdentity node) {
-        db.sql("""
+        db.sql(requireNonNull("""
                 INSERT INTO node_cache_state (node_id, boot_id, domain_code, desired_generation, applied_generation,
                                               last_attempt_at, last_success_at, status_code)
                 SELECT n.node_id, n.boot_id, 'RBAC:' || r.role_code, %1$s, %1$s,
@@ -63,13 +65,13 @@ public final class RoleAuthorityEvidence implements SecurityAuthorityObserver {
                    SET boot_id = EXCLUDED.boot_id, desired_generation = EXCLUDED.desired_generation,
                        applied_generation = EXCLUDED.applied_generation, last_attempt_at = EXCLUDED.last_attempt_at,
                        last_success_at = EXCLUDED.last_success_at, status_code = EXCLUDED.status_code, reason_code = NULL
-                """.formatted(RowRevision.column("r")))
+                """.formatted(RowRevision.column("r"))))
                 .param("node", node.id()).param("boot", node.boot()).param("env", environment).update();
     }
 
     /** 관리 환경과 조회 권한을 확인한 뒤 한 SQL 시점의 그룹 버전·세션 차단·노드 결과를 읽는다. */
     public List<Confirmation> confirmations(String code) {
-        var rows = db.sql("""
+        var rows = db.sql(requireNonNull("""
                 SELECT %s AS revision, e.min_epoch, e.max_epoch, e.fenced, a.*
                   FROM admin_role r
                   CROSS JOIN LATERAL (
@@ -89,9 +91,9 @@ public final class RoleAuthorityEvidence implements SecurityAuthorityObserver {
                   ) a ON true
                  WHERE r.environment = :env AND r.role_code = :code AND r.state = 'ACTIVE'
                  ORDER BY a.node_name
-                """.formatted(RowRevision.column("r"), OBSERVED, NODES))
+                """.formatted(RowRevision.column("r"), OBSERVED, NODES)))
                 .param("env", environment).param("code", code).query((rs, _) -> {
-                    var at = rs.getObject("last_success_at", OffsetDateTime.class);
+                    var at = JdbcRows.value(rs, "last_success_at", OffsetDateTime.class);
                     return new Confirmation(rs.getLong("revision"), rs.getObject("min_epoch", Long.class),
                             rs.getObject("max_epoch", Long.class), rs.getLong("fenced"), rs.getString("node_name"),
                             rs.getString("result"), at == null ? null : at.toInstant());

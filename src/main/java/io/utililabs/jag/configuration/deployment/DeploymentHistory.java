@@ -46,7 +46,10 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
             """;
     private static final String VERSION = "(CAST(j.payload->>'from' AS bigint)+1)";
     private static final String SUMMARY = """
-            concat(CASE j.payload->>'cause' WHEN 'NODE_RESYNC' THEN '재적재' WHEN 'RETRY' THEN '재적용' WHEN 'ROLLBACK' THEN '롤백' WHEN 'SAVE' THEN '관리 설정 저장' ELSE '승인 적용' END,
+            concat(CASE j.payload->>'cause' WHEN 'NODE_RESYNC' THEN
+                     concat('재적재 · ',CASE WHEN j.payload->'changes'->0->>'menu'='instances' THEN '전체'
+                        ELSE COALESCE((SELECT m.display_name FROM admin_menu m
+                                WHERE m.route_key=j.payload->'changes'->0->>'menu'),j.payload->'changes'->0->>'menu') END) WHEN 'RETRY' THEN '재적용' WHEN 'ROLLBACK' THEN '롤백' WHEN 'SAVE' THEN '관리 설정 저장' ELSE '승인 적용' END,
                    ' · ',j.payload->'changes'->0->>'code',
                    CASE WHEN jsonb_array_length(j.payload->'changes')>1 THEN
                      concat(' 외 ',jsonb_array_length(j.payload->'changes')-1,'건') ELSE '' END)
@@ -88,8 +91,8 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
                 (r,_)->new Entry(new Row(r.getObject(1,UUID.class),r.getString(2),r.getObject(3,Long.class),null,
                         r.getObject(5,OffsetDateTime.class),r.getString(6),r.getInt(7),r.getInt(8),r.getInt(9),
                         r.getInt(10),r.getInt(11),r.getString(12),r.getObject(13,OffsetDateTime.class),r.getString(14),r.getObject(15,Integer.class)),r.getObject(4,UUID.class)),maximum);
-        var labels = directory.labels(page.items().stream().map(Entry::owner).filter(Objects::nonNull).distinct().toList());
-        return page.map(e -> {
+        var labels = directory.labels(page.items().stream().map(entry -> entry.owner()).filter(Objects::nonNull).collect(java.util.stream.Collectors.<java.util.UUID>toSet()));
+        return page.<Row>map(e -> {
             var r=e.row();
             return new Row(r.id(),r.changes(),r.version(),e.owner()==null?"SYSTEM":labels.getOrDefault(e.owner(),"확인 불가"),
                     r.requested(),r.state(),r.total(),r.done(),r.failed(),r.pending(),r.unknown(),r.reason(),r.scheduled(),r.mode(),r.minimum());
@@ -109,8 +112,8 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
             var nodes = db.sql("SELECT n.node_name,x.* FROM operation_job j CROSS JOIN LATERAL ("+NODES+
                     ") x JOIN node_instance n ON n.node_id=x.node_id WHERE j.job_id=:job AND j.scope=:env ORDER BY n.node_name")
                     .param("env",actor.environment()).param("job",id).query((r,_)->{
-                        var at = r.getObject("observed",OffsetDateTime.class);
-                        var start = r.getObject("requested",OffsetDateTime.class);
+                        var at = JdbcRows.value(r, "observed", OffsetDateTime.class);
+                        var start = JdbcRows.required(r, "requested", OffsetDateTime.class);
                         return new Node(r.getString("node_name"),r.getObject("boot_id",UUID.class),r.getString("result"),
                                 at,at==null?null:java.time.Duration.between(start,at).toMillis(),r.getString("reason"),
                                 visible.allows(r.getObject("node_id",UUID.class)));
@@ -136,15 +139,15 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
         return select(actor,request,maximum,null).items();
     }
     @Override public List<ExcelTable.Column<Row>> columns(BiFunction<String,String,String> label) {
-        return List.of(column("적용 ID",40,r->r.id().toString()),column("변경 대상 및 주요 내용",48,Row::changes),
-                column("설정 버전",16,Row::version),column("적용 요청자",25,Row::owner),
+        return List.of(column("적용 ID",40,r->r.id().toString()),column("변경 대상 및 주요 내용",48,element -> element.changes()),
+                column("설정 버전",16,element -> element.version()),column("적용 요청자",25,element -> element.owner()),
                 column("요청일시",23,r->ListReport.time(r.requested().toInstant())),
                 column("예약 시각",23,r->r.scheduled()==null?null:ListReport.time(r.scheduled().toInstant())),
-                column("적용 방식",20,r->label.apply("APPLY_MODE",r.mode())),column("요청 최소 정상 노드 수",23,Row::minimum),
-                column("처리 사유 코드",28,Row::reason),
+                column("적용 방식",20,r->label.apply("APPLY_MODE",r.mode())),column("요청 최소 정상 노드 수",23,element -> element.minimum()),
+                column("처리 사유 코드",28,element -> element.reason()),
                 column("적용 결과",46,r->r.total()==0?label.apply("DEPLOY_STATE",r.state()):"완료 "+r.done()+"/"+r.total()+" · 실패 "+r.failed()+" · 대기 "+r.pending()+" · 미확인 "+r.unknown()),
-                column("전체 대상",14,Row::total),column("적용 완료",14,Row::done),column("실패",12,Row::failed),
-                column("대기",12,Row::pending),column("미확인",12,Row::unknown),
+                column("전체 대상",14,element -> element.total()),column("적용 완료",14,element -> element.done()),column("실패",12,element -> element.failed()),
+                column("대기",12,element -> element.pending()),column("미확인",12,element -> element.unknown()),
                 column("현재 적용 상태",22,r->label.apply("DEPLOY_STATE",r.state())),
                 column("등록일시",23,r->ListReport.time(r.requested().toInstant())));
     }

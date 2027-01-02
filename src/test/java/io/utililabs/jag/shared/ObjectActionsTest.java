@@ -14,7 +14,7 @@ class ObjectActionsTest {
     @Test
     void exportMatchesOnlyCommonObjects() {
         var actor = new ManagementActor(first, "operator", second, "DEV", Set.of(), "request",
-                Map.of("catalog:view", new ObjectAccess(true, Set.of(first)),
+                Map.<String,ObjectAccess>of("catalog:view", new ObjectAccess(true, Set.of(first)),
                        "catalog:export", new ObjectAccess(false, Set.of(first, second)),
                        "catalog:edit", new ObjectAccess(false, Set.of(first))));
         var result = ObjectActions.download(actor, "catalog", false, false);

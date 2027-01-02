@@ -34,8 +34,8 @@ final class TransferSource {
         return authority.operating(actor).items().values().stream()
                 .filter(item -> item.type().kind()==kind && allowed(actor,item))
                 .filter(item -> (item.code()+" "+item.document().name()).toLowerCase(Locale.ROOT).contains(text))
-                .sorted(Comparator.comparing(ConfigurationItem::code)).limit(maximum+1L)
-                .map(item -> new Choice(new Key(kind,item.code()),item.document().name(),item.revision())).toList();
+                .sorted(Comparator.comparing(element -> element.code())).limit(maximum+1L)
+                .<Choice>map(item -> new Choice(new Key(kind,item.code()),item.document().name(),item.revision())).toList();
     }
 
     private static boolean allowed(ManagementActor actor,ConfigurationItem<?> item) {

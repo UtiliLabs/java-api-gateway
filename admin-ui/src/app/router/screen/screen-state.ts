@@ -3,7 +3,6 @@ import type {TablePreferenceContextValue} from '../../../shared/ui/tables/table-
 import {RecordAuditMetadata} from '../../../shared/ui/tables/audit-columns';
 import type {WorkbookKind} from '../../../shared/api/settings-workbook-port';
 import {MessageMap} from '../../../shared/messages/catalog';
-import {ChangeFlowCounts} from '../../../shared/ui/pages/ChangeFlow';
 import * as React from 'react';
 import {ApiReference, Row, UiPort} from '../../../shared/api/ui-port';
 import {ColumnFilter, TableViewState} from '../../../shared/ui/tables/RecordsTable';
@@ -77,7 +76,6 @@ export interface ScreenState {
   exportBusy?: boolean;
   deployment: {environment: string; records: readonly DeploymentEvidence[]} | null;
   /** 변경 처리 흐름 띠 건수(승인·적용 관리, 04 U85). */
-  flow?: ChangeFlowCounts | null;
   /** 파일 로그 환경 공통 보존·정리 요약(목록 위 안내). */
   fileRetention?: string;
   audit: ReadonlyMap<Row, RecordAuditMetadata | undefined>;

@@ -1,5 +1,7 @@
 package io.utililabs.jag.admin.session;
 
+import io.utililabs.jag.shared.JdbcRows;
+import static java.util.Objects.requireNonNull;
 import io.javacryptokit.security.Digests;
 import io.utililabs.jag.keymaterial.MfaProtection;
 import io.utililabs.jag.shared.SafeFailure;
@@ -59,7 +61,7 @@ public final class AdminSessionService {
         }
         UUID id = UUID.randomUUID();
         String raw = MfaProtection.newToken();
-        int count = db.sql("""
+        int count = db.sql(requireNonNull("""
                 INSERT INTO admin_session (session_id, session_hash, user_id, kind, issued_at, expires_at,
                                            last_seen, auth_epoch, mfa_verified, csrf_hash, password_only, device_label)
                 SELECT :id, :hash, user_id, 'SESSION', clock_timestamp(),
@@ -68,7 +70,7 @@ public final class AdminSessionService {
                   FROM admin_user u WHERE user_id = :user AND enabled AND state = 'ACTIVE'
                    AND (NOT :passwordOnly OR ((%s) AND password_hash IS NOT NULL
                             AND (password_expires_at IS NULL OR password_expires_at > clock_timestamp())))
-                """.formatted(OPTIONAL)).param("id", id).param("hash", hash(raw)).param("user", user)
+                """.formatted(OPTIONAL))).param("id", id).param("hash", hash(raw)).param("user", user)
                 .param("limited", limited).param("verified", proof == Proof.MFA).param("csrf", hash(csrf))
                 .param("passwordOnly", proof == Proof.PASSWORD_ONLY).param("device", device.label()).update();
         if (count != 1) {
@@ -100,13 +102,12 @@ public final class AdminSessionService {
     }
 
     private Optional<Subject> subject(SessionCredential credential, String lock) {
-        return db.sql("""
+        return JdbcRows.optional(db.sql("""
                 SELECT s.session_id, u.user_id, u.login_id, u.mfa_enabled, s.mfa_verified,
                        COALESCE(u.password_expires_at <= clock_timestamp(), false) AS expired, s.password_only
                 """ + LIVE + lock).param("hash", credential.session()).param("csrf", credential.csrf())
-                .query((r, _) -> new Subject(r.getObject(1, UUID.class), r.getObject(2, UUID.class),
-                        r.getString(3), r.getBoolean(4), r.getBoolean(5), r.getBoolean(6), r.getBoolean(7)))
-                .optional();
+                .<Subject>query((r, _) -> new Subject(r.getObject(1, UUID.class), r.getObject(2, UUID.class),
+                        r.getString(3), r.getBoolean(4), r.getBoolean(5), r.getBoolean(6), r.getBoolean(7))));
     }
 
     /** 계정 잠금 안에서 신규 등록 QR로 대체된 제한 세션만 폐기한다. 비밀번호 설정 링크는 유지한다. */
@@ -173,7 +174,7 @@ public final class AdminSessionService {
 
     /** 인증을 마친 살아 있는 세션을 최근 사용 순으로 읽는다. 다른 계정의 세션은 조회하지 않는다. */
     public List<LiveSession> live(UUID user) {
-        return db.sql("""
+        return db.sql(requireNonNull("""
                 SELECT s.session_id, s.issued_at, s.last_seen, s.device_label
                   FROM admin_session s JOIN admin_user u ON u.user_id = s.user_id
                  WHERE s.user_id = :user AND s.kind = 'SESSION' AND s.revoked_at IS NULL
@@ -181,9 +182,9 @@ public final class AdminSessionService {
                    AND s.auth_epoch = u.auth_epoch AND s.expires_at > clock_timestamp()
                    AND s.last_seen > clock_timestamp() - interval '30 minutes'
                  ORDER BY s.last_seen DESC, s.session_id LIMIT 100
-                """.formatted(OPTIONAL)).param("user", user)
+                """.formatted(OPTIONAL))).param("user", user)
                 .query((r, _) -> new LiveSession(r.getObject(1, UUID.class),
-                        r.getObject(2, OffsetDateTime.class).toInstant(), r.getObject(3, OffsetDateTime.class).toInstant(),
+                        JdbcRows.required(r, 2, OffsetDateTime.class).toInstant(), JdbcRows.required(r, 3, OffsetDateTime.class).toInstant(),
                         r.getString("device_label")))
                 .list();
     }
@@ -216,12 +217,12 @@ public final class AdminSessionService {
 
     /** 아직 쓸 수 있는 설정 링크의 계정을 읽는다. 링크를 소비하지 않으므로 이것만으로 비밀번호를 바꿀 수 없다. */
     public Optional<UUID> pendingSetup(String raw) {
-        return db.sql("""
+        return JdbcRows.optional(db.sql("""
                 SELECT u.user_id FROM admin_user u JOIN admin_session s ON s.user_id = u.user_id
                  WHERE s.session_hash = :hash AND s.kind = 'RESET' AND s.purpose = 'PASSWORD'
                    AND s.consumed_at IS NULL AND s.revoked_at IS NULL AND s.expires_at > clock_timestamp()
                    AND s.auth_epoch = u.auth_epoch AND u.enabled AND u.state = 'ACTIVE'
-                """).param("hash", hash(raw)).query(UUID.class).optional();
+                """).param("hash", hash(raw)).query(UUID.class));
     }
 
     /**
@@ -231,13 +232,13 @@ public final class AdminSessionService {
     public Optional<UUID> consumeSetup(String raw) {
         requireTransaction();
         byte[] hash = hash(raw);
-        var user = db.sql("""
+        Optional<UUID> user = JdbcRows.optional(db.sql("""
                 SELECT u.user_id FROM admin_user u JOIN admin_session s ON s.user_id = u.user_id
                  WHERE s.session_hash = :hash AND s.kind = 'RESET' AND s.purpose = 'PASSWORD'
                    AND s.consumed_at IS NULL AND s.revoked_at IS NULL AND s.expires_at > clock_timestamp()
                    AND s.auth_epoch = u.auth_epoch AND u.enabled AND u.state = 'ACTIVE'
                  FOR UPDATE OF u
-                """).param("hash", hash).query(UUID.class).optional();
+                """).param("hash", hash).query(UUID.class));
         if (user.isEmpty()) {
             return user;
         }

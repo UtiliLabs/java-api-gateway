@@ -1,5 +1,7 @@
 package io.utililabs.jag.configuration;
 
+import org.jspecify.annotations.NonNull;
+import static java.util.Objects.requireNonNull;
 import java.util.List;
 import javax.sql.DataSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -9,7 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * DB 연결 실패는 노드 등록 수명주기가 처리하고 환경·권한·이력 불일치는 기동을 거절한다.
  */
 public final class RuntimeInstallation {
-    private final DataSource source;
+    private final @NonNull DataSource source;
     private final List<InstallationCheck> checks;
     private final String schema;
     private final String user;
@@ -19,7 +21,7 @@ public final class RuntimeInstallation {
     public RuntimeInstallation(DataSource source, String schema, String user, DeploymentEnvironment environment,
                                List<InstallationCheck> checks) {
         this.checks = List.copyOf(checks);
-        this.source = source;
+        this.source = requireNonNull(source);
         this.schema = schema;
         this.user = user;
         this.environment = environment;

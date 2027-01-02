@@ -1,6 +1,6 @@
 package io.utililabs.jag.gateway.authorization;
 
-import io.utililabs.jag.adapter.SourceNetworks;
+import io.utililabs.jag.shared.SourceNetworks;
 import io.utililabs.jag.apicatalog.TradeDocument.ChannelRef;
 import java.time.Instant;
 import java.util.List;
@@ -32,8 +32,8 @@ record ChannelPermission(UUID grant, UUID approval, Instant from, Instant until,
         if (channels.isEmpty() || channels.size() > 256 || rules.isEmpty() || rules.size() > 256) {
             throw new IllegalArgumentException("허용 채널과 거래 조건의 개수를 확인하세요.");
         }
-        var rows = rules.stream().filter(Condition::enabled)
-                .map(rule -> new Row(rule.channel(), required(rule.cidrs()))).toList();
+        var rows = rules.stream().filter(value -> value.enabled())
+                .<Row>map(rule -> new Row(rule.channel(), required(rule.cidrs()))).toList();
         return new ChannelPermission(grant, approval, from, until, channels, addresses, rows);
     }
 

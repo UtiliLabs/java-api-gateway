@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.identity.infrastructure;
 
+import io.utililabs.jag.shared.JdbcRows;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,26 +16,25 @@ public final class JdbcAdminAccountRepository {
 
     /** 비용이 큰 비밀번호 검증 전에 잠금 없이 인증 대상을 조회한다. 없는 계정은 빈 값으로 반환한다. */
     public Optional<LoginAccount> findLogin(String login) {
-        return db.sql("""
+        return JdbcRows.optional(db.sql("""
                 SELECT user_id, password_hash, enabled AND state = 'ACTIVE'
                        AND (locked_until IS NULL OR locked_until <= CURRENT_TIMESTAMP) AS available,
                        mfa_enabled, COALESCE(password_expires_at <= CURRENT_TIMESTAMP, false) AS expired
                   FROM admin_user WHERE login_id = :login
-                """).param("login", login).query((r, _) -> new LoginAccount(r.getObject(1, UUID.class),
-                r.getString(2), r.getBoolean(3), r.getBoolean(4), r.getBoolean(5))).optional();
+                """).param("login", login).<LoginAccount>query((r, _) -> new LoginAccount(r.getObject(1, UUID.class),
+                r.getString(2), r.getBoolean(3), r.getBoolean(4), r.getBoolean(5))));
     }
 
     /** 검증 중 상태가 바뀐 계정을 거부하고 유효한 계정은 트랜잭션 종료까지 잠근다. */
     public Optional<LoginAccount> lockUnchanged(LoginAccount user) {
-        return db.sql("""
+        return JdbcRows.optional(db.sql("""
                 SELECT mfa_enabled, COALESCE(password_expires_at <= CURRENT_TIMESTAMP, false)
                   FROM admin_user WHERE user_id = :id AND password_hash = :hash
                    AND enabled AND state = 'ACTIVE'
                    AND (locked_until IS NULL OR locked_until <= CURRENT_TIMESTAMP)
                  FOR UPDATE
                 """).param("id", user.id()).param("hash", user.hash())
-                .query((r, _) -> new LoginAccount(user.id(), null, true, r.getBoolean(1), r.getBoolean(2)))
-                .optional();
+                .<LoginAccount>query((r, _) -> new LoginAccount(user.id(), null, true, r.getBoolean(1), r.getBoolean(2))));
     }
 
     /** 비교할 현재 검증값이다. 초기화된 계정은 null이며 어떤 비밀번호와도 일치하지 않는다. */

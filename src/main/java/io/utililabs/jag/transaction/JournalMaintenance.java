@@ -1,5 +1,7 @@
 package io.utililabs.jag.transaction;
 
+import io.utililabs.jag.shared.JdbcRows;
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.audit.AdministrationAudit;
 import io.utililabs.jag.audit.AuditAction;
 import io.utililabs.jag.audit.AuditEntry;
@@ -25,7 +27,7 @@ public final class JournalMaintenance {
     private final AdministrationAudit audit;
 
     /** 실행 역할의 연결만 받는다. 감사와 실제 적재를 별도 단위로 확정한다. */
-    public JournalMaintenance(DataSource source, boolean statistics) {
+    public JournalMaintenance(@NonNull DataSource source, boolean statistics) {
         db = JdbcClient.create(source);
         transaction = new TransactionTemplate(new JdbcTransactionManager(source));
         transaction.setTimeout(10);
@@ -51,13 +53,13 @@ public final class JournalMaintenance {
         if (request.original() != null) checkIsolation(root, request.original());
         var reference = UUID.randomUUID().toString();
         var node = transaction.execute(_ -> {
-            var id = db.sql("""
+            var id = JdbcRows.required(db.sql("""
                     SELECT node_id FROM node_instance WHERE node_name=:name AND environment=:env
                       AND (lease_until IS NULL OR lease_until <= clock_timestamp())
                       AND (heartbeat_at IS NULL OR heartbeat_at < clock_timestamp() - interval '20 seconds')
                      FOR UPDATE
                     """).param("name", request.instance()).param("env", request.environment())
-                    .query(UUID.class).optional().orElseThrow(() -> new IllegalStateException("중지한 인스턴스만 복구할 수 있습니다."));
+                    .query(UUID.class).optional(), () -> new IllegalStateException("중지한 인스턴스만 복구할 수 있습니다."));
             record(request, id, reference, "시작");
             return id;
         });

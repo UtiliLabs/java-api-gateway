@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.admin.identity.password.AdminPasswordEncoder;
 import io.utililabs.jag.audit.AdministrationAudit;
 import io.utililabs.jag.audit.AuditAction;
@@ -24,7 +25,7 @@ public final class FirstAdministrator {
     private final AdminPasswordEncoder passwords = new AdminPasswordEncoder();
 
     /** 설치 전용 연결을 받는다. 연결 원천은 호출자가 종료한다. */
-    public FirstAdministrator(DataSource installation) {
+    public FirstAdministrator(@NonNull DataSource installation) {
         jdbc = JdbcClient.create(installation);
         audit = new AdministrationAudit(jdbc);
         transaction = new TransactionTemplate(new JdbcTransactionManager(installation));

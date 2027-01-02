@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.revision;
 
+import io.utililabs.jag.shared.JdbcRows;
 import io.utililabs.jag.configuration.ConfigurationRows;
 import java.sql.Types;
 import java.util.List;
@@ -42,7 +43,7 @@ public final class RevisionStore {
 
     /** 대상과 최신 버전을 읽고 커밋할 때까지 다른 변경을 막는다. 업무 ID는 대소문자까지 같아야 한다. */
     public Optional<Head> lock(String environment, ConfigurationKind kind, String code) {
-        var head = db.sql("""
+        Optional<Head> head = JdbcRows.optional(db.sql("""
                 SELECT o.object_id, o.state, o.current_version_id, v.version_id, v.revision, v.state AS stage,
                        encode(v.digest, 'hex') AS digest
                   FROM config_object o
@@ -53,10 +54,9 @@ public final class RevisionStore {
                    AND lower(o.object_code COLLATE "C") = lower(CAST(:code AS varchar) COLLATE "C") AND o.object_code = :code
                    FOR UPDATE OF o
                 """).param("env", environment).param("kind", kind.name()).param("code", code)
-                .query((row, _) -> new Head(row.getObject("object_id", UUID.class), ObjectState.valueOf(row.getString("state")),
+                .<Head>query((row, _) -> new Head(row.getObject("object_id", UUID.class), ObjectState.valueOf(row.getString("state")),
                         row.getObject("current_version_id", UUID.class), row.getObject("version_id", UUID.class),
-                        row.getLong("revision"), VersionState.valueOf(row.getString("stage")), row.getString("digest")))
-                .optional();
+                        row.getLong("revision"), VersionState.valueOf(row.getString("stage")), row.getString("digest"))));
         // 복구가 활성화되기 직전에 기존 코드에 새 후보를 쓰면 폐기 대상이 바뀌거나 후보가 숨겨진다.
         if (head.isPresent() && db.sql("""
                 SELECT EXISTS (SELECT 1 FROM operation_job j WHERE j.kind='SYNC' AND j.scope=:env
@@ -143,7 +143,7 @@ public final class RevisionStore {
                 UPDATE config_version SET state = :to, updated_by = :actor, updated_at = clock_timestamp()
                  WHERE version_id = :id AND state IN (:from)
                 """).param("to", to.name()).param("actor", actor, Types.OTHER).param("id", version)
-                .param("from", from.stream().map(Enum::name).toList()).update() == 1;
+                .param("from", from.stream().map(value -> value.name()).toList()).update() == 1;
     }
 
     /**

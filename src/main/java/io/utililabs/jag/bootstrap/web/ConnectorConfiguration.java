@@ -1,5 +1,6 @@
 package io.utililabs.jag.bootstrap.web;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.configuration.NodeReadiness;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,7 +21,7 @@ class ConnectorConfiguration {
     StandardServletMultipartResolver multipartResolver() {
         return new StandardServletMultipartResolver() {
             @Override
-            public boolean isMultipart(HttpServletRequest request) {
+            public boolean isMultipart(@NonNull HttpServletRequest request) {
                 return request.getAttribute(ConnectorBoundaryFilter.ROLE) == NodeRole.ADMIN && super.isMultipart(request);
             }
         };
@@ -28,9 +29,9 @@ class ConnectorConfiguration {
 
     @Bean
     FilterRegistrationBean<ConnectorBoundaryFilter> connectorBoundary(Environment environment, NodeReadiness readiness) {
-        var registration = new FilterRegistrationBean<>(new ConnectorBoundaryFilter(environment, readiness));
+        var registration = new FilterRegistrationBean<ConnectorBoundaryFilter>(new ConnectorBoundaryFilter(environment, readiness));
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
-        registration.setDispatcherTypes(EnumSet.allOf(DispatcherType.class));
+        registration.setDispatcherTypes(EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.FORWARD, DispatcherType.INCLUDE));
         registration.addUrlPatterns("/*");
         return registration;
     }

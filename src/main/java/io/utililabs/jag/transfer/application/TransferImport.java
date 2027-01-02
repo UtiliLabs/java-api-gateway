@@ -53,7 +53,7 @@ public final class TransferImport {
         return guard.readScoped(EDIT,actor -> {
             var file = parse(actor,input);
             return new Info(file.id(),file.source().name(),file.destination().name(),TransferMapping.references(file),
-                    file.items().stream().map(TransferPackage.Entry::key).toList());
+                    file.items().stream().map(value -> value.key()).toList());
         });
     }
 

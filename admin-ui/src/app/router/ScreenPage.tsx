@@ -95,6 +95,8 @@ export class ScreenPage extends React.Component<Props, State> {
   private loadDetail = (id: string) => {
     const seq = ++this.detailSeq;
     if (!id || !this.props.port.readDetail || (this.props.screen.id === 'deployment-history' && this.props.port.deployments)
+        || (this.props.screen.id === 'clients' && this.props.port.clients)
+        || (this.props.screen.id === 'scopes' && this.props.port.scopes)
         || (this.props.screen.id === 'auth-policies' && this.props.port.policies)
         || (this.props.screen.id === 'instances' && this.props.port.instanceSettings)
         || (this.props.screen.id === 'adapters' && this.props.port.adapters)
@@ -193,7 +195,7 @@ export class ScreenPage extends React.Component<Props, State> {
     this.loadDetail(dialog?.mode === 'detail' && dialog.row ? this.detailKey(dialog.row) : '');
   };
   /** 상세 식별 키: 원본 행 첫 열(거래 로그는 거래 ID). */
-  private detailKey = (row: Row) => row[0] || '';
+  private detailKey = (row: Row) => row.objectId || row[0] || '';
   private close = () => {
     this.props.onGuard(false, false);
     this.setState({dialog: null, exceptionCreate: false, exceptionCopy: false}, () => this.origin?.focus());
@@ -308,7 +310,7 @@ export class ScreenPage extends React.Component<Props, State> {
                 </label>
               </div>
               <p className="section-note">
-                개인정보·업무 기록이 포함될 수 있어 사유를 관리자 작업 이력에 남깁니다. 민감 원문과 비밀값은 파일에 넣지 않습니다.
+                개인정보·업무 기록이 포함될 수 있어 사유를 작업 이력에 남깁니다. 민감 원문과 비밀값은 파일에 넣지 않습니다.
               </p>
               {this.state.exportError && <Feedback kind="error">{this.state.exportError}</Feedback>}
               <div className="action-buttons end">
@@ -331,7 +333,7 @@ export class ScreenPage extends React.Component<Props, State> {
             port={workbook}
             query={this.remote?.appliedQuery}
             canCreate={this.props.permissions?.can(screen.id,'edit')}
-            appliesOnSave={!!this.remote && ['adapters','auth-policies'].includes(screen.id)}
+            appliesOnSave={!!this.remote && ['adapters','auth-policies','scopes','clients'].includes(screen.id)}
             initialFile={this.state.excelFile}
             initialDownload={this.state.workbookKind}
             canEdit={this.can('edit')}

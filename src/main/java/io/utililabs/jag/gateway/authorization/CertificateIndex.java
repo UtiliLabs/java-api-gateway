@@ -29,6 +29,8 @@ final class CertificateIndex {
         var cache = new HashMap<UUID, InboundCertificate>();
         int failures = 0;
         for (var item : snapshot.all(ClientDocument.TYPE)) {
+            // OAuth Client의 토큰 발급용 인증서로 업무 거래의 인증서 전용 권한을 획득할 수 없다.
+            if (item.document().registration()!=null) continue;
             var client = callers.get(item.id());
             for (var code : item.document().certificates()) {
                 var leaf = snapshot.find(CertificateDocument.TYPE, code).orElse(null);

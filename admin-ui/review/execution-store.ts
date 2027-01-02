@@ -10,6 +10,7 @@ import {sqlStageLabel} from '../src/shared/config/job-sql';
 import {calendarYears, executionAnchor, jobOf, runOf, scheduleSamples, bizCount, startProtocol, type RunSample} from './execution-fixture';
 import {createTxIdGenerator, generateCalendar, hasHolidayData, nextRuns, type BusinessCalendar, type ScheduleSpec} from './execution-model';
 import {internalRunBlock, secretLiteral, targetSource} from '../src/app/router/record-specs';
+import {manualParameters} from './manual-parameters';
 import {buildSheets} from './xlsx-writer';
 
 export const executionScreens = new Set(['jobs', 'schedules', 'calendars', 'executions']);
@@ -273,7 +274,7 @@ export const executionOf = (row: readonly string[]) => recordedRun(row) ?? runOf
 
 /** 검토 대역의 실행 원장. 시작된 실행만 거래 로그를 한 번 만들고 대기·건너뜀은 실행 이력만 남긴다. */
 function recordRun(rows: Rows, target: Row, trigger: string, bizDate: string, state: string, actor: string,
-                   refs: Pick<RunSample, 'origin' | 'scheduleId' | 'blockedBy'> = {}) {
+                   refs: Pick<RunSample, 'origin' | 'scheduleId' | 'blockedBy'> & {parameterNames?: string} = {}) {
   const id = `RUN-${executionAnchor.slice(0, 10).replace(/-/g, '')}-JAG-01-${String(++runSeq).padStart(4, '0')}`;
   const started = state !== '대기' && state !== '건너뜀';
   const tx = started ? txIds.next() : '';
@@ -285,7 +286,7 @@ function recordRun(rows: Rows, target: Row, trigger: string, bizDate: string, st
   const run: RecordedRun = {
     id, tx, job: target[0], name: target[1], trigger, bizDate, start, state, actor, node: 'JAG-01', ...refs,
     process, src: src || '', tgt: tgt || '', protocol: startProtocol(src || ''),
-    version: '—', params: '—', fence: started ? 1 : 0, total: done ? 1 : 0, failed: 0, unknown: 0,
+    version: '—', params: refs.parameterNames || '—', fence: started ? 1 : 0, total: done ? 1 : 0, failed: 0, unknown: 0,
     duration: '—', steps: [{label: '실행 상태', state, caption: trigger}]
   };
   const row = [id, run.job, run.name, trigger, bizDate, start, run.duration, String(run.total), '0', state, run.node];
@@ -308,26 +309,26 @@ export const scheduledTimes = (row: Row, values: Values, rows: Rows) =>
  * 스케줄 요청 값 계획(04 U89): 대상 거래 확인 → 내부 실행 가능 여부 → 변수 채우기 → 필수값·비밀 검증.
  * 서버는 실행 직전 적용된 거래 정의·사용 여부·실행 주체 권한으로 같은 판정을 다시 한다(화면 판정은 안내).
  */
-function requestPlan(r: string[], v: Values, rows: Rows, preview = false) {
-  const source = targetSource(rows, r[2]);
-  const def = (rows.apis || []).find(x => x[0] === r[2]);
-  const job = (rows.jobs || []).find(x => x[0] === r[2]);
+function requestPlan(targetId: string, v: Values, rows: Rows, scheduleId = '', preview = false) {
+  const source = targetSource(rows, targetId);
+  const def = (rows.apis || []).find(x => x[0] === targetId);
+  const job = (rows.jobs || []).find(x => x[0] === targetId);
   // 예약 시각은 스케줄 시간대의 벽시계이고 runAt만 UTC다. 즉시 실행에는 다음 회차 날짜를 쓰지 않는다.
   const utc = v.zone === 'UTC';
   const local = new Date(now + (utc ? 0 : 9 * 3600000)).toISOString().slice(0, 19);
   const next = preview ? previewOf(v, 1, rows)[0]?.replace(' ', 'T') : undefined;
   const at = next || local;
   const runAt = new Date(at + (utc ? 'Z' : '+09:00')).toISOString().replace('.000Z', 'Z');
-  const ctx = {bizDate: at.slice(0, 10), runAt, runId: 'RUN-(실행 때 발급)', scheduleId: r[0]};
+  const ctx = {bizDate: scheduleId ? at.slice(0, 10) : v.bizDate, runAt, runId: 'RUN-(실행 때 발급)', scheduleId};
   // 비밀 참조는 값을 보이지 않는다(실행 때 비밀 저장소에서 읽어 메모리에서만 쓴다).
   const fill = (t: string) =>
     secretLiteral(t) ? '민감 항목 가림' : t.replace(/\{(bizDate|runAt|runId|scheduleId)\}/g, (_, k: keyof typeof ctx) => ctx[k]).replace(/\{secret:([A-Z0-9-]+)\}/g, '●●●● ($1 참조)');
   const problems: string[] = [];
   let block = '';
-  if (!source) block = `대상 거래 ${r[2]}이(가) 등록돼 있지 않습니다. [거래 등록 관리]에서 확인하세요.`;
-  else if (job && job[6] === '미사용') block = `${r[2]}이(가) 미사용입니다. 실행 시점에 사용 여부를 다시 확인하므로 실행하지 않습니다.`;
-  else if (job && job[7] && job[7] !== '적용 완료') block = `${r[2]}의 변경이 아직 적용되지 않았습니다(${job[7]}). 적용된 버전으로만 실행합니다.`;
-  else block = internalRunBlock(rows, r[2]);
+  if (!source) block = `대상 거래 ${targetId}이(가) 등록돼 있지 않습니다. [거래 등록 관리]에서 확인하세요.`;
+  else if (job && job[6] === '미사용') block = `${targetId}이(가) 미사용입니다. 실행 시점에 사용 여부를 다시 확인하므로 실행하지 않습니다.`;
+  else if (job && job[7] && job[7] !== '적용 완료') block = `${targetId}의 변경이 아직 적용되지 않았습니다(${job[7]}). 적용된 버전으로만 실행합니다.`;
+  else block = internalRunBlock(rows, targetId);
   if (!block && def) {
     for (const name of (def[2].match(/\{(\w+)\}/g) || []).map(x => x.slice(1, -1)))
       if (!new RegExp(`^${name}=`, 'm').test(v.reqParams || '')) problems.push(`경로 변수 {${name}}가 요청 파라미터에 없습니다.`);
@@ -345,9 +346,9 @@ function requestPlan(r: string[], v: Values, rows: Rows, preview = false) {
           ? '내부 실행 · 실제 Topic·Queue에서 소비하지 않음 → 원본 Offset·ACK 처리 없음'
           : '내부 실행 · 게이트웨이 자신에게 HTTP로 다시 보내지 않음';
   const result: [string, string][] = [
-    ['대상 거래', `${r[2]}${def ? ' · ' + def[1] + ' · ' + def[2] : job ? ' · ' + job[1] + ' · ' + job[2] : ''}`],
+    ['대상 거래', `${targetId}${def ? ' · ' + def[1] + ' · ' + def[2] : job ? ' · ' + job[1] + ' · ' + job[2] : ''}`],
     ['내부 실행', block ? `불가 — ${block}` : how],
-    ['인증·인가', `외부 호출자 인증(Client 토큰·인증서) 대신 실행 주체 SYSTEM:${r[0]}의 거래 실행 권한을 실행 직전 확인 · 사용자 가장 없음`],
+    ['인증·인가', `외부 호출자 인증(Client 토큰·인증서) 대신 실행 주체 ${scheduleId ? 'SYSTEM:' + scheduleId : '본인'}의 거래 실행 권한을 실행 직전 확인 · 사용자 가장 없음`],
     ...(source && source !== 'PROCESS'
       ? ([
           ['요청 Header', fill(v.reqHeaders || '') || '없음'],
@@ -389,9 +390,10 @@ export function executionAct(
   rows: Record<string, string[][]>,
   user: string,
   stored: () => Values = () => ({}),
-  readSchedule: (row: string[]) => Values = row => executionValues('schedules', row) || {}
+  readSchedule: (row: string[]) => Values = row => executionValues('schedules', row) || {},
+  saveManual?: () => void
 ): Result | undefined {
-  if (!executionScreens.has(screen)) return undefined;
+  if (!executionScreens.has(screen) && !(screen === 'apis' && action === 'run-manual')) return undefined;
   const executions = rows.executions || (rows.executions = []);
   switch (screen + ':' + action) {
     case 'jobs:preflight': {
@@ -409,12 +411,33 @@ export function executionAct(
         ]
       };
     }
+    case 'apis:run-manual':
     case 'jobs:run-manual': {
-      const state = admit(rows, r, '수동', input.bizDate, user);
-      const {id} = recordRun(rows, r, '수동', input.bizDate, state, user);
+      const plan = requestPlan(r[0], input, rows);
+      if (plan.block || plan.target !== r) throw new RecordPortError(409, plan.block || '등록 거래를 다시 확인하세요.');
+      const definition = stored();
+      if (definition.approvalRun === 'Y' || jobOf(r[0])?.approvalRun)
+        throw new RecordPortError(409, '수동 실행 전 승인이 필요한 거래입니다. 실행하지 않았습니다.');
+      const parameterNames = manualParameters(input, definition, plan.source);
+      // 입력 검증과 적용본 확인이 끝나야 저장하며 저장 실패 시 실행을 접수하지 않는다.
+      const saving = input.saveParams === 'Y';
+      if (saving) {
+        if (!saveManual) throw new RecordPortError(409, '실행값을 저장할 수 없습니다.');
+        saveManual();
+      }
+      let state: string;
+      try {
+        state = admit(rows, r, '수동', input.bizDate, user);
+      } catch (error) {
+        if (saving && error instanceof RecordPortError)
+          throw new RecordPortError(409, '내 실행 파라미터는 저장했습니다. ' + error.message);
+        throw error;
+      }
+      const saved = saving ? '내 실행 파라미터를 저장했습니다. ' : '';
+      const {id} = recordRun(rows, r, '수동', input.bizDate, state, user, {parameterNames});
       return state === '대기'
-        ? {message: `${r[0]}이(가) 실행 중이라 ${id}을(를) 대기 1건으로 등록했습니다. 앞 실행이 끝나면 바로 시작합니다.`, tone: 'warning'}
-        : {message: `${r[0]} 수동 실행을 시작했습니다. 실행 ID ${id} · 실행자 ${user}. [실행 현황 조회]에서 진행을 확인하세요.`};
+        ? {message: `${saved}${r[0]}이(가) 실행 중이라 ${id}을(를) 대기 1건으로 등록했습니다. 앞 실행이 끝나면 바로 시작합니다.`, tone: 'warning'}
+        : {message: `${saved}${r[0]} 수동 실행을 시작했습니다. 실행 ID ${id} · 실행자 ${user}. [실행 현황 조회]에서 진행을 확인하세요.`};
     }
     case 'jobs:diagnose':
       return {message: `${r[0]} 진단 로그(DEBUG)를 ${input.until.replace('T', ' ')}까지 적용했습니다. 종료 시각이 지나면 각 인스턴스가 스스로 원래 수준으로 돌아갑니다.`, tone: 'warning'};
@@ -423,7 +446,7 @@ export function executionAct(
       return {message: list.length ? `${r[0]} 다음 실행 ${list.length}회입니다(${executionAnchor} 기준, 캘린더 적용).` : '실행 예정 회차가 없습니다(미사용·일시 중지·종료일 경과).', result: list.map((t, i) => [`${i + 1}회`, t])};
     }
     case 'schedules:request-preview': {
-      const plan = requestPlan(r, stored(), rows, true);
+      const plan = requestPlan(r[2], stored(), rows, r[0], true);
       return {
         message: plan.block
           ? `${r[2]}은(는) 지금 설정으로 실행할 수 없습니다. 사유를 확인하세요. 거래는 실행하지 않았습니다.`
@@ -435,7 +458,7 @@ export function executionAct(
     case 'schedules:test-run':
     case 'schedules:run-now': {
       // 시험과 즉시 실행은 같은 대상·요청 검증과 동시 실행 규칙을 통과한 뒤에만 실행 이력을 남긴다.
-      const plan = requestPlan(r, stored(), rows);
+      const plan = requestPlan(r[2], stored(), rows, r[0]);
       if (plan.block || !plan.target) throw new RecordPortError(409, plan.block || '대상 거래를 확인하세요.');
       const state = admit(rows, plan.target, '수동', plan.ctx.bizDate, user, r[0]);
       const test = action === 'test-run';

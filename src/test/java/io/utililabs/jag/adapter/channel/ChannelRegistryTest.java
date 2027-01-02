@@ -21,11 +21,11 @@ class ChannelRegistryTest {
     private ConfigurationSnapshot snapshot(int generation, int pool) {
         var server = new HttpClientChannel.Endpoint(endpoint, true, URI.create("https://example.invalid"), 1, 1);
         var client = new HttpClientChannel("OUT01", "송신", true, HttpClientChannel.Balance.ROUND_ROBIN,
-                100, 200, 300, 50, pool, List.of(server));
-        var doc = new AdapterDocument("업무", true, AdapterDocument.Protocol.HTTP, List.of(client));
+                100, 200, 300, 50, pool, List.<HttpClientChannel.Endpoint>of(server));
+        var doc = new AdapterDocument("업무", true, AdapterDocument.Protocol.HTTP, List.<AdapterDocument.Channel>of(client));
         var item = new ConfigurationItem<>(adapter, UUID.randomUUID(), generation, AdapterDocument.TYPE, "ADH-0001",
                 doc, null, "test");
-        return new ConfigurationSnapshot(Map.of(adapter, item), Map.of()).released(UUID.randomUUID(), generation);
+        return new ConfigurationSnapshot(Map.<UUID,ConfigurationItem<?>>of(adapter, item), Map.of()).released(UUID.randomUUID(), generation);
     }
 
     private ChannelRuntime<HttpTarget> lease(ChannelRegistry registry, ConfigurationSnapshot snapshot) {

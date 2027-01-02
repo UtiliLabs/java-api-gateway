@@ -1,5 +1,7 @@
 package io.utililabs.jag.transaction.journal;
 
+import org.jspecify.annotations.NonNull;
+import static java.util.Objects.requireNonNull;
 import io.utililabs.jag.transaction.DispatchLedger.State;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -41,8 +43,8 @@ final class HourlyUsage {
             return new Key(record.receipt().receivedAt().truncatedTo(ChronoUnit.HOURS), record.nodeName(),
                     route == null ? "" : route.code(), route == null ? "" : route.sourceCode(),
                     route == null ? "" : route.sourceChannel(),
-                    java.util.Objects.toString(record.receipt().clientId(), ""), sent ? route.targetCode() : "",
-                    sent ? route.targetChannel() : "", record.result().state(), record.result().status());
+                    java.util.Objects.toString(record.receipt().clientId(), ""), sent && route != null ? route.targetCode() : "",
+                    sent && route != null ? route.targetChannel() : "", record.result().state(), record.result().status());
         }
     }
 
@@ -56,14 +58,14 @@ final class HourlyUsage {
     private HourlyUsage() {}
 
     /** 여러 날짜가 섞인 묶음은 KST 일자를 오름차순으로 잠가 일 마감과의 교착을 피한다. */
-    static void add(NamedParameterJdbcTemplate db, List<JournalRecord> records) {
+    static void add(NamedParameterJdbcTemplate db, List<@NonNull JournalRecord> records) {
         var totals = new HashMap<Key, HourlyUsage>();
         for (var record : records) totals.computeIfAbsent(Key.from(record), _ -> new HourlyUsage()).accept(record);
         totals.keySet().stream().map(key -> key.hour().atZone(KST).toLocalDate()).distinct().sorted().forEach(day ->
                 db.query("SELECT pg_advisory_xact_lock_shared(hashtextextended(:day, 0))",
-                        Map.of("day", "jag.usage.day." + day), (_, _) -> true));
-        db.batchUpdate(UPSERT, totals.entrySet().stream().map(e -> e.getValue().parameters(e.getKey()))
-                .toArray(SqlParameterSource[]::new));
+                        requireNonNull(Map.of("day", "jag.usage.day." + day)), (_, _) -> true));
+        db.batchUpdate(UPSERT, requireNonNull(totals.entrySet().stream().map(e -> e.getValue().parameters(e.getKey()))
+                .toArray(SqlParameterSource[]::new)));
     }
 
     private void accept(JournalRecord record) {

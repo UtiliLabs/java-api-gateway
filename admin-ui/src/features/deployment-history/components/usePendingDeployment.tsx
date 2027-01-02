@@ -11,6 +11,7 @@ import {PendingPlanDialog} from './PendingPlanDialog';
 interface Options {
   port?:PendingDeploymentPort;
   rows:readonly Row[];
+  single?:boolean;
   loading:boolean;
   query?:ListQuery;
   title:(menu:string)=>string;
@@ -19,7 +20,7 @@ interface Options {
 }
 
 /** 적용 대기는 서버가 봉인한 묶음을 사용한다. 페이지 이동 시 선택을 비우고 검색 전체는 서버에서 다시 계산한다. */
-export function usePendingDeployment({port,rows,loading,query,title,reload,result}:Options) {
+export function usePendingDeployment({port,rows,loading,query,title,reload,result,single}:Options) {
   const [menus,setMenus]=useState<readonly string[]>([]);
   const [menu,setMenu]=useState('');
   const [picked,pick]=useState(new Set<Row>());
@@ -33,9 +34,9 @@ export function usePendingDeployment({port,rows,loading,query,title,reload,resul
   const generation=useRef(0);
   useEffect(()=>{
     let live=true;
-    if (port) void port.menus().then(ids=>{if(live) setMenus(ids);},()=>{if(live) fail('적용 권한을 조회하지 못했습니다. 다시 조회하세요.');});
+    if (port && !single) void port.menus().then(ids=>{if(live) setMenus(ids);},()=>{if(live) fail('적용 권한을 조회하지 못했습니다. 다시 조회하세요.');});
     return ()=>{live=false;};
-  },[port,rows]);
+  },[port,rows,single]);
   useEffect(()=>{generation.current++;pick(new Set());show(undefined);ask(undefined);},[rows]);
   if (!port) return {};
   const selected=rows.filter(r=>picked.has(r)).map(r=>port.group(r)!).filter(g=>g?.executable);
@@ -99,11 +100,13 @@ export function usePendingDeployment({port,rows,loading,query,title,reload,resul
       <option value="">메뉴 선택</option>
       {menus.map(id=><option key={id} value={id}>{title(id)}</option>)}
     </select>
+    <button disabled={locked || !menus.includes(menu)} title="선택한 메뉴의 신규 항목만 포함한 묶음을 적용합니다."
+      onClick={()=>void previewScope({all:true,cancel:false,menu,filters:{newOnly:['true']}})}>신규만 적용</button>
     <button disabled={locked || !menus.includes(menu)} title={!menu?'적용할 메뉴를 선택하세요.':undefined}
       onClick={()=>void previewScope({all:true,cancel:false,menu})}>메뉴 적용</button>
     <button disabled={locked} onClick={()=>void previewScope({all:true,cancel:false})}>시스템 전체 적용</button>
   </>:null;
-  return {actions,selection,open,feedback:<>
+  return {actions,selection,open,previewScope,locked,feedback:<>
     {error && <Feedback kind="error">{error}</Feedback>}
     {unknown && <Feedback kind="warning">요청 결과를 확인 중입니다. 자동으로 다시 실행하지 않습니다.
       <button disabled={busy} onClick={()=>void check()}>요청 결과 조회</button></Feedback>}

@@ -1,9 +1,10 @@
 package io.utililabs.jag.approval.request;
 
+import io.utililabs.jag.shared.JdbcRows;
 import io.utililabs.jag.shared.excel.ListReport;
 import io.utililabs.jag.shared.excel.ExcelTable;
 import static io.utililabs.jag.shared.excel.ListReport.column;
-import io.utililabs.jag.shared.ObjectAccess;
+import io.utililabs.jag.configuration.ConfigurationType;
 import tools.jackson.databind.JsonNode;
 import io.utililabs.jag.shared.ListField;
 import io.utililabs.jag.shared.ListSchema;
@@ -17,6 +18,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import io.utililabs.jag.configuration.ActionApproval;
+import io.utililabs.jag.configuration.ApprovalScopeRules;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -29,7 +32,7 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
             LEFT JOIN config_version b ON b.object_id=o.object_id
                  AND b.version_id=CAST(a.requested_payload->>'baseVersion' AS uuid)
             """;
-    private static final String VISIBLE = "a.kind='CONFIG' AND a.requested_payload->'candidate' IS NOT NULL AND o.object_type='TRADE' AND a.environment=:env";
+    private static final String VISIBLE = "a.kind='CONFIG' AND a.requested_payload->'candidate' IS NOT NULL AND v.secret_cipher IS NULL AND b.secret_cipher IS NULL AND a.environment=:env";
     private static final String STATE = "CASE WHEN a.status='SUBMITTED' THEN 'PENDING' ELSE a.status END";
     private static final String TYPE = "a.requested_payload->>'requestType'";
     private static final String ROUTE = """
@@ -43,24 +46,34 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
             ListField.text("route",ROUTE), ListField.exact("type",TYPE), ListField.text("requester","u.login_id"),
             ListField.time("requestedAt","a.submitted_at"), ListField.exact("state",STATE));
     private static final String COLUMNS = """
-            o.object_id,a.approval_id,encode(a.digest,'hex') AS digest,o.object_code,v.revision,
+            a.requested_payload->'candidate'->>'menu' AS menu,o.object_type,o.object_id,a.approval_id,encode(a.digest,'hex') AS digest,o.object_code,v.revision,
             v.document->>'name' AS name,v.document->>'inboundPath' AS endpoint,
-            u.login_id,a.submitted_at,
-            (SELECT jsonb_agg(jsonb_build_array(item->>'menu',item->>'object'))
-               FROM jsonb_array_elements(a.requested_payload->'members') item) AS member_keys,
+            u.login_id,a.actor AS applicant_id,a.submitted_at,
+            b.version_id IS NOT NULL AND (v.document->'enabled') IS DISTINCT FROM (b.document->'enabled') AS state_changed,
+            (v.document - 'enabled') IS DISTINCT FROM (b.document - 'enabled') AS content_changed,
+            (SELECT jsonb_agg(jsonb_build_array(item->>'menu',item->>'object',
+                        mb.version_id IS NOT NULL AND (mv.document->'enabled') IS DISTINCT FROM (mb.document->'enabled'),
+                        (mv.document - 'enabled') IS DISTINCT FROM (mb.document - 'enabled')))
+               FROM jsonb_array_elements(a.requested_payload->'members') item
+               LEFT JOIN config_version mv ON mv.version_id=CAST(item->>'version' AS uuid)
+                  AND mv.object_id=CAST(item->>'object' AS uuid) AND a.actor=:viewer
+               LEFT JOIN config_version mb ON mb.object_id=mv.object_id
+                  AND mb.version_id=CAST(a.requested_payload->'bases'->>(item->>'object') AS uuid)) AS member_keys,
             """ + ROUTE + " AS route," + TYPE + " AS request_type," + STATE + " AS request_state";
+    private final List<ConfigurationType<?>> types;
     private final ManagementGuard guard;
     private final JdbcClient db;
 
     /** 관리 역할에서 공통 읽기 트랜잭션과 권한 가드를 사용한다. */
-    public TradeApprovalQuery(ManagementGuard guard, JdbcClient db) {
+    public TradeApprovalQuery(ManagementGuard guard, JdbcClient db,List<ConfigurationType<?>> types) {
+        this.types=List.copyOf(types);
         this.guard = guard;
         this.db = db;
     }
 
     /** 요약값은 신청 결정에 다시 제출한다. 이름·경로·통신 설정은 신청 당시 값이다. */
     public record Row(UUID id, String digest, String code, long revision, String name, String endpoint, String route,
-                      String type, String requester, Instant requestedAt, String state, boolean canApprove, boolean mine) {}
+                      String type, String requester, Instant requestedAt, String state, boolean canApprove, boolean mine,String menu) {}
 
     /** 한 파일에 들어 있던 모든 후보와 신청 당시의 운영본이다. 비밀이 포함된 문서는 조회하지 않는다. */
     public record Member(String menu,String code,long revision,JsonNode before,JsonNode document) {}
@@ -72,7 +85,7 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
 
     /** 본인 내역은 로그인한 사용자를 기준으로 제한하고, 공용 승인함에서는 거래 객체 범위를 사용한다. */
     public PageResult<Row> list(boolean mine, Map<String,List<String>> parameters) {
-        return guard.readScoped("apis:view", actor -> select(actor,actor.scope("apis:view"),parameters,mine,null));
+        return guard.readScoped(mine?"api-requests:view":"approvals:view", actor -> select(actor,parameters,mine,null));
     }
 
     /** 이 목록을 소유하는 메뉴다. */
@@ -91,41 +104,64 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
     /** 승인된 표시 열만 파일로 보낸다. */
     @Override public List<ExcelTable.Column<Row>> columns(java.util.function.BiFunction<String,String,String> label) {
         return List.of(
-                column("신청 ID",42,Row::id),
-                column("거래 코드",26,Row::code),
-                column("거래 이름",34,Row::name),
-                column("SRC Endpoint",52,Row::endpoint),
-                column("SRC → TGT",55,Row::route),
+                column("신청 ID",42,element -> element.id()),
+                column("거래 코드",26,element -> element.code()),
+                column("거래 이름",34,element -> element.name()),
+                column("SRC Endpoint",52,element -> element.endpoint()),
+                column("SRC → TGT",55,element -> element.route()),
                 column("유형",18,r -> label.apply("REQUEST_TYPE",r.type())),
-                column("신청자",24,Row::requester),
+                column("신청자",24,element -> element.requester()),
                 column("신청일시",24,r -> ListReport.time(r.requestedAt())),
                 column("승인 상태",20,r -> label.apply("APPROVAL_STATE",r.state())));
     }
 
     /** 행 권한은 검색과 상한보다 먼저 적용한다. */
     @Override public List<Row> exportRows(ManagementActor actor,Map<String,List<String>> request,int maximum) {
-        return select(actor,actor.scope("apis:view"),request,true,maximum).items();
+        return select(actor,request,true,maximum).items();
     }
 
-    private PageResult<Row> select(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> parameters,
+    private PageResult<Row> select(ManagementActor actor,Map<String,List<String>> parameters,
                                    boolean mine,Integer maximum) {
         if (!mine) actor.require("approvals:view");
-        var query = scope.filterConfiguration(LIST.read(parameters))
-                .bind("env",actor.environment()).and(VISIBLE);
+        var governed=ActionApproval.menus(db);
+        // 먼저 영역·객체별 조회 권한을 적용한다. 승인함에 없는 건은 검색 건수에도 포함하지 않는다.
+        var rights=types.stream()
+                .map(t->{
+                    var view=actor.scope(t.menu()+":view");
+                    return Map.of("primary_ok",governed.contains(t.menu()) && (!mine || "apis".equals(t.menu())),
+                            "menu",t.menu(),"kind",t.kind().name(),"full_access",view.all(),"ids",view.exceptions());
+                }).toList();
+        var query=LIST.read(parameters).bind("env",actor.environment()).bind("viewer",actor.userId()).and(VISIBLE).and("""
+                EXISTS (WITH rights AS (
+                          SELECT * FROM jsonb_to_recordset(CAST(:rights AS jsonb))
+                            AS p(primary_ok boolean,menu text,kind text,full_access boolean,ids jsonb)
+                        )
+                        SELECT 1 FROM rights p
+                         WHERE p.primary_ok AND p.menu=a.requested_payload->'candidate'->>'menu' AND p.kind=o.object_type
+                           AND p.full_access <> (p.ids @> to_jsonb(o.object_id))
+                           AND NOT EXISTS (
+                               SELECT FROM jsonb_array_elements(a.requested_payload->'members') item
+                                WHERE NOT EXISTS (
+                                    SELECT FROM rights m WHERE m.menu=item->>'menu'
+                                      AND m.full_access <> (m.ids @> (item->'object')))))
+                ""","rights",JsonMapper.shared().writeValueAsString(rights));
         if (mine) {
             actor.require("api-requests:view");
             query.and("a.actor=:self","self",actor.userId());
         }
-        return query.pageOrExport(db,COLUMNS,SOURCE,(r,_) -> row(actor,r),maximum);
+        // 목록 한 번당 정책을 한 번만 읽고, 같은 메뉴에서도 행별 대상과 묶음 전체로 판정한다.
+        var policies = new ApprovalScopeRules(db,actor);
+        return query.pageOrExport(db,COLUMNS,SOURCE,(r,_) -> row(actor,r,policies,governed),maximum);
     }
 
     /** 신청자 전용 경로에서 다른 신청자의 신청 번호를 지정해도 본문을 반환하지 않는다. */
     public Detail detail(boolean mine, UUID id) {
-        return guard.readScoped("apis:view", actor -> {
+        return guard.readScoped(mine?"api-requests:view":"approvals:view", actor -> {
             actor.require(mine ? "api-requests:view" : "approvals:view");
-            return db.sql("SELECT " + COLUMNS + """
+            return JdbcRows.existing(db.sql("SELECT " + COLUMNS + """
                     ,a.actor,a.request_reason,b.document AS original,v.document AS candidate,
-                     d.login_id AS decider,a.decided_at,a.decision_reason,
+                     CASE WHEN a.requested_payload->>'approvalMode'='SKIP' THEN '시스템 결정 · 결재 생략'
+                          ELSE d.login_id END AS decider,a.decided_at,a.decision_reason,
                      jsonb_array_length(COALESCE(a.requested_payload->'members','[]'::jsonb)) AS member_count,
                      EXISTS (SELECT 1 FROM jsonb_array_elements(
                                CASE WHEN jsonb_array_length(a.requested_payload->'members')>0
@@ -138,32 +174,42 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
                                AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(a.requested_payload->'members') other
                                                WHERE other->>'version'=ref.value)) AS changed_refs FROM
                     """ + SOURCE + " WHERE " + VISIBLE + " AND a.approval_id=:id AND (:allRows OR a.actor=:self)")
-                    .param("env",actor.environment()).param("id",id).param("allRows",!mine).param("self",actor.userId())
-                    .query((r,_) -> detail(actor, mine, r)).optional().orElseThrow(SafeFailure::missing);
+                    .param("env",actor.environment()).param("id",id).param("viewer",actor.userId()).param("allRows",!mine).param("self",actor.userId())
+                    .query((r,_) -> detail(actor, mine, r)).optional());
         });
     }
 
     private Detail detail(ManagementActor actor, boolean mine, ResultSet r) throws SQLException {
-        var object = r.getObject("object_id",UUID.class);
-        actor.requireObject("apis:view",object);
+        var object = JdbcRows.required(r, "object_id", UUID.class);
+        var menu=r.getString("menu");
+        var kind=r.getString("object_type");
+        var governed=ActionApproval.menus(db);
+        boolean trade="apis".equals(menu);
+        if (mine && !trade || !governed.contains(menu) || types.stream().noneMatch(t->
+                t.menu().equals(menu) && t.kind().name().equals(kind))) throw SafeFailure.missing();
+        actor.requireObject(menu+":view",object);
         var original = r.getString("original");
         var decided = r.getTimestamp("decided_at");
         var json = JsonMapper.shared();
-        var row = row(actor,r);
+        var row = row(actor,r,new ApprovalScopeRules(db,actor),governed);
         var candidate = json.readTree(r.getString("candidate"));
         // 통계·호출자·다른 거래의 집계도 원래 조회 권한 밖의 건수를 노출하지 않는다.
-        Long calls = actor.scope("statistics:view").allows(object) ? db.sql("""
+        Long calls = null;
+        if (trade && actor.scope("statistics:view").allows(object)) {
+            var usage = db.sql("""
                 SELECT sum(cnt) FROM api_usage_hourly WHERE api_id=:code
                    AND bucket_hour>=date_trunc('hour',CURRENT_TIMESTAMP)-interval '23 hours'
-                """).param("code",row.code()).query(Long.class).optional().orElse(null) : null;
-        Integer clients = actor.scope("clients:view").allows(null) ? db.sql("""
+                """).param("code",row.code()).query(Long.class).optional();
+            calls = JdbcRows.nullable(usage);
+        }
+        Integer clients = trade && actor.scope("clients:view").allows(null) ? db.sql("""
                 SELECT count(DISTINCT g.client_id) FROM api_access_grant g JOIN oauth_client c USING(client_id)
                   JOIN config_object o ON o.object_id=c.object_id
                  WHERE g.api_id=:object AND g.state='ACTIVE' AND c.state='ACTIVE' AND o.environment=:env
                    AND g.valid_from<=CURRENT_TIMESTAMP AND g.valid_to>CURRENT_TIMESTAMP
                 """).param("object", object).param("env",actor.environment()).query(Integer.class).single() : null;
         var scope = actor.scope("apis:view");
-        var related = db.sql("""
+        var related = !trade ? List.<String>of() : db.sql("""
                 SELECT o.object_code FROM config_object o JOIN config_version v ON v.version_id=o.current_version_id
                  WHERE o.environment=:env AND o.object_type='TRADE' AND o.state='ACTIVE' AND o.object_id<>:object
                    AND v.document->'target'->>'adapter'=:adapter AND v.document->'target'->>'channel'=:channel
@@ -177,7 +223,7 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
                 candidate, r.getString("decider"),
                 decided == null ? null : decided.toInstant(), r.getString("decision_reason"),
                 !mine && row.canApprove(),calls,clients,related,
-                mine && actor.scope("api-requests:edit").allows(row.id()) && actor.scope("apis:request").allows(object) && groupAllowed(actor,r,":request"),
+                mine && actor.scope("api-requests:edit").allows(row.id()) && actor.scope("apis:request").allows(object) && groupAllowed(actor,r,":request",governed),
                 r.getBoolean("changed_refs"),members);
     }
 
@@ -207,24 +253,46 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
     }
 
     // 신청 목록에서도 대표 거래 외의 객체 권한을 반영한다. 문서 내용은 목록으로 가져오지 않는다.
-    private static boolean groupAllowed(ManagementActor actor,ResultSet r,String action) throws SQLException {
+    private static boolean groupAllowed(ManagementActor actor,ResultSet r,String action,java.util.Set<String> governed) throws SQLException {
         String members = r.getString("member_keys");
         if (members == null) return true;
         for (var key : JsonMapper.shared().readTree(members)) {
             String menu = key.get(0).asString();
             var object = UUID.fromString(key.get(1).asString());
             if (!actor.scope(menu+":view").allows(object)
-                    || ("apis".equals(menu) && !actor.scope(menu+action).allows(object))) return false;
+                    || (governed.contains(menu) && !actor.scope(menu+action).allows(object))) return false;
         }
         return true;
     }
 
-    private static Row row(ManagementActor actor, ResultSet r) throws SQLException {
+    private static ActionApproval policy(ApprovalScopeRules rules,String menu,UUID id,boolean state,boolean content) {
+        var edit = rules.resolve(menu+":edit",id);
+        if (!"apis".equals(menu) || !state) return edit;
+        return ActionApproval.combine(edit,rules.resolve(menu+":status",id),true,content);
+    }
+
+    // 본인의 묶음은 필수인 모든 행위에서 즉시 승인이 허용되어야 한다. 다른 신청자는 승인 권한만 검사한다.
+    private static boolean selfAllowed(ApprovalScopeRules rules,ResultSet r,java.util.Set<String> governed) throws SQLException {
+        String members = r.getString("member_keys");
+        if (members == null) return policy(rules,r.getString("menu"),r.getObject("object_id",UUID.class),
+                r.getBoolean("state_changed"),r.getBoolean("content_changed")).instant();
+        for (var key : JsonMapper.shared().readTree(members)) {
+            String menu = key.get(0).asString();
+            if (!governed.contains(menu)) continue;
+            var rule = policy(rules,menu,UUID.fromString(key.get(1).asString()),key.get(2).asBoolean(),key.get(3).asBoolean());
+            if (rule.required() && !rule.instant()) return false;
+        }
+        return true;
+    }
+
+    private static Row row(ManagementActor actor, ResultSet r, ApprovalScopeRules rules,java.util.Set<String> governed) throws SQLException {
+        boolean mine = actor.userId().equals(r.getObject("applicant_id",UUID.class));
+        boolean allowed = "PENDING".equals(r.getString("request_state"))
+                && actor.scope(r.getString("menu")+":approve").allows(r.getObject("object_id",UUID.class))
+                && groupAllowed(actor,r,":approve",governed) && (!mine || selfAllowed(rules,r,governed));
         return new Row(r.getObject("approval_id",UUID.class), r.getString("digest"), r.getString("object_code"),
                 r.getLong("revision"),r.getString("name"),r.getString("endpoint"),r.getString("route"),
                 r.getString("request_type"),r.getString("login_id"),r.getTimestamp("submitted_at").toInstant(),
-                r.getString("request_state"),actor.scope("apis:approve").allows(r.getObject("object_id",UUID.class))
-                        && groupAllowed(actor,r,":approve"),
-                actor.login().equals(r.getString("login_id")));
+                r.getString("request_state"),allowed,mine,r.getString("menu"));
     }
 }

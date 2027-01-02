@@ -12,6 +12,33 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** 실제 권한 표에서 대상별 승인을 전체 권한으로 쓰거나 대상별 거부를 무시하지 않는지 확인한다. */
 class AdminAccessQueryTest {
+    /** 실제 신규 설치의 메뉴와 버튼을 확인한다. 권한 이름으로 역할을 추정하지 않는다. */
+    @Test
+    void installationSeparatesMonitoringAuthoringAndOperations() throws SQLException {
+        try (var pg = new PostgresInstallation()) {
+            pg.install(false,false,() -> {});
+            var db = pg.owner();
+            var access = new AdminAccessQuery(db,"TEST",Set.of());
+            java.util.function.Function<String,Set<String>> keys = code -> access.grantedBy(
+                    db.sql("SELECT role_id FROM admin_role WHERE environment='TEST' AND role_code=:code AND built_in")
+                            .param("code",code).query(UUID.class).single());
+            assertEquals(Set.of("dashboard:view","transaction-logs:view"),keys.apply("VIEWER"));
+            var developer = keys.apply("DEV");
+            assertEquals(10,developer.stream().filter(key -> key.endsWith(":view")).count());
+            assertEquals(Set.of("apis:edit","apis:request","apis:delete-draft","api-requests:edit"),
+                    developer.stream().filter(key -> !key.endsWith(":view")).collect(java.util.stream.Collectors.toSet()));
+            assertTrue(developer.containsAll(Set.of("value-extraction:view","value-validation:view",
+                    "value-assignment:view","response-mapping:view","apis:view","api-requests:view")));
+            var operations = keys.apply("OPS");
+            assertTrue(operations.containsAll(Set.of("adapters:edit","adapters:operate","apis:approve",
+                    "apis:sync","instances:resync","calendars:import","log-settings:edit","config-transfer:edit")));
+            assertTrue(java.util.Collections.disjoint(operations,Set.of("instances:operate","role-groups:grant",
+                    "admin-accounts:grant","transaction-logs:sensitive","clients:unblock")));
+            assertEquals(Set.copyOf(db.sql("SELECT action_code FROM admin_menu_action").query(String.class).list()),
+                    keys.apply("ADMIN"));
+        }
+    }
+
     @Test
     void limitedGrantsCannotAuthorizeUnrestrictedDisclosure() throws SQLException {
         try (var database = new PostgresInstallation()) {

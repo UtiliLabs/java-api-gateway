@@ -38,7 +38,7 @@
 | 사용자 관리 | `admin-accounts` | 계정·조치 | `features/admin-accounts` |
 | 권한 그룹 관리 | `role-groups` | 메뉴·버튼 권한표 | `features/admin-accounts` |
 | 메뉴 관리 | `menu-management` | 이름·순서·숨김 | `features/menu-management` |
-| 관리자 작업 이력 | `admin-audit` | 기간 조회·상세 | `features/history-query` |
+| 작업 이력 | `admin-audit` | 기간 조회·상세 | `features/history-query` |
 | 공통 코드 관리 | `common-codes` | 그룹·코드 | `features/catalog-management` |
 | 공통 메시지 관리 | `common-messages` | 문구·변수 | `features/catalog-management` |
 

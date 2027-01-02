@@ -57,7 +57,7 @@ final class RollingDeployment {
                 fail(job,false,"MINIMUM_NOT_READY");
                 return;
             }
-            var changes=job.plan().changes().stream().map(c->new ReleaseStore.Change(c.object(),c.version(),c.menu())).toList();
+            var changes=job.plan().changes().stream().<ReleaseStore.Change>map(c->new ReleaseStore.Change(c.object(),c.version(),c.menu())).toList();
             releases.activate(environment,active,job.plan().release(),changes);
             ledger.extend(job.id(),confirm);
             wake(environment);

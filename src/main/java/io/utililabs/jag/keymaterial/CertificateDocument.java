@@ -1,5 +1,6 @@
 package io.utililabs.jag.keymaterial;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.configuration.ConfigurationDocument;
 import io.utililabs.jag.configuration.ConfigurationKind;
 import io.utililabs.jag.configuration.ConfigurationLink;
@@ -11,7 +12,7 @@ import java.util.List;
 public record CertificateDocument(String name, boolean enabled, String issuer, String crlBase64,
                                   Instant policyEnd) implements ConfigurationDocument {
     /** 자산의 실제 공개 인증서는 동일한 객체 ID의 인증서 저장소에서 읽는다. */
-    public static final ConfigurationType<CertificateDocument> TYPE =
+    public static final ConfigurationType<@NonNull CertificateDocument> TYPE =
             new ConfigurationType<>(ConfigurationKind.KEY_ASSET, "keys-certificates", CertificateDocument.class, 1, false, true);
 
     /** 인증서가 자기 자신의 신뢰 기준점을 지정하거나 잘못된 폐기 자료를 적용하지 않도록 구분한다. */

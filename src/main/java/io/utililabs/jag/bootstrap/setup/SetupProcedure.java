@@ -1,5 +1,6 @@
 package io.utililabs.jag.bootstrap.setup;
 
+import static java.util.Objects.requireNonNull;
 import java.sql.SQLException;
 import io.utililabs.jag.transaction.JournalMaintenance;
 import java.util.List;
@@ -45,7 +46,7 @@ public final class SetupProcedure {
         // 설치 대상과 저널의 기준 디렉터리가 달라지지 않게 명시한 BASE를 이 명령의 환경에만 적용한다.
         String tomcat = options.value(SetupOptions.TOMCAT);
         if (tomcat != null) {
-            env.getPropertySources().addFirst(new MapPropertySource("jagSetupTomcat", Map.of("catalina.base", tomcat)));
+            env.getPropertySources().addFirst(new MapPropertySource("jagSetupTomcat", requireNonNull(Map.of("catalina.base", tomcat))));
         }
         if (command == Command.INIT && options.interactive()) {
             SetupDialogue.complete(env, options.trial());
@@ -180,8 +181,8 @@ public final class SetupProcedure {
         var changes = installation.pending();
         report.say("\n대상: " + target + " · 현재 버전 " + installation.version());
         describe(changes);
-        var running = instances(database, environment).stream().filter(Instance::alive).map(Instance::name).toList();
-        if (!running.isEmpty() && !changes.stream().allMatch(Change::rolling)) {
+        var running = instances(database, environment).stream().filter(element -> element.alive()).map(element -> element.name()).toList();
+        if (!running.isEmpty() && !changes.stream().allMatch(element -> element.rolling())) {
             throw new SetupRefused("INSTANCES_RUNNING", "이전 버전과 함께 실행할 수 없는 변경입니다. 모든 인스턴스를 중지한 뒤 다시 실행하십시오: "
                     + String.join(", ", running));
         }

@@ -6,7 +6,7 @@ export const scopesScreen: Screen = {
   title: 'Scope 관리',
   group: '거래 연계 관리',
   section: '인증·보안 관리',
-  columns: ['Scope ID', 'Scope 이름', '인증 서버', '사용 거래 수', '사용 여부', '적용 상태'],
+  columns: ['Scope ID', 'Scope 이름', '인증 서버', '사용 거래 수', '사용 여부', '적용 상태', '설명'],
   editable: false,
   filters: [
     {
@@ -37,6 +37,11 @@ export const scopesScreen: Screen = {
       column: 3,
       label: '사용 거래 수',
       kind: 'numberRange'
+    },
+    {
+      column: 6,
+      label: '설명',
+      kind: 'text'
     },
     {
       column: 5,

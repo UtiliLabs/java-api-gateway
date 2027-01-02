@@ -1,5 +1,6 @@
 package io.utililabs.jag.transaction.journal;
 
+import org.jspecify.annotations.NonNull;
 import jakarta.jms.BytesMessage;
 import jakarta.jms.Connection;
 import jakarta.jms.ConnectionFactory;
@@ -21,6 +22,9 @@ import tools.jackson.databind.json.JsonMapper;
 
 /** 전용 플랫폼 스레드 한 개에서만 JMS 트랜잭션을 사용한다. DB 확정 이후에만 수신을 확인한다. */
 public final class JournalLoader implements SmartLifecycle {
+    // 불변 역직렬화기를 공유해 레코드마다 타입 분석기와 설정을 재생성하지 않는다.
+    private static final tools.jackson.databind.ObjectReader RECORD_READER =
+            JsonMapper.shared().readerFor(JournalRecord.class);
     private static final Logger LOG = LoggerFactory.getLogger(JournalLoader.class);
     private static final int MAX_ROWS = 128;
     private static final int MAX_RECORD = JournalRecord.MAX_BYTES;
@@ -141,8 +145,8 @@ public final class JournalLoader implements SmartLifecycle {
                 || state.startsWith("08") || state.startsWith("57P") || state.startsWith("53");
     }
 
-    private List<JournalRecord> collect(Message first, MessageConsumer consumer, boolean isolated) throws JMSException {
-        var records = new ArrayList<JournalRecord>();
+    private List<@NonNull JournalRecord> collect(Message first, MessageConsumer consumer, boolean isolated) throws JMSException {
+        var records = new ArrayList<@NonNull JournalRecord>();
         long bytes = 0;
         long start = System.nanoTime();
         for (Message current = first; current != null; current = consumer.receiveNoWait()) {
@@ -157,13 +161,13 @@ public final class JournalLoader implements SmartLifecycle {
     }
 
     /** 운영 적재와 격리본 복구에서 봉투와 본문의 소유권을 동일하게 검사한다. */
-    static JournalRecord decode(Message current) throws JMSException {
+    static @NonNull JournalRecord decode(Message current) throws JMSException {
         if (!(current instanceof BytesMessage message) || message.getBodyLength() > MAX_RECORD) throw new InvalidRecord();
         int length = (int) message.getBodyLength();
         byte[] data = new byte[length];
         if (length == 0 || message.readBytes(data) != length) throw new InvalidRecord();
         try {
-            var record = JsonMapper.shared().readValue(data, JournalRecord.class);
+            JournalRecord record = RECORD_READER.readValue(data);
             if (record == null || !Long.valueOf(record.sequence()).equals(message.getObjectProperty("record_seq"))
                     || !record.kind().name().equals(message.getObjectProperty("record_type"))
                     || !Long.valueOf(record.receipt().receivedAt().toEpochMilli()).equals(message.getObjectProperty("received_at"))

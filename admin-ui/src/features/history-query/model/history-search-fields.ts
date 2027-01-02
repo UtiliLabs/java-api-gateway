@@ -6,7 +6,7 @@ import type {HistoryScreen} from './history-query';
  *
  * 기간만 HistorySearch가 고정 제공하고, 나머지는 모두 다른 메뉴와 같은 표준 조건 칸([조건명 ▾][값])이다. 기본 노출은 primary.
  * 여기서는 02 "검색 가능 항목과 표시 계약"
- * 표(인증 이력 288, 거래 로그 295, 관리자 작업 이력 373) 중 현재 목록 열로 확인 가능한 항목만 추가 조건으로 연결한다.
+ * 표(인증 이력 288, 거래 로그 295, 작업 이력 373) 중 현재 목록 열로 확인 가능한 항목만 추가 조건으로 연결한다.
  * 열에 없는 항목(issuer, Trace ID, 전문 검색 위치 등)은 실제 조회 거래·권한이 확정된 뒤 같은 방식으로 추가한다.
  */
 const definitions: Record<HistoryScreen, readonly Omit<SearchField, 'column'>[]> = {

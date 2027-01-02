@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.identity.account;
 
+import io.utililabs.jag.shared.JdbcRows;
 import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.util.Map;
@@ -237,8 +238,8 @@ public final class AdminAccountService {
 
     /** 변경할 계정을 잠그고 현재 배정과 함께 읽는다. 삭제했거나 없는 계정은 구별하지 않는다. */
     static Stored lock(JdbcClient db, String login, String environment) {
-        var locked = db.sql("SELECT user_id FROM admin_user WHERE login_id = :login AND state = 'ACTIVE' FOR UPDATE")
-                .param("login", login).query(UUID.class).optional().orElseThrow(SafeFailure::missing);
+        var locked = JdbcRows.existing(db.sql("SELECT user_id FROM admin_user WHERE login_id = :login AND state = 'ACTIVE' FOR UPDATE")
+                .param("login", login).query(UUID.class).optional());
         return db.sql("SELECT u.enabled, u.locked_until > CURRENT_TIMESTAMP AS locked, g.assignment_id, g.role_id, g.role_code, "
                         + "g.valid_from, g.valid_to, " + RowRevision.column("u") + " AS revision FROM admin_user u "
                         + """

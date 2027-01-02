@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.web;
 
+import org.jspecify.annotations.NonNull;
 import java.io.IOException;
 
 import jakarta.servlet.FilterChain;
@@ -17,7 +18,7 @@ final class AdminFailureFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain chain)
             throws ServletException, IOException {
         try {
             chain.doFilter(request, response);

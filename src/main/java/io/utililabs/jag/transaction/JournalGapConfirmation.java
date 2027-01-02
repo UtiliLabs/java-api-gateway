@@ -1,5 +1,6 @@
 package io.utililabs.jag.transaction;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.audit.AdministrationAudit;
 import io.utililabs.jag.audit.AuditAction;
 import io.utililabs.jag.audit.AuditEntry;
@@ -16,7 +17,7 @@ public final class JournalGapConfirmation {
     private final TransactionTemplate transaction;
 
     /** 설치 도구에서 실행 역할 연결로만 구성한다. */
-    public JournalGapConfirmation(DataSource source) {
+    public JournalGapConfirmation(@NonNull DataSource source) {
         db = JdbcClient.create(source);
         transaction = new TransactionTemplate(new JdbcTransactionManager(source));
         transaction.setTimeout(10);

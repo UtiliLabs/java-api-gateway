@@ -9,6 +9,7 @@ export const syncRoutes = [
   'scopes',
   'instances',
   'service-controls',
+  'calendars',
   'log-settings',
   'log-settings-file',
   'notifications',

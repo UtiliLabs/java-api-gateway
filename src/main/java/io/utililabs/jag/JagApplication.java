@@ -1,5 +1,6 @@
 package io.utililabs.jag;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.bootstrap.SetupCommand;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.artemis.autoconfigure.ArtemisAutoConfiguration;
@@ -28,7 +29,7 @@ public class JagApplication extends SpringBootServletInitializer {
 
     /** 컨테이너가 제공한 빌더에 기동 원천을 등록한다. 구성 오류는 기동 실패로 전달한다. */
     @Override
-    protected SpringApplicationBuilder configure(SpringApplicationBuilder application) {
+    protected @NonNull SpringApplicationBuilder configure(@NonNull SpringApplicationBuilder application) {
         return application.sources(JagApplication.class);
     }
 }

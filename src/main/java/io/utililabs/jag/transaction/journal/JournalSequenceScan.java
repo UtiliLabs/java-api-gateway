@@ -1,5 +1,6 @@
 package io.utililabs.jag.transaction.journal;
 
+import static java.util.Objects.requireNonNull;
 import io.utililabs.jag.configuration.NodeIdentity;
 import java.util.List;
 import java.util.Map;
@@ -48,7 +49,7 @@ final class JournalSequenceScan {
     Page read(NodeIdentity owner) {
         var params = Map.of("node", owner.id(), "current", owner.boot(),
                 "boot", cursor.boot(), "seq", cursor.sequence(), "limit", PAGE);
-        List<Span> rows = db.query(PAGE_QUERY, params,
+        List<Span> rows = db.query(PAGE_QUERY, requireNonNull(params),
                 (rs, _) -> new Span(rs.getObject(1, UUID.class), rs.getLong(2), rs.getLong(3)));
         Position previous = cursor;
         int missing = 0;

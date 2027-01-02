@@ -1,9 +1,10 @@
 package io.utililabs.jag.adapter.management;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.adapter.AdapterDocument;
 import io.utililabs.jag.adapter.HttpServerChannel;
 import io.utililabs.jag.adapter.HttpClientChannel;
-import io.utililabs.jag.adapter.SourceNetworks;
+import io.utililabs.jag.shared.SourceNetworks;
 import io.utililabs.jag.audit.AdministrationAudit;
 import io.utililabs.jag.audit.AuditAction;
 import io.utililabs.jag.audit.AuditEntry;
@@ -19,17 +20,28 @@ import io.utililabs.jag.configuration.ConfigurationAuthority.Validation;
 import io.utililabs.jag.shared.RowRevision;
 import io.utililabs.jag.shared.SafeFailure;
 import java.util.List;
+import io.utililabs.jag.configuration.ActionApproval;
+import io.utililabs.jag.configuration.ConfigurationBatch;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** Adapter 설정만 관리한다. 수신·송신 소켓과 풀은 적용이 확정된 뒤 실행 노드가 교체한다. */
-public final class AdapterManagementService implements ConfigurationImportRule<AdapterDocument> {
+public final class AdapterManagementService implements ConfigurationImportRule<@NonNull AdapterDocument> {
     private final ManagementGuard guard;
+    private final ObjectProvider<ConfigurationBatch> batch;
+    private final ConfigurationBatch.Submission submission;
+    private final JdbcClient db;
     private final ConfigurationAuthority authority;
     private final AdministrationAudit audit;
     private final AdapterManagementQuery query;
 
     /** 공통 저장 트랜잭션에서 권한과 적용 원장 및 감사를 묶는다. */
     public AdapterManagementService(ManagementGuard guard, ConfigurationAuthority authority, AdministrationAudit audit,
-                                    AdapterManagementQuery query) {
+                                    AdapterManagementQuery query,ObjectProvider<ConfigurationBatch> batch,
+                                    ConfigurationBatch.Submission submission,JdbcClient db) {
+        this.db=db;
+        this.batch=batch;
+        this.submission=submission;
         this.query = query;
         this.guard = guard;
         this.authority = authority;
@@ -38,7 +50,7 @@ public final class AdapterManagementService implements ConfigurationImportRule<A
 
     /** 조회한 변경 번호와 영향 범위를 저장 시 다시 확인한다. */
     public record Detail(String code, long revision, AdapterDocument document, ConfigurationAuthority.Impact impact,
-                         boolean edit, boolean status, boolean delete) {}
+                         boolean edit, boolean status, boolean delete,boolean sync) {}
 
     /** 개별 대상 조회와 조치 권한을 분리해 반환한다. */
     public Detail read(String code) {
@@ -46,7 +58,7 @@ public final class AdapterManagementService implements ConfigurationImportRule<A
             var item = authority.latest(actor,AdapterDocument.TYPE,code);
             return new Detail(code,item.revision(),item.document(),authority.impact(actor,item,null),
                     actor.scope("adapters:edit").allows(item.id()),actor.scope("adapters:status").allows(item.id()),
-                    actor.scope("adapters:delete").allows(item.id()));
+                    actor.scope("adapters:delete").allows(item.id()),actor.scope("adapters:sync").allows(item.id()));
         });
     }
 
@@ -71,29 +83,36 @@ public final class AdapterManagementService implements ConfigurationImportRule<A
         });
     }
 
+    /** 사용자가 저장 확인창에서 확인한 문서와 결재 조건이다. */
+    public record Checked(String digest,long generation,boolean required,boolean instant) {}
+
     /** 입력 검증만 요청한다. 저장·거래 송신·적용 작업 없이 문서 요약값과 운영 세대를 반환한다. */
-    public Validation check(String code, Long revision, AdapterDocument document) {
+    public Checked check(String code, Long revision, AdapterDocument document) {
         return guard.readScoped("adapters:edit",actor -> {
             ConfigurationCode.require(code);
             var before = revision == null ? null : authority.latest(actor,AdapterDocument.TYPE,code);
             actor.requireObject("adapters:edit",before == null ? null : before.id());
             verify(actor,document,before);
-            return authority.validate(actor,new ConfigurationChange<>(AdapterDocument.TYPE,code,revision,document,null));
+            var proof=authority.validate(actor,new ConfigurationChange<>(AdapterDocument.TYPE,code,revision,document,null));
+            var object=before==null?null:before.id();
+            var rule=ActionApproval.resolve(db,actor,"adapters:edit",object);
+            if (rule.required()) actor.requireObject("adapters:request",object);
+            return new Checked(proof.digest(),proof.generation(),rule.required(),rule.required() && rule.instant());
         });
     }
 
     @Override
-    public ConfigurationType<AdapterDocument> type() {
+    public ConfigurationType<@NonNull AdapterDocument> type() {
         return AdapterDocument.TYPE;
     }
 
     @Override
-    public void check(ManagementActor actor,String code,AdapterDocument document,ConfigurationItem<AdapterDocument> before) {
+    public void check(ManagementActor actor,String code,@NonNull AdapterDocument document,ConfigurationItem<@NonNull AdapterDocument> before) {
         ConfigurationCode.require(code);
         verify(actor,document,before);
     }
 
-    private void verify(ManagementActor actor, AdapterDocument document, ConfigurationItem<AdapterDocument> before) {
+    private void verify(ManagementActor actor, AdapterDocument document, ConfigurationItem<@NonNull AdapterDocument> before) {
         validate(document);
         var connectors = query.connectors(actor.environment());
         for (var channel : document.channels()) {
@@ -114,17 +133,17 @@ public final class AdapterManagementService implements ConfigurationImportRule<A
 
     /** 최초 등록에는 변경 번호가 없고 수정은 변경 번호와 운영 세대를 모두 확인한다. */
     public ConfigurationAuthority.Receipt save(String code, Long revision, AdapterDocument document,
-                                                Validation confirmed, String reason) {
+                                                Checked confirmed, String reason) {
         return change(code,revision,document,confirmed,reason,false);
     }
 
     /** 사용 중지가 적용되고 참조가 없는 설정만 폐기한다. */
     public ConfigurationAuthority.Receipt retire(String code, long revision, Long generation, String reason) {
-        return change(code,revision,null,generation == null ? null : new Validation("",generation),reason,true);
+        return change(code,revision,null,generation == null ? null : new Checked("",generation,false,false),reason,true);
     }
 
     private ConfigurationAuthority.Receipt change(String code, Long revision, AdapterDocument document,
-                                                    Validation confirmed, String reason, boolean retire) {
+                                                    Checked confirmed, String reason, boolean retire) {
         var permission = retire ? "adapters:delete" : "adapters:edit";
         return guard.changeObject(permission, actor -> {
             ConfigurationCode.require(code);
@@ -134,19 +153,31 @@ public final class AdapterManagementService implements ConfigurationImportRule<A
             var before = revision == null ? null : authority.latest(actor,AdapterDocument.TYPE,code);
             actor.requireObject(permission, before == null ? null : before.id());
             if (before != null) {
+                if (revision==null) throw SafeFailure.conflict();
                 RowRevision.require(before.revision(),revision);
                 if (confirmed == null) throw SafeFailure.conflict();
                 if (retire) authority.impact(actor,before,confirmed.generation());
             }
             var change = new ConfigurationChange<>(AdapterDocument.TYPE,code,revision,document,null);
             if (!retire) {
-                authority.requireValidated(actor,change,confirmed);
+                if (confirmed==null) throw SafeFailure.conflict();
+                authority.requireValidated(actor,change,new Validation(confirmed.digest(),confirmed.generation()));
+                var rule=ActionApproval.resolve(db,actor,permission,before==null?null:before.id());
+                if (confirmed.required()!=rule.required() || confirmed.instant()!=(rule.required() && rule.instant()))
+                    throw SafeFailure.conflict("CONFIG.APPROVAL_CHANGED","결재 조건이 바뀌었습니다. 다시 검증하세요.");
                 verify(actor,document,before);
             }
-            var result = authority.apply(actor,reason.strip(),List.of(change));
+            ConfigurationAuthority.Receipt result;
+            if (!retire && confirmed.required()) {
+                var submitted=batch.getObject().submitManaged(actor,change,submission,reason.strip(),confirmed.instant());
+                result=new ConfigurationAuthority.Receipt(List.<ConfigurationAuthority.Saved>of(new ConfigurationAuthority.Saved(code,
+                        submitted.saved().getFirst().revision(),true)),submitted.deployment(),submitted.approval());
+            } else {
+                result=authority.apply(actor,reason.strip(),List.of(change));
+            }
             var object = before == null ? authority.latest(actor,AdapterDocument.TYPE,code).id() : before.id();
             audit.record(actor,AuditEntry.of(retire ? AuditAction.DELETE : AuditAction.SAVE,"adapters",object,code)
-                    .linked(null,null,result.deployment()).reason(reason.strip())
+                    .linked(result.approval(),null,result.deployment()).reason(reason.strip())
                     .change("revision",revision,result.items().getFirst().revision())
                     .summary(retire ? "Adapter 폐기" : "Adapter 설정 저장"));
             return result;

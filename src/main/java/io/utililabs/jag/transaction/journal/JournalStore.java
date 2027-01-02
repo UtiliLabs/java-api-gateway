@@ -1,5 +1,7 @@
 package io.utililabs.jag.transaction.journal;
 
+import org.jspecify.annotations.NonNull;
+import static java.util.Objects.requireNonNull;
 import java.sql.Timestamp;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,7 +65,7 @@ public final class JournalStore {
     /** 전용 트랜잭션의 잠금과 쿼리 대기를 제한한다. 관리 트랜잭션의 제한 시간은 변경하지 않는다. */
     public JournalStore(NamedParameterJdbcTemplate db, TransactionTemplate template, boolean statistics) {
         this.db = db;
-        this.transaction = new TransactionTemplate(template.getTransactionManager());
+        this.transaction = new TransactionTemplate(java.util.Objects.requireNonNull(template.getTransactionManager()));
         this.transaction.setTimeout(10);
         this.statistics = statistics;
     }
@@ -79,7 +81,7 @@ public final class JournalStore {
     }
 
     /** 재전달 순서와 관계없이 같은 묶음의 송신 시도를 결과보다 먼저 저장한다. */
-    public void load(List<JournalRecord> records) {
+    public void load(List<@NonNull JournalRecord> records) {
         JournalConsistency.check(records);
         transaction.executeWithoutResult(_ -> {
             var roots = new LinkedHashMap<UUID, MapSqlParameterSource>();
@@ -110,14 +112,14 @@ public final class JournalStore {
                 var ids = results.values().stream().filter(r -> r.attempt() != null).map(r -> r.attempt().id()).toList();
                 var existing = db.queryForList("SELECT attempt_id, tx_id, node_id, boot_id, endpoint_id, adapter_version_id, "
                                 + "channel_key, attempt_no FROM transaction_attempt WHERE attempt_id IN (:ids)",
-                        java.util.Map.of("ids", ids));
+                        requireNonNull(java.util.Map.of("ids", ids)));
                 for (var row : existing) {
                     var record = results.get(row.get("tx_id"));
                     if (record == null || record.attempt() == null || !record.attempt().id().equals(row.get("attempt_id"))
                             || !record.nodeId().equals(row.get("node_id")) || !record.bootId().equals(row.get("boot_id"))
                             || !record.receipt().route().targetVersion().equals(row.get("adapter_version_id"))
                             || !record.receipt().route().targetChannel().equals(row.get("channel_key"))
-                            || record.attempt().number() != ((Number) row.get("attempt_no")).intValue()
+                            || record.attempt().number() != ((Number) java.util.Objects.requireNonNull(row.get("attempt_no"))).intValue()
                             || !record.attempt().endpoint().equals(row.get("endpoint_id"))) {
                         throw JournalConsistency.conflict();
                     }
@@ -125,20 +127,20 @@ public final class JournalStore {
                 if (existing.size() != ids.size()) throw new MissingDispatch();
                 // 장애 복구가 임시로 닫은 시도만 원본으로 확정한다. 거래 마감과 함께 실패하면 전부 롤백한다.
                 var rows = finished.toArray(SqlParameterSource[]::new);
-                var counts = db.batchUpdate(FINISH_ATTEMPT, rows);
+                var counts = db.batchUpdate(FINISH_ATTEMPT, requireNonNull(rows));
                 for (int i = 0; i < counts.length; i++) {
-                    if (counts[i] != 1) JournalConsistency.requireSameResult(db, rows[i]);
+                    if (counts[i] != 1) JournalConsistency.requireSameResult(db, requireNonNull(rows[i]));
                 }
             }
             JournalConsistency.batch(db, FINISH, completed, false);
-            var metrics = new java.util.ArrayList<JournalRecord>();
+            var metrics = new java.util.ArrayList<@NonNull JournalRecord>();
             if (!results.isEmpty()) {
                 var claimed = db.queryForList("""
                         UPDATE transaction_trace SET result_loaded_at = clock_timestamp()
                          WHERE tx_id IN (:ids) AND result_loaded_at IS NULL AND completed_at IS NOT NULL
                         RETURNING tx_id
-                        """, java.util.Map.of("ids", results.keySet()), UUID.class);
-                if (statistics) claimed.forEach(id -> metrics.add(results.get(id)));
+                        """, requireNonNull(java.util.Map.of("ids", results.keySet())), UUID.class);
+                if (statistics) claimed.forEach(id -> metrics.add(requireNonNull(results.get(id))));
             }
             if (!deliveries.isEmpty()) addDeliveries(deliveries, metrics);
             JournalConsistency.checkSequences(db, records);
@@ -147,23 +149,23 @@ public final class JournalStore {
     }
 
     /** 응답이 먼저 도착하면 최종 결과를 기다린다. 최초 완료만 통계에 더하고 결과·거래 건수는 건드리지 않는다. */
-    private void addDeliveries(java.util.Map<UUID, JournalRecord> deliveries, List<JournalRecord> metrics) {
+    private void addDeliveries(java.util.Map<UUID, JournalRecord> deliveries, List<@NonNull JournalRecord> metrics) {
         var loaded = db.queryForList("""
                 SELECT tx_id FROM transaction_trace
                  WHERE tx_id IN (:ids) AND result_loaded_at IS NOT NULL
-                """, java.util.Map.of("ids", deliveries.keySet()), UUID.class);
+                """, requireNonNull(java.util.Map.of("ids", deliveries.keySet())), UUID.class);
         if (loaded.size() != deliveries.size()) throw new MissingDispatch();
         var values = deliveries.values().stream().map(JournalStore::parameters).toArray(SqlParameterSource[]::new);
         var updated = db.batchUpdate("""
                 UPDATE transaction_trace SET response_record_seq = :seq, response_completed_at = :responded, elapsed_ms = :elapsed
                  WHERE tx_id = :tx AND node_id = :node AND boot_id = :boot AND response_completed_at IS NULL
-                """ + JournalConsistency.RECEIPT_MATCH + JournalConsistency.OUTCOME_MATCH, values);
+                """ + JournalConsistency.RECEIPT_MATCH + JournalConsistency.OUTCOME_MATCH, requireNonNull(values));
         int index = 0;
         for (var record : deliveries.values()) {
             int changed = updated[index++];
             if (changed < 0) throw new IllegalStateException("응답 완료 갱신 건수를 확인할 수 없습니다.");
-            if (changed == 0) JournalConsistency.requireSameResult(db, values[index - 1]);
-            if (statistics && changed == 1) metrics.add(record);
+            if (changed == 0) JournalConsistency.requireSameResult(db, requireNonNull(values[index - 1]));
+            if (statistics && changed == 1) metrics.add(requireNonNull(record));
         }
     }
 
@@ -186,6 +188,7 @@ public final class JournalStore {
         var attempt = record.attempt();
         row.addValue("hasAttempt", attempt != null);
         if (attempt != null) {
+            if (route == null) throw new IllegalArgumentException("송신 저널에 거래 경로가 없습니다.");
             row.addValue("attempt", attempt.id()).addValue("number", attempt.number())
                     .addValue("targetVersion", route.targetVersion()).addValue("endpoint", attempt.endpoint());
         }

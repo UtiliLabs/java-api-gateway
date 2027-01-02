@@ -1,5 +1,6 @@
 package io.utililabs.jag.adapter.channel;
 
+import org.jspecify.annotations.NonNull;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -8,7 +9,7 @@ import org.slf4j.LoggerFactory;
 public final class ChannelRuntime<T extends AutoCloseable> {
     private static final Logger LOG = LoggerFactory.getLogger(ChannelRuntime.class);
     private final AtomicInteger references = new AtomicInteger(1);
-    private final T resource;
+    private final @NonNull T resource;
 
     /** 새로 준비한 세대가 첫 참조를 소유한다. */
     public ChannelRuntime(T resource) {

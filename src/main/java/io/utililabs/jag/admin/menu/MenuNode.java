@@ -1,7 +1,6 @@
 package io.utililabs.jag.admin.menu;
 
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * 메뉴 하나의 위치와 표시 상태다. 화면은 route로 구별하고 route가 없으면 다른 메뉴를 묶는 탐색 그룹이다.
@@ -11,16 +10,13 @@ import java.util.Set;
  * @param custom 관리자가 만든 메뉴인지. 설치할 때 만든 메뉴는 false다
  */
 record MenuNode(String id, String parent, String name, int order, boolean visible, String route, boolean custom,
-                long revision) {
-    /** 최상위에 바로 두는 화면이다. 그 밖의 상위 없는 화면은 제품이 추가한 뒤 아직 배치하지 않은 것이다. */
-    private static final Set<String> TOP_SCREENS = Set.of("dashboard", "transaction-logs", "statistics");
-
+                long revision, boolean rootScreen, boolean protectedMenu, String audience) {
     boolean group() {
         return route == null;
     }
 
     boolean root() {
-        return parent == null && (group() || TOP_SCREENS.contains(route));
+        return parent == null && (group() || rootScreen);
     }
 
     /** 상위 그룹을 정하지 않아 탐색 메뉴에 나오지 않는 화면이다. */
@@ -29,11 +25,11 @@ record MenuNode(String id, String parent, String name, int order, boolean visibl
     }
 
     MenuNode moved(String newId, String newParent) {
-        return new MenuNode(newId, newParent, name, order, visible, route, custom, revision);
+        return new MenuNode(newId, newParent, name, order, visible, route, custom, revision, rootScreen, protectedMenu, audience);
     }
 
     MenuNode with(String newName, int newOrder, boolean shown) {
-        return new MenuNode(id, parent, newName, newOrder, shown, route, custom, revision);
+        return new MenuNode(id, parent, newName, newOrder, shown, route, custom, revision, rootScreen, protectedMenu, audience);
     }
 
     boolean sameContent(MenuNode other) {

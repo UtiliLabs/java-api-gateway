@@ -1,9 +1,10 @@
 package io.utililabs.jag.configuration.workbook;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.adapter.*;
 import io.utililabs.jag.adapter.management.AdapterWorkbookTemplate;
 import io.utililabs.jag.apicatalog.TradeDocument;
-import io.utililabs.jag.approval.request.TradeWorkbookTemplate;
+import io.utililabs.jag.apicatalog.TradeWorkbookTemplate;
 import io.utililabs.jag.configuration.*;
 import io.utililabs.jag.configuration.SettingsTemplate.Row;
 import io.utililabs.jag.shared.SafeFailure;
@@ -17,11 +18,11 @@ class WorkbookPatchTest {
     private final UUID version = UUID.randomUUID();
     private final TradeWorkbookTemplate trades = new TradeWorkbookTemplate(null);
     private final Row parent = new Row("DATA",3,Map.of("id","TRX-01","baseVersion",version.toString(),"name",""));
-    private final TradeDocument trade = new TradeDocument("주문",true,List.of(
+    private final @NonNull TradeDocument trade = new TradeDocument("주문",true,List.<TradeDocument.ChannelRef>of(
             new TradeDocument.ChannelRef("HTTP-A","recv"),new TradeDocument.ChannelRef("HTTP-B","recv")),
             new TradeDocument.ChannelRef("HTTP-C","send"),"/order",Set.of("POST"),"/orders",
             TradeDocument.Transfer.GENERAL,1000,2000,3000);
-    private final ConfigurationItem<TradeDocument> current = new ConfigurationItem<>(UUID.randomUUID(),version,5,
+    private final ConfigurationItem<@NonNull TradeDocument> current = new ConfigurationItem<>(UUID.randomUUID(),version,5,
             TradeDocument.TYPE,"TRX-01",trade,null,"digest");
 
     private Row source(int index,String action) {
@@ -57,7 +58,7 @@ class WorkbookPatchTest {
         var fields=new HashMap<>(source(0,"DELETE").cells());
         fields.put("channel","changed");
         var invalid=new Row("SRC",7,fields);
-        var failure=assertThrows(SafeFailure.class,()->WorkbookPatch.apply(trades,parent,Map.of("SRC",List.of(invalid)),current));
+        var failure=assertThrows(SafeFailure.class,()->WorkbookPatch.apply(trades,parent,Map.of("SRC",List.<Row>of(invalid)),current));
         assertEquals("SRC!7!channel",failure.fields().getFirst().path());
         var wrong=new Row("DATA",4,Map.of("id","TRX-02","baseVersion",version.toString()));
         assertThrows(SafeFailure.class,()->WorkbookPatch.apply(trades,wrong,Map.of(),current));
@@ -70,14 +71,14 @@ class WorkbookPatchTest {
                 1024,4096,List.of("127.0.0.1/32"));
         var endpoint = new HttpClientChannel.Endpoint(UUID.randomUUID(),true,URI.create("https://example.invalid"),0,1);
         var client = new HttpClientChannel("out","송신",true,HttpClientChannel.Balance.ROUND_ROBIN,
-                100,200,300,50,5,List.of(endpoint));
-        var document = new AdapterDocument("연계",true,AdapterDocument.Protocol.HTTP,List.of(server,client),List.of("out"));
+                100,200,300,50,5,List.<HttpClientChannel.Endpoint>of(endpoint));
+        var document = new AdapterDocument("연계",true,AdapterDocument.Protocol.HTTP,List.<AdapterDocument.Channel>of(server,client),List.of("out"));
         var receiving = new ConfigurationLink("SRC","0",ConfigurationKind.ADAPTER,"ADH-01","in");
         assertTrue(document.selectable(ConfigurationKind.TRADE,receiving));
         assertFalse(document.selectable(ConfigurationKind.ADAPTER,receiving));
         assertFalse(document.selectable(ConfigurationKind.TRADE,
                 new ConfigurationLink("TGT","",ConfigurationKind.ADAPTER,"ADH-01","in")));
-        var item = new ConfigurationItem<>(UUID.randomUUID(),version,2,AdapterDocument.TYPE,"ADH-01",document,null,"digest");
+        ConfigurationItem<@NonNull AdapterDocument> item = new ConfigurationItem<>(UUID.randomUUID(),version,2,AdapterDocument.TYPE,"ADH-01",document,null,"digest");
         var row = new Row("DATA",3,Map.of("id","ADH-01","baseVersion",version.toString()));
         assertEquals(document,WorkbookPatch.apply(adapters,row,Map.of(),item));
     }

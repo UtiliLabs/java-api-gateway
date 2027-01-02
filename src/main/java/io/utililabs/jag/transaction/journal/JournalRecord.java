@@ -38,8 +38,8 @@ public record JournalRecord(int format, UUID nodeId, String nodeName, UUID bootI
         if (format != 1 || nodeName.isBlank() || sequence < 1
                 || (kind == Kind.CONFIRM) != (result == null)
                 || kind == Kind.CONFIRM && attempt == null
-                || kind == Kind.DELIVERED && result.responseCompletedAt() == null
-                || kind == Kind.REJECT && (attempt != null || result.state() != io.utililabs.jag.transaction.DispatchLedger.State.REJECTED)
+                || kind == Kind.DELIVERED && (result == null || result.responseCompletedAt() == null)
+                || kind == Kind.REJECT && (attempt != null || result == null || result.state() != io.utililabs.jag.transaction.DispatchLedger.State.REJECTED)
                 || attempt != null && attempt.number() <= 0
                 || attempt != null && receipt.route() == null) {
             throw new IllegalArgumentException("저널 형식과 필수 값을 확인하세요.");

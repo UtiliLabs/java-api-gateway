@@ -17,7 +17,7 @@ final class SystemApprovalStore {
 
     private record Impact(UUID object, String code, UUID version, long revision, String digest) {}
 
-    void record(String environment, UUID owner, UUID job, DeploymentPlan plan, List<ConfigurationItem<?>> trades) {
+    UUID record(String environment, UUID owner, UUID job, DeploymentPlan plan, List<ConfigurationItem<?>> trades) {
         UUID cause = TimeOrderedId.next();
         var first = plan.changes().getFirst();
         var impacts = trades.stream().map(item -> new Impact(item.id(), item.code(), item.version(),
@@ -48,8 +48,9 @@ final class SystemApprovalStore {
                 """).param("impacts",JsonMapper.shared().writeValueAsString(impacts))
                 .param("changes",JsonMapper.shared().writeValueAsString(plan.changes()))
                 .param("cause",cause).param("code",first.code()).param("version",first.version(),java.sql.Types.OTHER)
-                .param("job",job).param("env",environment).param("owner",owner)
+                .param("job",job,java.sql.Types.OTHER).param("env",environment).param("owner",owner)
                 .param("reason",plan.reason() == null ? "관리 메뉴 저장" : plan.reason()).update();
         if (rows != impacts.size()+1) throw new IllegalStateException("영향 거래 승인 기록 수가 다릅니다.");
+        return cause;
     }
 }

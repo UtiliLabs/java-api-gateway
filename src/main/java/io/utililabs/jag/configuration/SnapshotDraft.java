@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration;
 
+import org.jspecify.annotations.NonNull;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -16,7 +17,7 @@ public interface SnapshotDraft {
     <T extends ConfigurationDocument> Optional<ConfigurationItem<T>> find(ConfigurationType<T> type, String code);
 
     /** 다른 모듈의 계산 결과를 가져온다. 아직 계산하지 않았으면 먼저 계산한다. 서로 기다리는 구성이면 조립 오류다. */
-    <V> V part(Class<V> type);
+    <V> @NonNull V part(Class<V> type);
 
     /** 지금 쓰고 있는 구성에서 계산한 결과다. 바뀌지 않은 부분을 다시 쓸 때 부른다. */
     <V> Optional<V> previous(Class<V> type);

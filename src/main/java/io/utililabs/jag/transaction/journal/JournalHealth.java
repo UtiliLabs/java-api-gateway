@@ -25,7 +25,7 @@ public final class JournalHealth implements AutoCloseable {
     public JournalHealth(NodeSettings node, NodeReadiness readiness) {
         this.readiness = readiness;
         directory = node.directory();
-        capacity = new JournalCapacity(node.connectors().stream().mapToInt(NodeSettings.Connector::maxConnections)
+        capacity = new JournalCapacity(node.connectors().stream().mapToInt(value -> value.maxConnections())
                 .reduce(0, Math::addExact));
         readiness.block(CAUSE, "거래 기록 여유 공간을 확인하고 있습니다.");
         monitor.scheduleWithFixedDelay(this::sample, 0, 1, TimeUnit.SECONDS);

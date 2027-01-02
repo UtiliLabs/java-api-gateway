@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.revision;
 
+import io.utililabs.jag.shared.JdbcRows;
 import io.utililabs.jag.configuration.ConfigurationRows;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -44,8 +45,8 @@ public final class ReleaseReader {
         var missing = new ArrayList<UUID>();
         db.sql("SELECT object_id, to_version_id FROM config_reference WHERE snapshot_id = :id").param("id", release)
                 .query(row -> {
-                    var object = row.getObject("object_id", UUID.class);
-                    var version = row.getObject("to_version_id", UUID.class);
+                    var object = JdbcRows.required(row, "object_id", UUID.class);
+                    var version = JdbcRows.required(row, "to_version_id", UUID.class);
                     var item = known.get(object);
                     if (item != null && item.version().equals(version)) {
                         items.put(object, item);
@@ -63,7 +64,7 @@ public final class ReleaseReader {
         String expected = db.sql("SELECT encode(manifest_hash, 'hex') FROM release_snapshot WHERE snapshot_id = :id")
                 .param("id", release).query(String.class).single();
         if (!expected.equals(digest(items.values()))) {
-            throw new ConfigurationRejected(List.of(new ConfigurationProblem(null, release.toString(),
+            throw new ConfigurationRejected(List.<ConfigurationProblem>of(new ConfigurationProblem(null, release.toString(),
                     "저장된 구성의 요약값이 다릅니다.")));
         }
         return items;
@@ -72,7 +73,7 @@ public final class ReleaseReader {
     /** 설정 하나의 가장 최근 내용이다. 아직 적용하지 않은 변경도 돌려준다. 폐기한 설정은 나오지 않는다. */
     public <T extends ConfigurationDocument> Optional<ConfigurationItem<T>> latest(String environment, ConfigurationType<T> type,
                                                                                   String code) {
-        return db.sql("""
+        return JdbcRows.optional(db.sql("""
                 SELECT o.object_id, o.object_code, v.version_id, v.revision, v.schema_version, CAST(v.document AS text) AS document,
                        v.secret_cipher, encode(v.digest, 'hex') AS digest
                   FROM config_object o JOIN LATERAL (
@@ -80,7 +81,7 @@ public final class ReleaseReader {
                   ) v ON true
                  WHERE o.environment = :env AND o.object_type = :kind AND o.object_code = :code AND o.state <> 'RETIRED'
                 """).param("env", environment).param("kind", type.kind().name()).param("code", code)
-                .query((row, _) -> item(type, row)).optional();
+                .<ConfigurationItem<T>>query((row, _) -> item(type, row)));
     }
 
     /** 구성의 요약값이다. 구성을 만들 때 DB가 계산한 식과 같다. */
@@ -105,7 +106,7 @@ public final class ReleaseReader {
                            CAST(v.document AS text)), 'UTF8') || COALESCE(v.secret_cipher, '')) AS intact
                   FROM config_version v JOIN config_object o ON o.object_id = v.object_id
                  WHERE v.version_id = ANY(CAST(:versions AS uuid[]))
-                """).param("versions", versions.stream().map(UUID::toString).toArray(String[]::new))
+                """).param("versions", versions.stream().map(value -> value.toString()).toArray(String[]::new))
                 .query(row -> {
                     String code = row.getString("object_code");
                     ConfigurationKind kind = kind(row.getString("object_type"));

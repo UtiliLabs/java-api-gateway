@@ -1,5 +1,6 @@
 package io.utililabs.jag.adapter.management;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.adapter.*;
 import io.utililabs.jag.configuration.ConfigurationType;
 import io.utililabs.jag.configuration.SettingsTemplate;
@@ -10,30 +11,30 @@ import java.util.*;
 import static io.utililabs.jag.configuration.SettingsTemplate.flag;
 
 /** 통신 설정의 순서와 수신·송신별 필드를 보존한다. 서버 주소마다 별도 행을 둔다. */
-public final class AdapterWorkbookTemplate implements SettingsTemplate<AdapterDocument> {
+public final class AdapterWorkbookTemplate implements SettingsTemplate<@NonNull AdapterDocument> {
     private final AdapterManagementQuery query;
-    private static final Column ID = new Column("id","Adapter ID",25);
-    private static final Column KEY = new Column("key","통신 설정 키",24);
-    private static final Column ENABLED = new Column("enabled","사용 여부",15);
-    private static final List<Tab> TABS = List.of(
-        new Tab("DATA","Adapter당 한 행입니다. 사용 여부와 대시보드 표시는 사용 또는 미사용으로 입력합니다.",List.of(
+    private static final @NonNull Column ID = new Column("id","Adapter ID",25);
+    private static final @NonNull Column KEY = new Column("key","통신 설정 키",24);
+    private static final @NonNull Column ENABLED = new Column("enabled","사용 여부",15);
+    private static final List<Tab> TABS = List.<Tab>of(
+        new Tab("DATA","Adapter당 한 행입니다. 사용 여부와 대시보드 표시는 사용 또는 미사용으로 입력합니다.",List.<Column>of(
             ID,new Column("name","Adapter 이름",32),ENABLED,new Column("protocol","프로토콜",18)),
             List.of("ADH-0010","주문 연계","사용","HTTP"),Set.of("id"),Set.of()),
-        new Tab("CHANNEL","통신 설정별로 작성합니다. SERVER는 SERVER 시트, CLIENT는 CLIENT 시트에 상세를 작성하세요.",List.of(
+        new Tab("CHANNEL","통신 설정별로 작성합니다. SERVER는 SERVER 시트, CLIENT는 CLIENT 시트에 상세를 작성하세요.",List.<Column>of(
             ID,KEY,new Column("name","통신 설정 이름",32),new Column("function","기능",16),ENABLED,new Column("dashboard","대시보드 표시",18)),
             List.of("ADH-0010","out","주문 송신","CLIENT","사용","사용"),Set.of("id","key"),Set.of()),
-        new Tab("SERVER","등록된 수신 포트와 일치해야 합니다. 네트워크는 쉼표로 구분하며 CLEAR는 IP 제한을 해제합니다.",List.of(
+        new Tab("SERVER","등록된 수신 포트와 일치해야 합니다. 네트워크는 쉼표로 구분하며 CLEAR는 IP 제한을 해제합니다.",List.<Column>of(
             ID,KEY,new Column("host","호스트",34),new Column("port","포트",12,true),new Column("scheme","프로토콜",15),
             new Column("certificate","Client 인증서",22),new Column("version","HTTP 버전",16),
             new Column("body","본문 상한(바이트)",24,true),new Column("header","헤더 상한(바이트)",24,true),
             new Column("networks","허용 네트워크",46)),
             List.of("ADH-0001","in","localhost","8443","HTTPS","REQUIRED","HTTP1","65536","4096","127.0.0.1/32"),
             Set.of("id","key"),Set.of("networks")),
-        new Tab("CLIENT","송신 설정당 한 행입니다. 분산 방식은 ROUND_ROBIN 또는 FAILOVER입니다. 대상은 ENDPOINT에서 지정합니다.",List.of(
+        new Tab("CLIENT","송신 설정당 한 행입니다. 분산 방식은 ROUND_ROBIN 또는 FAILOVER입니다. 대상은 ENDPOINT에서 지정합니다.",List.<Column>of(
             ID,KEY,new Column("balance","분산 방식",22),new Column("connect","연결(ms)",18,true),new Column("read","읽기(ms)",18,true),
             new Column("total","전체(ms)",18,true),new Column("wait","풀 대기(ms)",18,true),new Column("connections","서버당 연결 수",22,true)),
             List.of("ADH-0010","out","ROUND_ROBIN","500","2000","3000","100","8"),Set.of("id","key"),Set.of()),
-        new Tab("ENDPOINT","송신 대상별 한 행입니다. 기존 대상 ID는 유지합니다. 신규 대상 ID는 비워도 됩니다.",List.of(
+        new Tab("ENDPOINT","송신 대상별 한 행입니다. 기존 대상 ID는 유지합니다. 신규 대상 ID는 비워도 됩니다.",List.<Column>of(
             ID,KEY,new Column("endpoint","대상 ID",42),ENABLED,new Column("base","기본 주소",56),
             new Column("priority","우선순위",18,true),new Column("weight","가중치",16,true)),
             List.of("ADH-0010","out","","사용","https://orders.example.invalid","0","1"),
@@ -41,13 +42,13 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<AdapterDo
 
     /** 목록과 같은 조회기를 주입한다. */
     public AdapterWorkbookTemplate(AdapterManagementQuery query) { this.query=query; }
-    @Override public ConfigurationType<AdapterDocument> type() { return AdapterDocument.TYPE; }
+    @Override public ConfigurationType<@NonNull AdapterDocument> type() { return AdapterDocument.TYPE; }
     @Override public String title() { return query.title(); }
     @Override public List<Tab> tabs() { return TABS; }
-    @Override public List<Selection<AdapterDocument>> select(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> filters,int limit) {
+    @Override public List<Selection<@NonNull AdapterDocument>> select(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> filters,int limit) {
         return query.select(actor,scope,filters,limit).items().stream().map(row->new Selection<>(type(),row.code())).toList();
     }
-    @Override public Map<String,List<List<String>>> flatten(String id,AdapterDocument doc) {
+    @Override public Map<String,List<List<String>>> flatten(String id,@NonNull AdapterDocument doc) {
         var rows = new LinkedHashMap<String,List<List<String>>>();
         for (var tab : TABS) rows.put(tab.name(),new ArrayList<>());
         rows.get("DATA").add(List.of(id,doc.name(),flag(doc.enabled()),doc.protocol().name()));
@@ -68,7 +69,7 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<AdapterDo
         return rows;
     }
 
-    @Override public AdapterDocument assemble(Row parent,Map<String,List<Row>> children) {
+    @Override public @NonNull AdapterDocument assemble(Row parent,Map<String,List<Row>> children) {
         var channels = new ArrayList<AdapterDocument.Channel>();
         var hidden = new ArrayList<String>();
         var details = new HashMap<String,Row>();
@@ -135,7 +136,7 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<AdapterDo
                 return new HttpServerChannel(key,name,row.flag("enabled"),detail.required("host"),detail.integer("port"),
                         detail.required("scheme"),detail.required("certificate"),detail.required("version"),
                         detail.bytes("body"),detail.integer("header"),networks.isBlank()?List.of():
-                                Arrays.stream(networks.split(",",-1)).map(String::strip).toList());
+                                Arrays.stream(networks.split(",",-1)).map(text -> text.strip()).toList());
             }
             return new HttpClientChannel(key,name,row.flag("enabled"),detail.choice("balance",HttpClientChannel.Balance.class),
                     detail.integer("connect"),detail.integer("read"),detail.integer("total"),detail.integer("wait"),

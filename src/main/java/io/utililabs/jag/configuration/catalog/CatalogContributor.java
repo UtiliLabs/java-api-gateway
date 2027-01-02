@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.catalog;
 
+import org.jspecify.annotations.NonNull;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -24,10 +25,10 @@ import io.utililabs.jag.configuration.SnapshotDraft;
  */
 public final class CatalogContributor implements SnapshotContributor<CodeBook> {
     /** 공통 코드 그룹의 저장 규칙이다. 저장하면 바로 적용되고 게이트웨이 인스턴스가 없어도 적용할 수 있다. */
-    public static final ConfigurationType<CodeGroupDocument> CODES = new ConfigurationType<>(ConfigurationKind.COMMON_CODE,
+    public static final ConfigurationType<@NonNull CodeGroupDocument> CODES = new ConfigurationType<>(ConfigurationKind.COMMON_CODE,
             "common-codes", CodeGroupDocument.class, 1, false, false);
     /** 공통 메시지의 저장 규칙이다. */
-    public static final ConfigurationType<MessageDocument> MESSAGES = new ConfigurationType<>(ConfigurationKind.COMMON_MESSAGE,
+    public static final ConfigurationType<@NonNull MessageDocument> MESSAGES = new ConfigurationType<>(ConfigurationKind.COMMON_MESSAGE,
             "common-messages", MessageDocument.class, 1, false, false);
     /** 목록의 페이지당 건수 선택지다. 표시 이름이 건수다. */
     static final String PAGE_SIZES = "LIST_PAGE_SIZE";
@@ -37,11 +38,11 @@ public final class CatalogContributor implements SnapshotContributor<CodeBook> {
 
     /** 모듈이 등록한 보호 그룹을 받는다. 같은 그룹을 두 번 등록하면 기동을 멈춘다. */
     public CatalogContributor(Collection<CodeGroupBinding> bindings) {
-        this.bindings = bindings.stream().collect(Collectors.toUnmodifiableMap(CodeGroupBinding::group, Function.identity()));
+        this.bindings = bindings.stream().collect(Collectors.toUnmodifiableMap(value -> value.group(), Function.identity()));
     }
 
     @Override
-    public Class<CodeBook> part() {
+    public Class<@NonNull CodeBook> part() {
         return CodeBook.class;
     }
 
@@ -53,7 +54,7 @@ public final class CatalogContributor implements SnapshotContributor<CodeBook> {
             unbound.remove(item.code());
             check(draft, item);
             groups.put(item.code(), CodeBook.Group.of(item.document().codes().stream()
-                    .map(code -> new CodeBook.Code(code.code(), code.name(), code.enabled())).toList()));
+                    .<CodeBook.Code>map(code -> new CodeBook.Code(code.code(), code.name(), code.enabled())).toList()));
         }
         checkPaging(draft, groups);
         DisplayPolicyRules.validate(draft,groups);
@@ -65,19 +66,19 @@ public final class CatalogContributor implements SnapshotContributor<CodeBook> {
         }
         if (!unbound.isEmpty() && !draft.all(CODES).isEmpty()) {
             throw new ConfigurationRejected(unbound.stream().sorted()
-                    .map(group -> new ConfigurationProblem(ConfigurationKind.COMMON_CODE, group,
+                    .<ConfigurationProblem>map(group -> new ConfigurationProblem(ConfigurationKind.COMMON_CODE, group,
                             "이 프로그램에 필요한 공통 코드 그룹이 없습니다.")).toList());
         }
         return new CodeBook(groups);
     }
 
-    private void check(SnapshotDraft draft, ConfigurationItem<CodeGroupDocument> item) {
-        List<String> codes = item.document().codes().stream().map(CodeGroupDocument.Entry::code).toList();
+    private void check(SnapshotDraft draft, ConfigurationItem<@NonNull CodeGroupDocument> item) {
+        List<String> codes = item.document().codes().stream().map(value -> value.code()).toList();
         if (Set.copyOf(codes).size() != codes.size()) {
             draft.reject(item, "같은 코드가 두 번 들어 있습니다.");
         }
         var binding = bindings.get(item.code());
-        if (binding != null && !(item.document().codes().stream().allMatch(CodeGroupDocument.Entry::enabled)
+        if (binding != null && !(item.document().codes().stream().allMatch(value -> value.enabled())
                 && binding.codes().equals(Set.copyOf(codes)))) {
             draft.reject(item, "프로그램이 쓰는 값과 코드가 다릅니다.");
         }
@@ -86,8 +87,8 @@ public final class CatalogContributor implements SnapshotContributor<CodeBook> {
     /** 값 자체가 설정인 그룹이다. 잘못 바꾸면 모든 목록이 열리지 않으므로 적용하기 전에 확인한다. */
     private static void checkPaging(SnapshotDraft draft, Map<String, CodeBook.Group> groups) {
         var sizes = groups.get(PAGE_SIZES);
-        var choices = sizes == null ? Set.<String>of() : sizes.codes().stream().filter(CodeBook.Code::enabled)
-                .map(CodeBook.Code::name).collect(Collectors.toSet());
+        var choices = sizes == null ? Set.<String>of() : sizes.codes().stream().filter(value -> value.enabled())
+                .map(value -> value.name()).collect(Collectors.toSet());
         draft.find(CODES, PAGE_SIZES).filter(_ -> choices.isEmpty() || !choices.stream().allMatch(CatalogContributor::size))
                 .ifPresent(item -> draft.reject(item, "사용하는 선택지의 표시 이름은 5~100의 숫자여야 합니다."));
         draft.find(CODES, PAGE_DEFAULTS).filter(item -> !groups.containsKey(PAGE_DEFAULTS)

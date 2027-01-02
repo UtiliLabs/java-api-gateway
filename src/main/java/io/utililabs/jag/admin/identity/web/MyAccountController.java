@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.identity.web;
 
+import org.jspecify.annotations.NonNull;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,7 +52,7 @@ public class MyAccountController {
     /** 비밀번호를 바꾸고 로그인 화면으로 돌려보낸다. */
     @PostMapping("/me/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void changePassword(@RequestBody PasswordChange body, HttpServletRequest request, HttpServletResponse response) {
+    void changePassword(@RequestBody PasswordChange body, @NonNull HttpServletRequest request, @NonNull HttpServletResponse response) {
         try {
             account.changePassword(AdminAuthentication.current().subject(), body.current(), body.next(),
                     body.confirmation(), AdminRequestTrace.of(request));
@@ -63,7 +64,7 @@ public class MyAccountController {
 
     /** 추가 인증 교체를 시작한다. 기존 인증 코드나 복구 코드도 확인한다. */
     @PostMapping("/me/mfa")
-    Enrollment prepareMfa(@RequestBody MfaChange body, HttpServletRequest request) {
+    Enrollment prepareMfa(@RequestBody MfaChange body, @NonNull HttpServletRequest request) {
         var prepared = account.prepareMfa(AdminAuthentication.current().subject(), body.password(), body.code(),
                 body.recovery(), AdminRequestTrace.of(request));
         return new Enrollment(prepared.uri(), prepared.pending());
@@ -71,7 +72,7 @@ public class MyAccountController {
 
     /** 새 기기의 코드를 확인해 교체를 마친다. 모든 접속이 끝나므로 복구 코드를 보관한 뒤 다시 로그인한다. */
     @PostMapping("/me/mfa/confirm")
-    Replaced replaceMfa(@RequestBody MfaConfirmation body, HttpServletRequest request, HttpServletResponse response) {
+    Replaced replaceMfa(@RequestBody MfaConfirmation body, @NonNull HttpServletRequest request, @NonNull HttpServletResponse response) {
         var codes = account.replaceMfa(AdminAuthentication.current().subject(), body.pending(), body.code(),
                 AdminRequestTrace.of(request));
         cookies.clear(request, response);

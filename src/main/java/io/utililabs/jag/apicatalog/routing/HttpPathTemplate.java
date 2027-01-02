@@ -1,5 +1,6 @@
 package io.utililabs.jag.apicatalog.routing;
 
+import static java.util.Objects.requireNonNull;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.List;
@@ -71,7 +72,7 @@ public final class HttpPathTemplate {
 
     /** 일치하지 않으면 null이다. 반환값은 URL 작성 시 구간별로 인코딩해야 하는 값이다. */
     public Map<String, String> match(PathContainer path) {
-        var match = pattern.matchAndExtract(path);
+        var match = pattern.matchAndExtract(requireNonNull(path));
         return match == null ? null : match.getUriVariables();
     }
 }

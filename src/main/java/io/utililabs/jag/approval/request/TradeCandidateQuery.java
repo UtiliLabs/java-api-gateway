@@ -1,6 +1,10 @@
 package io.utililabs.jag.approval.request;
 
+import io.utililabs.jag.shared.JdbcRows;
 import io.utililabs.jag.configuration.ConfigurationRows;
+import io.utililabs.jag.configuration.ConfigurationAuthority;
+import io.utililabs.jag.configuration.ScopeReference;
+import io.utililabs.jag.configuration.TradeWorkbookSource;
 import io.utililabs.jag.shared.excel.ListReport;
 import io.utililabs.jag.shared.excel.ExcelTable;
 import static io.utililabs.jag.shared.excel.ListReport.column;
@@ -16,10 +20,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import io.utililabs.jag.configuration.ActionApproval;
 import tools.jackson.databind.json.JsonMapper;
 
 /** 거래 등록의 최신 작성본과 실제 운영본을 따로 읽는다. 신청 이력과 달리 설정 하나당 한 행이다. */
-public final class TradeCandidateQuery implements ListReport<TradeCandidateQuery.Row> {
+public final class TradeCandidateQuery implements TradeWorkbookSource, ListReport<TradeCandidateQuery.Row> {
     private static final String FROM = """
             config_object o JOIN LATERAL (
             """ + ConfigurationRows.LATEST + """
@@ -56,10 +61,36 @@ public final class TradeCandidateQuery implements ListReport<TradeCandidateQuery
     private final ManagementGuard guard;
     private final JdbcClient db;
 
+    /** 거래 등록·편집 화면의 처리 경로다. 실제 제출 시 같은 정책을 다시 확인한다. */
+    public ActionApproval approval() {
+        return guard.readScoped("apis:view", actor -> ActionApproval.resolve(db, actor, "apis:edit", null));
+    }
+
+    private final ConfigurationAuthority authority;
+
     /** 관리 노드의 공통 조회 가드와 같은 트랜잭션을 사용한다. */
-    public TradeCandidateQuery(ManagementGuard guard, JdbcClient db) {
+    public TradeCandidateQuery(ManagementGuard guard, JdbcClient db, ConfigurationAuthority authority) {
         this.guard = guard;
         this.db = db;
+        this.authority = authority;
+    }
+
+    @Override public List<String> codes(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> filters,int limit) {
+        return select(actor,scope,filters,limit).items().stream().map(row->row.code()).toList();
+    }
+
+    @Override public List<ScopeReference> scopes(ManagementActor actor) {
+        return ScopeReference.available(authority.operating(actor),actor).toList();
+    }
+
+    /** 화면 검색은 서버 ID와 Scope ID를 함께 표시하며 권한 밖의 이름을 노출하지 않는다. */
+    public List<ScopeReference> scopeOptions(String keyword) {
+        if (keyword.length()>129) throw SafeFailure.invalid("keyword","인증 서버와 Scope ID를 확인하세요.");
+        var term=keyword.strip().toLowerCase(java.util.Locale.ROOT);
+        return guard.readScoped("apis:edit",actor->ScopeReference.available(authority.operating(actor),actor)
+                .filter(ref->(ref.server()+" "+ref.scope()).toLowerCase(java.util.Locale.ROOT).contains(term))
+                .sorted(java.util.Comparator.comparing((ScopeReference ref)->ref.server()).thenComparing(ref->ref.scope()))
+                .limit(101).toList());
     }
 
     /** 사용 상태는 운영본의 값이며 진행 단계는 최신 후보의 값이다. */
@@ -69,7 +100,7 @@ public final class TradeCandidateQuery implements ListReport<TradeCandidateQuery
     /** 실행 대상은 서버가 확인한 버전과 신청 번호로만 식별한다. */
     public record Detail(String code, long revision, JsonNode document, Long activeRevision, JsonNode active,
                          String stage, UUID approval, String digest, boolean owner, boolean submittedBefore, boolean referencesChanged,
-                         boolean edit, boolean status, boolean request, boolean approve, boolean discard, boolean sync, List<Revalidation> revalidations) {}
+                         boolean edit, boolean status, boolean request, boolean approve, boolean discard, boolean sync, ActionApproval editPolicy, ActionApproval statusPolicy, List<Revalidation> revalidations) {}
 
     /** 운영 중인 거래에 대한 시스템 재승인 기록이다. 배포 결과는 재승인 여부와 별개다. */
     public record Revalidation(long revision, UUID cause, UUID deployment, java.time.Instant decidedAt, String state) {}
@@ -111,13 +142,13 @@ public final class TradeCandidateQuery implements ListReport<TradeCandidateQuery
     /** 승인된 표시 열만 파일로 보낸다. */
     @Override public List<ExcelTable.Column<Row>> columns(java.util.function.BiFunction<String,String,String> label) {
         return List.of(
-                column("거래 코드",26,Row::code),
-                column("거래 이름",34,Row::name),
-                column("SRC",42,Row::source),
-                column("SRC Endpoint",52,Row::endpoint),
-                column("TGT",42,Row::target),
-                column("TGT Endpoint",52,Row::path),
-                column("응답 제한 시간",20,Row::timeout),
+                column("거래 코드",26,row -> row.code()),
+                column("거래 이름",34,row -> row.name()),
+                column("SRC",42,row -> row.source()),
+                column("SRC Endpoint",52,row -> row.endpoint()),
+                column("TGT",42,row -> row.target()),
+                column("TGT Endpoint",52,row -> row.path()),
+                column("응답 제한 시간",20,row -> row.timeout()),
                 column("사용 상태",16,r -> label.apply("USE_STATE",r.usage())),
                 column("진행 단계",20,r -> label.apply("CANDIDATE_STAGE",r.stage())));
     }
@@ -130,7 +161,7 @@ public final class TradeCandidateQuery implements ListReport<TradeCandidateQuery
     PageResult<Row> select(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> params,
                                    Integer maximum) {
         return scope.filterConfiguration(SCHEMA.read(params))
-                .and(FILTER).bind("env",actor.environment()).pageOrExport(db,COLUMNS,FROM,(r,_) ->
+                .and(FILTER).bind("env",actor.environment()).<Row>pageOrExport(db,COLUMNS,FROM,(r,_) ->
                         new Row(r.getString(1),r.getString(2),r.getString(3),r.getString(4),r.getString(5),
                                 r.getString(6),r.getInt(7),r.getString(8),r.getString(9)),maximum);
     }
@@ -185,7 +216,7 @@ public final class TradeCandidateQuery implements ListReport<TradeCandidateQuery
                 WHERE
                 """ + FILTER + " AND o.object_code=:code")
                 .param("env",actor.environment()).param("code",code).query((r,_) -> {
-                    var object = r.getObject(1,UUID.class);
+                    var object = JdbcRows.required(r, 1, UUID.class);
                     actor.requireObject("apis:view",object);
                     var json = JsonMapper.shared();
                     return new Detail(code,r.getLong(2),json.readTree(r.getString(3)),
@@ -195,6 +226,8 @@ public final class TradeCandidateQuery implements ListReport<TradeCandidateQuery
                             actor.scope("apis:status").allows(object),actor.scope("apis:request").allows(object),
                             actor.scope("apis:approve").allows(object),actor.scope("apis:delete-draft").allows(object),
                             actor.scope("apis:sync").allows(object),
+                            ActionApproval.resolve(db,actor,"apis:edit",object),
+                            ActionApproval.resolve(db,actor,"apis:status",object),
                             actor.can("deployment-history:view") ? revalidations(actor.environment(),object) : null);
                 }).optional().orElseThrow(SafeFailure::missing));
     }

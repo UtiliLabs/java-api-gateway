@@ -27,7 +27,7 @@ final class CatalogRows extends WorkbookRows {
         var seen = new HashSet<String>();
         var groups = new LinkedHashMap<String,List<Line>>();
         data.rows().forEach((row, values) -> {
-            if (row < 3 || values.stream().allMatch(String::isBlank)) return;
+            if (row < 3 || values.stream().allMatch(element -> element.isBlank())) return;
             var line = parse(row,values);
             if (line == null) return;
             if (!seen.add(line.id)) { issue(row,"식별 코드","같은 식별 코드가 두 번 있습니다."); return; }

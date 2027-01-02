@@ -1,5 +1,7 @@
 package io.utililabs.jag.configuration;
 
+import static java.util.Objects.requireNonNull;
+import org.jspecify.annotations.NonNull;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -30,13 +32,13 @@ public final class SchemaInstallation {
     /** 이전 버전 인스턴스가 실행 중이어도 적용할 수 있는 migration의 첫 부분에 적는 표시다. */
     static final String ROLLING = "-- jag:rolling";
     private static final String LOCATION = "db/migration";
-    private final DataSource migration;
+    private final @NonNull DataSource migration;
     private final DeploymentEnvironment environment;
     private final String schema;
     private final Flyway flyway;
 
     /** null과 공용 스키마를 거절한다. 데이터 원천과 그 수명은 호출자가 소유한다. */
-    SchemaInstallation(DataSource migration, String schema, DeploymentEnvironment environment, String runtimeRole) {
+    SchemaInstallation(@NonNull DataSource migration, String schema, DeploymentEnvironment environment, String runtimeRole) {
         this.migration = Objects.requireNonNull(migration);
         this.environment = Objects.requireNonNull(environment);
         if (schema == null || !schema.matches("[a-z_][a-z0-9_]{0,62}") || schema.startsWith("pg_")
@@ -67,12 +69,12 @@ public final class SchemaInstallation {
     /** 이 WAR가 아직 적용하지 않은 변경을 순서대로 돌려준다. */
     public List<Change> pending() {
         return Arrays.stream(flyway.info().pending())
-                .map(info -> new Change(info.getVersion().getVersion(), info.getDescription(), rolling(info.getScript()))).toList();
+                .<Change>map(info -> new Change(info.getVersion().getVersion(), info.getDescription(), rolling(info.getScript()))).toList();
     }
 
     private static boolean rolling(String script) {
         try {
-            return new ClassPathResource(LOCATION + "/" + script).getContentAsString(StandardCharsets.UTF_8)
+            return new ClassPathResource(LOCATION + "/" + script).getContentAsString(requireNonNull(StandardCharsets.UTF_8))
                     .lines().limit(10).anyMatch(line -> line.strip().equals(ROLLING));
         } catch (IOException failure) {
             throw new UncheckedIOException("설치 파일을 읽을 수 없습니다.", failure);
@@ -115,7 +117,7 @@ public final class SchemaInstallation {
             String from = version();
             // 확인 화면을 보고 있는 동안 기동한 서버도 배타 잠금을 잡은 뒤 다시 확인한다.
             if (pending().stream().anyMatch(change -> !change.rolling())
-                    && new InstanceRecovery(migration, environment).instances().stream().anyMatch(InstanceRecovery.Instance::alive)) {
+                    && new InstanceRecovery(migration, environment).instances().stream().anyMatch(value -> value.alive())) {
                 throw new IllegalStateException("업그레이드 확인 후 실행 중인 인스턴스가 발견되었습니다. 중지 후 다시 실행하십시오.");
             }
             flyway.migrate();

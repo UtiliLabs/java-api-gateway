@@ -43,7 +43,8 @@ const extraActions: Readonly<Record<string, readonly PermAction[]>> = {
   apis: ['delete-draft', 'test-real'],
   'transaction-logs': ['recovery', 'request', 'approve'],
   // 04 U79: Adapter 상세 [통신 설정 운영]의 재접속·재구동은 설정 변경이 아니라 운영 명령이다.
-  adapters: ['operate']
+  adapters: ['operate', 'request', 'approve'],
+  calendars: ['sync']
 };
 /** 작업 장소 메뉴: 행위 권한은 건마다 대상 메뉴의 권한으로 판단하므로 자체 행위는 조회뿐이다. */
 const workplaceMenus = new Set(['approvals', 'sync-management', 'dashboard']);
@@ -52,6 +53,7 @@ const workplaceMenus = new Set(['approvals', 'sync-management', 'dashboard']);
 const actionRights: Readonly<Record<string, PermAction>> = {
   verify: 'view', jwks: 'view', validate: 'view', preview: 'view', 'apply-status': 'view', revalidate: 'view', diff: 'view',
   'token-test': 'view', 'condition-test': 'view', diagnose: 'view', 'idp-test': 'view',
+  'instances:resync': 'resync',
   'instances:log-files': 'export',
   // 04 U79: 접속 테스트는 입력 중인 설정을 검사하는 등록·수정 행위(저장·반영 없음, 상세 운영 표에서는 운영 조치 권한도 허용), 재접속·재구동은 운영 명령.
   'adapters:connection-test': 'edit', 'adapters:reconnect': 'operate', 'adapters:restart': 'operate',
@@ -65,10 +67,10 @@ const actionRights: Readonly<Record<string, PermAction>> = {
   'deployment-history:rollback': 'sync', 'deployment-history:cancel': 'sync', 'deployment-history:retry-failed': 'sync',
   // 04 U69 거래 실행 관리
   preflight: 'view', compare: 'view',
-  'jobs:run-manual': 'execute', 'schedules:run-now': 'execute', 'schedules:test-run': 'execute',
+  'apis:run-manual': 'execute', 'jobs:run-manual': 'execute', 'schedules:run-now': 'execute', 'schedules:test-run': 'execute',
   'executions:stop': 'execute', 'executions:cancel': 'execute', 'executions:retry': 'execute', 'executions:confirm-unknown': 'operate',
   'schedules:pause': 'status', 'schedules:resume': 'status',
-  'calendars:generate': 'edit', 'calendars:day-edit': 'edit', 'calendars:year-upload': 'edit', 'calendars:year-download': 'export',
+  'calendars:generate': 'edit', 'calendars:day-edit': 'edit', 'calendars:year-upload': 'import', 'calendars:year-download': 'export',
   // 파일 로그 직접 지정 해제는 수정과 같은 권한(로그 설정 관리:edit)으로 본다.
   'log-settings-file:revert': 'edit'
 };
@@ -118,6 +120,7 @@ export const permissionMenus = () =>
   ]);
 /** 하위 화면 → 권한을 따르는 상위 메뉴. */
 export const permissionOwner = (screenId: string) =>
+  screenId === 'change-approvals' ? 'approvals' :
   screenId === 'notification-recipients' ? 'notifications' : ownPermissionTabs.has(screenId) ? screenId : navOwner(screenId);
 
 export const permKey = (screenId: string, a: PermAction) => permissionOwner(screenId) + ':' + a;

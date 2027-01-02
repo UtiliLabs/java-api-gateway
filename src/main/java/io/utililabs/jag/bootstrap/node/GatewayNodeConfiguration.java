@@ -16,7 +16,7 @@ import org.springframework.context.annotation.Configuration;
 class GatewayNodeConfiguration {
     @Bean
     HttpChannels httpChannels(NodeSettings settings) {
-        return new HttpChannels(settings.connectors().stream().mapToInt(NodeSettings.Connector::maxConnections)
+        return new HttpChannels(settings.connectors().stream().mapToInt(value -> value.maxConnections())
                 .reduce(0, Math::addExact));
     }
 }

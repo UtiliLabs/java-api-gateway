@@ -1,5 +1,7 @@
 package io.utililabs.jag.admin.rbac;
 
+import io.utililabs.jag.shared.JdbcRows;
+import org.jspecify.annotations.NonNull;
 import java.sql.Types;
 import java.util.Collection;
 import java.util.HashSet;
@@ -31,10 +33,9 @@ public final class RoleGroupService {
     private static final String STATUS = "role-groups:status";
     private static final String DELETE = "role-groups:delete";
     private static final Pattern CODE = Pattern.compile("[A-Z][A-Z0-9_]{1,15}");
-    /** 설치할 때 만드는 그룹이다. 새 계정의 기준이 되므로 삭제하지 않고 중지만 허용한다. */
-    private static final Set<String> BUILT_IN = Set.of(RoleGroupQuery.ADMINISTRATORS, "OPS", "DEV");
     private static final int MAX_KEYS = 2_000;
     private final RoleObjectScope scopes;
+    private final GroupApprovalPolicies policies;
     private final ManagementGuard guard;
     private final JdbcClient db;
     private final AdminAccessQuery access;
@@ -45,6 +46,7 @@ public final class RoleGroupService {
     RoleGroupService(ManagementGuard guard, JdbcClient db, AdminAccessQuery access, AdminSessionService sessions,
                      AdministrationAudit audit, String environment) {
         this.scopes = new RoleObjectScope(db);
+        this.policies = new GroupApprovalPolicies(db);
         this.guard = guard;
         this.db = db;
         this.access = access;
@@ -62,7 +64,7 @@ public final class RoleGroupService {
             String description = input.optionalNote("description", 2000);
             boolean enabled = input.flag("enabled", true);
             String source = input.optionalMatching("copyFrom", CODE, 16, "복사할 그룹을 다시 선택하세요.");
-            Long expected = source == null ? null : input.number("copyRevision", 1, Long.MAX_VALUE);
+            long expected = source == null ? 0 : input.number("copyRevision", 1, Long.MAX_VALUE);
             if (input.valid() && exists(code)) {
                 input.reject("id", "이미 사용 중이거나 삭제된 그룹 ID입니다.");
             }
@@ -88,9 +90,14 @@ public final class RoleGroupService {
                     .param("description", description, Types.VARCHAR).param("enabled", enabled)
                     .param("actor", actor.userId()).update();
             store(id, grants);
-            if (originalId != null) scopes.copy(actor, originalId, id);
+            int policyCount = 0;
+            if (originalId != null) {
+                scopes.copy(actor, originalId, id);
+                // 승인 필수나 즉시 승인 금지가 설치 기본값으로 되돌아가지 않게 한다.
+                policyCount = policies.copy(actor, originalId, id);
+            }
             audit.record(actor, AuditEntry.of(AuditAction.SAVE, MENU, id, code)
-                    .summary(source == null ? "권한 그룹 등록" : "권한 그룹 복사 등록 (원본 " + source + ")")
+                    .summary(source == null ? "권한 그룹 등록" : "권한 그룹 복사 등록 (원본 " + source + ", 결재 설정 " + policyCount + "건)")
                     .change("name", null, name).change("description", null, description).change("enabled", null, enabled)
                     .change("allow", null, joined(grants.keys())).change("deny", null, joined(grants.denies())));
             return code;
@@ -104,7 +111,7 @@ public final class RoleGroupService {
     }
 
     /** 거부는 모두 가져와 복사본이 원본보다 느슨해지지 않게 한다. 조회 권한을 줄 수 없는 메뉴는 통째로 뺀다. */
-    private static Grants copied(Grants source, Set<String> mine) {
+    private static @NonNull Grants copied(Grants source, Set<String> mine) {
         var allowed = source.keys().stream().filter(mine::contains)
                 .filter(key -> mine.contains(view(key)) && source.keys().contains(view(key))).collect(Collectors.toSet());
         allowed.removeAll(source.denies());
@@ -257,7 +264,8 @@ public final class RoleGroupService {
             var input = InputDocument.of(body);
             String reason = input.optionalText("reason", 500);
             input.finish();
-            if (BUILT_IN.contains(code)) {
+            if (db.sql("SELECT built_in FROM admin_role WHERE role_id=:id")
+                    .param("id",stored.id()).query(Boolean.class).single()) {
                 throw SafeFailure.rejected("ROLE.BUILT_IN", "기본 제공 그룹은 삭제할 수 없습니다. 쓰지 않으려면 사용 중지하세요.");
             }
             requireUnused(stored, false);
@@ -279,6 +287,36 @@ public final class RoleGroupService {
         }
     }
 
+    /** 조회 권한으로 선택 그룹에 실제 허용된 결재 기능을 확인한다. */
+    public java.util.List<GroupApprovalPolicies.Rule> policies(String code) {
+        return guard.read("role-groups:view", actor -> {
+            var id = JdbcRows.existing(db.sql("""
+                    SELECT role_id FROM admin_role
+                     WHERE environment=:env AND role_code=:code AND state='ACTIVE'
+                    """).param("env",actor.environment()).param("code",code).query(UUID.class).optional());
+            boolean editable = actor.can(GRANT) && access.granted(actor.userId()).containsAll(access.grantedBy(id));
+            return policies.list(actor, code, editable);
+        });
+    }
+
+    /** 행위 위임과 같은 잠금·버전·세션 회수 경계에서 결재 설정 한 건을 저장한다. */
+    public void changePolicy(String code, long revision, Map<String,Object> body) {
+        guard.change(GRANT, actor -> {
+            var stored = lock(code);
+            RowRevision.require(stored.revision(), revision);
+            if (!access.granted(actor.userId()).containsAll(access.grantedBy(stored.id())))
+                throw SafeFailure.forbidden();
+            var update = policies.change(actor, stored.id(), code, body);
+            db.sql("UPDATE admin_role SET updated_by=:actor, updated_at=" + RowRevision.TOUCHED + " WHERE role_id=:id")
+                    .param("actor",actor.userId()).param("id",stored.id()).update();
+            int ended = sessions.revokeMembers(stored.id());
+            audit.record(actor, AuditEntry.of(AuditAction.PERMISSION,MENU,stored.id(),code).reason(update.reason())
+                    .summary("기능별 승인 정책 변경 (종료한 세션 " + ended + "개)")
+                    .change(update.before().action(),update.before().toString(),update.after().toString()));
+            return code;
+        });
+    }
+
     /** 고칠 그룹을 잠그고 최신 상태인지, 요청자가 다룰 수 있는 그룹인지 확인한다. */
     private Stored open(ManagementActor actor, String code, long revision) {
         var stored = lock(code);
@@ -293,9 +331,9 @@ public final class RoleGroupService {
     }
 
     private Stored lock(String code) {
-        UUID id = db.sql("SELECT role_id FROM admin_role WHERE environment = :env AND role_code = :code AND state = 'ACTIVE'"
+        UUID id = JdbcRows.existing(db.sql("SELECT role_id FROM admin_role WHERE environment = :env AND role_code = :code AND state = 'ACTIVE'"
                         + " FOR UPDATE")
-                .param("env", environment).param("code", code).query(UUID.class).optional().orElseThrow(SafeFailure::missing);
+                .param("env", environment).param("code", code).query(UUID.class).optional());
         return db.sql("SELECT r.name, r.description, r.enabled, " + RoleGroupQuery.ACCOUNTS + " AS accounts, "
                         + RowRevision.column("r") + " AS revision FROM admin_role r WHERE r.role_id = :id").param("id", id)
                 .query((r, _) -> new Stored(id, r.getString(1), r.getString(2), r.getBoolean(3), r.getInt(4), r.getLong(5)))

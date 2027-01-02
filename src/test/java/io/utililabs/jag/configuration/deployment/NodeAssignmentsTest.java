@@ -31,6 +31,13 @@ class NodeAssignmentsTest {
             String digest = db.sql("SELECT encode(manifest_hash, 'hex') FROM release_snapshot WHERE snapshot_id = :id")
                     .param("id", release).query(String.class).single();
             var menus = List.of("common-codes", "messages");
+            assertFalse(initial.live());
+            assertFalse(ledger.applied(node,release,generation,digest,menus));
+            db.sql("UPDATE node_instance SET lease_until=clock_timestamp()+interval '1 minute' WHERE node_id=:node")
+                    .param("node",node.id()).update();
+            var active = ledger.read(node);
+            assertTrue(active.stillAssigned(active));
+            assertFalse(active.stillAssigned(initial));
             assertFalse(ledger.applied(node, release, generation + 1, digest, menus));
             assertFalse(ledger.applied(node, release, generation, "00".repeat(32), menus));
             // 두 번째 메뉴 기록만 실패시켜 첫 행과 노드 세대가 함께 취소되는지 본다.
@@ -46,6 +53,7 @@ class NodeAssignmentsTest {
             db.sql("UPDATE node_instance SET boot_id = :other WHERE node_id = :node")
                     .param("other", UUID.randomUUID()).param("node", node.id()).update();
             assertFalse(ledger.read(node).owner());
+            assertFalse(active.stillAssigned(ledger.read(node)));
             assertFalse(ledger.applied(node, release, generation, digest, List.of("new-menu")));
             assertEquals(2, db.sql("SELECT count(*) FROM node_cache_state").query(Integer.class).single());
         }

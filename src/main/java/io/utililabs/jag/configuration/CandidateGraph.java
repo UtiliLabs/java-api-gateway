@@ -44,7 +44,7 @@ final class CandidateGraph {
                 if (item.type().kind() == ConfigurationKind.TRADE && item.document().enabled()) impacted.add(item);
             }
         }
-        impacted.sort(Comparator.comparing(ConfigurationItem::id));
+        impacted.sort(Comparator.comparing(element -> element.id()));
         return List.copyOf(impacted);
     }
 

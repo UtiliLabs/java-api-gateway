@@ -47,7 +47,11 @@ public final class ConfigurationAuthority {
 
     /** 공통 조회 가드 안에서 사용한다. 승인·저장 대기인 다른 사람의 값은 이관 원본이 아니다. */
     public ConfigurationSnapshot operating(ManagementActor actor) {
-        return base(releases.active(actor.environment()));
+        var pointer=releases.active(actor.environment());
+        var snapshot=base(pointer);
+        // 관리 노드가 최신 세대를 적재하기 전에도 참조 기본값은 같은 운영본에서 계산한다.
+        return snapshot.previous(CodeBook.class).isPresent() ? snapshot :
+                verified(snapshot,snapshot.items()).released(pointer.release(),pointer.generation());
     }
 
     /** 작성 화면의 최신 버전이다. 원문을 반환하기 전에 대상의 조회 권한을 확인한다. */
@@ -77,7 +81,7 @@ public final class ConfigurationAuthority {
         var id = existing == null ? UUID.randomUUID() : existing.id();
         var digest = revisions.digest(type, change.document(), change.secret());
         items.put(id, new ConfigurationItem<>(id, UUID.randomUUID(), existing == null ? 1 : existing.revision()+1,
-                type,change.code(),change.document(),change.secret(),digest));
+                type,change.code(),change.requiredDocument(),change.secret(),digest));
         verified(current,items);
         return new Validation(digest,pointer.generation());
     }
@@ -102,7 +106,7 @@ public final class ConfigurationAuthority {
         }
         var scope = actor.scope("apis:view");
         var visible = CandidateGraph.impacted(base(pointer), List.of(item.id())).stream()
-                .filter(trade -> scope.allows(trade.id())).map(ConfigurationItem::code).sorted().limit(101).toList();
+                .filter(trade -> scope.allows(trade.id())).map(element -> element.code()).sorted().limit(101).toList();
         return new Impact(pointer.generation(), visible.stream().limit(100).toList(), visible.size()>100);
     }
 
@@ -116,7 +120,9 @@ public final class ConfigurationAuthority {
         // 엑셀과 이관에서 같은 대상을 두 번 변경하면 마지막 행이 앞선 행을 덮어쓸 수 있다.
         record Key(ConfigurationKind kind, String code) {}
         var keys = new HashSet<Key>();
-        for (var change : changes) {
+        // 두 순회 사이에 호출자가 원본을 바꾸더라도 중복 검사와 저장 대상은 같다.
+        List<ConfigurationChange<?>> checked = List.copyOf(changes);
+        for (var change : checked) {
             if (!keys.add(new Key(change.type().kind(), change.code()))) {
                 throw SafeFailure.rejected("CONFIG.DUPLICATE", "한 요청에서 같은 설정을 두 번 변경할 수 없습니다.");
             }
@@ -126,7 +132,7 @@ public final class ConfigurationAuthority {
         var items = new HashMap<>(base.items());
         var planned = new ArrayList<DeploymentPlan.Change>();
         var saved = new ArrayList<Saved>();
-        for (var change : changes) {
+        for (var change : checked) {
             if (change.type().approval()) {
                 throw new IllegalArgumentException("승인 대상 설정은 바로 적용할 수 없습니다: " + change.type().kind());
             }
@@ -142,9 +148,14 @@ public final class ConfigurationAuthority {
             }
         }
         // 초안이나 미적용 버전은 제외하고 운영 거래를 기준으로 재승인 대상을 한 번만 계산한다.
-        var trades = CandidateGraph.impacted(base, planned.stream().map(DeploymentPlan.Change::object).toList());
-        return new Receipt(saved, coordinator.managed(environment, actor.userId(),
-                DeploymentPlan.waiting(DeploymentPlan.Cause.SAVE, reason, planned), trades));
+        var trades = CandidateGraph.impacted(base, planned.stream().map(value -> value.object()).toList());
+        var plan=DeploymentPlan.waiting(DeploymentPlan.Cause.SAVE,reason,planned);
+        // 저장과 동기화가 별도 위임된 경우 파일·이관도 전건을 함께 보류한다.
+        if (!planned.stream().allMatch(c->actor.scope(c.menu()+":view").allows(c.object())
+                && actor.scope(c.menu()+":sync").allows(c.object()))) {
+            return new Receipt(saved,null,coordinator.defer(environment,actor.userId(),plan,trades));
+        }
+        return new Receipt(saved,coordinator.managed(environment,actor.userId(),plan,trades));
     }
 
     /** 이 인스턴스가 운영 버전을 쓰고 있으면 메모리의 구성을 그대로 쓰고, 방금 바뀌었으면 달라진 항목만 더 읽는다. */
@@ -157,7 +168,7 @@ public final class ConfigurationAuthority {
     private <T extends ConfigurationDocument> Saved store(ManagementActor actor, ConfigurationChange<T> change,
                                                          Map<UUID, ConfigurationItem<?>> items, List<DeploymentPlan.Change> planned) {
         var type = change.type();
-        var document = change.document();
+        var document = java.util.Objects.requireNonNull(change.document());
         ConfigurationItem<T> item;
         if (change.revision() == null) {
             UUID object = revisions.register(actor.environment(), type.kind(), change.code(), actor.userId())
@@ -189,7 +200,7 @@ public final class ConfigurationAuthority {
         var head = head(actor, change);
         var current = items.get(head.object());
         if (current == null) {
-            revisions.move(head.version(), List.of(VersionState.values()), VersionState.WITHDRAWN, actor.userId());
+            revisions.move(head.version(), List.<VersionState>of(VersionState.values()), VersionState.WITHDRAWN, actor.userId());
             revisions.discard(head.object(), actor.userId());
             return new Saved(change.code(), head.revision(), true);
         }
@@ -198,7 +209,7 @@ public final class ConfigurationAuthority {
         }
         var users = items.values().stream().filter(item -> item.document().links().stream()
                 .anyMatch(link -> link.kind() == change.type().kind() && link.code().equals(change.code())))
-                .map(ConfigurationItem::code).sorted().toList();
+                .map(element -> element.code()).sorted().toList();
         if (!users.isEmpty()) {
             throw SafeFailure.rejected("CONFIG.IN_USE", "다른 설정이 사용하고 있습니다: " + String.join(", ", users.stream().limit(5).toList())
                     + (users.size() > 5 ? " 외 " + (users.size() - 5) + "건" : ""));
@@ -228,7 +239,7 @@ public final class ConfigurationAuthority {
         } catch (ConfigurationRejected rejected) {
             throw new SafeFailure(SafeFailure.Kind.REJECTED, "CONFIG.REFERENCE", "이 변경을 적용하면 동작할 수 없는 설정이 있습니다.",
                     rejected.problems().stream()
-                            .map(problem -> new FieldFailure(problem.kind() == null ? "" : problem.kind().name(), problem.code(),
+                            .<FieldFailure>map(problem -> new FieldFailure(problem.kind() == null ? "" : problem.kind().name(), problem.code(),
                                     problem.message())).toList());
         }
     }
@@ -250,7 +261,9 @@ public final class ConfigurationAuthority {
      * @param items 요청한 순서의 대상별 결과
      * @param deployment 요청한 적용 작업. 바뀐 내용이 없으면 null이다
      */
-    public record Receipt(List<Saved> items, UUID deployment) {
+    public record Receipt(List<Saved> items, UUID deployment, UUID approval) {
+        /** 결재 신청이 없는 일반 저장은 배포 번호만 전달한다. */
+        public Receipt(List<Saved> items, UUID deployment) { this(items,deployment,null); }
         /** 목록은 호출 이후 바뀌지 않게 복사한다. */
         public Receipt {
             items = List.copyOf(items);
@@ -258,7 +271,7 @@ public final class ConfigurationAuthority {
 
         /** 실제로 바뀐 대상이 있는지 알려 준다. */
         public boolean changed() {
-            return items.stream().anyMatch(Saved::changed);
+            return items.stream().anyMatch(value -> value.changed());
         }
     }
 

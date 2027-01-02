@@ -1,5 +1,6 @@
 package io.utililabs.jag.adapter;
 
+import org.jspecify.annotations.NonNull;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.utililabs.jag.configuration.ConfigurationDocument;
@@ -15,7 +16,7 @@ public record AdapterDocument(String name, boolean enabled, Protocol protocol, L
                               List<String> dashboardHidden)
         implements ConfigurationDocument {
     /** 설정 참조는 이 객체의 업무 ID와 하위 통신 설정 키를 함께 사용한다. */
-    public static final ConfigurationType<AdapterDocument> TYPE =
+    public static final ConfigurationType<@NonNull AdapterDocument> TYPE =
             new ConfigurationType<>(ConfigurationKind.ADAPTER, "adapters", AdapterDocument.class, 1, false, true);
 
     /** 등록 가능한 프로토콜 계열이다. HTTP와 HTTPS는 같은 계열로 주소별 전송 방식을 따로 지정한다. */
@@ -56,7 +57,7 @@ public record AdapterDocument(String name, boolean enabled, Protocol protocol, L
         // 화면 표시 정보는 연결 풀·통신 설정의 동등성에 포함하지 않는다.
         dashboardHidden = dashboardHidden == null ? List.of() : List.copyOf(dashboardHidden);
         if (name.isBlank() || protocol == null || channels.size() > 16
-                || (enabled && channels.stream().noneMatch(Channel::enabled))) {
+                || (enabled && channels.stream().noneMatch(element -> element.enabled()))) {
             throw new IllegalArgumentException("Adapter 이름·프로토콜·사용할 통신 설정을 확인하세요.");
         }
         var names = new HashSet<String>();

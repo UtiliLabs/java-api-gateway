@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.catalog;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.configuration.ConfigurationImportRule;
 import io.utililabs.jag.configuration.ConfigurationItem;
 import io.utililabs.jag.configuration.ConfigurationType;
@@ -12,16 +13,16 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 public class CatalogImportRules {
     @Bean
-    ConfigurationImportRule<CodeGroupDocument> codeImportRule() {
+    ConfigurationImportRule<@NonNull CodeGroupDocument> codeImportRule() {
         return new ConfigurationImportRule<>() {
             @Override
-            public ConfigurationType<CodeGroupDocument> type() {
+            public ConfigurationType<@NonNull CodeGroupDocument> type() {
                 return CatalogContributor.CODES;
             }
 
             @Override
-            public void check(ManagementActor actor, String code, CodeGroupDocument doc,
-                              ConfigurationItem<CodeGroupDocument> before) {
+            public void check(ManagementActor actor, String code, @NonNull CodeGroupDocument doc,
+                              ConfigurationItem<@NonNull CodeGroupDocument> before) {
                 if (doc.name()==null || doc.name().isBlank() || doc.name().length()>80 || doc.codes().isEmpty()
                         || doc.codes().size()>CommonCatalogService.MAX_CODES) throw invalid();
                 if (before==null) {
@@ -49,15 +50,15 @@ public class CatalogImportRules {
     }
 
     @Bean
-    ConfigurationImportRule<MessageDocument> messageImportRule() {
+    ConfigurationImportRule<@NonNull MessageDocument> messageImportRule() {
         return new ConfigurationImportRule<>() {
             @Override
-            public ConfigurationType<MessageDocument> type() {
+            public ConfigurationType<@NonNull MessageDocument> type() {
                 return CatalogContributor.MESSAGES;
             }
 
             @Override
-            public void check(ManagementActor actor,String code,MessageDocument doc,ConfigurationItem<MessageDocument> before) {
+            public void check(ManagementActor actor,String code,@NonNull MessageDocument doc,ConfigurationItem<@NonNull MessageDocument> before) {
                 if (doc.name()==null || doc.name().isBlank() || doc.name().length()>80 || doc.text()==null
                         || doc.text().isBlank() || doc.text().length()>1000
                         || MessageContributor.problem(doc.text(),doc.variables())!=null) throw invalid();

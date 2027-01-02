@@ -30,10 +30,9 @@ public final class TransferLimits {
     static Limits current() { return REQUEST.get(); }
 
     Limits read() {
-        var book = active.current().previous(CodeBook.class).orElseThrow(TransferLimits::invalid);
-        return new Limits(setting(book,"MAX_ITEMS",TransferPackage.MAX_ITEMS),
+        return active.current().previous(CodeBook.class).<Limits>map(book -> new Limits(setting(book,"MAX_ITEMS",TransferPackage.MAX_ITEMS),
                 setting(book,"MAX_MIB",TransferPackageCodec.LIMIT/(1024*1024)),
-                setting(book,"RETENTION_HOURS",24),setting(book,"PARALLEL",2));
+                setting(book,"RETENTION_HOURS",24),setting(book,"PARALLEL",2))).orElseThrow(TransferLimits::invalid);
     }
 
     /** 본문을 읽기 전에 진입하고 실패·예외·취소 시에도 즉시 반납한다. 대기열은 만들지 않는다. */

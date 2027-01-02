@@ -15,7 +15,7 @@ export function pendingList(title:(id:string)=>string):ListSource<PendingGroup> 
       const rows=group.entries;
       const row=[group.id,[...new Set(rows.map(r=>title(r.menu)))].join(', '),
         rows.map(r=>r.code).join(', '),rows.map(r=>r.name).join(', '),
-        group.system?'시스템 승인':'승인 완료',group.reason,formatTimestamp(group.approved),
+        group.system?'시스템 승인':group.skipped?'결재 생략':'승인 완료',group.reason,formatTimestamp(group.approved),
         group.failure==='NO_TARGET'?'대상 없음':group.failure?'준비 실패':'적용 대기'];
       groups.set(row,group);
       return {row};
@@ -26,6 +26,8 @@ export function pendingList(title:(id:string)=>string):ListSource<PendingGroup> 
 /** 공통 목록 검색 조건 중 페이지 범위와 정렬을 제외한 전체 결과를 계획에 사용한다. */
 export function pendingDeploymentApi(http:AdminHttp,source:ListSource<PendingGroup>):PendingDeploymentPort {
   return {
+    item:(menu,code,revision)=>http.get<readonly PendingGroup[]>('deployments/pending/item',
+      new URLSearchParams({menu,code,revision:String(revision)})),
     menus:()=>http.get<readonly string[]>('deployments/pending/menus'),
     group:row=>groups.get(row),
     filters(query) {

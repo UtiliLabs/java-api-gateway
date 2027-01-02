@@ -1,5 +1,6 @@
 package io.utililabs.jag.oauth.internal.policy;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.configuration.*;
 import io.utililabs.jag.oauth.OAuthPolicyDocument;
 import java.util.*;
@@ -20,7 +21,7 @@ public record PolicyIndex(Map<String,String> servers) {
         public Compiler(SigningKeyCatalog keys) { this.keys=keys; }
 
         /** 활성 구성에서 조회할 색인 타입이다. */
-        @Override public Class<PolicyIndex> part() { return PolicyIndex.class; }
+        @Override public Class<@NonNull PolicyIndex> part() { return PolicyIndex.class; }
 
         /** 비활성 발급 서버는 색인에 올리지 않는다. 키가 승인되지 않은 JWT는 발급 대상으로 사용하지 않는다. */
         @Override public PolicyIndex contribute(SnapshotDraft draft) {
@@ -28,7 +29,7 @@ public record PolicyIndex(Map<String,String> servers) {
             if (!book.groups().isEmpty()) {
                 try { PolicyDefaults.read(book); }
                 catch (IllegalArgumentException invalid) {
-                    throw new ConfigurationRejected(List.of(new ConfigurationProblem(ConfigurationKind.COMMON_CODE,
+                    throw new ConfigurationRejected(List.<ConfigurationProblem>of(new ConfigurationProblem(ConfigurationKind.COMMON_CODE,
                             "OAUTH_POLICY_DEFAULT","인증 정책 등록 기본값의 키·초 단위·횟수와 허용 범위를 확인하세요.")));
                 }
             }

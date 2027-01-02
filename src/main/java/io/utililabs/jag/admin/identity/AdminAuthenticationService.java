@@ -69,7 +69,7 @@ public final class AdminAuthenticationService {
         var account = login == null || login.length() > MAX_LOGIN ? Optional.<LoginAccount>empty()
                 : accounts.findLogin(login);
         // 없는 계정도 같은 비용으로 계산해 응답 시간으로 계정 존재를 알 수 없게 한다.
-        String hash = account.map(LoginAccount::hash).orElse(decoy);
+        String hash = account.map(value -> value.hash()).orElse(decoy);
         boolean matched = AdminPasswordEncoder.comparable(password) && passwords.matches(password, hash);
         if (account.isEmpty()) {
             failures.unknown();
@@ -78,7 +78,7 @@ public final class AdminAuthenticationService {
         var user = account.get();
         var progress = user.hash() != null && matched && user.available() ? transaction.execute(_ -> begin(user, login, csrf, trace, device))
                 : Optional.<Progress>empty();
-        return progress.orElseThrow(() -> {
+        return java.util.Objects.requireNonNull(progress).orElseThrow(() -> {
             failures.record(user.id(), login, AuditAction.LOGIN, matched ? "AUTH.STATE" : "AUTH.PASSWORD", trace);
             return rejected();
         });
@@ -95,18 +95,18 @@ public final class AdminAuthenticationService {
             var authenticated = sessions.issue(user.id(), csrf, Proof.PASSWORD_ONLY, false, device);
             accounts.recordSuccess(user.id());
             record(user.id(), login, AuditAction.LOGIN, "비밀번호 단독 로그인", trace);
-            return Optional.of(new Progress(Stage.AUTHENTICATED, authenticated, null, List.of(), views.view(user.id(), login)));
+            return Optional.<Progress>of(new Progress(Stage.AUTHENTICATED, authenticated, null, List.of(), views.view(user.id(), login)));
         }
         var ticket = sessions.issue(user.id(), csrf, Proof.PENDING, true, device);
         if (current.get().enrolled()) {
-            return Optional.of(new Progress(Stage.MFA, ticket, null, List.of(), null));
+            return Optional.<Progress>of(new Progress(Stage.MFA, ticket, null, List.of(), null));
         }
         if (current.get().expired()) {
-            return Optional.of(new Progress(Stage.CHANGE_PASSWORD, ticket, null, List.of(), null));
+            return Optional.<Progress>of(new Progress(Stage.CHANGE_PASSWORD, ticket, null, List.of(), null));
         }
         // 등록 중인 자격은 계정마다 한 건이다. 다른 탭의 이전 QR로 새 자격을 열지 못하게 한다.
         sessions.revokeOtherPending(user.id(), ticket.id());
-        return Optional.of(new Progress(Stage.ENROLL, ticket, mfa.enroll(user.id(), login, ticket.id()), List.of(), null));
+        return Optional.<Progress>of(new Progress(Stage.ENROLL, ticket, mfa.enroll(user.id(), login, ticket.id()), List.of(), null));
     }
 
     /**
@@ -139,7 +139,7 @@ public final class AdminAuthenticationService {
         if (result instanceof Progress progress) {
             return progress;
         }
-        var subject = (Subject) result;
+        var subject = (Subject) java.util.Objects.requireNonNull(result);
         failures.record(subject.user(), subject.login(), AuditAction.LOGIN, "AUTH.CODE", trace);
         throw SafeFailure.rejected("AUTH.CODE", "코드가 일치하지 않습니다. 새 코드를 확인해 다시 입력하세요.");
     }

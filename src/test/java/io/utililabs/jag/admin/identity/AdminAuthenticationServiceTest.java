@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.identity;
 
+import static java.util.Objects.requireNonNull;
 import io.javacryptokit.security.Totp;
 import io.utililabs.jag.admin.AdminKeyInspection;
 import io.utililabs.jag.admin.AdminTestKeys;
@@ -70,7 +71,7 @@ class AdminAuthenticationServiceTest {
         assertEquals(Stage.CHANGE_PASSWORD, first.stage());
         var limited = credential(first);
         var subject = pg.transactions().execute(_ -> sessions.current(limited, Hold.NONE));
-        assertFalse(subject.complete());
+        assertFalse(requireNonNull(subject).complete());
         auth.changePassword(subject, limited, "admin".toCharArray(), password, password.clone(), trace);
         assertTrue(sessions.authenticate(limited).isEmpty());
         return subject.user();

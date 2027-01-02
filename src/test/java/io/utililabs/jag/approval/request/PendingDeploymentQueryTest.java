@@ -42,10 +42,10 @@ class PendingDeploymentQueryTest {
             var row=rows.getFirst();
             assertEquals("NO_TARGET",row.failure());
             assertEquals(2,row.entries().size());
-            var selection=List.of(new PendingDeploymentQuery.Selection(row.id(),row.digest()));
+            var selection=List.<PendingDeploymentQuery.Selection>of(new PendingDeploymentQuery.Selection(row.id(),row.digest()));
             for (var action : List.of(":view",":sync")) {
                 var restricted=new ManagementActor(user,"admin",actor.sessionId(),"TEST",permissions,"query",
-                        Map.of(MESSAGES.menu()+action,new ObjectAccess(true,Set.of(entries.getLast().object()))));
+                        Map.<String,ObjectAccess>of(MESSAGES.menu()+action,new ObjectAccess(true,Set.of(entries.getLast().object()))));
                 assertThrows(SafeFailure.class,()->query.resolve(restricted,selection,null,null));
             }
             assertTrue(store.move(entries.getLast().version(),List.of(VersionState.APPROVED),VersionState.WITHDRAWN,user));

@@ -140,8 +140,8 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
               ['승인 상태', {status: v.state}],
               ['신청 유형', v.type],
               ['적용 환경', v.environment],
-              ['거래 코드', v.api.id],
-              ['거래 이름', v.api.name],
+              [v.menu && v.menu!=='apis' ? '설정 코드' : '거래 코드', v.api.id],
+              [v.menu && v.menu!=='apis' ? '설정 이름' : '거래 이름', v.api.name],
               ['신청자', v.requester === v.requesterId ? v.requester : `${v.requester} (${v.requesterId})`],
               ['신청일시', formatTimestamp(v.requestedAt)],
               ...(v.clients.length
@@ -154,7 +154,7 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
             ]}
           />
         </Section>
-        <Section title="호출 경로">
+        {(!v.menu || v.menu==='apis') && <Section title="호출 경로">
           <DetailFields
             fields={[
               ['SRC 통신 설정', `${v.source.id} · ${v.source.name}`],
@@ -167,7 +167,7 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
               ['응답 제한 시간', v.target.timeout]
             ]}
           />
-        </Section>
+        </Section>}
         {!!v.members?.length && <Section title="묶음 변경 내용" caption={v.members.length + '건 · 함께 승인 및 적용'}>
           {v.members.map(member => <details key={member.menu + '/' + member.code}>
             <summary>{member.menu} · {member.code} · 변경 번호 {member.revision}</summary>
@@ -175,15 +175,15 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
             <b>신청 설정</b><pre className="transfer-compare">{JSON.stringify(member.document,null,2)}</pre>
           </details>)}
         </Section>}
-        <Section title="변경 내용" caption={`${v.changes.length}건`}>
+        {(!v.menu || v.menu==='apis') && <Section title="변경 내용" caption={`${v.changes.length}건`}>
           <DetailTable
             label="변경 내용"
             columns={['항목', '현재', '변경 후']}
             rows={v.changes.map(c => [c.field, c.before || '—', c.after || '—'])}
             empty="바뀌는 값이 없습니다."
           />
-        </Section>
-        <Section title="영향 범위">
+        </Section>}
+        {(!v.menu || v.menu==='apis') && <Section title="영향 범위">
           <DetailFields
             fields={[
               ['사용 중인 Client', v.impact.clients == null ? '조회 권한 없음' : `${v.impact.clients}개`],
@@ -191,7 +191,7 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
               ['같은 TGT를 쓰는 거래', v.impact.relatedApis.length ? v.impact.relatedApis.join(', ') : '없음']
             ]}
           />
-        </Section>
+        </Section>}
         <Section title="사전 검증" caption={failed ? `실패 ${failed}건` : warned ? `주의 ${warned}건` : '모두 통과'}>
           <DetailTable
             label="사전 검증"

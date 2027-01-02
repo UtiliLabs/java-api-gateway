@@ -21,11 +21,15 @@ public record CodeGroupDocument(String name, boolean locked, List<Entry> codes) 
         return true;
     }
 
-    /** 정책 작성자는 노출된 Audience 코드만 선택한다. 코드 그룹 자체의 관리 권한을 부여하지 않는다. */
+    /** 정책·Client 작성자는 해당 업무에 공개된 활성 코드만 선택한다. 코드 그룹 자체의 관리 권한을 부여하지 않는다. */
     @Override public boolean selectable(io.utililabs.jag.configuration.ConfigurationKind source,
                                         io.utililabs.jag.configuration.ConfigurationLink link) {
-        return source==io.utililabs.jag.configuration.ConfigurationKind.ACCESS_POLICY
-                && "AUDIENCE".equals(link.code()) && "AUDIENCE".equals(link.relation()) && link.detail()!=null
+        boolean exposed=switch (source) {
+            case ACCESS_POLICY -> "AUDIENCE".equals(link.code());
+            case CLIENT -> java.util.Set.of("SYSTEM_CODE","CHANNEL","AUDIENCE").contains(link.code());
+            default -> false;
+        };
+        return exposed && link.code().equals(link.relation()) && link.detail()!=null
                 && codes.stream().anyMatch(entry->entry.enabled() && entry.code().equals(link.detail()));
     }
 

@@ -1,5 +1,7 @@
 package io.utililabs.jag.configuration;
 
+import io.utililabs.jag.shared.JdbcRows;
+import org.jspecify.annotations.NonNull;
 import java.util.List;
 import java.util.UUID;
 import javax.sql.DataSource;
@@ -29,7 +31,7 @@ public final class InstanceRecovery {
     private final String environment;
 
     /** 설치 계정의 연결을 받는다. 연결 원천은 호출자가 소유한다. */
-    public InstanceRecovery(DataSource installation, DeploymentEnvironment environment) {
+    public InstanceRecovery(@NonNull DataSource installation, DeploymentEnvironment environment) {
         this.db = JdbcClient.create(installation);
         this.audit = new AdministrationAudit(db);
         this.transaction = new TransactionTemplate(new JdbcTransactionManager(installation));
@@ -59,13 +61,13 @@ public final class InstanceRecovery {
      */
     public void takeover(String name, String reason, String operator) {
         transaction.executeWithoutResult(_ -> {
-            var row = db.sql("""
+            var row = JdbcRows.required(db.sql("""
                     SELECT node_id, COALESCE(lease_until > clock_timestamp(), false) AS alive FROM node_instance
                      WHERE environment = :env AND lower(node_name COLLATE "C") = lower(CAST(:name AS varchar) COLLATE "C")
                        FOR UPDATE
                     """).param("env", environment).param("name", name)
                     .query((found, _) -> new Registered(found.getObject("node_id", UUID.class), found.getBoolean("alive")))
-                    .optional().orElseThrow(() -> new IllegalStateException("등록된 인스턴스가 아닙니다."));
+                    .optional(), () -> new IllegalStateException("등록된 인스턴스가 아닙니다."));
             if (row.alive()) {
                 throw new IllegalStateException("아직 실행 중인 인스턴스입니다. 이전 서버를 중지하고 20초 뒤에 다시 실행하십시오.");
             }
@@ -83,7 +85,7 @@ public final class InstanceRecovery {
      * @throws IllegalStateException 실행 중인 인스턴스가 있다
      */
     public long restored(String backup, String reason, String operator, Runnable alongside) {
-        return transaction.execute(_ -> {
+        return java.util.Objects.requireNonNull(transaction.execute(_ -> {
             db.sql("LOCK TABLE node_instance IN SHARE ROW EXCLUSIVE MODE").update();
             if (db.sql("SELECT EXISTS (SELECT 1 FROM node_instance WHERE lease_until > clock_timestamp())")
                     .query(Boolean.class).single()) {
@@ -100,7 +102,7 @@ public final class InstanceRecovery {
             alongside.run();
             record(null, "DATABASE", "DB 복원 뒤 재개 · 백업 " + backup + " · 확인자 " + operator, reason);
             return epoch;
-        });
+        }));
     }
 
     private void record(UUID node, String target, String summary, String reason) {

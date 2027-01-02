@@ -1,11 +1,11 @@
 package io.utililabs.jag.configuration.catalog;
 
+import org.jspecify.annotations.NonNull;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
-import io.utililabs.jag.configuration.ConfigurationItem;
 import io.utililabs.jag.configuration.ConfigurationKind;
 import io.utililabs.jag.configuration.MessageBook;
 import io.utililabs.jag.configuration.SnapshotContributor;
@@ -17,7 +17,7 @@ public final class MessageContributor implements SnapshotContributor<MessageBook
     private static final Pattern UNSAFE = Pattern.compile("[<>\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]");
 
     @Override
-    public Class<MessageBook> part() {
+    public Class<@NonNull MessageBook> part() {
         return MessageBook.class;
     }
 
@@ -33,7 +33,7 @@ public final class MessageContributor implements SnapshotContributor<MessageBook
             }
         }
         var texts = items.stream().filter(item -> item.document().enabled())
-                .collect(Collectors.toMap(ConfigurationItem::code, item -> item.document().text()));
+                .collect(Collectors.toMap(element -> element.code(), item -> item.document().text()));
         for (var usage : draft.usages(ConfigurationKind.COMMON_MESSAGE)) {
             if (!texts.containsKey(usage.link().code())) {
                 draft.reject(usage.user(), "사용하지 않는 공통 메시지를 쓰고 있습니다: " + usage.link().code());

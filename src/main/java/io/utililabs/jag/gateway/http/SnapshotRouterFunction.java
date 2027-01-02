@@ -1,5 +1,7 @@
 package io.utililabs.jag.gateway.http;
 
+import static java.util.Objects.requireNonNull;
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.configuration.ActiveConfiguration;
 import io.utililabs.jag.gateway.Arrival;
 import io.utililabs.jag.gateway.HttpRoutePlans;
@@ -32,14 +34,14 @@ public final class SnapshotRouterFunction implements RouterFunction<ServerRespon
     }
 
     @Override
-    public Optional<HandlerFunction<ServerResponse>> route(ServerRequest request) {
+    public @NonNull Optional<HandlerFunction<ServerResponse>> route(@NonNull ServerRequest request) {
         var http = request.servletRequest();
         String prefix = http.getContextPath() + "/gateway";
         String uri = http.getRequestURI();
         if (http.getDispatcherType() != DispatcherType.REQUEST ||
-                !(uri.equals(prefix) || uri.startsWith(prefix + "/"))) return Optional.empty();
+                !(uri.equals(prefix) || uri.startsWith(prefix + "/"))) return requireNonNull(Optional.empty());
         // MVC 사전 경로 탐색으로 거래가 두 번 등록되지 않도록 실제 처리 시에만 채번한다.
-        return Optional.of(this::handle);
+        return requireNonNull(Optional.of(this::handle));
     }
 
     private ServerResponse handle(ServerRequest request) throws Exception {

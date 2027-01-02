@@ -14,6 +14,7 @@ import {TradeCandidateForm} from './TradeCandidateForm';
 import {tradeFields} from '../model/trade-approval-view';
 
 interface Props {
+  syncItem?:(code:string,revision:number)=>React.ReactNode;
   port: TradePort; id?: string; can: (name: 'edit' | 'request' | 'approve') => boolean;
   close: (notice?: string, denied?: boolean) => void; guard: (dirty: boolean, busy: boolean) => void; leave: (action: () => void) => void;
 }
@@ -22,8 +23,19 @@ const empty: Trade = {
   inboundPath: '', targetPath: null, timeoutMillis: 30000, transfer: 'GENERAL', requestBytes: 1048576, responseBytes: 1048576
 };
 
+/** 운영본과 사용 여부만 다른지 확인한다. 최종 판정은 저장 시 서버에서 다시 한다. */
+function tradePolicy(item: TradeDetail, next: Trade) {
+  const {active, editPolicy, statusPolicy} = item;
+  if (!active || active.enabled === next.enabled) return editPolicy;
+  const contentChanged = (Object.keys({...active, ...next}) as Array<keyof Trade>)
+    .some(key => key !== 'enabled' && JSON.stringify(active[key] ?? null) !== JSON.stringify(next[key] ?? null));
+  if (!contentChanged || !editPolicy.required) return statusPolicy;
+  if (!statusPolicy.required) return editPolicy;
+  return {required:true, instant:editPolicy.instant && statusPolicy.instant};
+}
+
 /** 작성·결정·접수를 구분한다. 편집 중에는 운영본 변경이나 최신 버전으로의 자동 덮어쓰기를 하지 않는다. */
-export function TradeCandidatePage({port, id, can, close, guard, leave}: Props) {
+export function TradeCandidatePage({port, id, syncItem, can, close, guard, leave}: Props) {
   const [item, setItem] = React.useState<TradeDetail | null>(null);
   const [editing, edit] = React.useState(!id);
   const [copy, setCopy] = React.useState(false);
@@ -33,6 +45,14 @@ export function TradeCandidatePage({port, id, can, close, guard, leave}: Props) 
   const [busy, working] = React.useState(false);
   const [pending, ask] = React.useState<TradeAction>();
   const [preview, show] = React.useState<ApplyPreview>();
+  const [newPolicy, setPolicy] = React.useState<{required:boolean; instant:boolean}>();
+  React.useEffect(() => {
+    if (!can('request')) return;
+    let live = true;
+    void port.approval().then(value => {if (live) setPolicy(value);},
+      () => {if (live) fail('결재 설정을 읽지 못했습니다. 다시 조회하세요.');});
+    return () => {live = false;};
+  }, [port, id, can('request')]);
   const [reason, explain] = React.useState('');
   const form = React.useRef<HTMLFormElement>(null);
   const target = copy ? null : item;
@@ -71,20 +91,39 @@ export function TradeCandidatePage({port, id, can, close, guard, leave}: Props) 
     working(true); guard(editing, true);
     try {
       const out = await port.execute(pending, code, trade, target, reason.trim(), preview);
+      // 승인 후 최신 권위 상세를 재조회한다. 확인이 실패해도 처리된 신청을 다시 보내지 않는다.
+      if (out.status === 'APPROVED' && !out.deployment && out.approval && out.digest) {
+        const latest = await port.read(code).catch(() => null);
+        if (latest?.approval !== out.approval || latest.digest !== out.digest || latest.revision !== out.revision) {
+          return close(code + ' · 승인 처리 완료. 최신 버전을 다시 확인하세요.');
+        }
+        if (latest.sync) {
+          setItem(latest); setTrade(latest.document); setCopy(false); edit(false);
+          ask(undefined); show(undefined); explain(''); working(false); guard(false,false);
+          return;
+        }
+      }
       const message = out.deployment ? '적용 요청을 접수했습니다. 설정 적용 이력에서 결과를 확인하세요. ' + out.deployment
         : out.status === 'SUBMITTED' ? '승인 대기 중입니다. 거래 신청 내역에서 확인하세요.'
-        : out.status === 'APPROVED' ? '승인했습니다. 운영 반영은 상세에서 적용을 요청하세요.'
-        : out.status === 'DELETED' ? '초안을 삭제했습니다.' : '초안을 저장했습니다.';
+        : out.status === 'APPROVED' ? '적용 대기 상태입니다. 적용 권한자가 운영 반영을 진행할 수 있습니다.'
+        : out.status === 'DELETED' ? '초안을 삭제했습니다.' : '처리 상태를 다시 확인하세요.';
       close(code + ' · ' + message);
     } catch (e) {ask(undefined); denied(e);}
   };
+  const policy = target ? tradePolicy(target, trade) : newPolicy;
+  const label = (action: TradeAction) => {
+    if (action === '적용') return '동기화';
+    if (policy?.required === false && action === '저장 후 신청') return '저장';
+    if (policy?.required === false && action === '신청') return '저장';
+    return action;
+  };
   const button = (action: TradeAction, why = '', primary = false) =>
     <button type="button" className={primary ? 'primary' : action === '초안 삭제' ? 'danger' : undefined}
-      title={why || undefined} disabled={busy || !!why} onClick={() => void confirm(action)}>{action}</button>;
+      title={why || undefined} disabled={busy || !!why} onClick={() => void confirm(action)}>{label(action)}</button>;
   const draft = item && ['DRAFT','VALIDATED'].includes(item.stage);
   const editable = active || (item?.owner && (draft || item.stage === 'REJECTED'));
-  const canRequest = target ? target.request : can('request');
-  const canApprove = target ? target.approve : can('approve');
+  const canRequest = !!policy && (target ? target.request : can('request'));
+  const canApprove = policy?.instant && (target ? target.approve : can('approve'));
   const cancel = () => leave(() => {
     if (!item) return close();
     setCode(item.code); setTrade(item.document); setCopy(false); edit(false);
@@ -94,19 +133,18 @@ export function TradeCandidatePage({port, id, can, close, guard, leave}: Props) 
     setCopy(asCopy); edit(true); guard(true, false);
     if (asCopy) setCode('');
   };
-  const reapprove = !!preview?.changes.length;
+  const reapprove = preview?.policyChanged || !!preview?.changes.length;
   return <RecordFrame label="거래 등록 관리" recordId={code}
     title={editing ? target ? '거래 수정' : '거래 등록' : trade.name + ' · ' + code}
     actions={<>
       <button disabled={busy} onClick={editing ? cancel : () => close()}>{editing ? '취소' : '목록으로'}</button>
-      {!editing && item && can('edit') && <button disabled={busy} onClick={() => begin(true)}>복사등록</button>}
-      {!editing && item?.edit && <button disabled={busy || !editable} title={editable ? undefined : '본인 초안 또는 현재 운영본만 수정할 수 있습니다.'}
+      {!editing && item && can('edit') && can('request') && <button disabled={busy} onClick={() => begin(true)}>복사등록</button>}
+      {!editing && item?.edit && item.request && <button disabled={busy || !editable} title={editable ? undefined : '신청 대기 중에는 수정할 수 없습니다.'}
         onClick={() => begin(false)}>수정</button>}
     </>}
     footer={editing && <>
-      {button('저장', '', true)}
-      {canRequest && button('저장 후 신청')}
-      {canRequest && canApprove && button('저장 후 즉시 승인')}
+      {!canRequest && <button disabled title={policy ? '신청 권한이 필요합니다.' : '결재 설정을 확인하세요.'}>저장</button>}
+      {canRequest && button(canApprove ? '저장 후 즉시 승인' : '저장 후 신청', '', true)}
     </>}>
     {error && <Feedback kind="error">{error}</Feedback>}
     {!active && item?.referencesChanged && <Feedback kind="warning">참조 변경됨 · 다시 검증 필요</Feedback>}
@@ -126,19 +164,20 @@ export function TradeCandidatePage({port, id, can, close, guard, leave}: Props) 
       <Section title="변경·적용 처리">
         <DetailFields fields={[[ '작성 버전', String(item.revision)],['적용 버전', item.activeRevision?.toString() ?? '미적용']]}/>
         <div className="toolbar-action-group">
-          {item.request && button('신청', draft && item.owner ? '' : '본인의 작성 중인 초안만 신청할 수 있습니다.')}
-          {item.request && item.approve && button('즉시 승인', draft && item.owner ? '' : '본인 초안만 신청과 함께 승인할 수 있습니다.')}
-          {item.sync && button('적용', item.approval && !active ? '' : '아직 적용하지 않은 승인 버전만 가능합니다.', true)}
-          {item.discard && button('초안 삭제', item.owner && item.stage === 'DRAFT' && !item.active && !item.submittedBefore ? '' : '신청한 적 없는 본인 신규 초안만 삭제할 수 있습니다.')}
+          {canRequest && draft && item.owner && !item.approval && button(canApprove ? '즉시 승인' : '신청',
+            draft && item.owner ? '' : '신청 가능한 본인 변경만 처리할 수 있습니다.', !!draft && item.owner)}
+          {item.sync && syncItem?.(item.code,item.revision)}
+          {item.sync && !syncItem && button('적용', item.approval && !active ? '' : '아직 적용하지 않은 승인 버전만 가능합니다.', !!item.approval && !active)}
+          {item.discard && draft && !item.submittedBefore && button('초안 삭제', item.owner && item.stage === 'DRAFT' && !item.active && !item.submittedBefore ? '' : '신청한 적 없는 본인 신규 초안만 삭제할 수 있습니다.')}
         </div>
       </Section>
     </> : !error && <p role="status">거래를 읽고 있습니다…</p>}
-    {pending && <ConfirmDialog title={pending + ' 확인'} confirmLabel={reapprove ? preview?.canApprove ? '재승인 후 적용' : '다시 신청' : pending}
-      message={code + ' · ' + trade.name + (reapprove ? preview?.canApprove ? ' · 참조 변경을 확인하고 승인과 적용을 요청합니다.' : ' · 참조가 바뀌어 적용하지 않고 승인 대기로 돌립니다.' : ' · ' + pending)}
+    {pending && <ConfirmDialog title={label(pending) + ' 확인'} confirmLabel={reapprove ? preview?.canApprove ? '재승인 후 적용' : '다시 신청' : label(pending)}
+      message={code + ' · ' + trade.name + (preview?.policyChanged ? ' · 결재 조건 변경으로 재신청합니다.' : reapprove ? preview?.canApprove ? ' · 참조 변경 후 재승인·적용' : ' · 참조 변경으로 재신청합니다.' : ' · ' + label(pending))}
       details={<>
         {preview?.changes.map(c => <p key={c.kind + c.code}>{c.code} · {c.before ?? '없음'} → {c.after ?? '없음'}</p>)}
-        {pending !== '저장' && <div className="form-grid"><label className="wide">사유
-          <input required aria-required maxLength={500} value={reason} onChange={e => explain(e.target.value)}/>
+        {pending !== '저장' && <div className="form-grid"><label className="wide">{pending.endsWith('신청') ? '신청 사유' : '사유'}
+          <input required aria-required placeholder={pending.endsWith('신청') ? '변경 목적 및 필요한 값·응답 규칙' : undefined} maxLength={500} value={reason} onChange={e => explain(e.target.value)}/>
         </label></div>}
       </>} busy={busy} confirmDisabled={pending !== '저장' && !reason.trim()} onCancel={() => ask(undefined)} onConfirm={() => void run()}/>}
   </RecordFrame>;

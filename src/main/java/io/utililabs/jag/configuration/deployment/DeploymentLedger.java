@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.deployment;
 
+import io.utililabs.jag.shared.JdbcRows;
 import io.utililabs.jag.configuration.DeploymentTarget;
 import io.utililabs.jag.configuration.DeploymentPolicy;
 import java.sql.Types;
@@ -36,7 +37,7 @@ final class DeploymentLedger {
                     WHERE j.scope=:env AND j.kind='SYNC' AND j.state IN ('PENDING','RUNNING')
                       AND CAST(c.item->>'object' AS uuid) IN (:objects))
                 """).param("env", environment).param("objects", plan.changes().stream()
-                        .map(DeploymentPlan.Change::object).toList()).query(Boolean.class).single();
+                        .map(value -> value.object()).toList()).query(Boolean.class).single();
         if (busy) throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.BUSY", "이미 적용 중인 설정입니다.");
     }
 
@@ -55,7 +56,7 @@ final class DeploymentLedger {
                         WHERE old.scope=:env AND old.kind='SYNC' AND old.state='SCHEDULED'
                           AND CAST(c->>'object' AS uuid) IN (:objects))
                 """).param("at",execution).param("zone",zone).param("evidence",evidence).param("job",job)
-                .param("env",environment).param("objects",plan.changes().stream().map(DeploymentPlan.Change::object).toList())
+                .param("env",environment).param("objects",plan.changes().stream().map(value -> value.object()).toList())
                 .update();
         if (count!=1) throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.RESERVATION_CONFLICT",
                 "실행 시각이 지났거나 같은 설정에 예약이 있습니다. 적용 이력을 확인하세요.");
@@ -88,7 +89,17 @@ final class DeploymentLedger {
                       LEFT JOIN config_reference previous ON previous.snapshot_id=:base
                            AND previous.object_id=edge.object_id
                 )
-                SELECT EXISTS (SELECT 1 FROM dependencies d
+                , impacted(object_id) AS (
+                    SELECT object_id FROM roots
+                    UNION
+                    SELECT owner.object_id FROM impacted i
+                      JOIN config_reference edge ON edge.object_id=i.object_id AND edge.from_version_id IS NOT NULL
+                      JOIN config_reference owner ON owner.to_version_id=edge.from_version_id
+                        AND owner.snapshot_id IN (:base,:active)
+                )
+                SELECT EXISTS (SELECT 1 FROM (
+                        SELECT object_id FROM dependencies UNION SELECT object_id FROM impacted
+                    ) d
                     LEFT JOIN config_reference previous ON previous.snapshot_id=:base AND previous.object_id=d.object_id
                     LEFT JOIN config_reference current_ref ON current_ref.snapshot_id=:active AND current_ref.object_id=d.object_id
                     WHERE previous.to_version_id IS DISTINCT FROM current_ref.to_version_id)
@@ -127,23 +138,32 @@ final class DeploymentLedger {
     }
 
     private Optional<Job> first(String environment, JobState state) {
-        return db.sql("""
+        return JdbcRows.optional(db.sql("""
                 SELECT job_id, payload, node_id, expires_at <= clock_timestamp() AS expired FROM operation_job
                  WHERE kind = :kind AND scope = :env AND state = :state ORDER BY created_at, job_id LIMIT 1
                 """).param("kind", KIND).param("env", environment).param("state", state.name())
-                .query((row, _) -> new Job(row.getObject("job_id", UUID.class),
-                        JsonMapper.shared().readValue(row.getString("payload"), DeploymentPlan.class), row.getBoolean("expired"),row.getObject("node_id",UUID.class)))
-                .optional();
+                .<Job>query((row, _) -> new Job(row.getObject("job_id", UUID.class),
+                        JsonMapper.shared().readValue(row.getString("payload"), DeploymentPlan.class), row.getBoolean("expired"),row.getObject("node_id",UUID.class))));
     }
 
-    /** 업무 서버만 적용 확인 대상이다. 관리 전용은 운영 포인터를 따라 관리 설정을 별도로 읽는다. */
+    /** 업무 배포와 관리 전용 설치의 공통 설정 적용 대상을 구분한다. */
     List<Target> targets(String environment,boolean lock) {
+        return targets(environment,lock,true);
+    }
+
+    List<Target> targets(String environment,boolean lock,boolean needsGateway) {
+        var services=live(environment,lock,true);
+        return needsGateway || !services.isEmpty() ? services : live(environment,lock,false);
+    }
+
+    private List<Target> live(String environment,boolean lock,boolean gateway) {
         return db.sql("""
                 SELECT node_id, boot_id, node_name FROM node_instance
                  WHERE environment = :env AND lease_until > clock_timestamp() AND applied_generation IS NOT NULL
-                   AND boot_id IS NOT NULL AND service_port IS NOT NULL AND state<>'EXCLUDED'
+                   AND boot_id IS NOT NULL AND CASE WHEN :gateway THEN service_port IS NOT NULL
+                       ELSE management_port IS NOT NULL AND service_port IS NULL END AND state<>'EXCLUDED'
                  ORDER BY node_name
-                """+(lock ? " FOR SHARE" : "")).param("env", environment)
+                """+(lock ? " FOR SHARE" : "")).param("env", environment).param("gateway",gateway)
                 .query((row, _) -> new Target(row.getObject("node_id", UUID.class),
                         row.getObject("boot_id", UUID.class),row.getString("node_name"))).list();
     }
@@ -181,6 +201,15 @@ final class DeploymentLedger {
         }
     }
 
+    /** 환경 잠금 다음에 배정 노드만 이름순으로 잠근다. 준비를 기다리는 동안에는 잠그지 않는다. */
+    void lockTargets(UUID job) {
+        db.sql("""
+                SELECT n.node_id FROM node_instance n WHERE EXISTS (
+                    SELECT 1 FROM node_deployment_status s WHERE s.node_id=n.node_id AND s.job_id=:job)
+                ORDER BY n.node_name FOR SHARE OF n
+                """).param("job",job).query(UUID.class).list();
+    }
+
     /** 대상별 결과다. 한 인스턴스의 영역들은 함께 바뀌므로 하나로 본다. 하트비트가 끊기거나 다시 기동한 대상은 떠난 것으로 본다. */
     List<Result> results(UUID job) {
         return db.sql("""
@@ -188,7 +217,7 @@ final class DeploymentLedger {
                             AND n.applied_generation=s.target_generation) IS TRUE AS healthy,
                 """ + NodeResult.STATE + """
                        AS status, min(s.reason_code) AS reason, min(s.safe_error) AS error,
-                       bool_or(n.boot_id IS DISTINCT FROM s.boot_id OR n.lease_until IS NULL OR n.lease_until <= clock_timestamp()) AS gone
+                       bool_or(n.state='EXCLUDED' OR n.boot_id IS DISTINCT FROM s.boot_id OR n.lease_until IS NULL OR n.lease_until <= clock_timestamp()) AS gone
                   FROM node_deployment_status s JOIN operation_job j ON j.job_id=s.job_id
                   LEFT JOIN node_instance n ON n.node_id = s.node_id
                  WHERE s.job_id = :job GROUP BY j.job_id,s.node_id,s.boot_id,n.node_name ORDER BY n.node_name

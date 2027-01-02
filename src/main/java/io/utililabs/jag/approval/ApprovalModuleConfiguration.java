@@ -12,6 +12,5 @@ import org.springframework.context.annotation.Import;
 @Import({io.utililabs.jag.approval.request.PendingScheduleWorker.class,
         io.utililabs.jag.approval.web.PendingDeploymentController.class,
         io.utililabs.jag.approval.request.PendingDeploymentQuery.class,
-        io.utililabs.jag.approval.request.PendingDeploymentService.class,TradeApprovalController.class, TradeApprovalService.class, TradeApprovalQuery.class, TradeCandidateQuery.class,
-        io.utililabs.jag.approval.request.TradeWorkbookTemplate.class})
+        io.utililabs.jag.approval.request.PendingDeploymentService.class,TradeApprovalController.class, TradeApprovalService.class, TradeApprovalQuery.class, TradeCandidateQuery.class})
 public class ApprovalModuleConfiguration {}

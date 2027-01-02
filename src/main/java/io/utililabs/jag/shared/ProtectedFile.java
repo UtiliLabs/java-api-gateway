@@ -1,5 +1,6 @@
 package io.utililabs.jag.shared;
 
+import org.jspecify.annotations.Nullable;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
@@ -12,8 +13,8 @@ import java.nio.file.attribute.AclEntryType;
 import java.nio.file.attribute.AclFileAttributeView;
 import java.nio.file.attribute.FileAttribute;
 import java.nio.file.attribute.PosixFilePermissions;
-import java.util.EnumSet;
 import java.util.List;
+import java.util.EnumSet;
 import java.util.Set;
 
 /**
@@ -56,13 +57,17 @@ public final class ProtectedFile {
         }
     }
 
+    /** 파일 시스템에 따라 권한 뷰가 없을 수 있으므로 미지원 상태를 호출자에게 전달한다. */
+    private static <V extends java.nio.file.attribute.FileAttributeView> @Nullable V attributes(
+            Path file,Class<? extends V> type) {
+        return Files.getFileAttributeView(file,type,java.nio.file.LinkOption.NOFOLLOW_LINKS);
+    }
+
     /** Windows에서는 상속받은 권한을 버리고 소유자 항목 하나만 남긴다. */
     private static void restrict(Path file) throws IOException {
-        var view = Files.getFileAttributeView(file, AclFileAttributeView.class);
-        if (view == null) {
-            throw new IOException("파일 권한을 제한할 수 없는 저장소입니다.");
-        }
+        var view = attributes(file,AclFileAttributeView.class);
+        if (view==null) throw new IOException("파일 권한을 제한할 수 없는 저장소입니다.");
         view.setAcl(List.of(AclEntry.newBuilder().setType(AclEntryType.ALLOW).setPrincipal(view.getOwner())
-                .setPermissions(EnumSet.allOf(AclEntryPermission.class)).build()));
+                .setPermissions(AclEntryPermission.values()).build()));
     }
 }

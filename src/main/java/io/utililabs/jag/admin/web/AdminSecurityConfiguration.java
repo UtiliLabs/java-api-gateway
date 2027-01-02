@@ -17,7 +17,6 @@ import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
@@ -46,8 +45,8 @@ class AdminSecurityConfiguration {
         return http.securityMatcher(ManagementApi.ROOT + "/**")
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .securityContext(context -> context.securityContextRepository(new RequestAttributeSecurityContextRepository()))
-                .requestCache(AbstractHttpConfigurer::disable)
-                .logout(AbstractHttpConfigurer::disable)
+                .requestCache(configurer -> configurer.disable())
+                .logout(configurer -> configurer.disable())
                 .csrf(csrf -> csrf.spa().csrfTokenRepository(cookies.csrfTokens()))
                 .headers(headers -> headers
                         .contentSecurityPolicy(policy -> policy.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
@@ -78,9 +77,9 @@ class AdminSecurityConfiguration {
     SecurityFilterChain adminPageChain(HttpSecurity http) {
         return http.securityMatcher("/admin/**")
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .requestCache(AbstractHttpConfigurer::disable)
-                .logout(AbstractHttpConfigurer::disable)
-                .csrf(AbstractHttpConfigurer::disable)
+                .requestCache(configurer -> configurer.disable())
+                .logout(configurer -> configurer.disable())
+                .csrf(configurer -> configurer.disable())
                 .headers(headers -> headers
                         .contentSecurityPolicy(policy -> policy.policyDirectives(PAGE_POLICY))
                         .referrerPolicy(policy -> policy.policy(ReferrerPolicy.NO_REFERRER)))
@@ -95,7 +94,7 @@ class AdminSecurityConfiguration {
     DelegatingFilterProxyRegistrationBean adminSecurityFilter() {
         var registration = new DelegatingFilterProxyRegistrationBean("springSecurityFilterChain");
         registration.addUrlPatterns("/admin/*");
-        registration.setDispatcherTypes(EnumSet.allOf(DispatcherType.class));
+        registration.setDispatcherTypes(EnumSet.of(DispatcherType.REQUEST, DispatcherType.ASYNC, DispatcherType.ERROR, DispatcherType.FORWARD, DispatcherType.INCLUDE));
         registration.setOrder(-100);
         return registration;
     }

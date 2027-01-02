@@ -56,7 +56,7 @@ public final class DeploymentRetry {
             var old = decision.source().plan();
             var plan = new DeploymentPlan(DeploymentPlan.Cause.RETRY,text,old.changes(),old.base(),old.from(),old.release(),old.mode(),null,old.minimum());
             var id = coordinator.retry(actor.environment(),actor.userId(),job,plan,decision.source().digest(),
-                    decision.selected().stream().map(Selected::target).toList());
+                    decision.selected().stream().map(value -> value.target()).toList());
             audit.record(actor,AuditEntry.of(AuditAction.SYNC_ALL,"deployment-history",job,job.toString())
                     .reason(text).linked(null,null,id).summary("실패·미확인 인스턴스 "+decision.selected().size()+"대 재적용"));
             return id;
@@ -66,7 +66,7 @@ public final class DeploymentRetry {
     private Decision select(ManagementActor actor,UUID job,ReleaseStore.Active active,boolean lock) {
         actor.require("deployment-history:view");
         // 새 요청 ID와 대상은 서버에서 정한다. 같은 세대에 후속 재시도가 있으면 그 이력에서만 재시도한다.
-        var source=db.sql("""
+        var source=JdbcRows.required(db.sql("""
                 SELECT j.payload,j.digest FROM operation_job j JOIN release_snapshot r ON r.snapshot_id=:release
                     AND r.manifest_hash=j.digest AND r.environment=j.scope
                  WHERE j.scope=:env AND j.kind='SYNC' AND j.payload->>'cause'<>'NODE_RESYNC' AND j.job_id=:job AND j.state='PARTIAL'
@@ -77,9 +77,11 @@ public final class DeploymentRetry {
                 """).param("env",actor.environment()).param("job",job).param("generation",active.generation())
                 .param("release",active.release()).query((row,_)->new Source(
                         JsonMapper.shared().readValue(row.getString(1),DeploymentPlan.class),row.getBytes(2)))
-                .optional().orElseThrow(()->SafeFailure.conflict("CONFIG.RETRY_STALE","현재 운영 세대의 최신 미확인 작업을 선택하세요."));
+                .optional(), ()->SafeFailure.conflict("CONFIG.RETRY_STALE","현재 운영 세대의 최신 미확인 작업을 선택하세요."));
+        // 이력 재적용도 대상별 동기화 권한이 회수되면 실행할 수 없다.
+        for (var change:source.plan().changes()) actor.requireObject(change.menu()+":sync",change.object());
         var selected=db.sql("""
-                SELECT n.node_id,n.boot_id,n.node_name,n.lease_until>clock_timestamp() AND n.boot_id IS NOT NULL AND n.service_port IS NOT NULL AND n.state<>'EXCLUDED' AS alive
+                SELECT n.node_id,n.boot_id,n.node_name,n.lease_until>clock_timestamp() AND n.boot_id IS NOT NULL AND (n.service_port IS NOT NULL OR (:management AND n.management_port IS NOT NULL)) AND n.state<>'EXCLUDED' AS alive
                   FROM node_instance n
                  WHERE n.environment=:env AND EXISTS (
                        SELECT 1 FROM node_deployment_status s JOIN operation_job j ON j.job_id=s.job_id
@@ -88,13 +90,13 @@ public final class DeploymentRetry {
                 """ + NodeResult.STATE + """
                             IN ('FAILED','TIMEOUT','UNKNOWN'))
                  ORDER BY n.node_name
-                """+(lock?" FOR SHARE OF n":"")).param("env",actor.environment()).param("job",job)
+                """+(lock?" FOR SHARE OF n":"")).param("management",!source.plan().needsGateway()).param("env",actor.environment()).param("job",job)
                 .query((row,_)->new Selected(new DeploymentLedger.Target(row.getObject(1,UUID.class),
                         row.getObject(2,UUID.class)),row.getString(3),row.getBoolean(4))).list();
         if (selected.isEmpty()) throw SafeFailure.conflict("CONFIG.NO_RETRY","재적용할 인스턴스가 없습니다.");
         if (selected.stream().anyMatch(item->!item.alive()))
             throw SafeFailure.conflict("CONFIG.NODE_LOST","미접속 인스턴스가 있습니다. 인스턴스 관리에서 연결을 복구한 뒤 다시 확인하세요.");
         return new Decision(source,selected,new Preview(active.generation(),selected.stream()
-                .map(item->new DeploymentTarget(item.name(),item.target().boot())).toList()));
+                .<DeploymentTarget>map(item->new DeploymentTarget(item.name(),item.target().boot())).toList()));
     }
 }

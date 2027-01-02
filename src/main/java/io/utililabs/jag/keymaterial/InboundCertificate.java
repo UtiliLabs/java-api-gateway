@@ -56,15 +56,15 @@ public record InboundCertificate(String fingerprint, Instant validFrom, Instant 
                 || !policyEnd.isAfter(now)) {
             throw new GeneralSecurityException("유효한 전체 폐기 목록으로 신원을 확인할 수 없습니다.");
         }
-        var parameters = new PKIXParameters(Set.of(new TrustAnchor(issuer, null)));
+        var parameters = new PKIXParameters(Set.<TrustAnchor>of(new TrustAnchor(issuer, null)));
         parameters.setDate(at);
         // 폐기 여부는 위의 필수 로컬 검증으로 확정한다. JDK의 별도 외부 조회는 사용하지 않는다.
         parameters.setRevocationEnabled(false);
         CertPathValidator.getInstance("PKIX").validate(factory.generateCertPath(List.of(leaf)), parameters);
         var start = java.util.stream.Stream.of(leaf.getNotBefore(), issuer.getNotBefore(), crl.getThisUpdate())
-                .map(Date::toInstant).max(Instant::compareTo).orElseThrow();
+                .map(value -> value.toInstant()).max(java.util.Comparator.naturalOrder()).orElseThrow();
         var end = java.util.stream.Stream.of(leaf.getNotAfter().toInstant(), issuer.getNotAfter().toInstant(),
-                crl.getNextUpdate().toInstant(), policyEnd).min(Instant::compareTo).orElseThrow();
+                crl.getNextUpdate().toInstant(), policyEnd).min(java.util.Comparator.naturalOrder()).orElseThrow();
         return new InboundCertificate(fingerprint(leaf), start, end);
     }
 

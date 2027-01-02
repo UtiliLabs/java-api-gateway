@@ -6,7 +6,7 @@ import {Row} from '../../../shared/api/ui-port';
 import {eventDisplay} from '../../../features/history-query/model/history-query';
 import {transactionColumns, transactionDisplay} from '../../../features/history-query/model/transaction-display';
 import {DeploymentEvidence} from '../../../features/deployment-history/model/deployment-display';
-import {OAuthPolicyPage} from '../../../features/configuration-management';
+import {OAuthPolicyPage,ScopePage,ClientPage} from '../../../features/configuration-management';
 import {codeOf} from '../../../shared/codes/built-in-codes';
 import {InstanceSettingsPage} from '../../../features/deployment-history/components/InstanceSettingsPage';
 import {DeploymentHistoryPage} from '../../../features/deployment-history/components/DeploymentHistoryPage';
@@ -15,6 +15,8 @@ import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {DetailSections} from '../../../shared/ui/pages/DetailSections';
 import {Section} from '../../../shared/ui/pages/Section';
 import {TransferPage, TransferImportPage} from '../../../features/transfer';
+import {ItemSync} from '../../../features/deployment-history/components/ItemSync';
+import {screens} from '../catalog';
 import {AdapterPage} from '../../../features/adapters';
 import {TradeCandidatePage} from '../../../features/api-approval/components/TradeCandidatePage';
 import {ApprovalRequestDetail} from '../../../features/api-approval/components/ApprovalRequestDetail';
@@ -77,15 +79,31 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
     );
   };
   const {screen, port} = props;
+  const syncItem=port.pendingDeployment && props.tabAvailable?.('sync-management')
+    ? (code:string,revision:number)=><ItemSync key={JSON.stringify([screen.id,code,revision])} port={port.pendingDeployment!}
+        menu={screen.id} code={code} revision={revision} title={key=>screens.find(s=>s.id===key)?.title ?? key}
+        result={props.tabAvailable?.('deployment-history') ? id=>props.route('deployment-history',undefined,id) : undefined}/>
+    : undefined;
   const d = state.dialog;
   const history = state.history;
   const trade = screen.id === 'transaction-logs',
     deployment = screen.id === 'deployment-history';
-  const edit = screen.editable;
+  const edit = screen.editable && !!props.permissions?.can(screen.id, 'edit');
   const isDb = screen.id === 'log-settings';
   const exceptionDetail = isDb && d?.row && d.row[0] !== 'LOG-DEFAULT';
   // 환경 공통 정책(LOG-DEFAULT)은 저장 방식·보존·적재 설정을 가진 전용 상세·수정 화면이다.
   const defaultPolicy = isDb && d?.mode === 'detail' && d.row?.[0] === 'LOG-DEFAULT';
+  if (d && screen.id==='clients' && port.clients) {
+    return <ClientPage key={d.row?.[0]??'create'} id={d.row?.[0]} port={port.clients}
+      guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
+  if (d && screen.id==='scopes' && port.scopes) {
+    if (d.row && !d.row.objectId) return <p role="alert">대상 식별자가 없습니다. 목록에서 다시 선택하세요.</p>;
+    return <ScopePage key={d.row?.objectId??'create'} id={d.row?.objectId} port={port.scopes}
+      guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
   if (d && screen.id==='auth-policies' && port.policies) {
     return <OAuthPolicyPage key={d.row?.[0]??'create'} id={d.row?.[0]} port={port.policies}
       kind={codeOf('AUTH_POLICY_TYPE',d.row?.[2]??'')==='AUTH_SERVER'?'AUTH_SERVER':'ACCESS_POLICY'}
@@ -105,7 +123,7 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
       close={message=>{close();if (message) update({message});void load();}}/>;
   }
   if (d && screen.id === 'adapters' && port.adapters) {
-    return <AdapterPage key={d.row?.[0] ?? 'create'} port={port.adapters} id={d.row?.[0]}
+    return <AdapterPage key={d.row?.[0] ?? 'create'} port={port.adapters} syncItem={syncItem} id={d.row?.[0]}
       canCreate={!!props.permissions?.can('adapters','edit')} guard={props.onGuard} leave={props.requestLeave}
       close={(message, denied) => {close(); if (message) {update({message: denied ? '' : message}); void load().then(() => {if (denied) update({error: message});});}}}/>;
   }
@@ -119,7 +137,7 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
       guard={props.onGuard} leave={props.requestLeave} close={() => {close(); void load();}}/>;
   }
   if (d && screen.id === 'apis' && port.trades) {
-    return <TradeCandidatePage key={d.row?.[0] ?? 'create'} port={port.trades} id={d.row?.[0]}
+    return <TradeCandidatePage key={d.row?.[0] ?? 'create'} port={port.trades} syncItem={syncItem} id={d.row?.[0]}
       can={action => !!props.permissions?.can('apis', action)} guard={props.onGuard} leave={props.requestLeave}
       close={(message, denied) => {close(); if (message) {update({message: denied ? '' : message}); void load().then(() => {if (denied) update({error: message});});}}}/>;
   }

@@ -1,3 +1,4 @@
+import {screens} from '../src/app/router/catalog';
 import {formatTimestamp} from '../src/shared/ui/timestamp-display';
 import type {InstanceSettingsPort,InstanceStatus} from '../src/shared/api/contracts/instance-settings';
 
@@ -26,7 +27,9 @@ export function instanceStore(rows:()=>string[][],operating:()=>number,session:(
           heartbeat:r===offline?undefined:stamp()},
         evidence:{generation:target,boot:'1',digest:'검토용 '+target},
         application:has('deployment-history:view')?application(name):undefined,
-        allowed:has('instances:operate'),blocked:r===offline?'연결을 복구하고 기동 상태를 다시 확인하세요.':undefined,
+        domains:!admin && r!==offline && generation===target && has('instances:resync')
+          ? screens.filter(s=>has(s.id+':view') && has(s.id+':sync')).map(s=>({menu:s.id,name:s.title})) : [],
+        allowed:has('instances:operate'),resyncAllowed:has('instances:resync'),blocked:r===offline?'연결을 복구하고 기동 상태를 다시 확인하세요.':undefined,
         membershipBlock:r!==offline?'연결이 살아 있는 서버는 관리 대상에서 제외할 수 없습니다.':undefined
       };
     },
@@ -36,9 +39,10 @@ export function instanceStore(rows:()=>string[][],operating:()=>number,session:(
         throw Error('철거 확인과 권한을 확인하세요.');
       managed=!managed;
     },
-    async reload(detail,reason) {
+    async reload(detail,reason,_id,menu) {
+      if (menu && (!detail.domains.some(d=>d.menu===menu) || !has(menu+':sync') || !has(menu+':view'))) throw Error('기능별 권한을 확인하세요.');
       const r=checked(detail.row.name);
-      if (!has('instances:operate') || r===offline || r[6]==='관리 전용' || !reason.trim() || r[3]!==String(detail.row.generation) || operating()!==detail.row.target)
+      if (!has('instances:resync') || r===offline || r[6]==='관리 전용' || !reason.trim() || r[3]!==String(detail.row.generation) || operating()!==detail.row.target)
         throw Error('재적재 대상과 권한을 확인하세요.');
       r[3]=String(operating());
       r[4]='일치';

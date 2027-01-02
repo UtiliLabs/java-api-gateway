@@ -1,5 +1,6 @@
 package io.utililabs.jag.bootstrap.node;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.adapter.AdapterDocument;
 import io.utililabs.jag.adapter.HttpClientChannel;
 import io.utililabs.jag.apicatalog.TradeDocument;
@@ -17,22 +18,22 @@ import org.springframework.context.annotation.Configuration;
 @org.springframework.context.annotation.Import(io.utililabs.jag.oauth.PolicyConfiguration.class)
 class HttpPlanConfiguration {
     @Bean
-    ConfigurationType<AdapterDocument> adapterDocumentType() {
+    ConfigurationType<@NonNull AdapterDocument> adapterDocumentType() {
         return AdapterDocument.TYPE;
     }
 
     @Bean
-    ConfigurationType<TradeDocument> tradeDocumentType() {
+    ConfigurationType<@NonNull TradeDocument> tradeDocumentType() {
         return TradeDocument.TYPE;
     }
 
     @Bean
-    ConfigurationType<ClientDocument> clientDocumentType() {
+    ConfigurationType<@NonNull ClientDocument> clientDocumentType() {
         return ClientDocument.TYPE;
     }
 
     @Bean
-    ConfigurationType<CertificateDocument> certificateDocumentType() {
+    ConfigurationType<@NonNull CertificateDocument> certificateDocumentType() {
         return CertificateDocument.TYPE;
     }
 

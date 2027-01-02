@@ -11,7 +11,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 import io.utililabs.jag.shared.SafeFailure;
 
@@ -20,10 +19,6 @@ import io.utililabs.jag.shared.SafeFailure;
  * DB와 화면을 모르며 바뀌지 않는다. 같은 규칙으로 사전 검증과 저장을 처리한다.
  */
 final class MenuTree {
-    /** 숨기거나 옮기면 아무도 권한과 메뉴를 되돌릴 수 없게 되는 화면이다. */
-    private static final Set<String> ESSENTIAL = Set.of("admin-accounts", "role-groups", "menu-management");
-    /** 설치할 때 만든 최상위 중 쓰지 않으면 숨겨도 되는 화면이다. */
-    private static final Set<String> OPTIONAL_TOP = Set.of("statistics");
     private static final int MAX_CHILDREN = 99;
     private final List<MenuNode> nodes;
 
@@ -38,7 +33,7 @@ final class MenuTree {
     /** 누가 어떤 메뉴를 바꿔도 달라지는 값이다. 화면이 본 트리와 저장된 트리가 같은지 비교한다. 브라우저가 정확히 다루는 48비트다. */
     long version() {
         var text = new StringBuilder();
-        nodes.stream().sorted(Comparator.comparing(MenuNode::id))
+        nodes.stream().sorted(Comparator.comparing(element -> element.id()))
                 .forEach(node -> text.append(node.id()).append(':').append(node.revision()).append('\n'));
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(text.toString().getBytes(StandardCharsets.UTF_8));
@@ -50,13 +45,8 @@ final class MenuTree {
 
     /** 이동·숨김·삭제를 막는 메뉴인지 판단한다. 필수 화면과 그 상위 그룹, 설치할 때 만든 최상위가 해당한다. */
     boolean locked(MenuNode node) {
-        if (node.custom()) {
-            return false;
-        }
-        if (node.root()) {
-            return !OPTIONAL_TOP.contains(Objects.toString(node.route(), ""));
-        }
-        return ESSENTIAL.contains(Objects.toString(node.route(), ""))
+        // 자식 중 보호 화면이 있으면 관리자가 만든 상위 그룹도 숨길 수 없다.
+        return node.protectedMenu()
                 || nodes.stream().anyMatch(child -> node.id().equals(child.parent()) && !child.root() && locked(child));
     }
 
@@ -69,7 +59,7 @@ final class MenuTree {
 
     private void walk(String parent, List<MenuNode> shown) {
         nodes.stream().filter(node -> parent == null ? node.root() : parent.equals(node.parent()))
-                .filter(MenuNode::visible).sorted(Comparator.comparingInt(MenuNode::order).thenComparing(MenuNode::id))
+                .filter(element -> element.visible()).sorted(Comparator.comparingInt((MenuNode element) -> element.order()).thenComparing(element -> element.id()))
                 .forEach(node -> {
                     shown.add(node);
                     if (node.group()) {
@@ -94,7 +84,7 @@ final class MenuTree {
         group(fields.parent());
         String id = next(fields.parent(), null);
         var next = new ArrayList<>(nodes);
-        next.add(new MenuNode(id, fields.parent(), fields.name(), fields.order(), fields.visible(), null, true, 1));
+        next.add(new MenuNode(id, fields.parent(), fields.name(), fields.order(), fields.visible(), null, true, 1, false, false, null));
         return new Change(new MenuTree(next), id, Map.of());
     }
 
@@ -180,7 +170,7 @@ final class MenuTree {
     private String next(String parent, String moving) {
         String prefix = parent == null ? "M" : parent + "-";
         int last = nodes.stream().filter(node -> Objects.equals(node.parent(), parent) && !node.id().equals(moving))
-                .map(MenuNode::id).filter(id -> id.startsWith(prefix)).map(id -> id.substring(prefix.length()))
+                .map(element -> element.id()).filter(id -> id.startsWith(prefix)).map(id -> id.substring(prefix.length()))
                 .filter(number -> number.matches("[0-9]{2}")).mapToInt(Integer::parseInt).max().orElse(0);
         if (last >= MAX_CHILDREN) {
             throw refused("같은 상위 메뉴에는 " + MAX_CHILDREN + "개까지 둘 수 있습니다.");
@@ -193,7 +183,8 @@ final class MenuTree {
         var names = new HashSet<String>();
         var orders = new HashSet<String>();
         for (MenuNode node : nodes) {
-            if (!node.unplaced() && depth(node) > (node.group() ? 2 : 3)) {
+            if (node.unplaced()) continue;
+            if (depth(node) > (node.group() ? 2 : 3)) {
                 throw refused("탐색 그룹은 2단계, 업무 화면은 3단계까지만 둘 수 있습니다.");
             }
             if (!names.add(node.parent() + "\n" + node.name())) {

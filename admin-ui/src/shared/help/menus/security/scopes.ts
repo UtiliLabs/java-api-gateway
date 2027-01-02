@@ -8,9 +8,9 @@ export const scopesHelp: ScreenHelp = {
   purpose: 'Client가 호출할 수 있는 거래 묶음(권한 범위)을 정합니다.',
   features: [
     ['＋ 신규 등록', 'Scope ID·인증 서버·허용 거래를 고릅니다. 인증 서버는 등록 후 바꿀 수 없습니다.'],
-    ['사용 중지 · 삭제', 'Client가 쓰는 Scope는 중지할 수 없습니다. ' + deleteTip]
+    ['사용 중지 · 삭제', '거래나 Client가 쓰는 Scope는 중지할 수 없습니다. ' + deleteTip]
   ],
-  before: [{route: 'apis', what: '허용할 거래 등록'}, {route: 'auth-policies', what: '인증 서버 등록'}],
-  after: [{route: 'clients', what: 'Client에 Scope 부여'}, syncAfter],
-  tips: [lifecycleTip, '허용 거래가 0건인 Scope로는 어떤 거래도 호출할 수 없습니다.']
+  before: [{route: 'auth-policies', what: '인증 서버 등록'}],
+  after: [syncAfter, {route: 'apis', what: 'Scope를 선택해 거래 등록·승인·적용'}, {route: 'clients', what: 'Client에 Scope 부여'}],
+  tips: [lifecycleTip, '처음에는 허용 거래 없이 Scope를 사용으로 저장하고 적용합니다. 거래 적용 후 허용 거래를 추가하고 영향 거래를 다시 승인·적용하세요. 허용 거래가 없으면 호출할 수 없습니다.']
 };

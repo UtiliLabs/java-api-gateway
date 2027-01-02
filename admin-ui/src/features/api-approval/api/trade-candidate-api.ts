@@ -23,7 +23,9 @@ export const tradeList: ListSource<Row> = {
 /** 작성·신청은 한 번에 저장할 수 있지만 승인을 적용으로 해석하지 않는다. */
 export function tradeCandidateApi(http: AdminHttp): TradePort {
   return {
+    approval: () => http.get('apis/options/approval'),
     read: code => http.get(route`apis/${code}`),
+    scopes: keyword => http.get('apis/options/scopes', new URLSearchParams({keyword})),
     channels: keyword => http.get('apis/options/channels', new URLSearchParams({keyword})),
     preview: item => {
       if (!item.approval || !item.digest) throw new Error('승인 정보를 다시 확인하세요.');
@@ -41,7 +43,7 @@ export function tradeCandidateApi(http: AdminHttp): TradePort {
       if (action === '적용') {
         if (!item?.approval || !item.digest || !preview) throw new Error('적용 대상을 다시 확인하세요.');
         result = await http.send<TradeResult>('POST', route`approvals/${item.approval}/apply`,
-          {digest: item.digest, versions: preview.versions, reason});
+          {digest: item.digest, versions: preview.versions, policyChanged: preview.policyChanged, reason});
       } else if (action === '신청' || action === '즉시 승인') {
         result = await http.send<TradeResult>('POST', route`apis/${code}/submit`, {reason, immediate: action === '즉시 승인'}, options);
       } else {

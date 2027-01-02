@@ -32,6 +32,7 @@ export interface ApprovalEvent {
   readonly comment?: string;
 }
 export interface ApprovalRequestView {
+  menu?:string;
   /** 묶음은 모든 항목을 하나의 승인으로 결정한다. */
   members?: {menu: string; code: string; revision: number; before: unknown; document: unknown}[];
   readonly id: string;

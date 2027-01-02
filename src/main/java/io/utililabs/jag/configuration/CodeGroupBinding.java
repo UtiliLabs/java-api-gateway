@@ -18,6 +18,6 @@ public record CodeGroupBinding(String group, Set<String> codes) {
 
     /** 열거형의 상수 이름이 그대로 코드인 그룹이다. */
     public static CodeGroupBinding of(String group, Class<? extends Enum<?>> type) {
-        return new CodeGroupBinding(group, Arrays.stream(type.getEnumConstants()).map(Enum::name).collect(Collectors.toSet()));
+        return new CodeGroupBinding(group, Arrays.stream(type.getEnumConstants()).map(value -> java.util.Objects.requireNonNull(value).name()).collect(Collectors.toSet()));
     }
 }

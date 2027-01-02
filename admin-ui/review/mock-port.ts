@@ -5,7 +5,7 @@ import {isProtocol} from './messaging-model';
 import {auditFor} from './audit-fixture';
 import {createTablePreferenceStore} from './table-preference-store';
 import {deploymentExamples, deploymentMeta} from './deployment-fixture';
-import {latestAppliedVersion, retryBlocked} from '../src/features/deployment-history/model/deployment-display';
+import {latestAppliedVersion} from '../src/features/deployment-history/model/deployment-display';
 import type {DeploymentEvidence} from '../src/features/deployment-history/model/deployment-display';
 import {allModules} from '../src/shared/config/feature-modules';
 import {screen as screenOf} from '../src/app/router/catalog';
@@ -22,7 +22,6 @@ import {historyContext} from './history-periods';
 import {createMenuStore} from './menu-store';
 import {UiPort, Row} from '../src/shared/api/ui-port';
 import {fixtures} from './fixtures';
-import {candidatesReady} from './design-model';
 import {createApprovalStore} from './approval-store';
 import {createWorkStore} from './work-store';
 import {createDetailReader} from './detail-store';
@@ -71,18 +70,6 @@ export function createReviewPort(): UiPort {
       row[8] = enabled && row[7] !== '운영' && acknowledged.includes(row[0]) ? '허용' : '차단';
     }
   };
-  // 변경 처리 흐름 띠(04 U85): 설정 후보 단계 + 거래 신청 승인 대기 + 최근 적용 실패를 한 원천에서 센다.
-  reviewEvents.flowCounts = () => {
-    const cands = Object.values(reviewEvents.workbookItems?.() || {}).map(i => i.candidate).filter(Boolean);
-    const history = rows['deployment-history'];
-    return {
-      save: cands.filter(c => c!.stage === '저장').length,
-      approve: cands.filter(c => c!.stage === '승인 대기').length + rows.approvals.filter(r => r[8] === '승인 대기').length,
-      apply: cands.filter(c => candidatesReady(c)).length,
-      // 조치가 필요한 실패만 센다: 현재 운영 버전에서 재적용할 수 있는 적용(지난 버전 실패는 최신 적용이 대체했다).
-      failed: history.filter(r => !retryBlocked(r, history)).length
-    };
-  };
   // 로그인한 검토 계정(admin·ops01·dev01 등 사용 상태 계정). 권한은 그 계정의 권한 그룹 설정에서 매번 계산한다(04 U52).
   const signed = createSessionStore({
     accounts: () => accounts,
@@ -107,6 +94,8 @@ export function createReviewPort(): UiPort {
   };
   const has = (k: string) => keys().includes(k);
 
+  reviewEvents.canSync=(menu,code)=>perms.permits(menu,'view',code) && perms.permits(menu,'sync',code);
+  reviewEvents.approvalFor = perms.approvalFor;
   reviewEvents.choices = perms.currentChoices;
   reviewEvents.confirmChannel = value => has('adapters:operate') && signed.confirms(value);
   reviewEvents.verifyControl = value => has('instances:operate') && signed.confirms(value);
@@ -336,10 +325,6 @@ export function createReviewPort(): UiPort {
     async historyContext(screen) {
       assertSession();
       return historyContext(screen, rows);
-    },
-    async changeFlow() {
-      assertSession();
-      return reviewEvents.flowCounts?.() || {};
     },
     async readDeploymentEvidence() {
       assertSession();

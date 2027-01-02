@@ -1,5 +1,7 @@
 package io.utililabs.jag.configuration;
 
+import static java.util.Objects.requireNonNull;
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.audit.AdministrationAudit;
 import io.utililabs.jag.audit.AuditAction;
 import io.utililabs.jag.audit.AuditEntry;
@@ -23,7 +25,7 @@ public final class TrialDrafts {
     private final Map<Key, ConfigurationItem<?>> saved = new HashMap<>();
 
     /** 설치 표시와 같은 연결을 요구한다. 운영 설치와 독립 실행은 거절한다. */
-    public TrialDrafts(DataSource source, DeploymentEnvironment env, Collection<ConfigurationType<?>> types) {
+    public TrialDrafts(@NonNull DataSource source, DeploymentEnvironment env, Collection<ConfigurationType<?>> types) {
         if (env == null || env == DeploymentEnvironment.PROD || !TransactionSynchronizationManager.hasResource(source)) {
             throw new IllegalStateException("비운영 설치 트랜잭션이 필요합니다.");
         }
@@ -43,7 +45,7 @@ public final class TrialDrafts {
         var id = revisions.register(environment, type.kind(), code, null).orElseThrow(
                 () -> new IllegalStateException("시험용 설정 ID가 중복됩니다."));
         var item = revisions.append(type, id, code, 1, document, null, VersionState.DRAFT, null);
-        for (var link : document.links()) {
+        for (var link : requireNonNull(document).links()) {
             var target = saved.get(new Key(link.kind(), link.code()));
             if (target == null) throw new IllegalArgumentException("시험용 참조 대상이 없습니다.");
             revisions.link(item.version(), link, target.id(), target.version());

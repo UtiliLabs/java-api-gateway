@@ -22,8 +22,7 @@ final class RelatedRows extends WorkbookRows {
                 var type=template.typeFor(row);
                 if (!type.menu().equals(template.type().menu()) || type.approval()!=template.type().approval()
                         || type.document()!=template.type().document()) throw SafeFailure.forbidden();
-                var id = row.required("id");
-                ConfigurationCode.require(id);
+                var id = template.storageCode(row);
                 var latest = reader.latest(actor.environment(),type,id).orElse(null);
                 var object = latest==null ? null : latest.id();
                 for (var action : List.of(":view",":import",":edit")) actor.requireObject(type.menu()+action,object);
@@ -31,7 +30,7 @@ final class RelatedRows extends WorkbookRows {
                 if (edit && (latest==null || !Long.toString(latest.revision()).equals(row.get("revision"))))
                     throw row.error("revision","기준 번호가 다릅니다. 최신 양식을 내려받으세요.");
                 if (!edit && latest!=null) throw row.error("id","이미 등록된 ID입니다.");
-                var document = WorkbookPatch.apply(template,row,form.children().get(id),latest);
+                var document = WorkbookPatch.apply(template,row,form.children().get(template.parentKey(row)),latest);
                 if (latest!=null) revisions.put(id,latest.revision());
                 locations.put(id,row.number());
                 inputs.add(new ConfigurationBatch.Input(type.kind(),id,type.schema(),
@@ -100,10 +99,10 @@ final class RelatedRows extends WorkbookRows {
     /** 비교는 표시 문자열이 아닌 복합 키로 한다. 열 위치·시트 이름이 달라져도 같은 템플릿 정의를 사용한다. */
     private static Map<List<String>,List<String>> indexed(Tab tab,List<List<String>> rows) {
         var result = new LinkedHashMap<List<String>,List<String>>();
-        var columns=tab.columns().stream().map(Column::key).toList();
+        var columns=tab.columns().stream().map(column -> column.key()).toList();
         var indices=tab.comparisonKeys().stream().map(columns::indexOf).toList();
         for (var line:rows) {
-            var key=indices.stream().map(line::get).toList();
+            var key=indices.stream().map(index -> line.get(index)).toList();
             if (result.putIfAbsent(key,line)!=null) throw CatalogForm.invalid(tab.name()+" 시트의 중복 행을 확인하세요.");
         }
         return result;

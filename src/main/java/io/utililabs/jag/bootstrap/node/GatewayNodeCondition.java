@@ -1,5 +1,6 @@
 package io.utililabs.jag.bootstrap.node;
 
+import org.jspecify.annotations.NonNull;
 import org.springframework.context.annotation.Condition;
 import org.springframework.context.annotation.ConditionContext;
 import org.springframework.core.type.AnnotatedTypeMetadata;
@@ -8,7 +9,7 @@ import org.springframework.core.type.AnnotatedTypeMetadata;
 public final class GatewayNodeCondition implements Condition {
     /** 역할 설정이 잘못되면 어느 쪽으로도 추측하지 않고 기동을 멈춘다. */
     @Override
-    public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
+    public boolean matches(@NonNull ConditionContext context, @NonNull AnnotatedTypeMetadata metadata) {
         return NodeRole.read(context.getEnvironment()).contains(NodeRole.GATEWAY);
     }
 }

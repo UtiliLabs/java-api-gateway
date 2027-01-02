@@ -1,7 +1,7 @@
 package io.utililabs.jag.configuration.workbook;
 
 import io.utililabs.jag.adapter.management.AdapterWorkbookTemplate;
-import io.utililabs.jag.approval.request.TradeWorkbookTemplate;
+import io.utililabs.jag.apicatalog.TradeWorkbookTemplate;
 import io.utililabs.jag.configuration.SettingsTemplate;
 import io.utililabs.jag.shared.ManagementActor;
 import io.utililabs.jag.shared.excel.ExcelInput;
@@ -19,16 +19,18 @@ class SettingsTemplateFileTest {
     @Test
     void emptyFormsKeepExamplesOutsideEditableRows() {
         for (SettingsTemplate<?> template:List.of(new TradeWorkbookTemplate(null),new AdapterWorkbookTemplate(null),
+                new io.utililabs.jag.oauth.internal.scope.ScopeWorkbookTemplate(null,null),
+                new io.utililabs.jag.oauth.internal.client.ClientWorkbookTemplate(null,null),
                 new io.utililabs.jag.oauth.internal.policy.PolicyWorkbookTemplate(null))) {
             var file=RelatedSheets.generate(template,false,actor,null,Map.of(),null,limits,limits.bytes(),(_,_)->{});
-            var names=template.tabs().stream().map(SettingsTemplate.Tab::name).collect(Collectors.toSet());
+            var names=template.tabs().stream().map(value -> value.name()).collect(Collectors.toSet());
             names.addAll(Set.of("META","GUIDE"));
             var sheets=ExcelInput.read(file.data(),names,limits);
             assertEquals(CatalogForm.NEW,CatalogForm.kind(sheets,template.type().menu(),actor.environment()));
             for (var tab:template.tabs()) {
                 var data=sheets.get(tab.name());
                 assertEquals(2,data.size());
-                assertEquals(RelatedSheets.fields(tab,false).stream().map(SettingsTemplate.Column::key).toList(),data.get(1));
+                assertEquals(RelatedSheets.fields(tab,false).stream().map(value -> value.key()).toList(),data.get(1));
                 for (var col:tab.columns())
                     assertTrue(sheets.get("GUIDE").values().stream().anyMatch(line->line.size()>1 &&
                             tab.name().equals(line.getFirst()) && col.key().equals(line.get(1))));

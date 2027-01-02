@@ -31,10 +31,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
         io.utililabs.jag.configuration.deployment.DeploymentRetry.class, RollbackService.class, io.utililabs.jag.configuration.deployment.DeploymentHistory.class, DeploymentController.class, CatalogImportRules.class})
 public class ConfigurationAdminConfiguration {
     @Bean
-    ConfigurationBatch configurationBatch(ConfigurationAuthority authority, ReleaseStore releases, ReleaseReader reader,
+    ConfigurationBatch configurationBatch(JdbcClient db, ConfigurationAuthority authority, ReleaseStore releases, ReleaseReader reader,
                                           RevisionStore revisions, DocumentCodec codec,
                                           java.util.List<ConfigurationImportRule<?>> rules) {
-        return new ConfigurationBatch(authority,releases,reader,revisions,codec,rules);
+        return new ConfigurationBatch(db,authority,releases,reader,revisions,codec,rules);
     }
 
     @Bean

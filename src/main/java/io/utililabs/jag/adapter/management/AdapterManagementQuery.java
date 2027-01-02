@@ -76,11 +76,11 @@ public final class AdapterManagementQuery implements ListReport<AdapterManagemen
     /** 승인된 표시 열만 파일로 보낸다. */
     @Override public List<ExcelTable.Column<Row>> columns(java.util.function.BiFunction<String,String,String> label) {
         return List.of(
-                column("Adapter ID",26,Row::code),
-                column("Adapter 이름",32,Row::name),
+                column("Adapter ID",26,row -> row.code()),
+                column("Adapter 이름",32,row -> row.name()),
                 column("통신 설정",30,r -> channels(r.servers(), r.clients())),
                 column("운영 상태",20,r -> label.apply("CHANNEL_STATE",r.health())),
-                column("통신 설정 ID",70,Row::keys));
+                column("통신 설정 ID",70,row -> row.keys()));
     }
 
     /** 행 권한은 검색과 상한보다 먼저 적용한다. */
@@ -97,7 +97,7 @@ public final class AdapterManagementQuery implements ListReport<AdapterManagemen
             case "CLIENT" -> "summary.clients>0";
             default -> throw SafeFailure.invalid("function","지원하는 통신 기능을 선택하세요.");
         }));
-        return query.pageOrExport(db,"o.object_code,v.document->>'name',summary.servers,summary.clients,summary.keys," + HEALTH,
+        return query.<Row>pageOrExport(db,"o.object_code,v.document->>'name',summary.servers,summary.clients,summary.keys," + HEALTH,
                 FROM,(r,_) -> new Row(r.getString(1),r.getString(2),r.getInt(3),r.getInt(4),r.getString(5),r.getString(6)),maximum);
     }
 

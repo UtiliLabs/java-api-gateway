@@ -1,5 +1,6 @@
 package io.utililabs.jag.gateway;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.adapter.HttpChannels;
 import io.utililabs.jag.apicatalog.TradeAccess;
 import io.utililabs.jag.configuration.ActiveConfiguration;
@@ -51,7 +52,7 @@ public class GatewayModuleConfiguration {
 
     @Bean
     FilterRegistrationBean<ExchangeCleanupFilter> exchangeCleanup(DefaultExchangeEngine engine) {
-        var registration = new FilterRegistrationBean<>(new ExchangeCleanupFilter(engine));
+        var registration = new FilterRegistrationBean<ExchangeCleanupFilter>(new ExchangeCleanupFilter(engine));
         registration.addUrlPatterns("/gateway/*");
         registration.setAsyncSupported(false);
         return registration;
@@ -73,8 +74,8 @@ public class GatewayModuleConfiguration {
     }
 
     @Bean
-    ProxyExchangeHandlerFunction proxyExchangeHandlerFunction(JagProxyExchange proxy,
-            ObjectProvider<RequestHttpHeadersFilter> requests, ObjectProvider<ResponseHttpHeadersFilter> responses) {
+    ProxyExchangeHandlerFunction proxyExchangeHandlerFunction(@NonNull JagProxyExchange proxy,
+            @NonNull ObjectProvider<RequestHttpHeadersFilter> requests, @NonNull ObjectProvider<ResponseHttpHeadersFilter> responses) {
         return new ProxyExchangeHandlerFunction(proxy, requests, responses);
     }
 }

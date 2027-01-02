@@ -48,7 +48,7 @@ public final class TransferService {
     /** 검색 결과는 선택 상한보다 하나 더 받아 추가 검색 필요 여부를 구분한다. */
     public List<Choice> choices(ConfigurationKind kind,String keyword) {
         return guard.readScoped(EDIT,actor -> source.choices(actor,kind,keyword,limits.read().items()).stream()
-                .map(row -> new Choice(row.key(),row.name(),row.revision())).toList());
+                .<Choice>map(row -> new Choice(row.key(),row.name(),row.revision())).toList());
     }
 
     /** 원본은 현재 환경에서만 가져온다. 패키지 번호를 받았어도 내려받기 권한은 유지되지 않는다. */

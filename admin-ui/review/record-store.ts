@@ -1,10 +1,11 @@
+import {manualRun} from '../src/app/router/menus/execution/manual-run';
 import {codeName} from '../src/shared/codes/built-in-codes';
 import {excelLimits} from './excel-limits';
 import {executionAct, executionRow, executionValues, importCalendar} from './execution-store';
 import {readWorkbook} from './xlsx-reader';
 import type {Row} from '../src/shared/api/ui-port';
 import {RecordPortError, type RecordPort, type RecordResult} from '../src/shared/api/record-port';
-import {recordSpecs} from '../src/app/router/record-specs';
+import {recordSpecs, targetSource} from '../src/app/router/record-specs';
 import {idError, idTaken} from '../src/shared/config/id-standards';
 import {Lists, Values, applyDerived, optionsOf, reasonMessage, validateValues, visibleFields} from '../src/shared/ui/forms/record-spec';
 import {recipientRows} from './notification-recipients';
@@ -21,7 +22,7 @@ import {clientScopes, tradeScope, tradesWhere} from './api-references';
  * 실제 권한·승인·암호화·외부 송신은 하지 않는다.
  */
 import {actionPermission, PermAction, permActions, permKey, permLabel} from '../src/app/router/permissions';
-import {approvalTarget, screen as screenOf} from '../src/app/router/catalog';
+import {approvalTarget, navOwner, screen as screenOf} from '../src/app/router/catalog';
 const screenTitle = (id: string) => screenOf(id).title;
 /** 명세 기반 메뉴의 표본 진행 중 변경 [메뉴, ID, 바뀌는 값]. design-model seedChanges의 변경 내용과 같아야 한다. */
 export const pendingSeeds: readonly (readonly [string, string, Values])[] = [
@@ -49,6 +50,10 @@ export function createRecordStore(
   };
   const extra = new Map<string, Values>();
   const revision = new Map<string, number>();
+  // 검토 환경 한 곳에서만 사용하는 개인 기본값이다. 거래 편집·엑셀·예약 저장소에는 넣지 않는다.
+  const defaults = new WeakMap<Row, Map<string, {version: number; values: Values}>>();
+  const appliedTrade = (screen: string, id: string) =>
+    Object.values(reviewEvents.workbookItems?.() || {}).find(i => i.route === screen && i.id === id);
   /** 적용 전 변경(변경 후보). 수정 양식은 이 값에서 이어 쓰고, 적용하면 목록 행을 바꾸고, 변경 취소하면 버린다. */
   const pending = new Map<string, {row: string[]; values: Values}>();
   /** 등록했지만 아직 적용하지 않은 항목. 현재 값이 없으므로 목록 행 자체가 후보다. */
@@ -57,6 +62,28 @@ export function createRecordStore(
   // 고정 표본은 모두 첫 기동이다. 운영 화면은 서버의 현재 기동 ID를 직접 사용한다.
   const deploymentTargets=()=>(rows().instances??[]).filter(r=>r[6]!=='관리 전용' && r[2]!=='장애');
   const lists = (): Lists => ({...rows(), 'deployment-targets':deploymentTargets().map(r=>[r[0],'1']), 'reprocess-policy': reviewEvents.choices?.().immediateApproval ? [['allowed']] : [], 'notification-recipients': recipientRows, 'management-environment': [['개발']]});
+  /** 상세와 실행 직전에 같은 적용본·실행 가능 사유·입력 설명을 읽는다. */
+  const actionLists = (screen?: string): Lists => {
+    if (screen === 'schedules') {
+      //  예약 대상과 수동 입력을 분리하고 미적용 신규 등록 행은 선택지에서도 제외한다.
+      const source = lists();
+      const applied = new Set(Object.values(reviewEvents.workbookItems?.() || {})
+        .filter(i => (i.route === 'apis' || i.route === 'jobs') && i.rev > 0 && i.enabled && !i.retired && !created.has(k(i.route, i.id)))
+        .map(i => k(i.route, i.id)));
+      const available = (route: string) => (source[route] || []).filter(row => applied.has(k(route, row[0])));
+      return {...source, apis: available('apis'), jobs: available('jobs')};
+    }
+    if (screen !== 'apis' && screen !== 'jobs') return lists();
+    const trades = Object.values(reviewEvents.workbookItems?.() || {}).filter(i => i.route === screen);
+    const values = trades.map(i => {
+      const row = rowOf(screen, i.id);
+      const reason = !i.rev || created.has(k(screen, i.id)) ? '거래를 먼저 적용하세요.'
+        : !i.enabled || i.retired ? '사용 중지된 거래입니다.' : '';
+      const schema = screen === 'jobs' && row ? valuesOf(screen, row).params : '';
+      return [i.id, String(i.rev), reason, schema ? '입력 항목 · ' + schema : ''];
+    });
+    return {...lists(), 'manual-trades': values};
+  };
   const table = (screen: string) => {
     const t = screen === 'notification-recipients' ? recipientRows : rows()[screen];
     if (!t) throw new RecordPortError(503, '이 메뉴는 등록·조치 API가 정의되지 않았습니다.');
@@ -132,6 +159,7 @@ export function createRecordStore(
       v.idpClientId ||= 'jag-gateway';
     }
     if (screen === 'scopes') {
+      v.description = r[6] ?? '';
       v.apis = tradesWhere(t => tradeScope(t) === r[0]).join(', ');
     }
     if (screen === 'notifications') v.group = r[3];
@@ -166,7 +194,7 @@ export function createRecordStore(
   };
   /** 목록 맨 끝 '적용 상태' 열을 고친다(적용 상태 열이 없는 메뉴는 그대로 둔다). */
   const mark = (screen: string, r: string[] | undefined, state: '변경 저장' | '적용 완료') => {
-    if (r && statusScreens.has(screen)) r[r.length - 1] = state;
+    if (r && statusScreens.has(screen)) r[screenOf(screen).columns.indexOf('적용 상태')] = state;
   };
   const rowOf = (screen: string, id: string) => (screen === 'notification-recipients' ? recipientRows : rows()[screen])?.find(x => x[0] === id);
   // 적용: 보관한 변경을 현재 값으로 옮긴다. 사용 여부·적용 상태 열은 이어서 bindAppliedStatus가 맞춘다.
@@ -199,10 +227,12 @@ export function createRecordStore(
     for (const f of s.form || []) if (f.column !== undefined && v[f.key] !== undefined) r[f.column] = v[f.key];
     if (screen === 'clients') {
       r[6] = before?.[6] || '미차단';
+      r[7] = '변경 저장';
       stageVirtualGrant(r, before, v.virtualUse === '허용');
     }
-    if (screen === 'clients') r[4] = v.ips.split('\n').map(x => x.trim()).filter(Boolean).join(', ');
+    if (screen === 'clients') r[4] = (v.ips ?? '').split('\n').map(x => x.trim()).filter(Boolean).join(', ');
     if (screen === 'scopes') {
+      r[6] = v.description || '';
       r[3] = String(v.apis ? v.apis.split(', ').length : 0);
       r[4] = v.enabled;
     }
@@ -280,9 +310,20 @@ export function createRecordStore(
     pending.set(k(screen, id), {row: toRow(screen, values, row), values});
   }
   return {
-    async lists() {
+    approvalFor(screen) {
+      const policy = reviewEvents.approvalFor?.(navOwner(screen));
+      const separateApply = approvalTarget(screen);
+      return {required: policy?.required ?? separateApply, instant: policy?.instant ?? false, separateApply};
+    },
+    actionDefaults(screen, id, action) {
+      if (action !== 'run-manual' || !can('apis:view') || !can('apis:execute')) return {};
+      const row = rowOf(screen, id);
+      const saved = row && defaults.get(row)?.get(user());
+      return saved && saved.version === appliedTrade(screen, id)?.rev ? {...saved.values} : {};
+    },
+    async lists(screen) {
       session();
-      return lists();
+      return actionLists(screen);
     },
     async ids(screen) {
       session();
@@ -307,8 +348,9 @@ export function createRecordStore(
       if (followUp === 'request') forbid(screen, 'request');
       // 즉시 승인은 승인 대상 메뉴에서 그 메뉴의 승인 권한이 있는 사람(관리자·운영자)만 쓴다(04 U102).
       if (followUp === 'instant') forbid(screen, 'approve');
-      // 관리 메뉴는 승인 단계가 없다: 저장하면 서버가 바로 반영한다(화면이 보낸 이어 처리 값은 쓰지 않는다).
-      if (!approvalTarget(screen)) followUp = spec(screen).approval ? 'request' : undefined;
+      const rule = reviewEvents.approvalFor?.(navOwner(screen));
+      if (followUp === 'instant' && !rule?.instant) throw new RecordPortError(403,'즉시 승인할 수 없습니다.');
+      if (!(rule?.required ?? approvalTarget(screen))) followUp = spec(screen).approval ? 'request' : undefined;
       const s = spec(screen);
       const creating = previous === null;
       const previousValues: Values = {};
@@ -318,8 +360,8 @@ export function createRecordStore(
       const first = Object.values(errors)[0];
       if (first) throw new RecordPortError(422, first);
       // 선택지 밖의 값(조작된 요청)은 서버가 거부한다.
-      const l = lists();
       const codes = await activeCodes();
+      const l = actionLists(screen);
       for (const f of s.form || [])
         if ((f.kind === 'select' || f.kind === 'multi') && values[f.key]) {
           const allowed = optionsOf(f, l, codes, values);
@@ -413,17 +455,37 @@ export function createRecordStore(
     },
     async act(screen, id, action, input, reason, password, files): Promise<RecordResult> {
       session();
-      const s = spec(screen);
-      const a = s.actions?.find(x => x.id === action);
+      const s = screen === 'apis' ? {actions: []} : spec(screen);
+      const a = screen === 'apis' && action === 'run-manual' ? manualRun(false) : s.actions?.find(x => x.id === action);
       if (!a) throw new RecordPortError(403, '허용되지 않은 조치입니다.');
+      forbid(screen, 'view');
       forbid(screen, actionPermission(screen, a));
+      if (action === 'year-upload') forbid(screen, 'edit');
       if (screen === 'api-requests' && action === 'delete-draft') {
         forbid('apis', 'edit');
         forbid('apis', 'delete-draft');
       }
       const r = find(screen, id);
       if (a.appliesTo && !a.appliesTo(r, valuesOf(screen, r))) throw new RecordPortError(422, '이 대상에는 해당하지 않는 조치입니다.');
-      const blocked = a.blockedBy?.(r, lists());
+      if (action === 'run-manual') {
+        const trade = appliedTrade(screen, id);
+        if (!trade?.rev || !trade.enabled || trade.retired || created.has(k(screen, id)))
+          throw new RecordPortError(409, '등록·적용된 사용 거래만 실행할 수 있습니다.');
+        const source = targetSource(lists(), id);
+        if (input.appliedVersion !== String(trade.rev) || source !== input.targetSource)
+          throw new RecordPortError(409, '거래 적용본이 바뀌었습니다. 상세를 다시 여세요.');
+        if (input.saveParams === 'Y' && source !== 'PROCESS' && source !== 'HTTP')
+          throw new RecordPortError(422, '이 거래에는 저장 가능한 파라미터가 없습니다.');
+      }
+      const available = actionLists(screen);
+      if (screen === 'schedules' && (action === 'run-now' || action === 'test-run')) {
+        const source = targetSource(available, r[2]);
+        const target = source === 'PROCESS' ? rowOf('jobs', r[2]) : undefined;
+        if (!source || created.has(k(screen, id))) throw new RecordPortError(409, '사용 중인 등록 거래와 적용된 예약을 확인하세요.');
+        if (target && valuesOf('jobs', target).approvalRun === 'Y')
+          throw new RecordPortError(409, '수동 실행 전 승인이 필요한 거래입니다. 실행하지 않았습니다.');
+      }
+      const blocked = a.blockedBy?.(r, available);
       if (blocked) throw new RecordPortError(409, blocked);
       if (a.reason !== false) {
         const m = reasonMessage(reason);
@@ -789,14 +851,23 @@ export function createRecordStore(
         return importCalendar(rows(), r, sheet, row => valuesOf('schedules', row));
       }
       // 거래 실행 관리(04 U69) 조치는 전용 처리기에 모은다(공통 저장소의 메뉴별 분기를 늘리지 않음).
-      const executed = executionAct(screen, action, r, input, rows(), user(), () => valuesOf(screen, r), row => valuesOf('schedules', row));
+      const saveManual = () => {
+        const trade = appliedTrade(screen, id);
+        if (!trade || String(trade.rev) !== input.appliedVersion) throw new RecordPortError(409, '적용 거래가 변경되었습니다.');
+        const byActor = defaults.get(r) ?? new Map();
+        const key = screen === 'jobs' ? 'params' : 'reqParams';
+        byActor.set(user(), {version: trade.rev, values: {[key]: input[key] || ''}});
+        defaults.set(r, byActor);
+      };
+      const executed = executionAct(screen, action, r, input, rows(), user(),
+        () => screen === 'apis' ? {} : valuesOf(screen, r), row => valuesOf('schedules', row), saveManual);
       if (executed) return executed;
       throw new RecordPortError(503, '이 조치는 아직 연결되지 않았습니다.');
     }
   };
 }
 /** 목록 맨 끝 열이 '적용 상태'인 승인 대상 메뉴(그 열이 없는 메뉴는 상세의 '변경 중인 내용'으로만 보인다). */
-const statusScreens = new Set(['scopes', 'auth-policies', 'communication-policies', 'notifications', 'notification-recipients', 'value-assignment', 'jobs', 'schedules', 'calendars']);
+const statusScreens = new Set(['clients', 'scopes', 'auth-policies', 'communication-policies', 'notifications', 'notification-recipients', 'value-assignment', 'jobs', 'schedules', 'calendars']);
 /** 적용 완료 이벤트를 목록에 반영한다: 바뀐 값, 사용 여부 열, 적용 상태 열. 삭제한 항목은 목록에서 뺀다. */
 export function bindAppliedStatus(rows: () => Record<string, string[][]>) {
   const handler = (route: string, id: string, enabled: boolean, next?: readonly string[], removed = false) => {
@@ -819,7 +890,7 @@ export function bindAppliedStatus(rows: () => Record<string, string[][]>) {
     if (route === 'clients') applyVirtualGrant(row);
     const use = screenOf(route).columns.indexOf('사용 여부');
     if (use > 0) row[use] = enabled ? '사용' : '미사용';
-    if (statusScreens.has(route)) row[row.length - 1] = '적용 완료';
+    if (statusScreens.has(route)) row[screenOf(route).columns.indexOf('적용 상태')] = '적용 완료';
   };
   reviewEvents.applied.add(handler);
   // 새 정책은 적용 전에도 목록에 보인다. 다시 저장하면 같은 행을 바꾼다.

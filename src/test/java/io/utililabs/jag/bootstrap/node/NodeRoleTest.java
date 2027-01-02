@@ -1,5 +1,6 @@
 package io.utililabs.jag.bootstrap.node;
 
+import static java.util.Objects.requireNonNull;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
@@ -13,11 +14,11 @@ class NodeRoleTest {
         var env = new MockEnvironment();
         assertEquals(Set.of(NodeRole.ADMIN, NodeRole.GATEWAY), NodeRole.read(env));
         for (var role : NodeRole.values()) {
-            assertEquals(Set.of(role), NodeRole.read(env.withProperty("jag.node.roles", role.name())));
+            assertEquals(Set.of(role), NodeRole.read(env.withProperty("jag.node.roles", requireNonNull(role.name()))));
         }
         for (var invalid : new String[] {"", "ADMIN,", "ADMIN,ADMIN", "UNKNOWN"}) {
             assertThrows(IllegalArgumentException.class,
-                    () -> NodeRole.read(env.withProperty("jag.node.roles", invalid)));
+                    () -> NodeRole.read(env.withProperty("jag.node.roles", requireNonNull(invalid))));
         }
     }
 

@@ -1,5 +1,5 @@
 /**
- * 운영·관리 메뉴 상세 읽기 모델(검토 대역): 인스턴스 · 서비스 통제 · 관리자 계정 · 권한 그룹 · 설정 이관 · 관리자 작업 이력.
+ * 운영·관리 메뉴 상세 읽기 모델(검토 대역): 인스턴스 · 서비스 통제 · 관리자 계정 · 권한 그룹 · 설정 이관 · 작업 이력.
  * 상태와 값만 보인다. 용어 설명·사용 순서는 화면 도움말(screen-help)이, 승인·적용 이력은 각 조회 메뉴가 맡는다.
  */
 import type {AccountSecurity} from '../src/features/admin-accounts/model/admin-account-contract';
@@ -194,7 +194,7 @@ export function roleGroupDetail(r: Row, d: Rows, v: Values): DetailView {
   };
 }
 
-/* ── 설정 이관 · 관리자 작업 이력 ─────────────────────────── */
+/* ── 설정 이관 · 작업 이력 ─────────────────────────── */
 
 export function transferDetail(r: Row): DetailView {
   const [id, from, to, at, state] = r;

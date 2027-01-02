@@ -13,7 +13,7 @@ import type {MenuPageState as State} from '../model/menu-page-state';
  * 현재 위치는 원래 값을 유지하고, 다른 위치는 앞뒤 메뉴 순서의 중간값(정수)을 사용한다.
  */
 const positions = (nodes: readonly MenuNode[], form: MenuFields): [string, number][] => {
-  const sib = childrenOf(nodes, form.parent).filter(n => n.id !== form.id);
+  const sib = childrenOf(nodes, form.parent || null).filter(n => n.id !== form.id);
   const out: [string, number][] = [];
   const mid = (a: number, b: number) => Math.floor((a + b) / 2);
   sib.forEach((n, k) => {
@@ -99,7 +99,6 @@ export function MenuEditor({state, focus, load, disabled, field, validate, cance
                     : form.id
               }
             />
-            <small className="fine">자동 부여 · 상위 메뉴 ID + 순번</small>
           </label>
           <label>
             메뉴 이름
@@ -125,6 +124,7 @@ export function MenuEditor({state, focus, load, disabled, field, validate, cance
           <label>
             상위 메뉴
             <select
+              required={e.kind === 'place' || row?.kind === 'screen'}
               aria-label="상위 메뉴"
               aria-required="true"
               value={form.parent}
@@ -133,11 +133,12 @@ export function MenuEditor({state, focus, load, disabled, field, validate, cance
             >
               {/* 탐색 그룹은 최상위(1단계)에도 둘 수 있다. 업무 화면은 그룹 아래에만 둔다. */}
               {(e.kind === 'create' || nodes.find(n => n.id === form.id)?.kind === 'group') && (
-                <option value="">최상위 (1단계 메뉴로 새로 만듦)</option>
+                <option value="">최상위 (1단계)</option>
               )}
+              {e.kind === 'place' && <option disabled value="">상위 메뉴 선택</option>}
               {groups
                 .filter(g =>
-                  e.kind === 'create' || nodes.find(n => n.id === form.id)?.kind === 'group' ? g.root : g.id !== form.id
+                  e.kind === 'create' || nodes.find(n => n.id === form.id)?.kind === 'group' ? g.root && g.id !== form.id : g.id !== form.id
                 )
                 .map(g => (
                   <option key={g.id} value={g.id}>
@@ -161,7 +162,6 @@ export function MenuEditor({state, focus, load, disabled, field, validate, cance
                 </option>
               ))}
             </select>
-            <small className="fine">같은 상위 메뉴 안에서의 순서</small>
           </label>
           <label>
             표시 여부
@@ -179,7 +179,7 @@ export function MenuEditor({state, focus, load, disabled, field, validate, cance
       {state.error && <Feedback kind="error">{state.error}</Feedback>}
       {uncertain && <button onClick={() => void load()}>최신 메뉴 다시 조회</button>}
       {preview && (
-        <Section title="검증 결과 미리보기" caption="설정에 문제가 없습니다. 아직 저장하지 않았습니다.">
+        <Section title="검증 결과 미리보기" caption="검증 완료 · 저장 전">
           {tree(preview)}
         </Section>
       )}

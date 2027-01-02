@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin;
 
+import io.utililabs.jag.shared.JdbcRows;
 import io.utililabs.jag.configuration.InstallationCheck;
 import io.utililabs.jag.configuration.InstallationFinding;
 import io.utililabs.jag.keymaterial.MfaProtection;
@@ -43,7 +44,7 @@ public final class AdminKeyInspection implements InstallationCheck {
                      WHERE v.cipher IS NOT NULL
                      ORDER BY v.field, substring(v.cipher FROM 1 FOR 4), u.user_id
                     """).query(row -> {
-                var owner = row.getObject("user_id", UUID.class);
+                var owner = JdbcRows.required(row, "user_id", UUID.class);
                 var field = row.getString("field");
                 var cipher = row.getBytes("cipher");
                 if ("MFA".equals(field)) mfa.requireReadable(owner, cipher);

@@ -254,7 +254,7 @@ Java 패키지 루트는 `io.utililabs.jag`다. 표의 경로는 바로 위 19�
 | 4.25 통신·비동기 관리 | `communication-policies` | policy.communication, asyncjob |
 | 4.26 사용자 관리 | `admin-accounts` | admin.identity |
 | 4.27 권한 그룹 관리 | `role-groups` | admin.rbac |
-| 4.28 관리자 작업 이력 | `admin-audit` | audit.admin |
+| 4.28 작업 이력 | `admin-audit` | audit.admin |
 | 4.29 승인 관리 | `approvals` | approval |
 | 4.30 설정 적용 이력 | `deployment-history` | configuration |
 | 4.31 설정 이관 | `config-transfer` | transfer |

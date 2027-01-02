@@ -166,7 +166,7 @@ public final class MyAccountService {
     /** 본인의 접속 세션을 최근 사용 순으로 읽는다. */
     public List<Connection> connections() {
         return guard.signedIn(actor -> sessions.live(actor.userId()).stream()
-                .map(live -> new Connection(live.id(), live.connectedAt(), live.lastActive(),
+                .<Connection>map(live -> new Connection(live.id(), live.connectedAt(), live.lastActive(),
                         live.id().equals(actor.sessionId()), live.device())).toList());
     }
 

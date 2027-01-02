@@ -22,6 +22,7 @@ plugins {
 
 group = 'io.utililabs'
 java {
+    // IDE와 명령행 모두 버전 카탈로그의 Java 25로 소스와 시험 코드를 컴파일한다.
     toolchain.languageVersion = JavaLanguageVersion.of(libs.versions.java.get())
 }
 

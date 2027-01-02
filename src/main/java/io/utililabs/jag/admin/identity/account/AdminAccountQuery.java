@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.identity.account;
 
+import io.utililabs.jag.shared.JdbcRows;
 import io.utililabs.jag.shared.excel.ListReport;
 import io.utililabs.jag.shared.excel.ExcelTable;
 import static io.utililabs.jag.shared.excel.ListReport.column;
@@ -26,7 +27,6 @@ import io.utililabs.jag.shared.ListSchema;
 import io.utililabs.jag.shared.ManagementActor;
 import io.utililabs.jag.shared.PageResult;
 import io.utililabs.jag.shared.RowRevision;
-import io.utililabs.jag.shared.SafeFailure;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -98,14 +98,14 @@ public final class AdminAccountQuery implements ListReport<AdminAccountQuery.Row
     /** 보고용 목록의 공개 열만 허용한다. */
     @Override public List<ExcelTable.Column<Row>> columns(java.util.function.BiFunction<String,String,String> label) {
         return List.of(
-                column("로그인 ID",25,Row::login),
+                column("로그인 ID",25,element -> element.login()),
                 column("직원명",24,r -> r.name()==null ? r.login() : r.name()),
                 column("권한 그룹",40,r -> r.group()==null ? null : (r.groupName()==null ? r.group() : r.groupName())+" ("+r.group()+")"),
                 column("계정 상태",19,r -> label.apply("ACCOUNT",r.state())),
                 column("최근 로그인",24,r -> ListReport.time(r.lastLogin())),
-                column("등록자",24,Row::createdBy),
+                column("등록자",24,element -> element.createdBy()),
                 column("등록일시",24,r -> ListReport.time(r.createdAt())),
-                column("수정자",24,Row::updatedBy),
+                column("수정자",24,element -> element.updatedBy()),
                 column("수정일시",24,r -> ListReport.time(r.updatedAt())));
     }
 
@@ -127,7 +127,7 @@ public final class AdminAccountQuery implements ListReport<AdminAccountQuery.Row
                 + STATE + " AS state, u.mfa_enabled, u.last_login_at, u.created_at, u.created_by, u.updated_at, u.updated_by",
                 SOURCE, (r,_) -> row(r,actor.userId()),maximum);
         var names = directory.labels(page.items().stream().flatMap(row -> Stream.of(row.creator(), row.editor()))
-                .filter(Objects::nonNull).collect(Collectors.toSet()));
+                .filter(Objects::nonNull).collect(Collectors.<UUID>toSet()));
         return page.map(row -> row.named(names));
     }
 
@@ -138,7 +138,7 @@ public final class AdminAccountQuery implements ListReport<AdminAccountQuery.Row
     }
 
     private Row row(ResultSet r, UUID viewer) throws SQLException {
-        UUID id = r.getObject("user_id", UUID.class);
+        UUID id = JdbcRows.required(r, "user_id", UUID.class);
         String login = r.getString("login_id");
         String name = readable(id, login, r.getBytes("employee_name_enc"));
         if (!id.equals(viewer)) name = io.utililabs.jag.admin.identity.PersonalMask.name(name);
@@ -159,26 +159,25 @@ public final class AdminAccountQuery implements ListReport<AdminAccountQuery.Row
     }
 
     private static Instant time(ResultSet r, String column) throws SQLException {
-        var value = r.getObject(column, OffsetDateTime.class);
+        var value = JdbcRows.value(r, column, OffsetDateTime.class);
         return value == null ? null : value.toInstant();
     }
 
     /** 계정 하나의 상태와 요청자가 할 수 있는 일을 읽는다. */
     public Detail find(ManagementActor actor, String login) {
-        var found = db.sql("SELECT u.*, g.role_code, g.name AS role_name, g.valid_from, g.valid_to, "
+        var found = JdbcRows.existing(db.sql("SELECT u.*, g.role_code, g.name AS role_name, g.valid_from, g.valid_to, "
                         + "u.locked_until > CURRENT_TIMESTAMP AS locked, "
                         + "COALESCE(u.password_expires_at <= CURRENT_TIMESTAMP, false) OR u.password_hash IS NULL AS must_change, "
                         + RowRevision.column("u") + " AS revision FROM " + SOURCE
                         + " WHERE u.login_id = :login AND u.state = 'ACTIVE'")
-                .param("env", environment).param("login", login).query((row, _) -> detail(row, actor.userId())).optional()
-                .orElseThrow(SafeFailure::missing);
+                .param("env", environment).param("login", login).query((row, _) -> detail(row, actor.userId())).optional());
         return found.judged(sessions.live(found.id()).size(), found.id().equals(actor.userId()),
                 authority.lastAdministrator(found.id()),
                 authority.covers(actor, found.id()) ? null : AdminAccountAuthority.BEYOND);
     }
 
     private Detail detail(ResultSet r, UUID viewer) throws SQLException {
-        UUID id = r.getObject("user_id", UUID.class);
+        UUID id = JdbcRows.required(r, "user_id", UUID.class);
         boolean own = id.equals(viewer);
         String employee = personal.open(Field.EMPLOYEE_NO, id, r.getBytes("employee_no_enc"));
         String email = personal.open(Field.EMAIL, id, r.getBytes("email_enc"));

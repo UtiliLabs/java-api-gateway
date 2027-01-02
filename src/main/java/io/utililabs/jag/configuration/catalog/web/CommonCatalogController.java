@@ -54,7 +54,7 @@ public class CommonCatalogController {
             var snapshot = active.current();
             var choices = new LinkedHashMap<String, List<Choice>>();
             snapshot.part(CodeBook.class).groups().forEach((group, found) -> choices.put(group, found.codes().stream()
-                    .filter(CodeBook.Code::enabled).map(code -> new Choice(code.code(), code.name())).toList()));
+                    .filter(value -> value.enabled()).<Choice>map(code -> new Choice(code.code(), code.name())).toList()));
             return new ActiveCatalog(snapshot.generation(), choices, snapshot.part(MessageBook.class).texts());
         });
     }

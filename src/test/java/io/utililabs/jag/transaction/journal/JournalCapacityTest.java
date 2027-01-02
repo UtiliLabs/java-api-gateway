@@ -25,7 +25,7 @@ class JournalCapacityTest {
             assertTrue(extra.admit());
             assertFalse(normal.admit());
         }
-        receipts.forEach(Reservation::close);
+        receipts.forEach(value -> value.close());
     }
 
     @Test

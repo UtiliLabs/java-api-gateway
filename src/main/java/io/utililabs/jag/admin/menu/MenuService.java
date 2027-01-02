@@ -47,8 +47,8 @@ public final class MenuService {
             var tree = menus.tree();
             RowRevision.require(tree.version(), version);
             var change = tree.apply(command);
-            var before = tree.nodes().stream().collect(Collectors.toMap(MenuNode::id, Function.identity()));
-            var after = change.tree().nodes().stream().collect(Collectors.toMap(MenuNode::id, Function.identity()));
+            var before = tree.nodes().stream().collect(Collectors.toMap(element -> element.id(), Function.identity()));
+            var after = change.tree().nodes().stream().collect(Collectors.toMap(element -> element.id(), Function.identity()));
             String origin = switch (command) {
                 case MenuCommand.Create _ -> null;
                 case MenuCommand.Edit edit -> edit.id();

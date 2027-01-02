@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.configuration.catalog.CatalogContributor;
 import io.utililabs.jag.configuration.catalog.MessageContributor;
 import io.utililabs.jag.configuration.catalog.MessageDocument;
@@ -23,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** 실제 실행 계정으로 묶음 저장 취소·변경 번호 충돌·대상 없는 저장과 재적용을 확인한다. */
 class ConfigurationAuthorityTest {
-    private static MessageDocument message(String text) {
+    private static @NonNull MessageDocument message(String text) {
         return new MessageDocument("점검 안내", text, true, false, List.of());
     }
 
@@ -33,13 +34,13 @@ class ConfigurationAuthorityTest {
             pg.install(false, false, () -> {});
             var db = pg.owner();
             var actor = new ManagementActor(db.sql("SELECT user_id FROM admin_user").query(UUID.class).single(),
-                    "admin", UUID.randomUUID(), "TEST", Set.of("common-messages:view","common-messages:edit"), UUID.randomUUID().toString());
+                    "admin", UUID.randomUUID(), "TEST", Set.of("common-messages:view","common-messages:edit","common-messages:sync"), UUID.randomUUID().toString());
             var codec = new DocumentCodec(List.of(CatalogContributor.CODES, MESSAGES));
             var reader = new ReleaseReader(db, codec);
             var releases = new ReleaseStore(db);
             var active = releases.active("TEST");
             var authority = new ConfigurationAuthority(new RevisionStore(db, codec), releases, reader,
-                    new SnapshotCompiler(List.of(new CatalogContributor(List.of()), new MessageContributor())),
+                    new SnapshotCompiler(List.<SnapshotContributor<?>>of(new CatalogContributor(List.of()), new MessageContributor())),
                     () -> ConfigurationSnapshot.EMPTY, new ActivationCoordinator(db, pg.transactions(), releases));
             String key = "CUSTOM.CHECK";
             var first = ConfigurationChange.create(MESSAGES, key, message("점검 중입니다."));
@@ -77,7 +78,7 @@ class ConfigurationAuthorityTest {
                     sql.sql("DELETE FROM config_reference WHERE false").update()));
             var saved = reader.latest("TEST", MESSAGES, key).orElseThrow();
             assertEquals(1L, saved.revision());
-            var retry = ConfigurationChange.edit(MESSAGES, key, 1, first.document());
+            var retry = ConfigurationChange.edit(MESSAGES, key, 1, first.requiredDocument());
             pg.runtime(_ -> authority.apply(actor, null, List.of(retry)));
             assertEquals(saved.version(), reader.latest("TEST", MESSAGES, key).orElseThrow().version());
             var edit = ConfigurationChange.edit(MESSAGES, key, 1, message("점검을 마쳤습니다."));

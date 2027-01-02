@@ -1,5 +1,6 @@
 package io.utililabs.jag.audit.admin;
 
+import io.utililabs.jag.shared.JdbcRows;
 import io.utililabs.jag.shared.excel.ListReport;
 import io.utililabs.jag.shared.excel.ExcelTable;
 import static io.utililabs.jag.shared.excel.ListReport.column;
@@ -8,7 +9,6 @@ import io.utililabs.jag.shared.ListField;
 import io.utililabs.jag.shared.ListSchema;
 import io.utililabs.jag.shared.ManagementActor;
 import io.utililabs.jag.shared.PageResult;
-import io.utililabs.jag.shared.SafeFailure;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -22,7 +22,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * 관리자 작업 이력을 읽는다. 조회 기간은 필수이고 24시간을 넘을 수 없다.
+ * 작업 이력을 읽는다. 조회 기간은 필수이고 24시간을 넘을 수 없다.
  * 개인정보와 비밀은 기록할 때부터 들어 있지 않다. 삭제된 계정도 당시 행위자로 찾고 표시한다.
  */
 public final class AdminAuditQuery implements ListReport<AdminAuditQuery.Row> {
@@ -65,7 +65,7 @@ public final class AdminAuditQuery implements ListReport<AdminAuditQuery.Row> {
     @Override public String menu() { return "admin-audit"; }
 
     /** 한글 메뉴명을 보고서에 함께 표시한다. */
-    @Override public String title() { return "관리자 작업 이력"; }
+    @Override public String title() { return "작업 이력"; }
 
     /** 화면의 다운로드 사유 정책을 서버에서도 강제한다. */
     @Override public boolean reasonRequired() { return true; }
@@ -73,11 +73,11 @@ public final class AdminAuditQuery implements ListReport<AdminAuditQuery.Row> {
     /** 보고용 목록의 공개 열만 허용한다. */
     @Override public List<ExcelTable.Column<Row>> columns(java.util.function.BiFunction<String,String,String> label) {
         return List.of(
-                column("감사 ID",42,Row::id),
+                column("감사 ID",42,element -> element.id()),
                 column("발생일시",24,r -> ListReport.time(r.occurredAt())),
                 column("행위자",25,r -> r.actor()==null ? "시스템" : r.actor()),
                 column("행위",20,r -> label.apply("AUDIT_ACTION",r.action())),
-                column("대상 ID",40,Row::target),
+                column("대상 ID",40,element -> element.target()),
                 column("결과",20,r -> label.apply("AUDIT_RESULT",r.outcome())),
                 column("등록일시",24,r -> ListReport.time(r.storedAt())));
     }
@@ -91,16 +91,15 @@ public final class AdminAuditQuery implements ListReport<AdminAuditQuery.Row> {
         var query = LIST.read(request).and("e.environment = :env", "env", actor.environment())
                 .administrator("actor", "e.actor_id", "e.occurred_at", directory);
         var page = query.pageOrExport(db, COLUMNS, "audit_event e", AdminAuditQuery::row,maximum);
-        var names = directory.labels(page.items().stream().map(Row::actorId).filter(Objects::nonNull)
-                .collect(Collectors.toSet()));
+        var names = directory.labels(page.items().stream().map(element -> element.actorId()).filter(Objects::nonNull)
+                .collect(Collectors.<UUID>toSet()));
         return page.map(row -> row.named(names));
     }
 
     /** 기록 한 건을 변경 전후와 함께 읽는다. 다른 환경의 기록은 없는 것과 같게 처리한다. */
     public Row find(ManagementActor actor, UUID id) {
-        var row = db.sql("SELECT " + COLUMNS + " FROM audit_event e WHERE e.audit_id = :id AND e.environment = :env")
-                .param("id", id).param("env", actor.environment()).query(AdminAuditQuery::row).optional()
-                .orElseThrow(SafeFailure::missing);
+        var row = JdbcRows.existing(db.sql("SELECT " + COLUMNS + " FROM audit_event e WHERE e.audit_id = :id AND e.environment = :env")
+                .param("id", id).param("env", actor.environment()).query(AdminAuditQuery::row).optional());
         return row.actorId() == null ? row : row.named(directory.labels(List.of(row.actorId())));
     }
 
@@ -116,7 +115,7 @@ public final class AdminAuditQuery implements ListReport<AdminAuditQuery.Row> {
     }
 
     private static Instant instant(ResultSet r, String column) throws SQLException {
-        return r.getObject(column, OffsetDateTime.class).toInstant();
+        return JdbcRows.required(r, column, OffsetDateTime.class).toInstant();
     }
 
     /** 기록할 때 저장한 안전한 상세다. */

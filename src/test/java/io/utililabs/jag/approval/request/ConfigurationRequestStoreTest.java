@@ -31,7 +31,7 @@ class ConfigurationRequestStoreTest {
                 var code = "TRX-ABC-0001";
                 var object = revisions.register("TEST", TradeDocument.TYPE.kind(), code, uid).orElseThrow();
                 var document = new TradeDocument("승인 점검",true,
-                        List.of(new TradeDocument.ChannelRef("ADH-ABC-001","SRC")),
+                        List.<TradeDocument.ChannelRef>of(new TradeDocument.ChannelRef("ADH-ABC-001","SRC")),
                         new TradeDocument.ChannelRef("ADH-ABC-002","TGT"),"/example",Set.of("GET"),
                         null,TradeDocument.Transfer.GENERAL,1024,1024,1000);
                 var version = revisions.append(TradeDocument.TYPE,object,code,1,document,null,VersionState.SUBMITTED,uid);

@@ -1,5 +1,7 @@
 package io.utililabs.jag.admin.identity.mfa;
 
+import org.jspecify.annotations.Nullable;
+import static java.util.Objects.requireNonNull;
 import io.utililabs.jag.admin.session.AdminSessionService.Subject;
 import io.utililabs.jag.keymaterial.MfaProtection;
 import java.time.Instant;
@@ -110,7 +112,7 @@ public final class AdminMfaService {
                  WHERE user_id = :id
                 """).param("cipher", mfa.activate(pending, user, session)).param("step", step)
                 // JDBC가 byte[][]를 단일 바이너리나 2차원 숫자 배열로 추론하지 않도록 원소 타입을 지정한다.
-                .param("hashes", new SqlArrayValue("bytea", (Object[]) hashes)).param("id", user).update();
+                .param("hashes", new SqlArrayValue("bytea", requireNonNull((@Nullable Object[]) hashes))).param("id", user).update();
         return codes;
     }
 

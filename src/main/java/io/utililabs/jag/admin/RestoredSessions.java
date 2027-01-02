@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin;
 
+import static java.util.Objects.requireNonNull;
 import javax.sql.DataSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -12,7 +13,7 @@ public final class RestoredSessions {
 
     /** 복구 트랜잭션과 같은 연결 원천을 받는다. */
     public RestoredSessions(DataSource installation) {
-        db = JdbcClient.create(installation);
+        db = JdbcClient.create(requireNonNull(installation));
     }
 
     /** 모든 세션과 쓰지 않은 링크를 끝낸다. 관리자는 다시 로그인한다. */

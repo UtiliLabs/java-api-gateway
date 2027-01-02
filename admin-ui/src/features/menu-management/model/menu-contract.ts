@@ -1,6 +1,6 @@
 import type {SearchField} from '../../../shared/ui/search/search-conditions';
 import type {RecordAuditMetadata} from '../../../shared/ui/tables/audit-columns';
-import {menuAudience} from '../../../shared/config/menu-policy';
+import {codeName} from '../../../shared/codes/built-in-codes';
 import {type MenuNode, type MenuSnapshot} from '../../../shared/api/contracts/menu';
 export {
   type MenuNode,
@@ -61,7 +61,7 @@ export const menuRows = (nodes: readonly MenuNode[]) => {
     String(depthOf(nodes, n)) + '단계',
     n.visible ? (n.protected ? '표시 (보호)' : '표시') : '숨김',
     // 사용 대상(04 U102): 업무 메뉴 = 일반 개발자·사용자, 관리 메뉴 = 관리자·운영자. 탐색 그룹은 대상이 없다.
-    n.route ? menuAudience(n.route) : '—'
+    n.route && n.audience ? codeName('MENU_AUDIENCE', n.audience) : '—'
   ]);
 };
 export const menuColumns = ['메뉴 ID', '메뉴 이름', '유형', '상위 메뉴', '단계', '표시 여부', '사용 대상'];

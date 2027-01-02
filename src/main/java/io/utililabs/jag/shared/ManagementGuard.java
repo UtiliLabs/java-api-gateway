@@ -48,4 +48,7 @@ public interface ManagementGuard {
      * password는 비교 후 지운다. 권한이 null이면 본인 계정 작업이며 로그인만 확인한다.
      */
     <T> T confirmed(String permission, char[] password, Function<ManagementActor, T> command);
+
+    /** 재인증 전과 쓰기 트랜잭션 안에서 객체 범위를 다시 읽는다. 대상별 판정은 같은 트랜잭션의 명령이 맡는다. */
+    <T> T confirmedObject(String permission, char[] password, Function<ManagementActor, T> command);
 }

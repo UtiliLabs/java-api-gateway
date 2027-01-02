@@ -79,7 +79,7 @@ export const internalRunBlock = (l: Lists, id: string): string => {
   if (!r) return '';
   const inbound = (r[4] || '').split(' / ').filter(Boolean);
   if (inbound.length && inbound.every(x => /기관 수신/.test(x)))
-    return `${id}은(는) 외부 기관 전용 수신 거래입니다(${inbound.join(', ')}). 상대 기관 Client 신원(인증서·서명)이 처리 조건이라 스케줄이 내부 실행할 수 없습니다. 내부 업무 수신 경로를 함께 등록하거나 상대 기관에 정해진 시각 호출을 요청하세요.`;
+    return `${id}은(는) 외부 기관 전용 수신 거래입니다(${inbound.join(', ')}). 상대 기관 Client 신원(인증서·서명)이 처리 조건이라 내부 실행할 수 없습니다. 내부 업무 수신 경로를 함께 등록하거나 상대 기관에 정해진 시각 호출을 요청하세요.`;
   return '';
 };
 /** 요청 값에 비밀을 그대로 적지 않게 한다: 인증·비밀번호·토큰 같은 이름은 {secret:SEC-…} 참조로만 받는다(04 U89). */

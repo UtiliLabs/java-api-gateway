@@ -1,5 +1,6 @@
 package io.utililabs.jag.apicatalog;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.apicatalog.routing.HttpPathTemplate;
 import io.utililabs.jag.configuration.ConfigurationDocument;
 import io.utililabs.jag.configuration.ConfigurationKind;
@@ -8,13 +9,23 @@ import io.utililabs.jag.configuration.ConfigurationType;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import io.utililabs.jag.configuration.ScopeReference;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 /** 승인되는 거래 한 버전의 수신·송신 계약이다. 실행 자원이나 호출자 자격을 문서에 넣지 않는다. */
 public record TradeDocument(String name, boolean enabled, List<ChannelRef> sources, ChannelRef target,
                             String inboundPath, Set<String> methods, String targetPath, Transfer transfer,
-                            long requestBytes, long responseBytes, int timeoutMillis) implements ConfigurationDocument {
+                            long requestBytes, long responseBytes, int timeoutMillis,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) ScopeReference requiredScope) implements ConfigurationDocument {
+    /** Scope가 없는 기존 거래는 직렬화 결과와 승인 해시를 유지한다. */
+    public TradeDocument(String name, boolean enabled, List<ChannelRef> sources, ChannelRef target,
+                         String inboundPath, Set<String> methods, String targetPath, Transfer transfer,
+                         long requestBytes, long responseBytes, int timeoutMillis) {
+        this(name,enabled,sources,target,inboundPath,methods,targetPath,transfer,requestBytes,responseBytes,timeoutMillis,null);
+    }
+
     /** 거래는 승인된 버전만 실행 스냅샷에 들어간다. */
-    public static final ConfigurationType<TradeDocument> TYPE =
+    public static final ConfigurationType<@NonNull TradeDocument> TYPE =
             new ConfigurationType<>(ConfigurationKind.TRADE, "apis", TradeDocument.class, 1, true, true);
 
     /** 업무 Adapter ID와 그 안에서 유지되는 통신 설정 키다. */
@@ -64,6 +75,7 @@ public record TradeDocument(String name, boolean enabled, List<ChannelRef> sourc
         var refs = new ArrayList<ConfigurationLink>();
         for (int i = 0; i < sources.size(); i++) refs.add(sources.get(i).link("SRC", Integer.toString(i)));
         refs.add(target.link("TGT", ""));
+        if (requiredScope!=null) refs.add(requiredScope.link());
         return List.copyOf(refs);
     }
 }

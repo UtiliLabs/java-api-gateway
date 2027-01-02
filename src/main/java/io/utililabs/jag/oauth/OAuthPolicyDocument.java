@@ -1,18 +1,18 @@
 package io.utililabs.jag.oauth;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.configuration.*;
-import java.net.URI;
 import java.util.*;
 
 /** 자체 인증 서버와 Access 발급 정책의 버전이다. 한 버전에 한 유형만 저장하며 비밀값을 받지 않는다. */
 public record OAuthPolicyDocument(String name,boolean enabled,Server server,Access access)
         implements ConfigurationDocument {
     /** 서로 다른 DB 종류를 같은 관리 메뉴에서 다룬다. */
-    public static final ConfigurationType<OAuthPolicyDocument> SERVER=type(ConfigurationKind.AUTH_SERVER);
+    public static final ConfigurationType<@NonNull OAuthPolicyDocument> SERVER=type(ConfigurationKind.AUTH_SERVER);
     /** 발급 정책은 서버별 기본값과 Client별 명시 참조를 공유한다. */
-    public static final ConfigurationType<OAuthPolicyDocument> TOKEN=type(ConfigurationKind.ACCESS_POLICY);
+    public static final ConfigurationType<@NonNull OAuthPolicyDocument> TOKEN=type(ConfigurationKind.ACCESS_POLICY);
 
-    private static ConfigurationType<OAuthPolicyDocument> type(ConfigurationKind kind) {
+    private static ConfigurationType<@NonNull OAuthPolicyDocument> type(@NonNull ConfigurationKind kind) {
         return new ConfigurationType<>(kind,"auth-policies",OAuthPolicyDocument.class,1,false,true);
     }
 
@@ -59,11 +59,7 @@ public record OAuthPolicyDocument(String name,boolean enabled,Server server,Acce
         /** 쿼리·프래그먼트·사용자 정보가 없는 HTTPS 발급 주체만 받는다. */
         public Server {
             if (failures==null || issuer==null) throw new IllegalArgumentException("issuer와 실패 제한을 입력하세요.");
-            var uri=URI.create(issuer);
-            if (issuer.length()>2048 || !"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost()==null
-                    || uri.getRawUserInfo()!=null || uri.getRawQuery()!=null || uri.getRawFragment()!=null
-                    || uri.getPort()==0 || uri.getPort()>65535 || uri.getRawAuthority().endsWith(":"))
-                throw new IllegalArgumentException("issuer는 HTTPS 주소로 입력하세요.");
+            OAuthAddress.requireIssuer(issuer);
             if (grants==null || grants.stream().anyMatch(Objects::isNull)) throw new IllegalArgumentException("선택 목록에 빈 항목이 있습니다.");
             grants=List.copyOf(grants);
             if (grants.isEmpty() || new HashSet<>(grants).size()!=grants.size()
@@ -81,7 +77,7 @@ public record OAuthPolicyDocument(String name,boolean enabled,Server server,Acce
             if (audiences==null || audiences.stream().anyMatch(Objects::isNull)) throw new IllegalArgumentException("선택 목록에 빈 항목이 있습니다.");
             audiences=List.copyOf(audiences);
             requireTime(seconds,skew);
-            if (format==null || (format==Format.JWT)!=(algorithm!=null) || audiences.isEmpty() || audiences.stream().anyMatch(String::isBlank)
+            if (format==null || (format==Format.JWT)!=(algorithm!=null) || audiences.isEmpty() || audiences.stream().anyMatch(text -> text.isBlank())
                     || audiences.size()!=new HashSet<>(audiences).size())
                 throw new IllegalArgumentException("형식·서명 알고리즘·유효 시간·시계 오차·Audience를 확인하세요.");
         }
@@ -93,13 +89,13 @@ public record OAuthPolicyDocument(String name,boolean enabled,Server server,Acce
     }
 
     /** 저장 유형은 업무 ID 접두사가 아닌 입력 영역으로 결정한다. */
-    public ConfigurationType<OAuthPolicyDocument> policyType() {
+    public ConfigurationType<@NonNull OAuthPolicyDocument> policyType() {
         return server==null?TOKEN:SERVER;
     }
 
     /** 키 원문 없이 설정 참조로만 연결한다. 역참조가 있으면 공통 엔진이 변경 영향을 추적한다. */
     @Override public List<ConfigurationLink> links() {
-        if (server==null) return access.audiences().stream().map(audience->
+        if (server==null) return access.audiences().stream().<ConfigurationLink>map(audience->
                 new ConfigurationLink("AUDIENCE",audience,ConfigurationKind.COMMON_CODE,"AUDIENCE",audience)).toList();
         var policy=ConfigurationLink.to("DEFAULT_ACCESS",ConfigurationKind.ACCESS_POLICY,server.defaultPolicy());
         return server.signingKey()==null?List.of(policy):List.of(policy,

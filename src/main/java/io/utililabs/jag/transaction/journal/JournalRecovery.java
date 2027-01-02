@@ -1,5 +1,6 @@
 package io.utililabs.jag.transaction.journal;
 
+import static java.util.Objects.requireNonNull;
 import io.utililabs.jag.configuration.LocalNode;
 import io.utililabs.jag.configuration.NodeIdentity;
 import io.utililabs.jag.configuration.NodeReadiness;
@@ -35,7 +36,7 @@ public final class JournalRecovery {
                            NamedParameterJdbcTemplate db, TransactionTemplate template) {
         this.db = db;
         this.scan = new JournalSequenceScan(db);
-        this.transaction = new TransactionTemplate(template.getTransactionManager());
+        this.transaction = new TransactionTemplate(java.util.Objects.requireNonNull(template.getTransactionManager()));
         this.transaction.setTimeout(10);
         this.broker = broker;
         this.node = node;
@@ -92,7 +93,7 @@ public final class JournalRecovery {
         }
         // 대조 오류가 적재 중단으로 번지지 않게 유휴 시간에만 한 쪽씩 확인한다.
         try {
-            var page = transaction.execute(_ -> scan.read(marked));
+            var page = java.util.Objects.requireNonNull(transaction.execute(_ -> scan.read(marked)));
             scan.advance(page);
             if (page.done()) next = System.nanoTime() + TimeUnit.HOURS.toNanos(1);
         } catch (org.springframework.dao.DataAccessException unavailable) {
@@ -103,8 +104,8 @@ public final class JournalRecovery {
 
     /** 현 소유권이 유지되는 동안 이전 회차에서 송신만 확정된 건을 제한된 묶음으로 격리한다. */
     int quarantine(NodeIdentity owner) {
-        return transaction.execute(_ -> {
-            var params = java.util.Map.of("node", owner.id(), "boot", owner.boot(), "generation", owner.generation());
+        return java.util.Objects.requireNonNull(transaction.execute(_ -> {
+            var params = requireNonNull(java.util.Map.of("node", owner.id(), "boot", owner.boot(), "generation", owner.generation()));
             var locked = db.queryForList("""
                     SELECT node_id FROM node_instance WHERE node_id=:node AND boot_id=:boot
                      AND boot_generation=:generation AND lease_until > clock_timestamp() FOR SHARE
@@ -134,7 +135,7 @@ public final class JournalRecovery {
                            completed_at=transaction_timestamp()
                      WHERE tx_id IN (SELECT tx_id FROM uncertain) AND completed_at IS NULL
                     """, params);
-        });
+        }));
     }
 
     private boolean empty(String address) {

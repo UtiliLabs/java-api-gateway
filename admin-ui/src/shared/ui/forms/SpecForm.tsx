@@ -1,5 +1,4 @@
 import * as React from 'react';
-import {approvalTarget} from '../../config/menu-policy';
 import {ConfirmDialog} from '../dialogs/ConfirmDialog';
 import {Feedback} from '../feedback/Feedback';
 import {RecordFrame} from '../pages/RecordFrame';
@@ -24,9 +23,10 @@ interface Props {
   onGuard: (dirty: boolean, saving: boolean) => void;
   requestLeave: (action: () => void) => void;
   /**
-   * 승인 대상 메뉴에서 저장과 함께 이어 처리할 단계(04 U54). 시스템 관리자는 즉시 승인, 그 밖의 신청 권한자는 승인 신청.
+   * 승인 대상 메뉴에서 저장과 함께 이어 처리할 단계(04 U54). 기능별 권한과 정책이 모두 허용할 때만 즉시 승인한다.
    * 권한 판정은 화면 조립부가 하고 서버가 저장 시 다시 확인한다.
    */
+  approval?: {required:boolean; instant:boolean; separateApply:boolean};
   followUp?: {mode: SaveFollowUp; label: string};
   /** 이미 진행 중인 변경을 이어서 고치는가. 저장하면 승인부터 다시 받는다고 알린다. */
   continuing?: boolean;
@@ -160,15 +160,18 @@ export class SpecForm extends React.Component<Props, State> {
     const subject = variant?.title || `${title.replace(/ 관리$/, '')} ${mode}`;
     // 수정은 어느 대상을 고치는지 제목에서 바로 보이게 ID를 붙인다(상세 제목과 같은 ID).
     const heading = intent === 'edit' ? `${subject} · ${this.props.source}` : subject;
+    const policy = this.props.approval;
+    const guidance = !policy ? '현재 결재 조건을 확인하세요.' : policy.required
+      ? '승인 후 적용해야 운영에 반영됩니다.' : policy.separateApply
+        ? '저장 후 동기화 권한에 따라 반영을 요청합니다.' : '저장하면 모든 인스턴스에 바로 반영됩니다.';
     const saveLabel = spec.approval ? '저장' : variant?.label || '저장';
     const follow = spec.approval ? this.props.followUp : undefined;
     const confirmLabel = this.state.follow && follow ? follow.label : saveLabel;
     // 반영 절차는 한 줄로만 알리고 자세한 설명은 [도움말]에 둔다(04 U49).
     const note = [
-      this.props.continuing ? (approvalTarget(this.props.screen) ? '진행 중인 변경을 이어서 고칩니다. 저장하면 승인부터 다시 받습니다.' : '진행 중인 변경을 이어서 고칩니다.') : '',
+      this.props.continuing ? '진행 중인 변경을 이어서 고칩니다.' : '',
       spec.description,
-      // 04 U102: 승인 대상 메뉴만 승인 후 반영. 관리 메뉴는 저장하면 바로 반영된다.
-      spec.approval && !this.props.continuing ? (approvalTarget(this.props.screen) ? '저장한 뒤 승인·적용해야 운영에 반영됩니다.' : '저장하면 모든 인스턴스에 바로 반영됩니다.') : ''
+      spec.approval ? guidance : ''
     ]
       .filter(Boolean)
       .join(' ');
@@ -190,8 +193,8 @@ export class SpecForm extends React.Component<Props, State> {
               취소
             </button>
             <div className="grow" />
-            <button
-              className={variant?.danger ? 'danger' : follow ? undefined : 'primary'}
+            {!follow && (!spec.approval || policy?.required===false) && <button
+              className={variant?.danger ? 'danger' : 'primary'}
               type="submit"
               form="spec-form"
               onClick={() => this.setState({follow: undefined})}
@@ -199,12 +202,12 @@ export class SpecForm extends React.Component<Props, State> {
               title={intent === 'edit' && !this.state.dirty ? '변경한 내용이 없습니다.' : undefined}
             >
               {saveLabel}
-            </button>
+            </button>}
             {follow && (
               <button
                 className="primary"
                 disabled={!values || busy || (intent === 'edit' && !this.state.dirty)}
-                title={follow.mode === 'instant' ? '저장과 동시에 승인합니다. 이력에 즉시 승인으로 남고 운영 반영은 [적용]입니다.' : '저장과 동시에 승인을 신청합니다.'}
+                title={follow.mode === 'instant' ? '저장과 동시에 승인합니다. 동기화 권한이 있으면 함께 반영을 요청합니다.' : '저장과 동시에 승인을 신청합니다.'}
                 onClick={() => this.setState({follow: follow.mode}, this.review)}
               >
                 {follow.label}
@@ -221,7 +224,8 @@ export class SpecForm extends React.Component<Props, State> {
             noValidate
             onSubmit={e => {
               e.preventDefault();
-              this.review();
+              if (follow) this.setState({follow:follow.mode},this.review);
+              else if (!spec.approval || policy?.required===false) this.review();
             }}
           >
             <RequiredNote text={note} />
@@ -249,7 +253,7 @@ export class SpecForm extends React.Component<Props, State> {
                 .filter(f => f.kind === 'select' && this.isReference(f) && values[f.key])
                 .map(f => `${f.label}: ${values[f.key]}${describeReference(this.state.lists, values[f.key]) ? ' · ' + describeReference(this.state.lists, values[f.key]) : ''}. `)
                 .join('') +
-              (spec.approval && approvalTarget(this.props.screen) ? '운영 반영은 승인·적용 후입니다.' : '저장 즉시 반영됩니다.')
+              (spec.approval ? guidance : '저장 즉시 반영됩니다.')
             }
             confirmLabel={confirmLabel}
             busy={busy}

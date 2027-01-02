@@ -26,7 +26,9 @@ import org.springframework.core.env.Environment;
 @Configuration(proxyBeanMethods = false)
 @Conditional(AdminNodeCondition.class)
 @Import({AuditModuleConfiguration.class, AdminModuleConfiguration.class, ConfigurationAdminConfiguration.class,
-        ApprovalModuleConfiguration.class, AdapterManagementConfiguration.class, io.utililabs.jag.oauth.PolicyManagementConfiguration.class, TransferModuleConfiguration.class, TradeImportRule.class})
+        ApprovalModuleConfiguration.class, AdapterManagementConfiguration.class, io.utililabs.jag.oauth.PolicyManagementConfiguration.class, TransferModuleConfiguration.class, TradeImportRule.class,
+        io.utililabs.jag.apicatalog.TradeWorkbookTemplate.class,
+        io.utililabs.jag.operations.OperationsManagementConfiguration.class})
 class AdminNodeConfiguration {
     /** 환경 코드는 설치할 때 정한 값과 같아야 한다. 생략하거나 잘못 적으면 기동을 멈춘다. */
     @Bean
@@ -34,7 +36,7 @@ class AdminNodeConfiguration {
         var modules = FeatureModule.configured(env);
         return new AdminModuleSettings(
                 DeploymentEnvironment.valueOf(env.getRequiredProperty("jag.environment")).name(),
-                modules.stream().map(Enum::name).collect(Collectors.toSet()), FeatureModule.disabledMenus(modules),
+                modules.stream().map(value -> value.name()).collect(Collectors.toSet()), FeatureModule.disabledMenus(modules),
                 new Brand(env.getProperty("jag.instance.purpose", "Gateway"),
                         env.getProperty("jag.ui.theme.primary", "#2f5fe3"),
                         env.getProperty("jag.ui.theme.nav", "#0c1a33")));

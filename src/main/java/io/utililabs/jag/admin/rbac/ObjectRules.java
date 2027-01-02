@@ -27,7 +27,7 @@ final class ObjectRules {
         }
         try {
             UUID target = fullRule ? assigned : UUID.fromString(ref);
-            if (!fullRule && !target.toString().equalsIgnoreCase(ref)) {
+            if (target == null || !fullRule && !target.toString().equalsIgnoreCase(ref)) {
                 if (!allow) denyAll = true;
                 return;
             }

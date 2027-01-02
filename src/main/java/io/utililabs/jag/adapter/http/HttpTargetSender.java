@@ -41,7 +41,7 @@ public final class HttpTargetSender implements HttpTarget {
         this.channel = channel;
         this.timer = timer;
         this.selector = new TargetSelector(channel);
-        endpoints = channel.endpoints().stream().filter(Endpoint::enabled).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        endpoints = channel.endpoints().stream().filter(element -> element.enabled()).collect(java.util.stream.Collectors.toUnmodifiableSet());
         int connections = Math.multiplyExact(channel.connectionsPerServer(), endpoints.size());
         var config = ConnectionConfig.custom().setConnectTimeout(Timeout.ofMilliseconds(channel.connectMillis()))
                 .setSocketTimeout(Timeout.ofMilliseconds(channel.readMillis())).build();

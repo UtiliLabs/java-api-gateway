@@ -36,8 +36,8 @@ public final class TablePreferenceService {
                     SELECT screen_code, preference::text FROM admin_ui_preference
                      WHERE user_id = :user AND environment = :env AND schema_version = :schema ORDER BY screen_code
                     """).param("user", actor.userId()).param("env", environment).param("schema", SCHEMA)
-                    .query((r, _) -> Map.entry(r.getString(1), JsonMapper.shared().readValue(r.getString(2), Object.class)))
-                    .list().forEach(entry -> saved.put(entry.getKey(), entry.getValue()));
+                    .query((r, _) -> Map.entry(r.getString(1), JsonMapper.shared().readerFor(Object.class).readValue(r.getString(2))))
+                    .list().forEach(entry -> saved.put(java.util.Objects.requireNonNull(entry).getKey(), entry.getValue()));
             return saved;
         });
     }

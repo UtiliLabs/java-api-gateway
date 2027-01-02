@@ -146,8 +146,9 @@ export class RecordActions extends React.Component<Props, State> {
     this.remote = remote;
     // 확인 중 목록이 바뀌어도 사용자가 보지 않은 버전으로 조치하지 않는다.
     const snapshot = a.confirmation?.(this.props.row, this.state.lists);
+    const defaults = this.props.port.actionDefaults?.(this.props.screen, this.props.row[0], a.id);
     const values: Values = {...snapshot?.expected};
-    for (const f of a.fields || []) values[f.key] = preset?.[f.key] ?? (typeof f.initial === 'function' ? f.initial(this.state.lists) : f.initial || '');
+    for (const f of a.fields || []) values[f.key] = preset?.[f.key] ?? defaults?.[f.key] ?? (typeof f.initial === 'function' ? f.initial(this.state.lists) : f.initial || '');
     this.props.onGuard(false, false);
     // 입력할 것이 없는 조회·시험(사유·본인 확인 없음)은 입력 팝업 없이 바로 실행하고 결과만 보인다.
     const direct = (a.fields || []).every(f => !!preset?.[f.key]) && a.reason === false && !a.reauth && !a.danger;
@@ -318,6 +319,7 @@ export class RecordActions extends React.Component<Props, State> {
   render() {
     const {row} = this.props;
     const {action: a, busy, result} = this.state;
+    const submitLabel = a?.submitLabel?.(this.state.values) ?? a?.label;
     // 권한이 없는 조치는 목록에서 뺀다(04 U88). 남은 조치 중 상태 때문에 못 쓰는 것만 비활성 + 이유로 보인다.
     const shown = this.visible();
     const canEdit = !!this.props.onEdit && this.allowed('edit');
@@ -377,7 +379,7 @@ export class RecordActions extends React.Component<Props, State> {
             onClose={this.cancel}
             footerEnd={
               <button type="submit" form="action-form-popup" className={a.danger ? 'danger' : 'primary'} disabled={busy || this.state.uncertain}>
-                {busy ? '처리 중…' : a.label}
+                {busy ? '처리 중…' : submitLabel}
               </button>
             }
           >
@@ -391,9 +393,9 @@ export class RecordActions extends React.Component<Props, State> {
         )}
         {this.state.confirm && a && (
           <ConfirmDialog
-            title={`${a.label} 확인`}
+            title={`${submitLabel} 확인`}
             message={`대상: ${row[0]}${row[1] ? ' (' + row[1] + ')' : ''} · ${a.effect}${this.state.reason ? ' 사유: ' + this.state.reason.trim() : ''}`}
-            confirmLabel={a.label}
+            confirmLabel={submitLabel ?? a.label}
             busy={busy}
             onCancel={() => this.setState({confirm: false})}
             onConfirm={() => void this.run()}

@@ -74,7 +74,7 @@ public final class NodeMembership implements AutoCloseable {
         if (!available || !db.sql("""
                 SELECT success AND version = :version FROM flyway_schema_history
                  WHERE version IS NOT NULL ORDER BY installed_rank DESC LIMIT 1
-                """).param("version", checkedVersion).query(Boolean.class).optional().orElse(false)) {
+                """).param("version", checkedVersion).query(Boolean.class).optional().filter(Boolean.TRUE::equals).isPresent()) {
             throw new NodeRefused("SCHEMA_CHANGED", "설치가 진행 중이거나 스키마 버전이 바뀌었습니다. 설치 완료 후 다시 기동하십시오.");
         }
         // 여러 대가 동시에 처음 기동해도 한 대씩 판정한다.
@@ -85,10 +85,10 @@ public final class NodeMembership implements AutoCloseable {
                         + " FOR UPDATE").param("env", settings.environment()).param("name", settings.name())
                 .query((row, _) -> new Registered(row.getObject("node_id", UUID.class), row.getObject("boot_id", UUID.class),
                         row.getInt("boot_generation"), slots(row.getArray("txid_hwm")), row.getBoolean("alive"))).optional();
-        int generation = (Math.max(record.generation(), registered.map(Registered::generation).orElse(-1)) + 1) % GENERATIONS;
+        int generation = (Math.max(record.generation(), registered.map(value -> value.generation()).orElse(-1)) + 1) % GENERATIONS;
         var node = registered.map(row -> claim(row)).orElse(record.node());
         record = record.starting(node, boot, generation,
-                registered.map(Registered::reserved).orElseGet(() -> new long[NodeRecord.SLOTS]));
+                registered.map(value -> value.reserved()).orElseGet(() -> new long[NodeRecord.SLOTS]));
         file.write(record);
         if (registered.isEmpty()) {
             db.sql("INSERT INTO node_instance (node_id, node_name, environment, software_version, state)"
@@ -210,7 +210,7 @@ public final class NodeMembership implements AutoCloseable {
     }
 
     private static long[] slots(Array values) throws java.sql.SQLException {
-        return Arrays.stream((Long[]) values.getArray()).mapToLong(Long::longValue).toArray();
+        return Arrays.stream((Long[]) values.getArray()).mapToLong(value -> value.longValue()).toArray();
     }
 
     private static String literal(long[] values) {

@@ -1,5 +1,7 @@
 package io.utililabs.jag.configuration.snapshot;
 
+import static java.util.Objects.requireNonNull;
+import org.jspecify.annotations.NonNull;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -51,7 +53,7 @@ final class CompilationDraft implements SnapshotDraft {
     }
 
     @Override
-    public <V> V part(Class<V> type) {
+    public <V> @NonNull V part(Class<V> type) {
         Object value = parts.get(type);
         if (value == null) {
             var contributor = contributors.get(type);
@@ -62,7 +64,7 @@ final class CompilationDraft implements SnapshotDraft {
             parts.put(type, value);
             running.remove(type);
         }
-        return type.cast(value);
+        return requireNonNull(type.cast(value));
     }
 
     @Override
@@ -82,7 +84,7 @@ final class CompilationDraft implements SnapshotDraft {
     public List<Usage> usages(ConfigurationKind kind) {
         if (usages == null) {
             usages = next.items().values().stream()
-                    .flatMap(item -> item.document().links().stream().map(link -> new Usage(item, link)))
+                    .flatMap(item -> item.document().links().stream().<Usage>map(link -> new Usage(item, link)))
                     .collect(Collectors.groupingBy(usage -> usage.link().kind()));
         }
         return usages.getOrDefault(kind, List.of());
@@ -117,7 +119,8 @@ final class CompilationDraft implements SnapshotDraft {
         var reached = new HashSet<UUID>();
         next.items().forEach((id, item) -> {
             var old = previous.items().get(id);
-            if (old == null || !old.version().equals(item.version())) {
+            // 일반 대조는 같은 버전의 불변 항목 인스턴스를 재사용한다. 명시적으로 다시 읽은 항목과 참조자는 재계산한다.
+            if (old != item) {
                 reached.add(id);
             }
         });

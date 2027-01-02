@@ -1,5 +1,6 @@
 package io.utililabs.jag.transaction.journal;
 
+import static java.util.Objects.requireNonNull;
 import jakarta.jms.BytesMessage;
 import jakarta.jms.ConnectionFactory;
 import jakarta.jms.JMSException;
@@ -24,9 +25,9 @@ public final class OfflineJournal {
     public static Counts run(Path directory, UUID node, String environment, boolean replay, JournalStore store)
             throws JMSException {
         try (var context = new AnnotationConfigApplicationContext()) {
-            context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("offlineJournal", Map.of(
+            context.getEnvironment().getPropertySources().addFirst(new MapPropertySource("offlineJournal", requireNonNull(Map.of(
                     "spring.artemis.mode", "embedded", "spring.artemis.embedded.persistent", true,
-                    "spring.jms.cache.enabled", false)));
+                    "spring.jms.cache.enabled", false))));
             context.registerBean(JournalServerConfig.class, () -> new JournalServerConfig(directory));
             context.register(ArtemisAutoConfiguration.class);
             context.refresh();
@@ -54,6 +55,7 @@ public final class OfflineJournal {
                         }
                         if (replay) {
                             ((BytesMessage) message).reset();
+                            if (producer == null) throw new IllegalStateException("저널 복구 송신기가 없습니다.");
                             producer.send(message);
                         } else {
                             try {

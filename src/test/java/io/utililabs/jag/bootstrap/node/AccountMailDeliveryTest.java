@@ -1,5 +1,6 @@
 package io.utililabs.jag.bootstrap.node;
 
+import static java.util.Objects.requireNonNull;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.env.MockEnvironment;
 
@@ -14,7 +15,7 @@ class AccountMailDeliveryTest {
         for (String address : new String[]{"http://console/admin/ui/", "https://user@console/admin/ui/",
                 "https://console/admin/ui/?to=x", "https://console/admin/ui/#other", "https://console/../admin/ui/",
                 "https://console:65536/admin/ui/", "https://console/admin/api/"}) {
-            assertFalse(AccountMailDelivery.configured(env.withProperty("jag.admin.console-url", address)).available());
+            assertFalse(AccountMailDelivery.configured(env.withProperty("jag.admin.console-url", requireNonNull(address))).available());
         }
         env.setProperty("jag.admin.console-url", "https://console:8443/jag/admin/ui/");
         assertTrue(AccountMailDelivery.configured(env).available());

@@ -1,5 +1,6 @@
 package io.utililabs.jag.transaction.journal;
 
+import static java.util.Objects.requireNonNull;
 import io.utililabs.jag.configuration.LocalNode;
 import io.utililabs.jag.configuration.NodeIdentity;
 import io.utililabs.jag.configuration.NodeReadiness;
@@ -37,7 +38,7 @@ class JournalStoreTest {
             var object = (UUID) item.get("object_id");
             var version = (UUID) item.get("version_id");
             var snapshot = (UUID) active.get("snapshot_id");
-            var generation = ((Number) active.get("generation")).longValue();
+            var generation = ((Number) requireNonNull(active.get("generation"))).longValue();
             var route = new DispatchLedger.Route(object, version, "API", "적재 시험", "GENERAL",
                     object, "SRC", "IN", object, "TGT", "OUT", version);
             var now = Instant.now();
@@ -51,7 +52,7 @@ class JournalStoreTest {
                     new DispatchLedger.Result(DispatchLedger.State.SUCCESS, 200, 200, null, now, now.plusMillis(37), 37L, 0, 12));
             var denied = new JournalRecord(1, node, "test1", boot, 3, JournalRecord.Kind.REJECT, other, null,
                     new DispatchLedger.Result(DispatchLedger.State.REJECTED, null, 404, "ROUTE_NOT_FOUND", now, null, null, 0, 0));
-            var template = new NamedParameterJdbcTemplate(pg.installationSource());
+            var template = new NamedParameterJdbcTemplate(requireNonNull(pg.installationSource()));
             var store = new JournalStore(template, pg.transactions(), true);
             var failure = assertThrows(RuntimeException.class, () -> pg.runtime(_ -> store.load(List.of(denied, end))));
             assertEquals("MissingDispatch", failure.getClass().getSimpleName());

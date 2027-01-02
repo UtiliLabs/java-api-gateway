@@ -42,6 +42,12 @@ export const recommendedChoices = {
 
 /** 권한 저장소 포트. 실제 서버와 검토 대역이 같은 계약을 구현한다. */
 export interface RoleGrantPort {
+  /** 권한표에 사용할 수 있는 행위는 서버가 등록한 키로 한정한다. */
+  menus(): Promise<readonly import('../../auth/permission-actions').PermissionMenu[]>;
+  /** 그룹별 결재 대상은 현재 서버의 행위 카탈로그에서 읽는다. */
+  policies(group: string): Promise<readonly ApprovalRule[]>;
+  /** 한 기능의 정책만 변경하고 그룹의 갱신된 버전을 반환한다. */
+  savePolicy(group: string, rule: ApprovalRule, reason: string, revision?: number): Promise<RoleGrants>;
   /** 권한 그룹별 값과 구분되는 환경 전체의 운영 선택을 읽는다. */
   choices(): Promise<OperatingChoices>;
   /** 같은 버전의 운영 선택만 저장하며 권한표는 수정하지 않는다. */
@@ -53,8 +59,20 @@ export interface RoleGrantPort {
   /** 모든 그룹의 권한(비교 보기에도 쓴다). */
   list(): Promise<readonly RoleGrants[]>;
   /**
-   * 그룹 권한을 통째로 저장한다. 사유는 관리자 작업 이력에 남는다.
+   * 그룹 권한을 통째로 저장한다. 사유는 작업 이력에 남는다.
    * @throws Error 잠긴 그룹·없는 키·권한 없음(서버 판단)
    */
   save(group: string, keys: readonly string[], denies: readonly string[], reason: string, revision?: number): Promise<RoleGrants>;
+}
+
+/** 기능 키별 필수 결재와 권한자 즉시 승인 허용 여부다. */
+export interface ApprovalRule {
+  action: string;
+  required: boolean;
+  instant: boolean;
+  inherited: boolean;
+  defaultRequired: boolean;
+  defaultInstant: boolean;
+  /** 현재 사용자의 위임 범위와 대상 행위·승인 권한을 함께 확인한 결과다. */
+  editable: boolean;
 }

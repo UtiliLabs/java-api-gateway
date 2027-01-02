@@ -2,7 +2,7 @@ package io.utililabs.jag.gateway.core;
 
 import io.utililabs.jag.adapter.HttpClientChannel;
 import io.utililabs.jag.adapter.HttpServerChannel;
-import io.utililabs.jag.adapter.SourceNetworks;
+import io.utililabs.jag.shared.SourceNetworks;
 import io.utililabs.jag.apicatalog.TradeDocument;
 import java.util.UUID;
 

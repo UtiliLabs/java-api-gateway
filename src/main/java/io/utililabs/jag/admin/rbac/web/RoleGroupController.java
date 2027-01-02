@@ -11,6 +11,7 @@ import io.utililabs.jag.admin.rbac.RoleGroupQuery.Grants;
 import io.utililabs.jag.admin.rbac.RoleGroupQuery.Option;
 import io.utililabs.jag.admin.rbac.RoleGroupQuery.Row;
 import io.utililabs.jag.admin.rbac.RoleGroupService;
+import io.utililabs.jag.admin.rbac.GroupApprovalPolicies;
 import io.utililabs.jag.admin.rbac.RoleObjectScope;
 import io.utililabs.jag.shared.ManagementApi;
 import io.utililabs.jag.shared.ManagementGuard;
@@ -79,6 +80,12 @@ public class RoleGroupController {
     }
 
     /** 모든 그룹의 메뉴·버튼 권한을 돌려준다. */
+    @GetMapping("/role-group-actions")
+    List<RoleGroupQuery.Action> actions() {
+        return guard.read(VIEW, _ -> groups.actions());
+    }
+
+    /** 각 그룹의 명시 허용과 명시 거부를 조회한다. */
     @GetMapping("/role-group-grants")
     List<Grants> grants() {
         return guard.read(VIEW, _ -> groups.grants());
@@ -155,6 +162,20 @@ public class RoleGroupController {
     void delete(@PathVariable String id, @RequestHeader(name = "If-Match", required = false) String revision,
                 @RequestBody Confirmed body) {
         service.delete(id, RowRevision.parse(revision), body.password(), body.values());
+    }
+
+    /** 현재 그룹의 기능별 기본값과 재정의 값을 조회한다. */
+    @GetMapping("/role-groups/{id}/approval-policies")
+    List<GroupApprovalPolicies.Rule> policies(@PathVariable String id) {
+        return service.policies(id);
+    }
+
+    /** 그룹 버전이 같을 때만 선택한 기능의 결재 설정을 저장하거나 복귀한다. */
+    @PutMapping("/role-groups/{id}/approval-policies")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changePolicy(@PathVariable String id, @RequestHeader(name="If-Match",required=false) String revision,
+                      @RequestBody Map<String,Object> body) {
+        service.changePolicy(id,RowRevision.parse(revision),body);
     }
 
     private Row found(String id) {

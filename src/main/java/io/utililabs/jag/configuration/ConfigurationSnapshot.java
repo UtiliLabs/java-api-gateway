@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration;
 
+import org.jspecify.annotations.NonNull;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -21,7 +22,7 @@ public final class ConfigurationSnapshot {
     private final UUID release;
     private final long generation;
     private final Map<UUID, ConfigurationItem<?>> items;
-    private final Map<ConfigurationKind, Map<String, ConfigurationItem<?>>> codes;
+    private final Map<@NonNull ConfigurationKind, Map<String, ConfigurationItem<?>>> codes;
     private final Map<Class<?>, Object> parts;
 
     /** 구성 항목과 모듈별 계산 결과로 만든다. 계산 결과의 키는 값의 공개 타입이다. */
@@ -41,8 +42,8 @@ public final class ConfigurationSnapshot {
         this.parts = source.parts;
     }
 
-    private static Map<ConfigurationKind, Map<String, ConfigurationItem<?>>> index(Collection<ConfigurationItem<?>> items) {
-        var sorted = new EnumMap<ConfigurationKind, Map<String, ConfigurationItem<?>>>(ConfigurationKind.class);
+    private static Map<@NonNull ConfigurationKind, Map<String, ConfigurationItem<?>>> index(Collection<ConfigurationItem<?>> items) {
+        var sorted = new EnumMap<@NonNull ConfigurationKind, Map<String, ConfigurationItem<?>>>(ConfigurationKind.class);
         for (var item : items) {
             sorted.computeIfAbsent(item.type().kind(), _ -> new TreeMap<>()).put(item.code(), item);
         }

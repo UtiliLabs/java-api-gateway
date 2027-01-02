@@ -22,6 +22,8 @@ export interface InstanceStatus {
   row:InstanceRow;
   evidence:{boot?:string;generation:number;digest:string;observed?:number;observedDigest?:string};
   allowed:boolean;
+  resyncAllowed:boolean;
+  domains:readonly {menu:string;name:string}[];
   blocked?:string;
   membershipBlock?:string;
   /** 최근 배정은 기동이 다를 수 있다. 현재 기동의 재적재 작업과 구별한다. */
@@ -33,7 +35,7 @@ export interface InstanceStatus {
 /** 다른 노드에 대한 명령과 설정 자체의 변경은 별도 포트에서 처리한다. */
 export interface InstanceSettingsPort {
   read(name:string):Promise<InstanceStatus>;
-  reload(detail:InstanceStatus,reason:string,id:string):Promise<string|undefined>;
+  reload(detail:InstanceStatus,reason:string,id:string,menu?:string):Promise<string|undefined>;
   membership(detail:InstanceStatus,retired:boolean,reason:string,id:string):Promise<void>;
   result(requestId:string):Promise<boolean>;
 }

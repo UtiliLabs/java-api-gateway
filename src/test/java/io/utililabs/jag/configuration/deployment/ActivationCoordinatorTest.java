@@ -1,5 +1,7 @@
 package io.utililabs.jag.configuration.deployment;
 
+import io.utililabs.jag.configuration.DeploymentTarget;
+import static java.util.Objects.requireNonNull;
 import io.utililabs.jag.configuration.DeploymentPolicy;
 import io.utililabs.jag.configuration.NodeIdentity;
 import io.utililabs.jag.configuration.PostgresInstallation;
@@ -65,17 +67,18 @@ class ActivationCoordinatorTest {
             var gateway=join(db,"GATEWAY",true);
             db.sql("UPDATE node_instance SET management_port=9443 WHERE node_id=:id").param("id",admin.id()).update();
             var before=ledger.targets("TEST",false);
-            assertEquals(List.of(gateway.id()),before.stream().map(DeploymentLedger.Target::node).toList());
+            assertEquals(List.of(gateway.id()),before.stream().map(value -> value.node()).toList());
             var combined=join(db,"BOTH",true);
             db.sql("UPDATE node_instance SET management_port=9443 WHERE node_id=:id").param("id",combined.id()).update();
             assertEquals(2,ledger.targets("TEST",false).size());
             assertEquals(1,before.size());
             db.sql("UPDATE node_instance SET state='EXCLUDED',lease_until=clock_timestamp(),ready=false WHERE node_id=:id")
                     .param("id",gateway.id()).update();
-            assertEquals(List.of(combined.id()),ledger.targets("TEST",false).stream().map(DeploymentLedger.Target::node).toList());
+            assertEquals(List.of(combined.id()),ledger.targets("TEST",false).stream().map(value -> value.node()).toList());
             db.sql("UPDATE node_instance SET service_port=NULL,boot_id=:boot WHERE node_id=:id")
                     .param("id",combined.id()).param("boot",UUID.randomUUID()).update();
             assertTrue(ledger.targets("TEST",false).isEmpty());
+            assertEquals(2,ledger.targets("TEST",false,false).size());
         }
     }
 
@@ -111,14 +114,14 @@ class ActivationCoordinatorTest {
             var digest=db.sql("SELECT manifest_hash FROM release_snapshot WHERE snapshot_id=:id")
                     .param("id",active.release()).query(byte[].class).single();
             var hex=java.util.HexFormat.of().formatHex(digest);
-            var changes=List.of(new DeploymentPlan.Change(node.id(),null,null,"RELOAD","RELOAD","instances",true));
+            var changes=List.<DeploymentPlan.Change>of(new DeploymentPlan.Change(node.id(),null,null,"RELOAD","RELOAD","instances",true));
             var plan=new DeploymentPlan(DeploymentPlan.Cause.NODE_RESYNC,"재적재",changes,
                     active.release(),active.generation()-1,active.release());
             var coordinator=new ActivationCoordinator(db,pg.transactions(),releases);
             var job=pg.transactions().execute(_->{
                 releases.lock("TEST");
                 return coordinator.retry("TEST",actor,null,plan,digest,
-                        List.of(new DeploymentLedger.Target(node.id(),node.boot(),"RELOAD")));
+                        List.<DeploymentLedger.Target>of(new DeploymentLedger.Target(node.id(),node.boot(),"RELOAD")));
             });
             var assignments=new NodeAssignments(db,"TEST",pg.transactions());
             assertTrue(assignments.read(node).reload());
@@ -137,7 +140,11 @@ class ActivationCoordinatorTest {
             assertTrue(assignments.read(node).live());
             var old=new NodeIdentity(node.id(),"RELOAD",UUID.randomUUID(),1);
             assertFalse(assignments.applied(old,active.release(),active.generation(),hex,List.of(),job));
-            assertTrue(assignments.applied(node,active.release(),active.generation(),hex,List.of(),UUID.randomUUID()));
+            assertFalse(assignments.applied(node,active.release(),active.generation(),hex,List.of("adapters"),UUID.randomUUID()));
+            assertTrue(db.sql("SELECT last_sync_success_at IS NULL FROM node_instance WHERE node_id=:id")
+                    .param("id",node.id()).query(Boolean.class).single());
+            assertEquals(0,db.sql("SELECT count(*) FROM node_cache_state WHERE node_id=:id")
+                    .param("id",node.id()).query(Integer.class).single());
             assertTrue(assignments.read(node).reload());
             assertTrue(assignments.applied(node,active.release(),active.generation(),hex,List.of(),job));
             assertEquals(NodeResult.SUCCESS,assignments.read(node).state());
@@ -169,18 +176,18 @@ class ActivationCoordinatorTest {
                 // 공통 메시지 자료로 거래 노드가 반드시 필요한 작업의 대상 판정을 분리해 본다.
                 var change = new DeploymentPlan.Change(id, item.version(), MESSAGES.kind(), item.code(),
                         item.document().name(), MESSAGES.menu(), true);
-                var request = DeploymentPlan.waiting(DeploymentPlan.Cause.SAVE, null, List.of(change));
+                var request = DeploymentPlan.waiting(DeploymentPlan.Cause.SAVE, null, List.<DeploymentPlan.Change>of(change));
                 first.request("TEST", actor, request, null);
                 return request;
             });
             var pending = assignments.read(gateway);
             // 미리보기와 실제 배정은 업무 기동 기준으로 일치해야 한다. 관리 전용·다른 기동은 포함할 수 없다.
-            var expected=new io.utililabs.jag.configuration.DeploymentTarget(gateway.name(),gateway.boot());
-            first.requireDestinations(pending.job(),List.of(expected));
+            var expected=new DeploymentTarget(gateway.name(),gateway.boot());
+            first.requireDestinations(pending.job(),List.<DeploymentTarget>of(expected));
             assertThrows(io.utililabs.jag.shared.SafeFailure.class,()->first.requireDestinations(pending.job(),
-                    List.of(new io.utililabs.jag.configuration.DeploymentTarget(gateway.name(),UUID.randomUUID()))));
+                    List.<DeploymentTarget>of(new DeploymentTarget(gateway.name(),UUID.randomUUID()))));
             assertThrows(io.utililabs.jag.shared.SafeFailure.class,()->first.requireDestinations(pending.job(),
-                    List.of(expected,new io.utililabs.jag.configuration.DeploymentTarget(admin.name(),admin.boot()))));
+                    List.<DeploymentTarget>of(expected,new DeploymentTarget(admin.name(),admin.boot()))));
             assertEquals(NodeResult.PENDING, pending.state());
             assertNull(assignments.read(admin).state());
             assignments.prepared(gateway, pending.job());
@@ -202,12 +209,24 @@ class ActivationCoordinatorTest {
             assertEquals(before.generation() + 1, active.generation());
             var digest = db.sql("SELECT encode(manifest_hash, 'hex') FROM release_snapshot WHERE snapshot_id = :id")
                     .param("id", active.release()).query(String.class).single();
-            assertTrue(assignments.applied(gateway, active.release(), active.generation(), digest, plan.menus()));
+            assertTrue(assignments.applied(gateway, active.release(), active.generation(), digest, requireNonNull(plan).menus()));
             second.advance("TEST");
             first.advance("TEST");
             assertEquals(active, releases.active("TEST"));
             assertEquals("SUCCESS", db.sql("SELECT state FROM operation_job WHERE job_id = :id")
                     .param("id", retry.job()).query(String.class).single());
+            // 재기동은 최신 작성 버전 대신 직전 확정 운영본을 읽는다. 캐시가 없는 기동을 모사한다.
+            var live=requireNonNull(plan).changes().getFirst();
+            var reader=new io.utililabs.jag.configuration.revision.ReleaseReader(db,new DocumentCodec(List.of(MESSAGES)));
+            var proposed=pg.transactions().execute(_->store.append(MESSAGES,live.object(),live.code(),2,
+                    new MessageDocument("수정 신청","운영 반영 전",true,false,List.of()),null,VersionState.SUBMITTED,actor));
+            var restarted=join(db,"RESTART",true);
+            var assigned=assignments.read(restarted);
+            assertEquals(active.release(),assigned.release());
+            assertEquals(live.version(),reader.items(assigned.release(),java.util.Map.of()).get(live.object()).version());
+            assertTrue(store.move(requireNonNull(proposed).version(),List.of(VersionState.SUBMITTED),VersionState.REJECTED,actor));
+            assertEquals(live.version(),reader.items(assignments.read(restarted).release(),java.util.Map.of())
+                    .get(live.object()).version());
         }
     }
 
@@ -232,7 +251,7 @@ class ActivationCoordinatorTest {
                 var change = new DeploymentPlan.Change(object,item.version(),MESSAGES.kind(),item.code(),
                         item.document().name(),MESSAGES.menu(),true);
                 return coordinator.request("TEST",actor,DeploymentPlan.waiting(DeploymentPlan.Cause.SAVE,
-                        "전체 적용",List.of(change)),null);
+                        "전체 적용",List.<DeploymentPlan.Change>of(change)),null);
             });
             nodes.prepared(first,start);
             nodes.prepared(second,start);
@@ -253,7 +272,7 @@ class ActivationCoordinatorTest {
                 releases.lock("TEST");
                 return coordinator.retry("TEST",actor,start,new DeploymentPlan(DeploymentPlan.Cause.RETRY,
                         "미확인 재시도",plan.changes(),plan.base(),plan.from(),plan.release()),digest,
-                        List.of(new DeploymentLedger.Target(second.id(),second.boot())));
+                        List.<DeploymentLedger.Target>of(new DeploymentLedger.Target(second.id(),second.boot())));
             });
             assertNull(nodes.read(first).state());
             assertEquals(NodeResult.RUNNING,nodes.read(second).state());
@@ -290,7 +309,7 @@ class ActivationCoordinatorTest {
                 var change=new DeploymentPlan.Change(id,item.version(),MESSAGES.kind(),item.code(),
                         item.document().name(),MESSAGES.menu(),true);
                 return coordinator.request("TEST",actor,new DeploymentPlan(DeploymentPlan.Cause.APPLY,"순차 전환",
-                        List.of(change),null,null,null,DeploymentPolicy.Mode.ROLLING),null);
+                        List.<DeploymentPlan.Change>of(change),null,null,null,DeploymentPolicy.Mode.ROLLING),null);
             });
             assertEquals(NodeResult.PENDING,nodes.read(first).state());
             assertNull(nodes.read(second).state());

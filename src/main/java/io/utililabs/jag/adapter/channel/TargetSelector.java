@@ -15,8 +15,8 @@ public final class TargetSelector {
 
     /** 후보 준비 시 사용 중인 서버만 우선순위 순서로 고정한다. */
     public TargetSelector(HttpClientChannel channel) {
-        servers = channel.endpoints().stream().filter(Endpoint::enabled)
-                .sorted(Comparator.comparingInt(Endpoint::priority)).toList();
+        servers = channel.endpoints().stream().filter(value -> value.enabled())
+                .sorted(Comparator.comparingInt(value -> value.priority())).toList();
         balance = channel.balance();
     }
 

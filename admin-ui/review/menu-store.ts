@@ -1,4 +1,4 @@
-import {menu} from '../src/app/router/catalog';
+import {userMenus, menu, screen} from '../src/app/router/catalog';
 import {
   MenuCommand,
   MenuError,
@@ -25,6 +25,7 @@ export function initialMenus(): MenuNode[] {
     parent,
     order,
     route,
+    audience: route && userMenus.has(route) ? 'USER' : 'ADMIN',
     kind: route ? 'screen' : 'group',
     root,
     user: false,
@@ -66,7 +67,8 @@ export function initialMenus(): MenuNode[] {
     'menu-management': 'MENU',
     'admin-audit': 'AUDIT'
   };
-  for (const s of menu) {
+  // 검토 데이터는 설정 신청과 거래 신청이 별도 목록이다.
+  for (const s of menu.flatMap(item => item.id === 'approvals' ? [item, screen('change-approvals')] : [item])) {
     if (s.id === 'dashboard' || s.id === 'transaction-logs' || s.id === 'statistics') continue;
     const root = s.group === '거래 연계 관리' ? 'API' : 'SYSTEM',
       // section이 없는 화면은 최상위 그룹 바로 아래 업무 화면(2단계)으로 둔다.

@@ -1,5 +1,7 @@
 package io.utililabs.jag.configuration.workbook;
 
+import static java.util.Objects.requireNonNull;
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.configuration.*;
 import io.utililabs.jag.configuration.SettingsTemplate.*;
 import java.util.*;
@@ -13,7 +15,7 @@ final class WorkbookPatch {
         return version+"."+tab.name()+"."+(index+1);
     }
 
-    static <T extends ConfigurationDocument> T apply(SettingsTemplate<T> template,Row parent,
+    static <T extends ConfigurationDocument> @NonNull T apply(SettingsTemplate<T> template,Row parent,
             Map<String,List<Row>> children,ConfigurationItem<T> latest) {
         var original = latest==null ? Map.<String,List<List<String>>>of() : template.flatten(latest.code(),latest.document());
         var combined = new HashMap<String,List<Row>>();
@@ -21,7 +23,7 @@ final class WorkbookPatch {
             var old = original.getOrDefault(tab.name(),List.of());
             if ("DATA".equals(tab.name())) {
                 if (latest!=null) {
-                    if (!latest.code().equals(parent.required("id")) || !latest.version().toString().equals(parent.required("baseVersion")))
+                    if (!latest.code().equals(template.storageCode(parent)) || !latest.version().toString().equals(parent.required("baseVersion")))
                         throw parent.error("baseVersion","대상 ID와 기준 버전을 확인하세요.");
                     parent = merge(tab,parent,old.getFirst());
                 }
@@ -29,13 +31,14 @@ final class WorkbookPatch {
             }
             var rows = new LinkedHashMap<String,Row>();
             for (int i=0;i<old.size();i++) {
+                if (latest==null) throw parent.error("baseVersion","기존 행의 기준 버전이 없습니다.");
                 String key = key(latest.version(),tab,i);
                 rows.put(key,merge(tab,new Row(tab.name(),parent.number(),Map.of()),old.get(i)));
             }
             var added = new TreeMap<String,Row>();
             var seen = new HashSet<String>();
             for (var row : children.getOrDefault(tab.name(),List.of())) {
-                if (!parent.required("id").equals(row.required("id"))) throw row.error("id","DATA의 식별 코드와 일치해야 합니다.");
+                if (!template.parentKey(parent).equals(template.parentKey(row))) throw row.error("id","DATA의 식별 코드와 일치해야 합니다.");
                 var key = row.required("rowKey");
                 if (!seen.add(key)) throw row.error("rowKey","같은 행에 두 번 지시할 수 없습니다.");
                 var action = row.required("action");
@@ -69,7 +72,7 @@ final class WorkbookPatch {
             combined.put(tab.name(),List.copyOf(rows.values()));
         }
         var assembled=template.assemble(parent,combined);
-        return latest==null?assembled:template.mergeProtected(assembled,latest.document());
+        return requireNonNull(latest==null?assembled:template.mergeProtected(assembled,latest.document()));
     }
 
     private static Row merge(Tab tab,Row row,List<String> original) {

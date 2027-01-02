@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.session.web;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.admin.session.AdminSessionService.Ticket;
 import io.utililabs.jag.admin.session.SessionCredential;
 import io.utililabs.jag.shared.ManagementApi;
@@ -39,7 +40,7 @@ public final class AdminSessionCookies {
     }
 
     /** 두 쿠키가 모두 있을 때만 자격을 만든다. 값이 비었거나 형식이 틀리면 인증되지 않은 요청이다. */
-    public Optional<SessionCredential> read(HttpServletRequest request) {
+    public Optional<SessionCredential> read(@NonNull HttpServletRequest request) {
         var session = WebUtils.getCookie(request, SESSION);
         var token = csrf.loadToken(request);
         if (session == null || session.getValue().isBlank() || session.getValue().length() > 512 || token == null) {
@@ -49,18 +50,18 @@ public final class AdminSessionCookies {
     }
 
     /** 새 세션에 묶을 CSRF 값을 만든다. {@link #write}를 부르기 전에는 응답에 싣지 않는다. */
-    public CsrfToken newCsrf(HttpServletRequest request) {
+    public CsrfToken newCsrf(@NonNull HttpServletRequest request) {
         return csrf.generateToken(request);
     }
 
     /** 발급이 확정된 뒤 세션과 CSRF 쿠키를 함께 내려보낸다. 브라우저를 닫으면 사라진다. */
-    public void write(HttpServletRequest request, HttpServletResponse response, Ticket ticket, CsrfToken token) {
+    public void write(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, Ticket ticket, CsrfToken token) {
         csrf.saveToken(token, request, response);
         response.addHeader(HttpHeaders.SET_COOKIE, session(ticket.raw()).build().toString());
     }
 
     /** 로그아웃하거나 세션이 무효가 되면 세션 쿠키를 지운다. 로그인 화면이 쓸 CSRF 쿠키는 남긴다. */
-    public void clear(HttpServletRequest request, HttpServletResponse response) {
+    public void clear(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response) {
         if (WebUtils.getCookie(request, SESSION) != null) {
             response.addHeader(HttpHeaders.SET_COOKIE, session("").maxAge(0).build().toString());
         }

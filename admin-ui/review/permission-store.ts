@@ -1,48 +1,21 @@
-/**
- * 검토 대역: 권한 그룹별 메뉴·버튼 권한(04 U52). 운영 번들에 포함하지 않는다.
- * 기본 그룹은 시스템 관리자·운영자·개발자 3종이다(04 U64). 실제 제품에서는 설치 시드(DB)로 들어가고 이후 [권한 그룹 관리]에서 바꾼다.
- * 메뉴 사용 대상의 단일 원천은 catalog `userMenus`(04 U102).
- *  - ADMIN 시스템 관리자: 전체(잠금).
- *  - OPS 운영자: 관리 메뉴와 업무 메뉴 전체. 인스턴스·권한 그룹은 조회만 한다(여기를 바꾸면 자기 권한을 넓힐 수 있음).
- *  - DEV 개발자(일반 사용자): 업무 메뉴만. 관리 메뉴는 시작값에 없어 메뉴 자체가 보이지 않는다. 거래 등록은 항상 승인을 신청하고 거래 원문은 명시 거부한다.
- */
-import {allPermissionKeys, PermAction, permissionMenus} from '../src/app/router/permissions';
-import {userMenus} from '../src/app/router/catalog';
+import {approvalTarget} from '../src/shared/config/menu-policy';
+/** 검토용 권한 그룹도 설치 SQL의 기본값을 읽는다. 운영 권한은 서버의 실효 권한으로만 판정한다. */
+import {allPermissionKeys, permissionMenus} from '../src/app/router/permissions';
+import {markInstalledGroup} from '../src/shared/auth/built-in-groups';
+import {templateKeys} from './permission-templates';
 import type {RoleGrantPort, RoleGrants} from '../src/features/admin-accounts/model/role-grants';
 import {grantProblems} from '../src/features/admin-accounts/model/role-grants';
 
-import {recommendedChoices, type OperatingChoices, type RoleScope} from '../src/shared/api/contracts/role-grants';
+import {recommendedChoices, type ApprovalRule, type OperatingChoices, type RoleScope} from '../src/shared/api/contracts/role-grants';
 
 type Rows = () => Record<string, string[][]>;
-/** 운영자가 조회만 하는 관리 메뉴: 서버 자체(인스턴스)와 권한 체계. 시스템 관리자만 바꾼다. */
-const adminOnlyMenus = new Set(['instances', 'role-groups']);
-/** 개발자가 등록·수정하고 승인을 신청하는 업무 메뉴: 거래와, 거래 등록에 함께 쓰는 값·응답 설정. */
-const devEditMenus = new Set(['apis', 'api-requests', 'value-extraction', 'value-validation', 'value-assignment', 'response-mapping']);
-
-/** 그룹별 시작 권한. */
+/** 설치된 행위 목록과 동일한 초기 키를 선택한다. */
 export function seedGrants(group: string): string[] {
-  const menus = permissionMenus();
-  const pick = (f: (menu: (typeof menus)[number], a: PermAction) => boolean) =>
-    menus.flatMap(m => m.actions.filter(a => f(m, a)).map(a => m.id + ':' + a));
-  switch (group) {
-    case 'ADMIN':
-      return allPermissionKeys();
-    case 'OPS':
-      return pick((m, a) => (!adminOnlyMenus.has(m.id) && a !== 'grant' && a !== 'scope' && a !== 'unblock') || a === 'view' || a === 'export');
-    case 'DEV':
-      // 업무 메뉴만 준다. 승인(approve)은 주지 않아 거래 등록·값 설정 저장은 항상 승인 신청이 된다.
-      return pick((m, a) => {
-        if (!userMenus.has(m.id)) return false;
-        if (devEditMenus.has(m.id)) return ['view', 'edit', 'status', 'request', 'delete-draft', 'export', 'import'].includes(a);
-        return a === 'view' || a === 'export';
-      });
-    default:
-      // 새 그룹은 미부여 상태로 시작한다.
-      return [];
-  }
+  return group === 'ADMIN' ? allPermissionKeys() : templateKeys(group, false);
 }
-/** 그룹별 시작 거부(DENY) 예: 개발자 그룹은 거래 원문 보기를 명시 거부해, 다른 그룹을 함께 받아도 원문은 볼 수 없다. */
-export const seedDenies = (group: string): string[] => (group === 'DEV' ? ['transaction-logs:sensitive'] : []);
+
+/** 미부여와 명시 거부를 구분한다. */
+export const seedDenies = (group: string): string[] => templateKeys(group, true);
 
 export interface PermissionStore extends RoleGrantPort {
   /** 그룹 복사등록 시 권한만 위임하고 사용자 배정은 복사하지 않는다. */
@@ -53,6 +26,7 @@ export interface PermissionStore extends RoleGrantPort {
   keysOf(groups: readonly string[]): readonly string[];
   /** 그룹 하나의 허용·거부(권한 미리보기). */
   grants(group: string): {keys: readonly string[]; denies: readonly string[]};
+  approvalFor(menu: string): ApprovalRule | undefined;
   currentChoices(): OperatingChoices;
   reset(): void;
 }
@@ -61,8 +35,10 @@ export function createPermissionStore(rows: Rows, user: () => string): Permissio
   /** 요청자의 실효 권한(저장 직전 재판정용). */
   const myKeys = () => store.keysOf((rows()['admin-accounts'] || []).filter(a => a[0] === user()).map(a => a[2]));
   let saved: Record<string, {keys: string[]; denies: string[]; updatedBy: string; updatedAt: string}> = {};
+  const policies = new Map<string, ApprovalRule>();
   const scopes = new Map<string, RoleScope>();
   const groups = () => rows()['role-groups'] || [];
+  groups().forEach(markInstalledGroup);
   const entry = (g: string) => saved[g] ?? {keys: seedGrants(g), denies: seedDenies(g), updatedBy: '설치 시드', updatedAt: '2026-10-01 09:00:00'};
   const view = (r: string[]): RoleGrants => {
     const e = entry(r[0]);
@@ -77,8 +53,49 @@ export function createPermissionStore(rows: Rows, user: () => string): Permissio
       updatedAt: e.updatedAt
     };
   };
+  // 검토 카탈로그의 신청·승인 기능을 기준으로 기본값을 구성한다. 실제 서버 카탈로그는 운영 포트가 제공한다.
+  const rules = (group: string) => {
+    const row = groups().find(item => item[0] === group);
+    if (!row) throw new Error('그룹을 찾을 수 없습니다.');
+    const grants = view(row);
+    return permissionMenus().filter(menu => menu.actions.includes('approve') && menu.actions.includes('request'))
+      .flatMap(menu => menu.actions.filter(key => key === 'edit' || key === 'status').map(key => menu.id + ':' + key))
+      .filter(action => grants.keys.includes(action) && !grants.denies.includes(action)).map(action => {
+      const required=approvalTarget(action);
+      return policies.get(group + ':' + action) ?? {action, required, instant:required, inherited:true,
+        defaultRequired:required, defaultInstant:required, editable:false};
+    });
+  };
   let choices: OperatingChoices = {...recommendedChoices, revision: 1};
   const store: PermissionStore = {
+    async menus() { return permissionMenus(); },
+    approvalFor(menu) {
+      const action = menu + ':edit';
+      const current = rows()['admin-accounts'].find(a => a[0] === user());
+      return current && rules(current[2]).find(rule => rule.action === action);
+    },
+    async policies(group) {
+      if (!myKeys().includes('role-groups:view')) throw new Error('조회 권한이 없습니다.');
+      const own = new Set(myKeys());
+      const row = groups().find(item => item[0] === group);
+      const edit = !!row && own.has('role-groups:grant') && view(row).keys.every(key => own.has(key));
+      return rules(group).map(rule => ({...rule, editable: edit && own.has(rule.action)
+        && own.has(rule.action.split(':')[0] + ':approve')}));
+    },
+    async savePolicy(group, rule, reason) {
+      const own = new Set(myKeys());
+      const row = groups().find(item => item[0] === group);
+      const original = rules(group).find(item => item.action === rule.action);
+      if (!row || !original || !own.has('role-groups:grant') || !own.has(rule.action)
+          || !own.has(rule.action.split(':')[0] + ':approve') || view(row).keys.some(key => !own.has(key)))
+        throw new Error('이 기능의 결재 설정을 변경할 권한이 없습니다.');
+      if (reason.trim().length < 2 || reason.length > 500 || (!rule.required && rule.instant))
+        throw new Error('결재 설정과 변경 사유를 확인하세요.');
+      const key = group + ':' + rule.action;
+      if (rule.inherited) policies.delete(key);
+      else policies.set(key,{...original, required:rule.required, instant:rule.instant, inherited:false});
+      return view(row);
+    },
     async choices() {
       if (!myKeys().includes('role-groups:view')) throw new Error('운영 선택 조회 권한이 없습니다.');
       return {...choices};
@@ -103,6 +120,11 @@ export function createPermissionStore(rows: Rows, user: () => string): Permissio
       if (exceptions.length && !own.has('role-groups:scope')) throw new Error('대상 범위 변경 권한이 필요합니다.');
       const grants = entry(source);
       const keys = grants.keys.filter(key => own.has(key) && own.has(key.split(':')[0] + ':view'));
+      // 권한과 결재 설정의 위임 가능 여부를 확인한 뒤에만 검토 데이터도 한 번에 바꾼다.
+      const copied = rules(source).filter(rule => !rule.inherited && keys.includes(rule.action));
+      if (copied.some(rule => !own.has(rule.action.split(':')[0] + ':approve')))
+        throw new Error('원본 그룹의 결재 설정을 함께 복사할 권한이 없습니다.');
+      for (const rule of copied) policies.set(group + ':' + rule.action, {...rule});
       saved[group] = {keys, denies: [...grants.denies], updatedBy: user(), updatedAt: new Date().toISOString()};
       for (const [, item] of exceptions)
         scopes.set(group + ':' + item.id, {...item, keys: item.keys.filter(k => own.has(k))});
@@ -171,7 +193,9 @@ export function createPermissionStore(rows: Rows, user: () => string): Permissio
     },
     reset() {
       choices = {...recommendedChoices, revision: 1};
+      policies.clear();
       scopes.clear();
+      groups().forEach(markInstalledGroup);
       saved = {};
     }
   };

@@ -12,12 +12,13 @@ import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
 import {AdapterForm} from './AdapterForm';
 
 interface Props {
+  syncItem?:(code:string,revision:number)=>React.ReactNode;
   port: AdapterPort; id?: string; canCreate: boolean;
   close: (message?: string, denied?: boolean) => void; guard: (dirty: boolean, busy: boolean) => void; leave: (action: () => void) => void;
 }
 
 /** 설정을 확인하고 변경한다. 적용 작업 접수와 운영 상태를 구분하고, 회수된 권한의 화면을 닫는다. */
-export function AdapterPage({port, id, canCreate, close, guard, leave}: Props) {
+export function AdapterPage({port, id, syncItem, canCreate, close, guard, leave}: Props) {
   const [loaded, setLoaded] = React.useState<AdapterDetail>();
   const [doc, update] = React.useState<Adapter>({name: '', enabled: false, protocol: 'HTTP', channels: []});
   const [code, setCode] = React.useState(id ?? '');
@@ -93,7 +94,7 @@ export function AdapterPage({port, id, canCreate, close, guard, leave}: Props) {
       const result = pending === '삭제' && item ? await port.retire(item, reason.trim())
         : await port.save(code,body(),reason.trim(),item ?? null,checked!);
       close(code + ' · ' + (result.deployment ? '변경을 저장하고 적용을 요청했습니다. 적용 ID ' + result.deployment
-        : result.items[0].changed ? '변경을 저장했습니다.' : '변경 사항이 없습니다.'));
+        : result.approval ? '승인 처리를 접수했습니다. 신청 ID ' + result.approval : result.items[0].changed ? '변경을 저장했습니다.' : '변경 사항이 없습니다.'));
     } catch (e) {
       if (e instanceof ApiFailure && e.status === 403) return close('권한이 변경되어 Adapter 화면을 닫았습니다.', true);
       ask(undefined); work(false); guard(editing,false);
@@ -141,12 +142,15 @@ export function AdapterPage({port, id, canCreate, close, guard, leave}: Props) {
             rows={c.endpoints.map(ep => [ep.base,ep.enabled ? '사용' : '미사용',String(ep.priority),String(ep.weight)])}/>
         </>}
       </Section>)}
-      <Section title="변경·적용 처리"><DetailFields fields={[[ '영향 거래',impacts + (item.impact.more ? ' 외 추가 거래 있음' : '')]]}/></Section>
+      <Section title="변경·적용 처리"><DetailFields fields={[[ '영향 거래',impacts + (item.impact.more ? ' 외 추가 거래 있음' : '')]]}/>
+        {item.sync && syncItem?.(item.code,item.revision)}</Section>
     </> : !error && <p role="status">Adapter를 읽고 있습니다…</p>}
-    {pending && <ConfirmDialog title={'Adapter ' + pending} message={code + ' · ' + doc.name + ' · 저장하면 시스템이 운영 거래를 다시 검증하고 적용을 요청합니다.'}
+    {pending && <ConfirmDialog title={'Adapter ' + pending} message={code + ' · ' + doc.name + (pending==='저장' && checked?.required
+        ? checked.instant ? ' · 즉시 승인하고 권한에 따라 동기화를 요청합니다.' : ' · 승인 후 운영에 반영됩니다.'
+        : ' · 영향 거래를 검증하고 동기화를 요청합니다.')}
       details={<>{item && <p>영향 거래 {impacts}{item.impact.more && ' 외 추가 거래 있음'}</p>}
         <div className="form-grid"><label className="wide">변경 사유<input required aria-required maxLength={500}
           value={reason} onChange={e => explain(e.target.value)}/></label></div></>}
-      confirmLabel={pending} confirmDisabled={!reason.trim()} busy={busy} onCancel={() => ask(undefined)} onConfirm={() => void run()}/>}
+      confirmLabel={pending==='저장' && checked?.required ? checked.instant ? '저장 후 즉시 승인' : '저장 후 신청' : pending} confirmDisabled={!reason.trim()} busy={busy} onCancel={() => ask(undefined)} onConfirm={() => void run()}/>}
   </RecordFrame>;
 }

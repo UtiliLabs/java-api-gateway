@@ -77,9 +77,9 @@ public final class AdminAccessQuery {
                                          'common-messages:view','common-messages:edit','common-messages:status','common-messages:sync',
                                          'apis:view','apis:edit','apis:status','apis:request','apis:approve',
                                          'apis:delete-draft','apis:sync',
-                                         'instances:view','instances:operate','instances:export',
+                                         'instances:view','instances:operate','instances:resync','instances:export',
                                          'adapters:view','adapters:edit','adapters:status','adapters:delete','adapters:sync',
-                                         'adapters:export','adapters:import','apis:export','apis:import',
+                                         'adapters:request','adapters:approve','adapters:export','adapters:import','apis:export','apis:import',
                                          'common-codes:export','common-codes:import',
                                          'common-messages:export','common-messages:import')
                 """).param("user", user).param("env", environment).query(row -> {

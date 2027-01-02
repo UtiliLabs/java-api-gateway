@@ -9,9 +9,9 @@ export const scopes: ScreenSpec = {
   form: [
     {key: 'id', label: 'Scope ID', kind: 'id', column: 0},
     nameField('Scope 이름'),
-    {key: 'authServer', label: '인증 서버', kind: 'select', required: true, column: 2, fixedOnEdit: true, options: l => ids(l, 'auth-policies').filter(x => x.startsWith('ATH-')), initial: 'ATH-COM-001', hint: '등록 후 변경할 수 없습니다.'},
+    {key: 'authServer', label: '인증 서버', kind: 'select', required: true, column: 2, fixedOnEdit: true, options: l => (l['auth-policies'] || []).filter(row => row[2] === '인증 서버' && row[4] === '사용' && row[5] === '적용 완료').map(row => row[0]), hint: '등록 후 변경할 수 없습니다.'},
     useField,
     {key: 'apis', label: '허용 거래', kind: 'multi', section: '허용 거래', options: l => ids(l, 'apis'), hint: '선택하지 않으면 이 Scope로 호출할 수 있는 거래가 없습니다.'},
-    describe
+    {...describe, column: 6}
   ]
 };

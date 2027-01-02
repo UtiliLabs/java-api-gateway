@@ -94,7 +94,7 @@ public final class CommonCatalogService {
             var stored = reader.latest(actor.environment(), CatalogContributor.CODES, group).orElseThrow(SafeFailure::missing);
             actor.requireObject(CODE_EDIT, stored.id());
             var codes = new ArrayList<>(stored.document().codes());
-            int position = codes.stream().map(Entry::code).toList().indexOf(code);
+            int position = codes.stream().map(element -> element.code()).toList().indexOf(code);
             if (position < 0) {
                 throw SafeFailure.missing();
             }
@@ -180,7 +180,7 @@ public final class CommonCatalogService {
     private Result save(ManagementActor actor, ConfigurationChange<?> change, AuditEntry entry) {
         var receipt = authority.apply(actor, null, List.of(change));
         if (receipt.changed()) {
-            audit.record(actor, entry.linked(null, null, receipt.deployment()));
+            audit.record(actor, entry.linked(receipt.approval(), null, receipt.deployment()));
         }
         return new Result(receipt.items().getFirst().revision(), receipt.changed(), receipt.deployment());
     }

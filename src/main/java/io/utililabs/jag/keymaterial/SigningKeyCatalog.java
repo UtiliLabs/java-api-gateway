@@ -63,7 +63,9 @@ public final class SigningKeyCatalog {
     private static boolean isP256(ECParameterSpec parameters) throws GeneralSecurityException {
         var reference=AlgorithmParameters.getInstance("EC");
         reference.init(new ECGenParameterSpec("secp256r1"));
-        var expected=reference.getParameterSpec(ECParameterSpec.class);
+        Class<? extends ECParameterSpec> type=ECParameterSpec.class;
+        var expected=reference.getParameterSpec(type);
+        if (expected==null) return false;
         return expected.getCurve().equals(parameters.getCurve()) && expected.getGenerator().equals(parameters.getGenerator())
                 && expected.getOrder().equals(parameters.getOrder()) && expected.getCofactor()==parameters.getCofactor();
     }

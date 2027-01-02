@@ -787,11 +787,13 @@ p,
 .page-heading p {
   font-size: 13px;
 }
+/* 제품 표기는 본문 맨 아래 오른쪽 한 줄이다(04 U95). */
 .page-footer {
   padding: 12px 28px;
   font-size: 12px;
   color: var(--muted);
   border-top: 1px solid var(--line);
+  text-align: right;
 }
 
 .section-head p,
@@ -849,23 +851,6 @@ p,
   display: flex;
   gap: var(--space-2);
   flex-wrap: wrap;
-}
-.tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--line);
-  margin-bottom: 18px;
-}
-.tabs button {
-  border: 0;
-  border-radius: 6px 6px 0 0;
-  background: transparent;
-  padding: 10px 18px;
-}
-.tabs .selected {
-  color: var(--primary);
-  background: var(--surface);
-  box-shadow: inset 0 -3px var(--primary);
 }
 .column-control {
   position: relative;
@@ -1406,13 +1391,6 @@ input[aria-invalid='true'] {
 .menu-scope select {
   min-width: 180px;
 }
-.menu-unplaced {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-  padding: 10px 4px;
-}
 .menu-form select {
   display: block;
   width: 100%;
@@ -1454,11 +1432,6 @@ input[aria-invalid='true'] {
 }
 .menu-page-content {
   display: contents;
-}
-.menu-list-context {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
 }
 /* 필수 기간 및 기본 조회 조건. 좁은 화면은 조건을 아래로 배치한다. */
 .history-search {
@@ -1858,9 +1831,6 @@ input[aria-invalid='true'] {
   .protection-head {
     padding: 10px 14px;
   }
-  .tabs {
-    margin-bottom: 10px;
-  }
   .dashboard-shell .content {
     padding: 12px 20px 10px;
   }
@@ -1884,31 +1854,7 @@ input[aria-invalid='true'] {
   }
 }
 
-/* 공통 업무 조작: 선택 탭 명확화, 목록 밀도 및 상태 정보. */
-.tabs {
-  display: flex;
-  gap: 6px;
-  border-bottom: 1px solid var(--line);
-  padding: 0 0 6px;
-  margin: 0 0 10px;
-}
-.tabs button {
-  border: 1px solid #c8d4e2;
-  border-radius: 6px;
-  background: #eef2f7;
-  color: #354861;
-  min-height: 36px;
-  padding: 7px 16px;
-  font-weight: 600;
-}
-.tabs button.selected,
-.tabs button[aria-selected='true'] {
-  background: color-mix(in srgb, var(--brand) 58%, #000);
-  color: #fff;
-  border-color: color-mix(in srgb, var(--brand) 58%, #000);
-  box-shadow: none;
-}
-.tabs button:focus-visible,
+/* 공통 업무 조작: 목록 밀도 및 상태 정보. */
 .record-row button:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--brand) 83%, #000);
   outline-offset: 2px;
@@ -1942,9 +1888,6 @@ input[aria-invalid='true'] {
   margin-left: auto;
 }
 @media (max-width: 650px) {
-  .tabs button {
-    padding: 6px 12px;
-  }
 }
 
 /* 거래·기록 조회: 시간과 식별자를 분리하고 정보 손실 없는 가로 이동을 제공한다. */
@@ -2930,7 +2873,7 @@ input[aria-invalid='true'] {
 /*
  * 공통 검색 조건(SearchConditions·HistorySearch·통계, 02 표 3).
  * 한 조건 = [검색 항목 선택 | 유형별 값 입력 | 삭제]를 하나의 칩으로 묶어 항목과 값의 관계를 분명히 하고,
- * [초기화] [조회]는 패널 오른쪽 끝에 둔다(04 U60). 좁은 화면에서는 조건 칩이 한 줄씩 내려가며 잘리지 않는다.
+ * [초기화] [조회]는 마지막 조건 옆에 둔다(04 U60). 좁은 화면에서는 조건 칩이 한 줄씩 내려가며 잘리지 않는다.
  */
 .list-search {
   display: flex;
@@ -2977,6 +2920,9 @@ input[aria-invalid='true'] {
   border: 0;
   border-radius: 0;
 }
+/* 조건과 버튼을 한 줄 흐름에 놓아 줄이 바뀌어도 마지막 조건 옆에 붙인다. */
+.search-conditions > .search-slots,
+.history-search form > .history-fields,
 .search-slots.is-embedded {
   display: contents;
 }
@@ -3107,7 +3053,9 @@ select.search-preset {
   font-size: 12px;
   white-space: nowrap;
 }
+/* 조건 칸과 [+ 조건 추가]는 16px, [+ 조건 추가]와 [초기화]는 24px로 띄워 조건을 더하는 버튼과 실행 버튼을 구분한다(줄이 바뀌어도 여백은 그대로). */
 .search-add {
+  margin: 0 12px 0 4px;
   min-height: var(--control-height);
   padding: 0 12px;
   background: transparent;
@@ -3115,13 +3063,13 @@ select.search-preset {
   color: var(--primary);
   font-size: 13px;
 }
-/* 조회 버튼 묶음: 모든 검색 패널에서 오른쪽 끝, [초기화] [조회] 순서(주 버튼이 마지막). 조건이 많아 줄이 넘어가도 오른쪽에 붙는다. */
+/* 마지막 조건 옆에서 초기화와 조회가 함께 줄바꿈한다. */
 .search-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex: 0 0 auto;
-  margin-left: auto;
+  margin-left: 0;
 }
 .search-actions button {
   min-width: 64px;
@@ -3298,19 +3246,6 @@ tbody tr:hover td {
   outline: 2px solid var(--focus-ring);
 }
 /* 설정 적용 관리 '하려는 일' 줄(04 U88 C): 목적별 바로가기. 상세의 연관 조회 줄과 같은 결로 가볍게 둔다. */
-.task-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--brand) 18%, var(--line));
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--brand) 4%, var(--surface));
-}
-.task-links .muted {
-  font-weight: 600;
-}
 
 .selection-info {
   margin-left: var(--space-3);
@@ -3492,31 +3427,6 @@ tbody tr:hover td {
 .status.neutral {
   background: var(--neutral-soft);
   color: #4b5b72;
-}
-/* 탭(업무 구분·하위 업무) */
-.tabs {
-  border-bottom: 1px solid var(--line);
-  gap: 2px;
-}
-.tabs button {
-  color: var(--muted);
-  font-weight: 600;
-  padding: 10px 18px;
-  border-radius: 8px 8px 0 0;
-}
-.tabs button:hover:not(:disabled) {
-  background: transparent;
-  color: var(--ink);
-}
-.tabs .selected,
-.tabs button[aria-selected='true'] {
-  color: var(--primary);
-  font-weight: 800;
-  background: transparent;
-  box-shadow: inset 0 -3px var(--primary);
-}
-.work-tabs {
-  margin: 4px 0 18px;
 }
 
 /* 사이드바 스크롤 경계: 잘린 메뉴 글자가 브랜드 영역과 겹쳐 보이지 않도록 구분선과 가장자리 흐림을 둔다. */
@@ -3966,6 +3876,7 @@ th.col-num .th-label {
 .perm-matrix { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 13px; }
 .perm-matrix th, .perm-matrix td { border-bottom: 1px solid var(--line, #e6ebf1); padding: 6px 8px; text-align: center; white-space: nowrap; }
 .perm-matrix thead th { position: sticky; top: 0; z-index: 2; background: color-mix(in srgb, var(--brand) 6%, #fff); font-weight: 700; }
+.perm-matrix tbody .perm-menu small { display: block; color: var(--muted); font-weight: 500; padding-inline: 4px; }
 .perm-matrix thead th small { display: block; font-weight: 500; color: var(--muted); }
 .perm-matrix .perm-menu { text-align: left; position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 150px; }
 .perm-matrix thead .perm-menu { z-index: 3; background: color-mix(in srgb, var(--brand) 6%, #fff); }
@@ -5265,28 +5176,11 @@ button.primary {
 }
 
 /* 변경 처리 흐름 띠(04 U85): 작게, 현재 단계만 강조 */
-.change-flow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 12px; }
-.change-flow ol { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; flex-wrap: wrap; }
-.change-flow li { position: relative; }
-.change-flow li + li::before { content: '→'; color: var(--muted, #8a93a6); margin: 0 4px 0 0; }
-.change-flow li > span, .change-flow li > button {
-  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 13px;
-  border: 1px solid var(--line, #e3e7ef); background: var(--surface, #fff); color: var(--text-2, #4a5468); line-height: 20px;
-}
-.change-flow li > button { cursor: pointer; }
-.change-flow li > button:hover { border-color: color-mix(in srgb, var(--brand) 45%, transparent); color: var(--brand); }
-.change-flow li.current > span, .change-flow li.current > button {
-  background: color-mix(in srgb, var(--brand) 10%, #fff); border-color: color-mix(in srgb, var(--brand) 40%, transparent); color: var(--brand); font-weight: 600;
-}
-.change-flow .step-no { font-size: 11px; width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; background: color-mix(in srgb, var(--brand) 14%, #fff); }
-.change-flow .step-count { font-size: 11px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--brand) 16%, #fff); color: var(--brand); }
-.change-flow .step-count.danger { background: color-mix(in srgb, var(--danger) 14%, #fff); color: var(--danger); }
 .list-summary { margin: 0 0 8px; }
 
 .chip { padding: 2px 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line, #e3e7ef); background: var(--surface, #fff); }
 .chip[aria-pressed='true'] { border-color: var(--brand); color: var(--brand); background: color-mix(in srgb, var(--brand) 8%, #fff); }
 
-.tabs .tab-count { margin-left: 6px; font-size: 11px; padding: 0 6px; border-radius: 999px; background: color-mix(in srgb, var(--brand) 14%, #fff); color: var(--brand); }
 
 /* 04 U86 적용 계획: 버전 변화·대상 인스턴스(순차 순서)·서비스 영향·재기동 규칙을 적용 전에 한눈에 */
 .apply-plan {
@@ -5467,9 +5361,7 @@ dl.details dt,
   background: #fff;
   border-color: var(--control-border);
 }
-.chip[aria-pressed='true'],
-.change-flow li.current > span,
-.change-flow li.current > button {
+.chip[aria-pressed='true'] {
   background: color-mix(in srgb, var(--brand) 16%, #fff);
 }
 .ref-pop li.active,
@@ -5482,7 +5374,6 @@ dl.details dt,
 :root {
   --primary-soft: color-mix(in srgb, var(--brand) 13%, #fff);
 }
-.task-links,
 .perm-matrix .perm-self {
   background: color-mix(in srgb, var(--brand) 9%, #fff);
 }
@@ -6935,6 +6826,124 @@ dl.details > div.wide {
   .stat-page .stat-group-panel .pagination { margin-top: 4px; padding-block: 2px; }
 }
 
+/* 고정 영역 모양 유지(04 U95): 상세 머리 띠·하단 버튼 줄·목록 검색 줄·통계 검색 패널은 고정돼도 원래 간격(18px)과 둥근 테두리를 그대로 보인다.
+   뒤로 지나가는 내용이 틈과 둥근 모서리로 비치지 않게 세 겹으로 그린다(아래부터).
+   ① 요소 자신 = 페이지 바탕색의 네모 판(모서리 바깥을 가린다) ② ::before = 모서리 양옆(아래 버튼 줄은 화면 끝까지의 틈도) ③ ::after = 실제로 보이는 둥근 면과 테두리.
+   겹침 순서: 본문(0~5) < 고정 영역(6) < 그래프 말풍선(7) < 펼침 목록(9) < 상단 바(10).
+   가림막을 둥근 요소의 box-shadow로 만들면 막도 둥글게 잘려 네 귀퉁이가 샌다. 면 색은 background가 아니라 --stick-fill로 정한다. */
+:root {
+  --stick-gap: 18px;
+}
+.record-page {
+  overflow: visible;
+}
+.record-page > .record-head,
+.record-page > .record-footer,
+.list-panel > .list-search,
+.stat-page > .history-search {
+  --stick-radius: calc(var(--radius) - 1px);
+  overflow: visible;
+  border-radius: 0;
+  background: var(--bg);
+  /* 둘째 그림자: 상단 바 띠와 3px 겹쳐, 화면 배율이 정수가 아닐 때 둘 사이에 1px 틈이 생기지 않는다. */
+  box-shadow: 0 0 0 1px var(--bg), 0 -2px 0 1px var(--bg);
+}
+/* 모서리 양옆: 둥근 모서리 높이만 바탕색으로 넓게 깐다. 화면 배율 125%·150%에서 카드 세로 테두리가 모서리 옆에 남지 않는다. */
+.record-page > .record-head::before,
+.record-page > .record-footer::before,
+.list-panel > .list-search::before,
+.stat-page > .history-search::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -10px;
+  right: -10px;
+  top: -1px;
+  height: calc(var(--stick-radius) + 1px);
+  background: var(--bg);
+  pointer-events: none;
+}
+/* 상단 바와 고정 영역 사이 틈은 상단 바에 붙인 띠가 막는다. 카드에 붙이면 스크롤하지 않았을 때 위에 있는 다른 상자를 덮는다. */
+.shell:not(.dashboard-shell) .topbar {
+  box-shadow: 0 3px 0 var(--bg);
+}
+.shell:not(.dashboard-shell) .topbar::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  /* 100%는 바의 아래 테두리(1px) 안쪽이라 그만큼 내린다. */
+  top: calc(100% + 1px);
+  left: 0;
+  right: 0;
+  height: calc(var(--stick-gap) - 1px);
+  background: var(--bg);
+  pointer-events: none;
+}
+.record-page > .record-head::after,
+.record-page > .record-footer::after,
+.list-panel > .list-search::after,
+.stat-page > .history-search::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--stick-radius) var(--stick-radius) 0 0;
+  background: var(--stick-fill);
+  box-shadow: 0 0 0 1px var(--line);
+  pointer-events: none;
+}
+.record-page > .record-head {
+  --stick-fill: color-mix(in srgb, var(--brand) 10%, #fff);
+  /* 패널 위쪽의 테두리 1px까지 반영해 첫 스크롤에도 버튼 좌표를 유지한다. */
+  top: calc(var(--topbar-h) + var(--stick-gap) + 1px);
+}
+.record-page > .record-head::after {
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 12px 12px -12px color-mix(in srgb, var(--brand-nav) 16%, transparent);
+}
+.record-page > .record-footer {
+  --stick-fill: color-mix(in srgb, var(--brand) 6%, #fff);
+  bottom: var(--stick-gap);
+  /* 위쪽 선은 ::after 링 하나로만 그린다. 테두리를 같이 두면 선이 두 겹으로 두꺼워 보인다. */
+  border-top: 0;
+  /* 위쪽 바탕색 그림자(-2px)는 선 위에 회색 띠처럼 보여 빼고, 모서리 가림용 1px 바탕만 남긴다. */
+  box-shadow: 0 0 0 1px var(--bg);
+}
+.record-page > .record-footer::before {
+  top: calc(100% - var(--stick-radius) - 1px);
+  height: calc(var(--stick-gap) + var(--stick-radius) + 2px);
+}
+.record-page > .record-footer::after {
+  border-radius: 0 0 var(--stick-radius) var(--stick-radius);
+  /* 위쪽 그림자는 두꺼운 띠처럼 보여 빼고, 1px 선만 남긴다. */
+  box-shadow: 0 0 0 1px var(--line);
+}
+.list-panel > .list-search {
+  --stick-fill: var(--filter-surface);
+  top: calc(var(--topbar-h) + var(--stick-gap));
+}
+.stat-page > .history-search {
+  --stick-fill: var(--surface);
+  top: calc(var(--topbar-h) + var(--stick-gap));
+  border-color: transparent;
+}
+/* 통계 검색 패널은 아래 모서리도 둥글므로 막을 패널 아래 끝까지 편다. */
+.stat-page > .history-search::before {
+  bottom: -2px;
+  height: auto;
+}
+.stat-page > .history-search::after {
+  border-radius: var(--stick-radius);
+}
+
+/* 문서 끝에서 제품 표기 높이만큼 하단 조작이 밀리지 않도록 편집 화면에는 버튼 여백만 남긴다. */
+.shell > .workspace > .content:has(.record-footer:not([hidden] *) button) {
+  padding-bottom: calc(var(--stick-gap) - 1px);
+}
+.shell > .workspace > .content:has(.record-footer:not([hidden] *) button) + .page-footer {
+  display: none;
+}
 /* 좁은 화면: 화면 밖으로 나간 그래프 말풍선이 가로 스크롤을 만들지 않게 한다. */
 @media (max-width: 760px) {
   .stat-page .trend {
@@ -7189,4 +7198,68 @@ dl.details > div.wide {
 .transfer-compare {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* 탭(업무 구분·하위 업무) */
+/* 탭 줄에는 박스를 두지 않는다. 선택된 탭만 아래 검색 카드와 같은 면으로 이어져 한 덩어리로 보이고, 나머지 탭은 글자만 놓는다(04 U95 톤). */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  gap: 6px;
+}
+/* 선택되지 않은 탭은 테두리 없이 옅은 면으로만 구분하고, 모서리는 둥글게 준다. 페이지 바탕과 같은 색이면 글자만 떠 보인다. */
+.tabs button {
+  background: color-mix(in srgb, var(--brand) 6%, var(--bg));
+  border: 0;
+  box-shadow: none;
+  color: #4a5a75;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-size: 13px;
+  padding: 6px 16px 7px;
+  border-radius: 10px 10px 0 0;
+  /* 선택되지 않은 탭은 카드 윗선에서 4px 띄운다. 위쪽을 선택된 탭과 맞춰 크기 차이가 없게 한다. */
+  margin-bottom: 4px;
+}
+.tabs button:hover:not(:disabled):not(.selected):not([aria-selected='true']) {
+  background: color-mix(in srgb, var(--brand) 12%, var(--bg));
+  color: var(--ink);
+}
+.tabs button:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.tabs .selected,
+.tabs button.selected,
+.tabs button[aria-selected='true'] {
+  position: relative;
+  z-index: 1;
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 14px;
+  background: var(--filter-surface);
+  border: 0;
+  letter-spacing: -0.02em;
+  box-shadow:
+    inset 0 2px var(--primary),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    0 -6px 14px -10px color-mix(in srgb, var(--brand-nav) 30%, transparent);
+  /* 선택된 탭은 비선택 탭보다 글자가 크고 조금 더 높다. 높이를 과하게 늘리지 않고, 카드 윗선을 1px만 덮어 이어 붙인다. */
+  padding: 9px 18px 9px;
+  margin-bottom: -1px;
+  border-radius: 12px 12px 0 0;
+}
+/* 선택된 탭 바로 아래 카드와 틈 없이 이어지게 한다. */
+.tabs + * {
+  margin-top: 0;
+}
+/* 탭 줄과 아래 카드는 붙여서 한 덩어리로 보이게 한다(화면 영역의 행 간격을 없앤다). */
+.list-region:has(> .tabs) {
+  row-gap: 0;
 }

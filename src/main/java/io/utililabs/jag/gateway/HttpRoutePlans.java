@@ -1,5 +1,6 @@
 package io.utililabs.jag.gateway;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.adapter.AdapterDocument;
 import io.utililabs.jag.adapter.HttpServerChannel;
 import io.utililabs.jag.apicatalog.HttpRouteIndex;
@@ -27,7 +28,7 @@ public final class HttpRoutePlans implements SnapshotContributor<HttpRoutePlans.
 
     /** 같은 결과를 별도 컴파일러가 중복 등록하지 못하게 타입으로 식별한다. */
     @Override
-    public Class<Routes> part() {
+    public Class<@NonNull Routes> part() {
         return Routes.class;
     }
 

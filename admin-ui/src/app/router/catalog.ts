@@ -88,7 +88,7 @@ export {userMenus, approvalTarget, menuAudience, tabParent} from '../../shared/c
  * 메뉴 표시 순서(04 U33). 원칙: ① 매일 보는 화면을 위에(대시보드 → 거래 로그 조회), ② 설정 그룹은 실제 등록 순서
  * (Adapter → 거래 → 거래 정책 → 인증·보안), ③ 거래 정책은 거래 처리 순서(수신 제어 → 값 추출 → 검증 → 설정 → 송신 통신 → 응답 변환),
  * ④ 인증·보안은 참조 순서(키 → 인증 정책 → Scope → Client → 토큰 → 이력), ⑤ 시스템 관리는 사용 빈도(운영 → 승인·적용 → 권한 → 공통 설정),
- * ⑥ 같은 그룹 안에서 이력·조회 화면은 맨 뒤, ⑦ 거래 실행 관리(04 U69·U76)는 거래 관리 다음(스케줄 → 실행 현황 조회 → 캘린더). 처리 단계 거래도 [거래 등록 관리] 한 목록에서 등록한다. 메뉴 이름은 등록·설정 화면 'OO 관리', 기록 화면 'OO 이력/내역', 조회 화면 'OO 조회'로 끝낸다.
+ * ⑥ 같은 그룹 안에서 이력·조회 화면은 맨 뒤, ⑦ 거래 실행 관리(04 U69·U76)는 거래 관리 다음(스케줄 → 실행 현황 조회). 처리 단계 거래도 [거래 등록 관리] 한 목록에서 등록한다. 메뉴 이름은 등록·설정 화면 'OO 관리', 기록 화면 'OO 이력/내역', 조회 화면 'OO 조회'로 끝낸다.
  */
 const menuOrder = [
   'dashboard',
@@ -133,14 +133,11 @@ const menuOrder = [
 export const screenTabs: Readonly<Record<string, readonly (readonly [string, string])[]>> = {
   'log-settings': [['log-settings', 'DB 로그'], ['log-settings-file', '파일 로그']],
   'log-settings-file': [['log-settings', 'DB 로그'], ['log-settings-file', '파일 로그']],
-  // 04 U85: 승인 관리 [거래 신청 승인 | 설정 변경 승인], 설정 적용 관리 [적용 대기 | 적용 이력].
-  approvals: [['approvals', '거래 신청 승인'], ['change-approvals', '설정 변경 승인']],
-  'change-approvals': [['approvals', '거래 신청 승인'], ['change-approvals', '설정 변경 승인']],
   'sync-management': [['sync-management', '적용 대기'], ['deployment-history', '적용 이력']],
   'deployment-history': [['sync-management', '적용 대기'], ['deployment-history', '적용 이력']]
 };
 /** 자기 목록을 가진 탭 화면(링크로 바로 열 수 있음). 처리 단계 거래(jobs)처럼 상위 목록에 합쳐진 화면은 제외. */
-export const standaloneTabs: ReadonlySet<string> = new Set(['log-settings-file', 'change-approvals', 'deployment-history']);
+export const standaloneTabs: ReadonlySet<string> = new Set(['log-settings-file', 'deployment-history']);
 /** 상위 메뉴와 별도로 권한(조회 등)을 갖는 탭 화면(04 U85: 적용 권한과 이력 조회 권한은 독립). */
 export const ownPermissionTabs: ReadonlySet<string> = new Set(['deployment-history']);
 /** 메뉴 하나에 속한 화면들(상위 + 탭). 탐색 메뉴는 이 중 하나라도 볼 수 있으면 보이고, 볼 수 있는 첫 탭으로 연다. */
@@ -150,7 +147,7 @@ export const navOwner = (id: string) => tabParent[id] ?? id;
 /**
  * 메뉴 검색 관련어(04 U88 B). 운영자가 떠올리는 다른 말·예전 이름으로도 메뉴를 찾게 한다(예: '동기화' → 설정 적용 관리,
  * '버튼 권한' → 권한 그룹 관리). 화면 이름을 바꾸면 예전 이름을 여기에 남긴다. 표시 이름의 원천은 아니며 검색에만 쓴다.
- * 탭 화면(적용 이력·설정 변경 승인·파일 로그)도 키로 둘 수 있고, 검색 결과에서 그 탭을 바로 연다.
+ * 탭 화면(적용 이력·파일 로그)도 키로 둘 수 있고, 검색 결과에서 그 탭을 바로 연다.
  */
 export const menuAliases: Readonly<Record<string, readonly string[]>> = {
   dashboard: ['홈', '모니터링', '현황'],
@@ -179,7 +176,6 @@ export const menuAliases: Readonly<Record<string, readonly string[]>> = {
   notifications: ['알림', '수신자', '메일', '경보'],
   'log-settings': ['로그 레벨', '마스킹', '로그 보관'],
   'log-settings-file': ['파일 로그'],
-  approvals: ['승인', '반려', '결재'],
   'change-approvals': ['설정 승인', '변경 승인'],
   'sync-management': ['동기화', '배포', '반영', '적용', '전체 적용', '순차 적용'],
   'deployment-history': ['배포 이력', '동기화 이력', '롤백', '되돌리기', '재적용', '적용 실패'],
@@ -187,7 +183,7 @@ export const menuAliases: Readonly<Record<string, readonly string[]>> = {
   'admin-accounts': ['계정', '사용자', '비밀번호', 'MFA', '잠금'],
   'role-groups': ['권한', '버튼 권한', '메뉴 권한', '역할', 'Role'],
   'menu-management': ['메뉴 순서', '메뉴 숨김'],
-  'admin-audit': ['감사', '작업 이력', '변경 이력'],
+  'admin-audit': ['감사', '관리자 작업 이력', '변경 이력'],
   'common-codes': ['코드', '선택 값'],
   'common-messages': ['메시지', '문구']
 };

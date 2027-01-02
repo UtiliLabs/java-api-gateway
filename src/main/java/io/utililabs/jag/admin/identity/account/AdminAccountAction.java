@@ -30,7 +30,7 @@ public enum AdminAccountAction {
 
     /** 경로에 적힌 이름으로 찾는다. 없는 조치면 비어 있다. */
     public static Optional<AdminAccountAction> of(String path) {
-        return Arrays.stream(values()).filter(action -> action.path.equals(path)).findFirst();
+        return Arrays.<AdminAccountAction>stream(values()).filter(action -> action.path.equals(path)).findFirst();
     }
 
     /** 실행에 필요한 권한 키다. */

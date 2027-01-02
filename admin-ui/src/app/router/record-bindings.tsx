@@ -2,7 +2,7 @@ import {UiPort} from '../../shared/api/ui-port';
 import {RecordActions} from '../../shared/ui/pages/RecordActions';
 import {routeTarget} from '../../shared/ui/forms/record-spec';
 import {recordSpecs} from './record-specs';
-import {Permissions, actionPermission, permissionMenus} from './permissions';
+import {Permissions, actionPermission} from './permissions';
 import {PermissionMatrix} from '../../features/admin-accounts/components/PermissionMatrix';
 import type {ReviewDesign} from '../shell/workspace-state';
 import type {createNavigation} from './workspace-navigation';
@@ -65,7 +65,6 @@ export function bindRecordActions(
         screenId === 'role-groups' && port.roleGrants
           ? (row: readonly string[]) => (
               <PermissionMatrix
-                menus={permissionMenus()}
                 key={'perm:' + row[0]}
                 port={port.roleGrants!}
                 group={row[0]}
@@ -94,6 +93,7 @@ export function bindRecordActions(
                         ? permissions.can(screenId === 'api-requests' ? 'apis' : screenId, 'delete-draft')
                           && permissions.can(screenId === 'api-requests' ? 'apis' : screenId, 'edit')
                         : permissions.can(screenId, actionPermission(screenId, a))
+                          && (a.id !== 'year-upload' || permissions.can(screenId, 'edit'))
                           && (a.id !== 'reprocess-approve' || permissions.can(screenId, 'request'))
                 }
                 onEdit={spec.editable && spec.form ? intent => openSpecForm({screen: screenId, intent, source: row[0]}) : undefined}

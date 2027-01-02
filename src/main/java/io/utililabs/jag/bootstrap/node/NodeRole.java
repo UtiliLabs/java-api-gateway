@@ -19,7 +19,7 @@ public enum NodeRole {
     /** 누락 시에만 겸용이 기본이다. 빈 값과 오탈자를 겸용으로 복구하면 원치 않는 포트가 노출된다. */
     public static Set<NodeRole> read(Environment environment) {
         String value = environment.getProperty("jag.node.roles", "GATEWAY,ADMIN");
-        EnumSet<NodeRole> roles = EnumSet.noneOf(NodeRole.class);
+        var roles = EnumSet.noneOf(NodeRole.class);
         for (String item : value.split(",", -1)) {
             try {
                 if (!roles.add(valueOf(item.strip()))) {
@@ -29,7 +29,7 @@ public enum NodeRole {
                 throw new IllegalArgumentException("jag.node.roles 설정을 확인하십시오.");
             }
         }
-        return Set.copyOf(roles);
+        return Set.<NodeRole>copyOf(roles);
     }
 
     /** 이 역할의 수신 포트다. 정하지 않으면 업무 8443, 관리 9443이다. */

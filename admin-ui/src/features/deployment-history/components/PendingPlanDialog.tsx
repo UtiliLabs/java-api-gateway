@@ -74,7 +74,7 @@ export function PendingPlanDialog({rows,plan,busy,title,close,execute}:Props) {
           {!!plan.rollingBlockers.length && <Feedback kind="warning">순차 적용 불가 · {plan.rollingBlockers.join(' / ')}</Feedback>}
           {blocked && <Feedback kind="warning">연결된 대상이 없습니다. 인스턴스 상태를 확인하세요.</Feedback>}
           {renewal && <Feedback kind="warning">
-            {renewal.canApprove?'참조 변경을 확인하고 승인을 갱신합니다.':'참조가 변경되어 승인 대기로 돌아갑니다. 승인 후 따로 적용하세요.'}
+            {renewal.policyChanged?'결재 조건 변경 · 재신청 필요':renewal.canApprove?'참조 변경 · 재승인 후 적용':'참조 변경 · 재신청 필요'}
             <ul>{renewal.changes.map((r,i)=><li key={i}>{r.code} · {r.before??'없음'} → {r.after??'없음'}</li>)}</ul>
           </Feedback>}
         </>)}

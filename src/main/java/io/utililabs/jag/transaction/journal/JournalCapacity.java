@@ -14,7 +14,7 @@ final class JournalCapacity {
     private final Semaphore admitted;
     private record Budget(long issued, long remaining) {}
     private final AtomicLong released = new AtomicLong();
-    private final AtomicReference<Budget> budget = new AtomicReference<>(new Budget(0, 0));
+    private final AtomicReference<Budget> budget = new AtomicReference<Budget>(new Budget(0, 0));
 
     JournalCapacity(int concurrent) {
         if (concurrent < 1) throw new IllegalArgumentException("정상 거래 마감 상한이 필요합니다.");

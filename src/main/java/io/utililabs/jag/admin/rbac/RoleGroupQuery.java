@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.rbac;
 
+import io.utililabs.jag.shared.JdbcRows;
 import io.utililabs.jag.shared.excel.ListReport;
 import io.utililabs.jag.shared.excel.ExcelTable;
 import static io.utililabs.jag.shared.excel.ListReport.column;
@@ -43,7 +44,7 @@ public final class RoleGroupQuery implements ListReport<RoleGroupQuery.Row> {
             ListField.time("createdAt", "r.created_at"),
             ListField.external("updatedBy"),
             ListField.time("updatedAt", "COALESCE(r.updated_at, r.created_at)"));
-    private static final String COLUMNS = "r.role_id, r.role_code, r.name, r.description, r.enabled, " + ACCOUNTS
+    private static final String COLUMNS = "r.role_id, r.role_code, r.name, r.description, r.enabled, r.built_in, " + ACCOUNTS
             + " AS accounts, r.created_at, r.created_by, r.updated_at, r.updated_by, " + RowRevision.column("r") + " AS revision";
     private static final String DETAILS = COLUMNS + ", " + RoleAuthorityEvidence.APPLICATION + " AS application";
     private final JdbcClient db;
@@ -75,14 +76,14 @@ public final class RoleGroupQuery implements ListReport<RoleGroupQuery.Row> {
     /** 보고용 목록의 공개 열만 허용한다. */
     @Override public List<ExcelTable.Column<Row>> columns(java.util.function.BiFunction<String,String,String> label) {
         return List.of(
-                column("그룹 ID",24,Row::id),
-                column("그룹 이름",34,Row::name),
-                column("계정 수",14,Row::accounts),
+                column("그룹 ID",24,element -> element.id()),
+                column("그룹 이름",34,element -> element.name()),
+                column("계정 수",14,element -> element.accounts()),
                 column("사용 여부",16,r -> r.enabled() ? "사용" : "미사용"),
                 column("적용 상태",20,r -> label.apply("APPLY_STATE",r.application())),
-                column("등록자",24,Row::createdBy),
+                column("등록자",24,element -> element.createdBy()),
                 column("등록일시",24,r -> ListReport.time(r.createdAt())),
-                column("수정자",24,Row::updatedBy),
+                column("수정자",24,element -> element.updatedBy()),
                 column("수정일시",24,r -> ListReport.time(r.updatedAt())));
     }
 
@@ -102,11 +103,10 @@ public final class RoleGroupQuery implements ListReport<RoleGroupQuery.Row> {
 
     /** 그룹 하나의 기본 정보를 읽는다. */
     public Row find(String id) {
-        var row = db.sql("SELECT " + DETAILS + " FROM admin_role r WHERE r.environment = :env AND r.role_code = :id"
+        var row = JdbcRows.existing(db.sql("SELECT " + DETAILS + " FROM admin_role r WHERE r.environment = :env AND r.role_code = :id"
                         + " AND r.state = 'ACTIVE'")
-                .param("env", environment).param("id", id).query(RoleGroupQuery::row).optional()
-                .orElseThrow(SafeFailure::missing);
-        return row.named(names(List.of(row)));
+                .param("env", environment).param("id", id).query(RoleGroupQuery::row).optional());
+        return row.named(names(List.<Row>of(row)));
     }
 
     /** 모든 그룹의 허용·거부 권한을 읽는다. 그룹끼리 비교하는 화면에 쓰며 그룹 수가 적어 페이지를 나누지 않는다. */
@@ -125,9 +125,9 @@ public final class RoleGroupQuery implements ListReport<RoleGroupQuery.Row> {
                         + " ORDER BY r.role_code")
                 .param("env", environment).param("id", id)
                 .query((r, n) -> Map.entry(row(r, n), List.of(array(r, "allowed"), array(r, "denied")))).list();
-        var names = names(rows.stream().map(Map.Entry::getKey).toList());
-        return rows.stream().map(entry -> {
-            var row = entry.getKey().named(names);
+        var names = names(rows.stream().map(element -> java.util.Objects.requireNonNull(element).getKey()).toList());
+        return rows.stream().<Grants>map(entry -> {
+            var row = java.util.Objects.requireNonNull(entry).getKey().named(names);
             return new Grants(row.id(), row.name(), row.enabled(), row.id().equals(ADMINISTRATORS), entry.getValue().get(0),
                     entry.getValue().get(1), row.accounts(), row.updatedBy() == null ? row.createdBy() : row.updatedBy(),
                     row.updatedAt() == null ? row.createdAt() : row.updatedAt(), row.revision());
@@ -141,7 +141,7 @@ public final class RoleGroupQuery implements ListReport<RoleGroupQuery.Row> {
     }
 
     private static List<String> array(ResultSet r, String column) throws SQLException {
-        return Arrays.stream((Object[]) r.getArray(column).getArray()).map(Object::toString).toList();
+        return Arrays.stream((Object[]) r.getArray(column).getArray()).map(element -> element.toString()).toList();
     }
 
     /** 계정에 줄 수 있는 그룹 선택지다. 요청자의 권한보다 넓은 그룹은 표시하되 고를 수 없다. */
@@ -162,28 +162,28 @@ public final class RoleGroupQuery implements ListReport<RoleGroupQuery.Row> {
 
     private Map<UUID, String> names(List<Row> rows) {
         return directory.labels(rows.stream().flatMap(row -> Stream.of(row.creator(), row.editor()))
-                .filter(Objects::nonNull).collect(Collectors.toSet()));
+                .filter(Objects::nonNull).collect(Collectors.<UUID>toSet()));
     }
 
     private static Row row(ResultSet r, int number) throws SQLException {
         return new Row(r.getString("role_code"), r.getString("name"), r.getString("description"), r.getBoolean("enabled"),
                 r.getInt("accounts"), time(r, "created_at"), r.getObject("created_by", UUID.class), null,
-                time(r, "updated_at"), r.getObject("updated_by", UUID.class), null, r.getLong("revision"), r.getString("application"));
+                time(r, "updated_at"), r.getObject("updated_by", UUID.class), null, r.getLong("revision"), r.getString("application"),r.getBoolean("built_in"));
     }
 
     private static Instant time(ResultSet r, String column) throws SQLException {
-        var value = r.getObject(column, OffsetDateTime.class);
+        var value = JdbcRows.value(r, column, OffsetDateTime.class);
         return value == null ? null : value.toInstant();
     }
 
     /** 권한 그룹 한 줄이다. 설치할 때 만든 그룹은 등록자가 null이다. */
     public record Row(String id, String name, String description, boolean enabled, int accounts, Instant createdAt,
                       @JsonIgnore UUID creator, String createdBy, Instant updatedAt, @JsonIgnore UUID editor,
-                      String updatedBy, long revision, String application) {
+                      String updatedBy, long revision, String application, boolean builtIn) {
         private Row named(Map<UUID, String> names) {
             return new Row(id, name, description, enabled, accounts, createdAt, creator,
                     creator == null ? null : names.get(creator), updatedAt, editor,
-                    editor == null ? null : names.get(editor), revision, application);
+                    editor == null ? null : names.get(editor), revision, application,builtIn);
         }
     }
 
@@ -198,4 +198,19 @@ public final class RoleGroupQuery implements ListReport<RoleGroupQuery.Row> {
 
     /** 계정 등록 화면의 그룹 선택지다. */
     public record Option(String id, String name, boolean enabled, boolean assignable) {}
+
+    /** 권한 키와 표시명은 분리한다. 탭 자체의 권한은 상위 메뉴 권한으로 합치지 않는다. */
+    public record Action(String key, String title, String parent, String section) {}
+
+    /** 비활성 메뉴도 기존 권한을 회수할 수 있게 포함한다. 목록 자체는 권한 그룹 조회 권한이 필요하다. */
+    public List<Action> actions() {
+        return db.sql("""
+                SELECT a.action_code,m.display_name,COALESCE(g.display_name,p.display_name,m.display_name),
+                       CASE WHEN g.menu_code IS NULL THEN '' ELSE p.display_name END
+                  FROM admin_menu_action a JOIN admin_menu m ON m.menu_code=a.menu_code
+                  LEFT JOIN admin_menu p ON p.menu_code=m.parent_code
+                  LEFT JOIN admin_menu g ON g.menu_code=p.parent_code
+                 ORDER BY COALESCE(g.sort_order,p.sort_order,m.sort_order),p.sort_order,m.sort_order,m.menu_code,a.action_code
+                """).query((r,_) -> new Action(r.getString(1),r.getString(2),r.getString(3),r.getString(4))).list();
+    }
 }

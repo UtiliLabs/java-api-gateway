@@ -23,7 +23,7 @@ final class CatalogForm {
 
     static ExcelTable.SheetData<List<String>> tab(String name, List<String> keys, List<Integer> widths,
                                                   List<List<String>> rows, int header) {
-        var columns = IntStream.range(0,keys.size()).mapToObj(i ->
+        var columns = IntStream.range(0,keys.size()).<ExcelTable.Column<List<String>>>mapToObj(i ->
                 new ExcelTable.Column<List<String>>(keys.get(i),widths.get(i),row -> row.get(i))).toList();
         return new ExcelTable.SheetData<>(name, columns, rows, header);
     }

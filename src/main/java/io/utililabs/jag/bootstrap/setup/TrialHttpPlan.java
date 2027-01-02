@@ -1,5 +1,7 @@
 package io.utililabs.jag.bootstrap.setup;
 
+import org.jspecify.annotations.NonNull;
+import static java.util.Objects.requireNonNull;
 import io.utililabs.jag.adapter.AdapterDocument;
 import io.utililabs.jag.adapter.HttpClientChannel;
 import io.utililabs.jag.adapter.HttpServerChannel;
@@ -57,7 +59,7 @@ final class TrialHttpPlan {
                     false, URI.create("https://127.0.0.1:18443"), 1, 1);
             put(target.id(), new HttpClientChannel(key(target.id()), target.name(), false,
                     HttpClientChannel.Balance.ROUND_ROBIN, 1000, target.timeoutMillis(), target.timeoutMillis(),
-                    250, 4, List.of(endpoint)));
+                    250, 4, List.<HttpClientChannel.Endpoint>of(endpoint)));
         }
         for (var row : data.trades()) {
             var doc = new TradeDocument(row.name(), false, row.sources().stream().map(channels::get).toList(),
@@ -83,11 +85,11 @@ final class TrialHttpPlan {
     }
 
     /** 최초 계정·설치 표시와 같은 트랜잭션에서만 후보를 저장한다. */
-    void install(DataSource source, DeploymentEnvironment environment) {
+    void install(@NonNull DataSource source, DeploymentEnvironment environment) {
         var drafts = new TrialDrafts(source, environment, List.of(AdapterDocument.TYPE, TradeDocument.TYPE));
         adapters.forEach((code, list) -> drafts.add(AdapterDocument.TYPE, code,
                 new AdapterDocument(list.getFirst().name(), false, AdapterDocument.Protocol.HTTP, list)));
-        trades.forEach((code, doc) -> drafts.add(TradeDocument.TYPE, code, doc));
+        trades.forEach((code, doc) -> drafts.add(TradeDocument.TYPE, code, requireNonNull(doc)));
     }
 
     /** commit이 확인된 뒤 사람과 JSON 호출자에게 같은 식별자·상태를 제공한다. */

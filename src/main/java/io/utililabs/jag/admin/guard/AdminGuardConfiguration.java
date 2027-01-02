@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.guard;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.admin.AdminModuleSettings;
 import io.utililabs.jag.admin.identity.AdminReauthentication;
 import io.utililabs.jag.admin.rbac.AdminAccessQuery;
@@ -22,7 +23,7 @@ public class AdminGuardConfiguration {
     }
 
     @Bean
-    AdminChangeLedger adminChangeLedger(JdbcClient db, AdministrationAudit audit, PlatformTransactionManager transactions,
+    AdminChangeLedger adminChangeLedger(JdbcClient db, AdministrationAudit audit, @NonNull PlatformTransactionManager transactions,
                                         AdminModuleSettings settings) {
         var separate = new TransactionTemplate(transactions);
         separate.setTimeout(5);
@@ -30,7 +31,7 @@ public class AdminGuardConfiguration {
     }
 
     @Bean
-    ManagementGuard managementGuard(JdbcClient db, PlatformTransactionManager transactions, AdminSessionService sessions,
+    ManagementGuard managementGuard(JdbcClient db, @NonNull PlatformTransactionManager transactions, AdminSessionService sessions,
                                     AdminAccessQuery access, AdminReauthentication reauthentication,
                                     AdminChangeLedger ledger, AdminModuleSettings settings,
                                     io.utililabs.jag.configuration.ActiveConfiguration active) {

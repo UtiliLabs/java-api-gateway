@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ObservationExportPolicyTest {
     private final Instant start = Instant.parse("2027-01-01T00:00:00Z");
     private final ObservationExportPolicy policy = new ObservationExportPolicy(new CodeBook(Map.of(
-            "DASHBOARD_POLICY",CodeBook.Group.of(List.of(
+            "DASHBOARD_POLICY",CodeBook.Group.of(List.<CodeBook.Code>of(
             new CodeBook.Code("EXPORT_MULTI_MINUTES","60",true),
             new CodeBook.Code("EXPORT_SINGLE_MINUTES","1440",true),
             new CodeBook.Code("HISTORY_MINUTES","1440",true),
@@ -34,7 +34,7 @@ class ObservationExportPolicyTest {
     void completeSamplesOnly() {
         assertEquals(1,policy.check(start.plusMillis(1),start.plusSeconds(14),List.of("A"),1));
         assertArrayEquals(new int[]{60,120,360,720},java.util.Arrays.stream(ObservationWindow.values())
-                .mapToInt(ObservationWindow::count).toArray());
+                .mapToInt(value -> value.count()).toArray());
         for (var window : ObservationWindow.values()) assertEquals(5,window.seconds());
     }
 }

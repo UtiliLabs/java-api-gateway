@@ -1,10 +1,10 @@
 package io.utililabs.jag.transfer.application;
 
+import io.utililabs.jag.shared.JdbcRows;
 import io.utililabs.jag.shared.ListField;
 import io.utililabs.jag.shared.ListSchema;
 import io.utililabs.jag.shared.ManagementGuard;
 import io.utililabs.jag.shared.PageResult;
-import io.utililabs.jag.shared.SafeFailure;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -48,9 +48,9 @@ public final class TransferHistory {
     /** 파일을 전송하지 않고 작업 상태만 확인한다. */
     public Row detail(UUID id) {
         return guard.readScoped("config-transfer:view",actor -> {
-            var row = db.sql("SELECT "+COLUMNS+" FROM operation_job WHERE "+VISIBLE+" AND job_id=:id")
+            var row = JdbcRows.existing(db.sql("SELECT "+COLUMNS+" FROM operation_job WHERE "+VISIBLE+" AND job_id=:id")
                 .param("env",actor.environment()).param("actor",actor.userId()).param("id",id)
-                        .query(TransferHistory::row).optional().orElseThrow(SafeFailure::missing);
+                        .query(TransferHistory::row).optional());
             if (!"IMPORT".equals(row.direction())) return row;
             // 권한이 회수되거나 객체가 없어진 경우 업무 ID도 반환하지 않는다.
             var saved = db.sql("""
@@ -66,7 +66,7 @@ public final class TransferHistory {
                     """).param("id",id).param("env",actor.environment()).param("actor",actor.userId())
                     .query((r,_) -> actor.scope(r.getString(4)+":view").allows(r.getObject(5,UUID.class))
                             ? new Saved(r.getString(1),r.getString(2),r.getLong(3)) : null)
-                    .list().stream().filter(java.util.Objects::nonNull).toList();
+                    .list().stream().filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.<Saved>toList());
             return new Row(row.id(),row.source(),row.destination(),row.created(),row.status(),row.direction(),
                     row.available(),row.digest(),row.items(),row.expires(),row.approval(),row.deployment(),row.packageId(),saved);
         });

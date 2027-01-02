@@ -1,5 +1,6 @@
 package io.utililabs.jag.apicatalog;
 
+import org.jspecify.annotations.Nullable;
 import io.utililabs.jag.apicatalog.routing.HttpPathTemplate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -42,7 +43,7 @@ public final class HttpRouteIndex<T> {
     public enum Outcome { FOUND, NOT_FOUND, METHOD_NOT_ALLOWED, INVALID_PATH }
 
     /** 일치한 경우에만 plan이 있다. allowed는 같은 수신 경로의 Allow 응답에 쓴다. */
-    public record Match<T>(Outcome outcome, T plan, Map<String, String> variables, Set<String> allowed) {
+    public record Match<T>(Outcome outcome, @Nullable T plan, Map<String, String> variables, Set<String> allowed) {
         /** 요청별 변수를 다른 요청이나 후속 처리에서 수정할 수 없게 한다. */
         public Match {
             variables = Map.copyOf(variables);

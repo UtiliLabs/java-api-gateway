@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.identity.web;
 
+import org.jspecify.annotations.NonNull;
 import java.util.Arrays;
 import java.util.List;
 
@@ -59,7 +60,7 @@ public class AdminLoginController {
 
     /** 아이디와 비밀번호를 확인한다. */
     @PostMapping("/login")
-    Step login(@RequestBody Credentials body, HttpServletRequest request, HttpServletResponse response) {
+    Step login(@RequestBody Credentials body, @NonNull HttpServletRequest request, @NonNull HttpServletResponse response) {
         try {
             var csrf = cookies.newCsrf(request);
             return advance(authentication.login(body.login(), body.password(), csrf.getToken(),
@@ -72,7 +73,7 @@ public class AdminLoginController {
 
     /** 인증 코드나 복구 코드를 확인한다. 최초 등록이면 새 복구 코드를 한 번만 돌려준다. */
     @PostMapping("/login/mfa")
-    Step verify(@RequestBody Verification body, HttpServletRequest request, HttpServletResponse response) {
+    Step verify(@RequestBody Verification body, @NonNull HttpServletRequest request, @NonNull HttpServletResponse response) {
         var csrf = cookies.newCsrf(request);
         return advance(authentication.verify(AdminAuthentication.current().credential(), csrf.getToken(), body.code(),
                 body.recovery(), AdminRequestTrace.of(request), SessionDevice.from(request.getHeader("User-Agent"))),
@@ -82,7 +83,7 @@ public class AdminLoginController {
     /** 최초이거나 만료된 비밀번호를 바꾼다. 성공하면 로그인부터 다시 시작한다. */
     @PostMapping("/login/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void changePassword(@RequestBody PasswordChange body, HttpServletRequest request, HttpServletResponse response) {
+    void changePassword(@RequestBody PasswordChange body, @NonNull HttpServletRequest request, @NonNull HttpServletResponse response) {
         try {
             var current = AdminAuthentication.current();
             authentication.changePassword(current.subject(), current.credential(), body.current(), body.next(),
@@ -96,7 +97,7 @@ public class AdminLoginController {
     /** 일회용 설정 링크로 비밀번호를 정한다. 링크 값은 주소가 아니라 본문으로만 받는다. */
     @PostMapping("/login/setup")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void setup(@RequestBody Setup body, HttpServletRequest request) {
+    void setup(@RequestBody Setup body, @NonNull HttpServletRequest request) {
         try {
             authentication.setup(body.token(), body.next(), body.confirmation(), AdminRequestTrace.of(request));
         } finally {
@@ -107,12 +108,12 @@ public class AdminLoginController {
     /** 현재 세션을 끝낸다. 추가 인증 단계에서 취소할 때도 쓴다. */
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void logout(HttpServletRequest request, HttpServletResponse response) {
+    void logout(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response) {
         authentication.logout(AdminAuthentication.current().subject(), AdminRequestTrace.of(request));
         cookies.clear(request, response);
     }
 
-    private Step advance(Progress progress, CsrfToken csrf, HttpServletRequest request, HttpServletResponse response) {
+    private Step advance(Progress progress, CsrfToken csrf, @NonNull HttpServletRequest request, @NonNull HttpServletResponse response) {
         cookies.write(request, response, progress.ticket(), csrf);
         return new Step(progress.stage(), progress.uri(), progress.recoveryCodes(), progress.session());
     }

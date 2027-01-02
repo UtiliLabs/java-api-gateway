@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.admin.FirstAdministrator;
 import java.sql.SQLException;
 import java.util.Objects;
@@ -18,7 +19,7 @@ public final class PostgresInstallation implements AutoCloseable {
     private final String suffix = UUID.randomUUID().toString().replace("-", "");
     private final String schema = "it_" + suffix;
     private final String role = "run_" + suffix;
-    private final PGSimpleDataSource source = new PGSimpleDataSource();
+    private final @NonNull PGSimpleDataSource source = new PGSimpleDataSource();
     private final JdbcClient admin;
     private final SchemaInstallation installation;
     private final TransactionTemplate transaction;
@@ -79,7 +80,7 @@ public final class PostgresInstallation implements AutoCloseable {
     }
 
     /** 설치 계정과 같은 연결에서 DB 복구와 세션 폐기를 한 트랜잭션으로 실행한다. */
-    public DataSource installationSource() {
+    public @NonNull DataSource installationSource() {
         return source;
     }
 

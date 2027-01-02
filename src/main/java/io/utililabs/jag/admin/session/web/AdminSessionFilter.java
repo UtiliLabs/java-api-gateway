@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.session.web;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.admin.session.AdminSessionService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -24,7 +25,7 @@ public final class AdminSessionFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain chain)
             throws ServletException, IOException {
         cookies.read(request).ifPresent(credential -> sessions.authenticate(credential).ifPresent(subject -> {
             var context = SecurityContextHolder.createEmptyContext();

@@ -7,6 +7,8 @@ export interface MenuNode {
   order: number;
   visible: boolean;
   route: string | null;
+  /** 제품 카탈로그에서 받은 사용 대상 코드다. 탐색 그룹에는 표시하지 않는다. */
+  audience?: string;
   root: boolean;
   user: boolean;
   protected: boolean;

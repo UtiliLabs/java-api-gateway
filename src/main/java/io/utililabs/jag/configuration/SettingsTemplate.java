@@ -6,6 +6,7 @@ import io.utililabs.jag.shared.SafeFailure;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.jspecify.annotations.NonNull;
 
 /** 설정 메뉴별 편집 양식이다. 업무 모듈은 열·행 변환과 목록 선택만 제공하고 저장은 공통 엔진이 수행한다. */
 public interface SettingsTemplate<T extends ConfigurationDocument> {
@@ -20,7 +21,7 @@ public interface SettingsTemplate<T extends ConfigurationDocument> {
         /** 변경 비교에는 기본적으로 부모 ID를 제외한 불변 식별자를 열 순서대로 사용한다. */
         public Tab(String name,String guide,List<Column> columns,List<String> example,
                    Set<String> identifiers,Set<String> clearable) {
-            this(name,guide,columns,example,identifiers,clearable,columns.stream().map(Column::key)
+            this(name,guide,columns,example,identifiers,clearable,columns.stream().map(column -> column.key())
                     .filter(k->identifiers.contains(k) && ("DATA".equals(name) || !"id".equals(k))).toList());
         }
 
@@ -31,7 +32,7 @@ public interface SettingsTemplate<T extends ConfigurationDocument> {
             identifiers=Set.copyOf(identifiers);
             clearable=Set.copyOf(clearable);
             comparisonKeys=List.copyOf(comparisonKeys);
-            var keys=columns.stream().map(Column::key).collect(java.util.stream.Collectors.toSet());
+            var keys=columns.stream().map(column -> column.key()).collect(java.util.stream.Collectors.toSet());
             if (columns.isEmpty() || !"id".equals(columns.getFirst().key()) || columns.size()!=keys.size()
                     || columns.size()!=example.size() || !keys.containsAll(identifiers) || !identifiers.contains("id")
                     || comparisonKeys.isEmpty() || !keys.containsAll(comparisonKeys)
@@ -59,8 +60,8 @@ public interface SettingsTemplate<T extends ConfigurationDocument> {
             catch (NumberFormatException ex) { throw error(key,"바이트 단위의 정수로 입력하세요."); }
         }
         /** 입력한 열에 오류를 연결한다. 업무 도메인에서 허용한 열거형 값만 사용한다. */
-        public <E extends Enum<E>> E choice(String key,Class<E> type) {
-            try { return Enum.valueOf(type,required(key)); }
+        public <E extends Enum<E>> @NonNull E choice(String key,Class<E> type) {
+            try { return java.util.Objects.requireNonNull(Enum.valueOf(type,required(key))); }
             catch (IllegalArgumentException invalid) { throw error(key,"허용된 값은 "+java.util.Arrays.toString(type.getEnumConstants())+"입니다."); }
         }
         /** 빈 칸을 사용 중지로 처리하지 않는다. */
@@ -81,6 +82,19 @@ public interface SettingsTemplate<T extends ConfigurationDocument> {
     ConfigurationType<T> type();
     /** 유형이 여러 개인 메뉴도 권한·승인·자료형이 같은 정의만 한 양식으로 다룬다. */
     default ConfigurationType<T> typeFor(Row row) { return type(); }
+
+    /** 같은 양식에서 부모와 자식을 묶는 업무 키다. 저장용 내부 코드와 표시 코드를 분리할 수 있다. */
+    default String parentKey(Row row) { return row.get("id"); }
+
+    /** 검증 요청마다 권한을 확인한 운영 참조를 고정한다. 공유 Bean에 사용자별 상태를 저장하지 않는다. */
+    default SettingsTemplate<T> forWorkbook(ManagementActor actor) { return this; }
+
+    /** 실제 설정 저장소의 코드다. 일반 설정은 화면의 업무 ID와 같다. */
+    default String storageCode(Row row) {
+        var id=row.required("id");
+        ConfigurationCode.require(id);
+        return id;
+    }
 
     /** 조회한 저장 유형과 업무 ID를 함께 유지한다. 업무 ID 접두사로 저장 유형을 추측하지 않는다. */
     record Selection<T extends ConfigurationDocument>(ConfigurationType<T> type,String code) {}

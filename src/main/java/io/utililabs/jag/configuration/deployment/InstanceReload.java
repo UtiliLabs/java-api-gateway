@@ -24,13 +24,13 @@ public final class InstanceReload {
     }
 
     /** 확인한 대상과 그 기동의 마지막 관측값이다. */
-    public record Command(InstanceStatusQuery.Evidence expected,String reason) {}
+    public record Command(InstanceStatusQuery.Evidence expected,String reason,String menu) {}
     /** 작업 ID는 접수 증거이며 해당 기동의 확인 전까지 성공으로 표시하지 않는다. */
     public record Receipt(UUID deployment) {}
 
     /** 관리 잠금 아래에서 대상·권한·세대·기동을 재확인하고 새 작업과 감사를 함께 남긴다. */
     public Receipt request(String name,Command command) {
-        return guard.changeObject("instances:operate",actor->{
+        return guard.changeObject("instances:resync",actor->{
             if (command==null || command.expected()==null) throw SafeFailure.conflict();
             var input=InputDocument.of(Map.of("reason",Objects.toString(command.reason(),"")));
             var reason=input.text("reason",500);
@@ -38,15 +38,15 @@ public final class InstanceReload {
             var active=releases.lock(actor.environment());
             var expected=command.expected();
             if (active.generation()!=expected.generation()) throw SafeFailure.conflict();
-            var node=instances.requireTarget(actor,name,expected);
+            var node=instances.requireTarget(actor,name,expected,command.menu());
             // 노드 식별자와 메뉴는 작업 표시용이다. 설정 객체와 참조 테이블은 전혀 변경하지 않는다.
-            var target=new DeploymentPlan.Change(node,null,null,name,name,"instances",true);
-            var plan=new DeploymentPlan(DeploymentPlan.Cause.NODE_RESYNC,reason,List.of(target),
+            var target=new DeploymentPlan.Change(node,null,null,name,name,Objects.requireNonNullElse(command.menu(),"instances"),true);
+            var plan=new DeploymentPlan(DeploymentPlan.Cause.NODE_RESYNC,reason,List.<DeploymentPlan.Change>of(target),
                     active.release(),active.generation()-1,active.release());
             var job=coordinator.retry(actor.environment(),actor.userId(),null,plan,
-                    HexFormat.of().parseHex(expected.digest()),List.of(new DeploymentLedger.Target(node,expected.boot(),name)));
+                    HexFormat.of().parseHex(expected.digest()),List.<DeploymentLedger.Target>of(new DeploymentLedger.Target(node,expected.boot(),name)));
             audit.record(actor,AuditEntry.of(AuditAction.OPERATE,"instances",node,name).reason(reason)
-                    .linked(null,null,job).summary("운영 설정 "+active.generation()+"세대 재적재 요청"));
+                    .linked(null,null,job).summary("운영 설정 "+active.generation()+"세대 재적재 요청 · "+target.menu()));
             return new Receipt(job);
         });
     }

@@ -1,5 +1,7 @@
 package io.utililabs.jag.configuration;
 
+import org.jspecify.annotations.NonNull;
+import static java.util.Objects.requireNonNull;
 import static io.utililabs.jag.configuration.InstallationFinding.failed;
 import static io.utililabs.jag.configuration.InstallationFinding.of;
 
@@ -21,8 +23,8 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 public final class DatabaseTarget {
     private static final Pattern URL = Pattern.compile("jdbc:postgresql://[A-Za-z0-9.,:_\\[\\]\\-]+/[A-Za-z0-9_\\-]+");
     private static final Pattern NAME = Pattern.compile("[a-z_][a-z0-9_]{0,62}");
-    private final DataSource migration;
-    private final DataSource runtime;
+    private final @NonNull DataSource migration;
+    private final @NonNull DataSource runtime;
     private final String schema;
     private final String ownerRole;
     private final String runtimeRole;
@@ -55,7 +57,7 @@ public final class DatabaseTarget {
         return value;
     }
 
-    private DataSource source(String url, String root, String user, String password) {
+    private @NonNull DataSource source(String url, String root, String user, String password) {
         if (password == null || password.isEmpty()) {
             throw new IllegalArgumentException("보호된 DB 계정 설정이 필요합니다.");
         }
@@ -66,7 +68,7 @@ public final class DatabaseTarget {
         options.setProperty("targetServerType", "primary");
         options.setProperty("connectTimeout", "5");
         options.setProperty("socketTimeout", "30");
-        var source = new DriverManagerDataSource(url, user, password);
+        var source = new DriverManagerDataSource(requireNonNull(url), requireNonNull(user), password);
         source.setConnectionProperties(options);
         return source;
     }
@@ -98,7 +100,7 @@ public final class DatabaseTarget {
 
     private Session open(DataSource source, String account, List<InstallationFinding> findings) {
         try {
-            return JdbcClient.create(source).sql("""
+            return JdbcClient.create(requireNonNull(source)).sql("""
                     SELECT current_database() AS database_name,
                            concat_ws('|', inet_server_addr(), inet_server_port(), extract(epoch FROM pg_postmaster_start_time())) AS server,
                            current_setting('server_version_num')::int AS version,
@@ -146,12 +148,12 @@ public final class DatabaseTarget {
     }
 
     /** 최초 권한과 감사를 만드는 설치 전용 원천이다. 웹 애플리케이션에 노출하지 않는다. */
-    public DataSource installationDataSource() {
+    public @NonNull DataSource installationDataSource() {
         return migration;
     }
 
     /** 복구 적재는 설치 소유자 권한을 사용하지 않고 검증한 실행 역할로만 수행한다. */
-    public DataSource runtimeDataSource() {
+    public @NonNull DataSource runtimeDataSource() {
         return runtime;
     }
 

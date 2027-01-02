@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.identity;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.admin.AdminKeyInspection;
 import io.utililabs.jag.admin.AdminModuleSettings;
 import io.utililabs.jag.admin.identity.account.AdminAccountConfiguration;
@@ -70,7 +71,7 @@ public class AdminIdentityConfiguration {
 
     @Bean
     AdminLoginFailures adminLoginFailures(JdbcAdminAccountRepository accounts, AdministrationAudit audit,
-                                          PlatformTransactionManager transactions, AdminModuleSettings settings) {
+                                          @NonNull PlatformTransactionManager transactions, AdminModuleSettings settings) {
         return new AdminLoginFailures(accounts, audit, transaction(transactions, 5), settings.environment());
     }
 
@@ -90,7 +91,7 @@ public class AdminIdentityConfiguration {
     AdminAuthenticationService adminAuthenticationService(JdbcAdminAccountRepository accounts,
             AdminSessionService sessions, AdminMfaService mfa, AdminPasswordEncoder passwords, AdminLoginFailures failures,
             AdminAccessQuery access, SessionViewQuery views, AdministrationAudit audit,
-            PlatformTransactionManager transactions, AdminModuleSettings settings) {
+            @NonNull PlatformTransactionManager transactions, AdminModuleSettings settings) {
         return new AdminAuthenticationService(accounts, sessions, mfa, passwords, failures, access, views, audit,
                 transaction(transactions, 10), settings.environment());
     }
@@ -102,7 +103,7 @@ public class AdminIdentityConfiguration {
         return new MyAccountService(guard, db, personal, authentication, mfa, sessions, access, failures, audit);
     }
 
-    private static TransactionTemplate transaction(PlatformTransactionManager transactions, int seconds) {
+    private static TransactionTemplate transaction(@NonNull PlatformTransactionManager transactions, int seconds) {
         var template = new TransactionTemplate(transactions);
         template.setTimeout(seconds);
         return template;

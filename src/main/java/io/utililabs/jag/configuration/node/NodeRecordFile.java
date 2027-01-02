@@ -61,7 +61,7 @@ final class NodeRecordFile implements AutoCloseable {
             if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > 4096) {
                 throw new IllegalArgumentException();
             }
-            var saved = JsonMapper.shared().readValue(Files.readString(file, StandardCharsets.UTF_8), NodeRecord.class);
+            NodeRecord saved = JsonMapper.shared().readerFor(NodeRecord.class).readValue(Files.readString(file, StandardCharsets.UTF_8));
             if (saved == null || saved.generation() < 0) throw new IllegalArgumentException();
             return saved;
         } catch (IOException failure) {

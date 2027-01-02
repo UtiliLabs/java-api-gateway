@@ -44,9 +44,8 @@ import {SettingsWorkbook} from '../src/features/configuration-management/compone
 import {PolicyReviewEditor} from './PolicyReviewEditor';
 import {isPolicy, newPolicy, PolicyDraft, PolicyRoute, labels} from './policy-review-model';
 import {policyRow, policySections, samplePolicy} from './policy-detail';
-import {approvalTarget, openCreateWith, screens, screenTabs} from '../src/app/router/catalog';
 import {ScreenTabs} from '../src/shared/ui/pages/ScreenTabs';
-import {ChangeFlow} from '../src/shared/ui/pages/ChangeFlow';
+import {navOwner, approvalTarget, openCreateWith, screens, screenTabs} from '../src/app/router/catalog';
 import {ApplyMode, applyImpactNotes, rollingBlockers, type ApplyChange} from '../src/features/deployment-history/model/apply-plan';
 import {latestAppliedVersion} from '../src/features/deployment-history/model/deployment-display';
 import {processSources} from '../src/app/router/record-specs';
@@ -211,7 +210,7 @@ function applySystem(
  * - 관리 메뉴(승인 대상 아님, 04 U102): 시스템 승인 기록 후 바로 모든 인스턴스에 적용.
  * - 승인 대상 메뉴 + instant: 그 메뉴 승인 권한자(관리자·운영자)의 즉시 승인(이력 '즉시 승인', 신청자=승인자 기록).
  * - 승인 대상 메뉴 + 신청: 승인 대기(일반 개발자는 항상 이 경로).
- * 공통 설정이 영향을 주는 거래는 같은 결정으로 함께 재승인한다. 운영 반영은 별도 [적용]이다.
+ * 공통 설정이 영향을 주는 거래는 같은 결정으로 함께 재승인한다. 동기화 권한이 있으면 승인 건만 반영한다.
  */
 function advanceCandidate(
   s: {items: Record<string, Item>; env: Env; modes: Record<string, Mode>; nodes?: NodeSample[]; observed?: boolean; history?: State['history']},
@@ -232,8 +231,10 @@ function advanceCandidate(
       impacted = [];
     }
   const bundle = impacted.filter(x => !s.items[x]?.candidate);
-  // 04 U102: 승인은 승인 대상 메뉴(일반 개발자가 올리는 거래·거래 값 설정)에만 있다. 관리 메뉴 변경과 그 영향 거래는 승인 없이 바로 반영한다.
-  const required = approvalTarget(i.route);
+  // 그룹의 결재 생략은 운영 적용을 대신하지 않는다.
+  const policy = reviewEvents.approvalFor?.(navOwner(i.route));
+  const required = policy?.required ?? approvalTarget(i.route);
+  if (instant && policy && !policy.instant) return {error:'즉시 승인 설정이 변경되었습니다. 다시 확인하세요.'};
   const approved = required && instant;
   const own: Candidate['stage'] = !required ? (c.retire ? '폐기 시스템 승인' : '시스템 승인') : approved ? (c.retire ? '폐기 승인 완료' : '승인 완료') : '승인 대기';
   const other: Candidate['stage'] = !required ? '시스템 승인' : approved ? '승인 완료' : '승인 대기';
@@ -247,7 +248,10 @@ function advanceCandidate(
   const tail =
     (bundle.length ? ` 영향 거래 ${bundle.length}건도 함께 ${!required || approved ? '승인했습니다' : '신청했습니다'}.` : '') +
     (required && busy.length ? ` 영향 거래 ${busy.join(', ')}에는 진행 중인 변경이 있어 그 변경을 먼저 적용하거나 취소해야 이 변경을 적용할 수 있습니다.` : '');
-  if (!required) {
+  if ((!required || approved) && ![k,...bundle].every(id=>reviewEvents.canSync?.(navOwner(items[id].route),items[id].id))) {
+    return {items, message: '승인 처리했습니다. 동기화 권한자가 적용할 수 있습니다.'};
+  }
+  if (!required || approved) {
     // 관리 메뉴: 저장하면 바로 모든 인스턴스에 반영한다(적용 이력·목록 행도 [적용]과 같은 경로로 남긴다).
     // 진행 중인 거래 변경이 있어도 막지 않는다(04 U103 R3): 그 거래는 지금 운영 중인 내용으로 함께 반영하고, 진행 중인 변경은 그대로 남긴다.
     const held = impacted.filter(x => s.items[x]?.candidate);
@@ -262,9 +266,7 @@ function advanceCandidate(
   }
   return {
     items,
-    message: (approved
-        ? '즉시 승인했습니다. [적용]하면 운영에 반영됩니다.'
-        : '승인을 신청했습니다. 승인된 뒤 [적용]하면 운영에 반영됩니다.') + tail
+    message: '승인을 신청했습니다. 승인 후 권한에 따라 자동 동기화합니다.' + tail
   };
 }
 /**
@@ -344,7 +346,7 @@ reviewEvents.workbookStage = (route, entries) => {
   }
   sharedSession = {...base, items};
   for (const l of sharedListeners) l(sharedSession);
-  return `${entries.length}건을 저장했습니다. 승인을 받아 [적용]하면 운영에 반영됩니다.`;
+  return `${entries.length}건을 저장했습니다. 승인 후 권한에 따라 동기화합니다.`;
 };
 /** Adapter 입력 양식(04 U79): 공통 정보 + 통신 설정 카드 목록. 프로토콜별 값은 카드(ChannelDraft) 안에 있다. */
 interface AdapterForm {
@@ -395,6 +397,7 @@ interface State {
   goal: string;
   sel: string[];
   focus: string;
+  planOpen?: boolean;
   scope: 'OBJECT' | 'DOMAIN' | 'ALL';
   /** 설정 동기화 관리의 메뉴 단위 범위. 일반 설정 메뉴에서는 현재 메뉴를 사용한다. */
   syncRoute: string;
@@ -691,7 +694,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
   };
   /** 승인 대상: 원인 메뉴가 승인 대상 메뉴일 때만 사람 승인을 거친다. 관리 메뉴 변경의 영향 거래는 함께 바로 반영한다(04 U102). */
   private bundleRequired = (i: Item, apis: string[]) =>
-    approvalTarget(i.route);
+    this.approvalRequired(i.route);
   private confirmSubmit = (i: Item, instant = false) => {
     const apis = this.impactedApis(i).map(k => this.state.items[k]?.id || k);
     const verb = instant ? '즉시 승인' : this.bundleRequired(i, apis) ? '승인 신청' : '검증';
@@ -701,7 +704,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
       (verb === '즉시 승인'
         ? `${i.id} 변경을 바로 승인합니다. 이력에 즉시 승인으로 남습니다.`
         : verb === '승인 신청'
-          ? `${i.id} 변경의 승인을 신청합니다. 승인된 뒤 [적용]해야 운영에 반영됩니다.`
+          ? `${i.id} 변경의 승인을 신청합니다. 승인 후 권한에 따라 자동 동기화합니다.`
           : `${i.id} 변경을 검증합니다. 이 메뉴는 승인 없이 [적용]할 수 있습니다.`) + together,
       () => this.submit(i, instant),
       verb
@@ -779,9 +782,10 @@ export class DesignWorkspace extends React.Component<Props, State> {
    * 즉시 승인 가능 여부(04 U54 · U102): 그 메뉴의 승인 권한이 있으면(관리자·운영자) 본인 변경도 바로 승인한다. 빈 문자열이면 가능.
    * 일반 사용자에게는 버튼을 보이지 않고 [저장 후 승인 신청]을 준다(쓸 수 없는 버튼을 늘어놓지 않음).
    */
-  private instantDeny = (route: string) => this.deny('approve', route);
+  private instantDeny = (route: string) => reviewEvents.approvalFor?.(navOwner(route))?.instant === false
+    ? '이 그룹은 즉시 승인을 사용할 수 없습니다.' : this.deny('approve', route);
   /** 승인 대상 메뉴인가(04 U102). 관리 메뉴는 승인 없이 저장하면 바로 반영된다. */
-  private approvalRequired = (route: string) => approvalTarget(route);
+  private approvalRequired = (route: string) => reviewEvents.approvalFor?.(navOwner(route))?.required ?? approvalTarget(route);
   /** 지금 연 입력 화면에서 값을 고쳤는가. 모든 입력이 화면 상태를 함께 바꾸므로 따로 다시 그리지 않는다. */
   private edited = false;
   /** 이탈 확인과 저장 버튼이 같은 '고쳤는가' 값을 쓴다. */
@@ -789,29 +793,26 @@ export class DesignWorkspace extends React.Component<Props, State> {
     this.edited = dirty;
     this.props.onGuard(dirty, saving);
   };
-  /** 저장 버튼 묶음: [저장] + 역할에 맞는 한 번에 진행 버튼. 수정 화면은 바꾼 값이 있어야 저장한다(모든 메뉴 공통, 04 U124). */
+  /** 결재 정책에 따른 단일 저장 동작. 수정 화면은 바꾼 값이 있어야 저장한다(모든 메뉴 공통, 04 U124). */
   private saveActions = (route: string, run: (mode: 'save' | 'request' | 'instant') => void, editing: boolean) => {
     const required = this.approvalRequired(route);
     const idle = editing && !this.edited;
     const idleWhy = idle ? '변경한 내용이 없습니다.' : undefined;
-    // 승인 신청 권한이 없으면 한 번에 진행 버튼은 보이지 않고 [저장]만 남는다(04 U88).
+    // 결재 필수 설정은 저장만 하는 우회 경로를 열지 않는다.
     // 관리 메뉴는 [저장] 하나다: 누르면 바로 반영된다(승인·검증 단계 없음, 04 U102).
     if (!required)
       return (
-        <button className="primary" disabled={idle} title={idleWhy || '저장하면 모든 인스턴스에 바로 반영합니다.'} onClick={() => run('request')}>
+        <button className="primary" disabled={idle} title={idleWhy || (this.can('sync',route) ? '저장 후 동기화를 요청합니다.' : '저장 후 적용 대기에 남습니다.')} onClick={() => run('request')}>
           저장
         </button>
       );
-    const next: {mode: 'request' | 'instant'; label: string} | null = !this.instantDeny(route)
+    const next: {mode: 'request' | 'instant'; label: string} | null = this.can('request',route) && !this.instantDeny(route)
         ? {mode: 'instant', label: '저장 후 즉시 승인'}
         : this.can('request', route)
           ? {mode: 'request', label: '저장 후 승인 신청'}
           : null;
     return (
       <>
-        <button className={next ? undefined : 'primary'} disabled={idle} title={idleWhy} onClick={() => run('save')}>
-          저장
-        </button>
         {next && (
           <button className="primary" disabled={idle} title={idleWhy || (next.mode === 'instant' ? '저장과 동시에 승인합니다. 이력에 즉시 승인으로 남습니다.' : undefined)} onClick={() => run(next.mode)}>
             {next.label}
@@ -868,6 +869,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
   private approveDeny = (i: Item) => this.deny('approve', i.route) || this.approveBlocked(i);
   /** 승인 권한은 있으나 지금 승인할 수 없는 이유(빈 후보). 빈 문자열이면 승인할 수 있다. */
   private approveBlocked = (i: Item) =>
+    (i.candidate?.requestedBy === this.props.user && this.instantDeny(i.route)) ||
     // 바뀌는 값이 전혀 없는 수정 후보는 승인하지 않는다(무엇을 승인하는지 알 수 없음, 의견서 UI-13). 신청자가 다시 확인한다.
     (i.rev && i.candidate && !i.candidate.retire && i.candidate.target === i.enabled && i.candidate.changes && !i.candidate.changes.length
       ? '바뀌는 값이 없는 변경입니다. 신청자에게 변경 내용을 다시 확인하도록 반려하세요.'
@@ -875,14 +877,28 @@ export class DesignWorkspace extends React.Component<Props, State> {
   private approve = (i: Item) => {
     if (i.candidate?.stage !== '승인 대기') return;
     const bundle = this.bundleOf(i).filter(k => this.state.items[k].candidate?.stage === '승인 대기');
-    this.setState(s => {
-      const done: Candidate['stage'] = i.candidate!.retire ? '폐기 승인 완료' : '승인 완료';
-      const items: Record<string, Item> = {...s.items, [key(i.route, i.id)]: {...i, candidate: {...i.candidate!, stage: done, approvedBy: this.props.user}}};
-      // 묶음 승인: 영향 거래 재승인을 같은 결정으로 기록한다.
-      for (const k of bundle) items[k] = {...s.items[k], candidate: {...s.items[k].candidate!, stage: '승인 완료', approvedBy: this.props.user}};
-      return {items};
-    });
-    this.notice('승인했습니다. [적용]하면 운영에 반영됩니다.' + (bundle.length ? ` 함께 신청한 거래 ${bundle.length}건도 승인했습니다.` : ''));
+    const s=this.state;
+    const first=key(i.route,i.id);
+    const ids=[...new Set([first,...bundle])];
+    const items={...s.items};
+    for (const id of ids) {
+      const item=items[id], candidate=item.candidate!;
+      items[id]={...item,candidate:{...candidate,stage:candidate.retire?'폐기 승인 완료':'승인 완료',approvedBy:this.props.user}};
+    }
+    if (!ids.every(id=>this.can('sync',items[id].route))) {
+      this.setState({items});
+      this.notice('승인했습니다. 동기화 권한자가 적용할 수 있습니다.');
+      return;
+    }
+    if (!this.props.user) {this.notice('로그인 상태를 확인하세요.');return;}
+    const done=applySystem({...s,items},ids,this.props.user);
+    if ('error' in done) {
+      this.setState({items});
+      this.notice('승인했습니다. '+done.error);
+      return;
+    }
+    this.setState({items:done.items,history:done.history},done.effects);
+    this.notice(done.message);
   };
   /** 적용 후보 → 변경 구분(적용 이력·순차 가능 판정·영향 안내에 같은 값을 쓴다). */
   private applyChanges = (ids: readonly string[]) =>
@@ -976,7 +992,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
       ids.some(
         id =>
           s.items[id].candidate?.stage.includes('시스템') &&
-          approvalTarget(s.items[id].route)
+          this.approvalRequired(s.items[id].route)
       )
     ) {
       this.fail('승인 대상 변경이 시스템 승인으로 기록되어 있습니다. 다시 승인을 받으세요.');
@@ -2199,7 +2215,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
             disabled={!!blocked}
             title={blocked || undefined}
             onClick={() =>
-              this.confirm('승인', `${i.id} 변경을 승인합니다. 승인한 뒤 [적용]해야 운영에 반영됩니다.`, () => this.approve(this.state.items[key(i.route, i.id)]), '승인')
+              this.confirm('승인', `${i.id} 변경을 승인합니다. 권한이 있으면 함께 동기화합니다.`, () => this.approve(this.state.items[key(i.route, i.id)]), '승인')
             }
           >
             승인
@@ -2214,7 +2230,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
           title={blocked || undefined}
           onClick={() => this.setState({scope: 'OBJECT', sel: [key(i.route, i.id)], applyMode: 'ALL'}, this.sync)}
         >
-          적용
+          동기화
         </button>
       );
     }
@@ -2349,15 +2365,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
       this.update({excelOpen: true, excelFile: file, workbookKind: kind, workbookIds: this.listIds(keys)});
     return (
       <div hidden={hidden}>
-        {adapter && (
-          // 꺼진 기능 모듈·조회 권한 없는 탭은 보이지 않는다.
-          <ScreenTabs
-            current={id}
-            tabs={screenTabs[id]}
-            route={r => this.route(r)}
-            available={r => menuEnabled(r, effectiveModules(reviewModules())) && (!this.props.permissions || this.props.permissions.can(r, 'view'))}
-          />
-        )}
         {/* 목록 도구: 엑셀 · 신규 등록. 적용은 상세(그 항목만)와 설정 적용 관리(여러 건)에서 한다(사용자 결정 2026-12-18). */}
         <ConfigurationList
           key={view}
@@ -2493,7 +2500,8 @@ export class DesignWorkspace extends React.Component<Props, State> {
       });
     };
     return (
-      <RecordFrame label="인스턴스 운영 조치">
+      <RecordFrame label="인스턴스 운영 조치" title="운영 조치"
+        actions={<button type="button" onClick={()=>this.props.onExit?.()}>목록으로</button>}>
         {this.groupVirtualView()}
         {this.can('operate', 'instances') && (
           <Section title="관리 연결" caption="이 콘솔이 쓰는 연결입니다. 업무 거래 연결은 건드리지 않습니다.">
@@ -2530,23 +2538,6 @@ export class DesignWorkspace extends React.Component<Props, State> {
           </Section>
         )}
       </RecordFrame>
-    );
-  };
-  private flowHead = (step: 'approve' | 'apply') => {
-    const counts = reviewEvents.flowCounts?.();
-    const can = (r: string) => !this.props.permissions || this.props.permissions.can(r, 'view');
-    return (
-      <>
-        <ChangeFlow current={step} counts={counts} canGo={can} go={r => this.props.requestLeave(() => this.route(r))} />
-        <ScreenTabs
-          current={this.props.id}
-          tabs={screenTabs[this.props.id]}
-          route={r => this.props.requestLeave(() => this.route(r))}
-          available={can}
-          counts={{'sync-management': counts?.apply}}
-        />
-        {this.feedback()}
-      </>
     );
   };
   /** 반려: 후보를 '저장'으로 돌려 신청자가 고쳐 다시 신청하게 한다(사유 필수). 함께 만든 거래 재승인도 지운다. */
@@ -2613,7 +2604,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
     };
     return (
       <>
-        {this.flowHead('approve')}
+        {this.feedback()}
         <RecordsTable
           preferences={this.props.preferences}
           preferenceEnvironment={s.env}
@@ -2662,7 +2653,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
                   onClick={() =>
                     this.confirm(
                       '선택한 변경 승인',
-                      `${target}을 승인합니다. 적용은 [설정 적용 관리]에서 따로 합니다.`,
+                      `${target}을 승인합니다. 동기화 권한이 있으면 함께 반영을 요청합니다.`,
                       () => {
                         sel.forEach(i => this.approve(this.state.items[key(i.route, i.id)]));
                         this.update({approvalSel: []});
@@ -2755,35 +2746,14 @@ export class DesignWorkspace extends React.Component<Props, State> {
             : '적용할 수 있는 변경이 없습니다.'
           : denied || (blockers.length ? '순차 적용을 할 수 없는 변경이 있습니다. 전체 동시 적용을 쓰세요.' : ''));
     const names = s.nodes.map(n => n.id + (n.state === '정상' ? '' : `(${n.state})`));
-    // 하려는 일(04 U88 C): 적용·복구 길이 여러 화면에 나뉘어 있어, 이 화면 위에서 목적별로 바로 간다. 조회 권한이 없는 곳은 보이지 않는다.
-    const view = (r: string) => !this.props.permissions || this.props.permissions.can(r, 'view'),
-      go = (r: string) => () => this.props.requestLeave(() => this.route(r));
-    const tasks: {label: string; help: string; run: () => void}[] = [
-      {label: '메뉴 하나의 변경만 적용', help: "적용 범위를 '메뉴 단위'로 바꿉니다. 대상 메뉴를 고르면 그 메뉴의 승인된 변경만 적용합니다.", run: () => this.update({scope: 'DOMAIN', sel: []})},
-      {label: '고른 항목만 적용', help: "적용 범위를 '선택한 항목만'으로 바꿉니다. 아래 표에서 적용할 변경을 체크합니다.", run: () => this.update({scope: 'OBJECT', sel: []})},
-      ...(view('deployment-history')
-        ? [
-            {label: '실패한 인스턴스만 다시 적용', help: '적용 이력에서 부분 적용·적용 실패 회차를 열고 [실패 인스턴스만 재적용]을 누릅니다.', run: go('deployment-history')},
-            {label: '이전 버전으로 되돌리기', help: '적용 이력에서 되돌릴 버전의 회차를 열고 [이 버전으로 롤백]을 누릅니다. 확인하면 바로 모든 인스턴스에 반영됩니다.', run: go('deployment-history')}
-          ]
-        : []),
-      ...(view('instances')
-        ? [{label: '인스턴스 하나 설정 맞추기', help: '인스턴스 관리에서 그 인스턴스를 열고 [재적재]합니다. 운영 버전으로 다시 맞출 뿐 새 버전을 올리지 않습니다.', run: go('instances')}]
-        : [])
-    ];
     return (
       <>
-        {this.flowHead('apply')}
-        <nav className="task-links" aria-label="하려는 일">
-          <span>하려는 일</span>
-          {tasks.map(t => (
-            <button key={t.label} type="button" className="text-link" title={t.help} onClick={t.run}>
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        {this.feedback()}
+        <ScreenTabs current={this.props.id} tabs={screenTabs[this.props.id]}
+          route={r => this.props.requestLeave(() => this.route(r))}
+          available={r => menuEnabled(r, effectiveModules(reviewModules())) && (!this.props.permissions || this.props.permissions.can(r, 'view'))} />
         {/* 적용 계획(04 U86): 무엇을·어디에·어떤 순서로·버전이 어떻게 바뀌는지·서비스 영향을 적용 전에 한눈에 보인다. */}
-        <RecordFrame label="적용 계획">
+        {s.planOpen && <RecordFrame label="적용 계획">
           <Section
             title="적용 계획"
             action={
@@ -2852,8 +2822,11 @@ export class DesignWorkspace extends React.Component<Props, State> {
               </Feedback>
             )}
           </Section>
-        </RecordFrame>
+        </RecordFrame>}
         <RecordsTable
+          actions={<button type="button" aria-expanded={!!s.planOpen} onClick={() => this.setState({planOpen: !s.planOpen})}>
+            {s.planOpen ? '적용 계획 닫기' : '적용 계획'}
+          </button>}
           preferences={this.props.preferences}
           preferenceEnvironment={s.env}
           identityColumn={1}

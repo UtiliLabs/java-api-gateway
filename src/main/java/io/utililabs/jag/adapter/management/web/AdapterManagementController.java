@@ -22,11 +22,11 @@ public class AdapterManagementController {
         this.service = service;
     }
 
-    record Save(AdapterDocument document, ConfigurationAuthority.Validation validation, String reason) {}
+    record Save(AdapterDocument document, AdapterManagementService.Checked validation, String reason) {}
     record Check(AdapterDocument document, Long revision) {}
 
     @PostMapping("/adapters/{code}/validate")
-    ConfigurationAuthority.Validation check(@PathVariable String code,@RequestBody Check body) {
+    AdapterManagementService.Checked check(@PathVariable String code,@RequestBody Check body) {
         return service.check(code,body.revision(),body.document());
     }
     record Retire(Long generation, String reason) {}

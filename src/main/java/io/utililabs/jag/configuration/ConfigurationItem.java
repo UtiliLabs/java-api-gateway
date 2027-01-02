@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration;
 
+import org.jspecify.annotations.NonNull;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -26,6 +27,9 @@ public record ConfigurationItem<T extends ConfigurationDocument>(UUID id, UUID v
         Objects.requireNonNull(digest);
         secret = secret == null ? null : secret.clone();
     }
+
+    /** 생성 시 검사한 필수 문서는 모든 적재 경로에서 존재한다. */
+    @Override public @NonNull T document() { return Objects.requireNonNull(document); }
 
     @Override
     public byte[] secret() {

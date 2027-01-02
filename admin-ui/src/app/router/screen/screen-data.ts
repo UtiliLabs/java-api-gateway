@@ -8,7 +8,7 @@ import type {ScreenProps, ScreenState} from './screen-state';
 /** 이력 화면의 기간. 목록 조회가 실패해도 남아 있어야 사용자가 기간을 바꿔 다시 조회할 수 있다. */
 export type HistoryPeriod = Pick<ScreenState, 'history' | 'historyQuery' | 'linkedRange'>;
 /** 한 번의 조회로 바뀌는 화면 자료. */
-export type ScreenData = Pick<ScreenState, 'rows' | 'audit' | 'total' | 'references' | 'deployment' | 'flow' | 'fileRetention' | 'exceptionCanCreate'>;
+export type ScreenData = Pick<ScreenState, 'rows' | 'audit' | 'total' | 'references' | 'deployment' | 'fileRetention' | 'exceptionCanCreate'>;
 
 /**
  * 이력 화면의 기준 시각과 지금 조회할 기간을 정한다. 사용자가 정한 기간이 있으면 그것을, 다른 화면이 기간을 넘겼으면
@@ -36,8 +36,7 @@ export async function readScreen(
   period: HistoryPeriod | null,
   remote: RemoteList | null
 ): Promise<ScreenData | null> {
-  const flowStep = id === 'approvals' || id === 'deployment-history';
-  const [list, references, exception, deployment, fileCommon, flow] = await Promise.all([
+  const [list, references, exception, deployment, fileCommon] = await Promise.all([
     remote ? remote.read(period ? [periodCondition(period.historyQuery!)] : []) : readAll(port, id),
     id === 'apis' && !port.trades ? port.listApiReferences() : Promise.resolve([]),
     id === 'log-settings' ? port.dbException.read().catch(() => null) : Promise.resolve(null),
@@ -46,7 +45,6 @@ export async function readScreen(
     id === 'log-settings-file' && port.records
       ? port.records.read('log-settings-file', 'JAG-GATEWAY').then(r => r.values).catch(() => null)
       : Promise.resolve(null),
-    flowStep && port.changeFlow ? port.changeFlow().catch(() => null) : Promise.resolve(null)
   ]);
   if (!list) return null;
   const rows = list.items.map(r => r.row);
@@ -58,7 +56,6 @@ export async function readScreen(
     total: list.total,
     references,
     deployment,
-    flow,
     fileRetention: fileCommon
       ? `파일 보존 ${fileCommon.retentionDays || '30'}일 · 인스턴스별 총 ${fileCommon.totalGb || '20'} GB 상한 · 지난 파일 압축 ${fileCommon.compress || '사용'} · 매일 ${fileCommon.cleanupTime || '03:00'} 정리`
       : undefined,

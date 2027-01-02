@@ -1,14 +1,16 @@
+import {RecordActions} from '../../shared/ui/pages/RecordActions';
+import {manualRun} from './menus/execution/manual-run';
 import {dashboardPolicy} from '../../shared/api/contracts/dashboard-policy';
 import type {TablePreferenceContextValue} from '../../shared/ui/tables/table-preferences';
 import {CatalogPage} from '../../features/catalog-management/pages/CatalogPage';
-import {NotificationPage} from './NotificationPage';
 import * as React from 'react';
 import {Feedback} from '../../shared/ui/feedback/Feedback';
-import {navOwner, screen, standaloneTabs, tabParent, approvalTarget} from './catalog';
+import {navOwner, screen, standaloneTabs, tabParent} from './catalog';
 import {CodeBookContext} from '../../shared/codes/code-book';
 import {observationSteps, type WindowMinutes} from '../../shared/api/contracts/dashboard';
 import {DashboardPage} from '../../features/dashboard/pages/DashboardPage';
 import {AccountPage} from '../../features/my-account/pages/AccountPage';
+import {NotificationPage} from './NotificationPage';
 import {ScreenPage} from './ScreenPage';
 import {MenuPage} from '../../features/menu-management/pages/MenuPage';
 import {visibleTree} from '../../features/menu-management/model/menu-contract';
@@ -56,9 +58,11 @@ export function MenuContent({context, current, account, permissions: perms, pref
   const canDesign = !!design?.supports(current.id);
   const DesignView = design?.View;
   // 명세 기반 등록·조치(02 부록 A). 실제 포트가 연결되지 않으면 버튼 대신 '관리 API 미연결' 오류로 거부된다.
-  const specForm = state.specForm;
+  const specForm = state.specForm && perms.can(state.specForm.screen, 'view') && perms.can(state.specForm.screen, 'edit')
+    ? state.specForm : undefined;
   const formSpec = specForm ? recordSpecs[specForm.screen] : undefined;
   const records = port.records;
+  const approval = specForm && records?.approvalFor?.(specForm.screen);
   return (
     <>
       {account ? (
@@ -79,6 +83,7 @@ export function MenuContent({context, current, account, permissions: perms, pref
           key={current.id + ':' + (state.navigationRevision || 0)}
           port={port.menus}
           excel={port.excel}
+          openRoles={perms.can('role-groups','view') && featureOn('role-groups') ? () => navigation.route('role-groups') : undefined}
           onMenu={reloadMenu}
           onGuard={guard}
           requestLeave={requestLeave}
@@ -128,7 +133,7 @@ export function MenuContent({context, current, account, permissions: perms, pref
           port={port.statistics}
           today={new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)}
           canExport={perms.can('statistics', 'export')}
-          openLogs={perms.can('transaction-logs', 'view') ? navigation.openLogs : undefined}
+          openLogs={featureOn('transaction-logs') && perms.can('transaction-logs', 'view') ? navigation.openLogs : undefined}
         />
       ) : current.id === 'notifications' ? (
         <NotificationPage
@@ -175,16 +180,12 @@ export function MenuContent({context, current, account, permissions: perms, pref
           onExit={navigation.closeSpecForm}
           onGuard={guard}
           requestLeave={requestLeave}
+          approval={approval}
           followUp={
-            // 04 U102: 승인 대상 메뉴만 이어 처리 버튼이 있다. 승인 권한자(관리자·운영자)는 저장과 함께 즉시 승인,
-            // 일반 개발자는 저장과 함께 승인 신청. 관리 메뉴는 [저장]만 있고 저장하면 바로 반영된다.
-            !approvalTarget(specForm.screen)
-              ? undefined
-              : perms.can(specForm.screen, 'approve')
-                ? {mode: 'instant', label: '저장 후 즉시 승인'}
-                : perms.can(specForm.screen, 'request')
-                  ? {mode: 'request', label: '저장 후 승인 신청'}
-                  : undefined
+            !approval?.required || !perms.can(specForm.screen,'request') ? undefined
+              : approval.instant && perms.can(specForm.screen,'approve')
+                ? {mode:'instant',label:'저장 후 즉시 승인'}
+                : {mode:'request',label:'저장 후 신청'}
           }
         />
       )}
@@ -236,6 +237,11 @@ export function MenuContent({context, current, account, permissions: perms, pref
               ? hooks.detailOperations
               : canDesign && DesignView && design?.lifecycle?.(current.id)
               ? row => (
+                  <>
+                  {current.id === 'apis' && port.records && perms.can('apis', 'execute') && (
+                    <RecordActions key={row[0]} screen="apis" row={row} actions={[manualRun(false)]}
+                      port={port.records} onChanged={navigation.recordChanged} onGuard={guard} />
+                  )}
                   <DesignView
                     embedded="actions"
                     permissions={perms}
@@ -249,6 +255,7 @@ export function MenuContent({context, current, account, permissions: perms, pref
                     onGuard={guard}
                     requestLeave={requestLeave}
                   />
+                  </>
                 )
               : undefined
           }

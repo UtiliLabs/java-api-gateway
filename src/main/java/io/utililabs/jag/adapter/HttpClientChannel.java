@@ -33,7 +33,7 @@ public record HttpClientChannel(String key, String name, boolean enabled, Balanc
         var addresses = new HashSet<URI>();
         if (balance == null || connectMillis < 1 || connectMillis > readMillis || readMillis > totalMillis
                 || poolWaitMillis < 1 || poolWaitMillis > totalMillis || connectionsPerServer < 1
-                || endpoints.size() > 16 || (enabled && endpoints.stream().noneMatch(Endpoint::enabled))
+                || endpoints.size() > 16 || (enabled && endpoints.stream().noneMatch(value -> value.enabled()))
                 || endpoints.stream().anyMatch(e -> !ids.add(e.id()) || !addresses.add(e.base()))) {
             throw new IllegalArgumentException("대상 서버의 중복·사용 여부·개수와 연결 한도를 확인하세요.");
         }

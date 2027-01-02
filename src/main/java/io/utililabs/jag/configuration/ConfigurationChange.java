@@ -1,5 +1,7 @@
 package io.utililabs.jag.configuration;
 
+import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import java.util.Objects;
 
 /**
@@ -10,7 +12,7 @@ import java.util.Objects;
  * @param secret 암호화한 비밀. 비밀이 없는 설정이면 null이다
  */
 public record ConfigurationChange<T extends ConfigurationDocument>(ConfigurationType<T> type, String code, Long revision,
-                                                                  T document, byte[] secret) {
+                                                                  @Nullable T document, byte[] secret) {
     /** 삭제는 기존 대상에만 할 수 있다. */
     public ConfigurationChange {
         Objects.requireNonNull(type);
@@ -18,6 +20,11 @@ public record ConfigurationChange<T extends ConfigurationDocument>(Configuration
         if (revision == null && document == null) {
             throw new IllegalArgumentException("삭제할 대상의 변경 번호가 필요합니다.");
         }
+    }
+
+    /** 등록·수정 경로에서 삭제 요청을 저장하기 전에 차단한다. */
+    public @NonNull T requiredDocument() {
+        return Objects.requireNonNull(document,"등록·수정할 설정이 없습니다.");
     }
 
     /** 새로 등록한다. 같은 업무 ID가 있으면 저장할 때 거절된다. */

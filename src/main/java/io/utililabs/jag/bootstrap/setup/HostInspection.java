@@ -1,5 +1,6 @@
 package io.utililabs.jag.bootstrap.setup;
 
+import static java.util.Objects.requireNonNull;
 import static io.utililabs.jag.configuration.InstallationFinding.failed;
 import static io.utililabs.jag.configuration.InstallationFinding.of;
 import static io.utililabs.jag.configuration.InstallationFinding.passed;
@@ -51,7 +52,7 @@ final class HostInspection {
     static List<String> missing(Environment env) {
         boolean admin = env.getProperty("jag.node.roles", "ADMIN").contains(NodeRole.ADMIN.name());
         return Stream.concat(REQUIRED.stream(), admin ? KEYS.stream() : Stream.empty())
-                .filter(key -> env.getProperty(key, "").isBlank()).toList();
+                .filter(key -> env.getProperty(requireNonNull(key), "").isBlank()).toList();
     }
 
     /** 필수 설정이 모두 있고 환경 이름이 맞을 때만 다음 점검으로 넘어간다. */
@@ -93,7 +94,7 @@ final class HostInspection {
     private void modules() {
         try {
             var modules = FeatureModule.configured(env);
-            report.add(passed("MODULES", "기능 모듈 " + modules.stream().map(Enum::name).sorted().collect(Collectors.joining(", "))));
+            report.add(passed("MODULES", "기능 모듈 " + modules.stream().map(value -> value.name()).sorted().collect(Collectors.joining(", "))));
         } catch (IllegalArgumentException invalid) {
             report.add(failed("MODULES", "jag.modules.enabled를 확인하십시오. FILE·JDBC에는 JOB, EDI에는 FILE이 필요합니다."));
         }
@@ -102,7 +103,7 @@ final class HostInspection {
     private NodeSettings node() {
         try {
             var node = NodeSettingsReader.read(env, "", "");
-            report.add(passed("INSTANCE", "인스턴스 " + node.name() + " · 역할 " + NodeRole.read(env).stream().map(Enum::name).sorted()
+            report.add(passed("INSTANCE", "인스턴스 " + node.name() + " · 역할 " + NodeRole.read(env).stream().map(value -> value.name()).sorted()
                     .collect(Collectors.joining(", "))));
             return node;
         } catch (IllegalArgumentException | IllegalStateException invalid) {
@@ -155,7 +156,7 @@ final class HostInspection {
         if (!NodeRole.read(env).contains(NodeRole.ADMIN)) return;
         if (mfa == null || personal == null) report.add(keys(environment));
         if (mfa != null && personal != null) {
-            report.add(new AdminKeyInspection(JdbcClient.create(source), mfa, personal).inspect());
+            report.add(new AdminKeyInspection(JdbcClient.create(requireNonNull(source)), mfa, personal).inspect());
         }
     }
 

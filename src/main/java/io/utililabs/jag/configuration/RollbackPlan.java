@@ -20,6 +20,7 @@ final class RollbackPlan {
             var old = previous.get(id);
             if (old!=null && now!=null && now.digest().equals(old.digest())) continue;
             var item = old==null ? now : old;
+            if (item==null) throw SafeFailure.conflict();
             if (!eligible(item.type().kind()) || hasSecret(old) || hasSecret(now)) continue;
             if (now!=null && old!=null && (!now.type().equals(old.type()) || !now.code().equals(old.code())))
                 throw SafeFailure.conflict();

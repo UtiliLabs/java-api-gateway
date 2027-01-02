@@ -22,9 +22,9 @@ export const instanceList:ListSource<InstanceRow>={
 export function instanceSettingsApi(http:AdminHttp):InstanceSettingsPort {
   return {
     read:name=>http.get(route`instances/${name}`),
-    async reload(detail,reason,requestId) {
+    async reload(detail,reason,requestId,menu) {
       const receipt=await http.send<{deployment:string}>('POST',route`instances/${detail.row.name}/resync`,
-        {expected:detail.evidence,reason},{requestId});
+        {expected:detail.evidence,reason,menu},{requestId});
       return receipt?.deployment;
     },
     async membership(detail,retired,reason,requestId) {

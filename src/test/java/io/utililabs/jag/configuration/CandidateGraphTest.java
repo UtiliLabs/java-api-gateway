@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration;
 
+import org.jspecify.annotations.NonNull;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -10,10 +11,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class CandidateGraphTest {
     private record Node(String name, boolean enabled, List<ConfigurationLink> links) implements ConfigurationDocument {}
 
-    private static ConfigurationItem<Node> item(ConfigurationKind kind, String code, boolean enabled,
+    private static ConfigurationItem<@NonNull Node> item(@NonNull ConfigurationKind kind, String code, boolean enabled,
                                                  ConfigurationItem<?>... targets) {
         var type = new ConfigurationType<>(kind, "test", Node.class, 1, kind == ConfigurationKind.TRADE, true);
-        var links = java.util.Arrays.stream(targets).map(target ->
+        var links = java.util.Arrays.stream(targets).<ConfigurationLink>map(target ->
                 new ConfigurationLink("USES", target.code(), target.type().kind(), target.code(), null)).toList();
         return new ConfigurationItem<>(UUID.randomUUID(), UUID.randomUUID(), 1, type, code,
                 new Node(code, enabled, links), null, "test");

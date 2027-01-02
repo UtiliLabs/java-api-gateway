@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.web;
 
+import org.jspecify.annotations.NonNull;
 import java.io.IOException;
 import java.util.List;
 
@@ -40,7 +41,7 @@ final class AdminErrorResponse {
     }
 
     /** 이미 응답을 보내기 시작했으면 덧붙이지 않는다. 브라우저가 잘린 응답을 성공으로 읽지 않게 연결을 그대로 끝낸다. */
-    void write(Exception failure, HttpServletRequest request, HttpServletResponse response) throws IOException {
+    void write(Exception failure, @NonNull HttpServletRequest request, @NonNull HttpServletResponse response) throws IOException {
         var safe = translate(failure);
         report(failure, safe);
         if (response.isCommitted()) {

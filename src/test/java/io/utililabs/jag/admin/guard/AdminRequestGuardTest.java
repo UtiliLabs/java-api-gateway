@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.guard;
 
+import static java.util.Objects.requireNonNull;
 import io.utililabs.jag.admin.identity.AdminReauthentication;
 import io.utililabs.jag.admin.rbac.AdminAccessQuery;
 import io.utililabs.jag.admin.session.AdminSessionService;
@@ -38,17 +39,17 @@ class AdminRequestGuardTest {
             var csrf = UUID.randomUUID().toString();
             var ticket = pg.transactions().execute(_ -> sessions.issue(user, csrf,
                     AdminSessionService.Proof.PASSWORD_ONLY, false, SessionDevice.from(null)));
-            var credential = SessionCredential.of(ticket.raw(), csrf);
+            var credential = SessionCredential.of(requireNonNull(ticket).raw(), csrf);
             var authenticated = mock(AdminAuthentication.class);
             when(authenticated.subject()).thenReturn(sessions.authenticate(credential).orElseThrow());
             when(authenticated.credential()).thenReturn(credential);
             var key = UUID.randomUUID().toString();
             var http = new MockHttpServletRequest("PUT", ManagementApi.ROOT + "/role-groups/OPS/grants");
-            http.addHeader(AdminRequestTrace.IDEMPOTENCY, key);
+            http.addHeader(AdminRequestTrace.IDEMPOTENCY, requireNonNull(key));
             var attributes = new ServletRequestAttributes(http);
             var audit = new AdministrationAudit(db);
             var ledger = new AdminChangeLedger(db, audit, pg.transactions(), "TEST");
-            var guard = new AdminRequestGuard(db, pg.transactions().getTransactionManager(), sessions,
+            var guard = new AdminRequestGuard(db, requireNonNull(pg.transactions().getTransactionManager()), sessions,
                     new AdminAccessQuery(db, "TEST", Set.of()), mock(AdminReauthentication.class), ledger, "TEST", () -> io.utililabs.jag.configuration.ConfigurationSnapshot.EMPTY);
             try {
                 RequestContextHolder.setRequestAttributes(attributes);
@@ -61,7 +62,7 @@ class AdminRequestGuardTest {
                 assertTrue(guard.download("common-codes", true, false, scope -> scope.create()).booleanValue());
                 assertThrows(SafeFailure.class, () -> guard.download("common-codes", false, true,
                         _ -> fail("민감 권한 없는 양식")));
-                var other = new org.springframework.transaction.support.TransactionTemplate(pg.transactions().getTransactionManager());
+                var other = new org.springframework.transaction.support.TransactionTemplate(requireNonNull(pg.transactions().getTransactionManager()));
                 other.setPropagationBehavior(org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
                 assertThrows(SafeFailure.class, () -> guard.read("role-groups:view", _ -> {
                     other.executeWithoutResult(_ -> sessions.revoke(ticket.id()));

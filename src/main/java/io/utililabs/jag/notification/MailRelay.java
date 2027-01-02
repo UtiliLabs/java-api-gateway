@@ -27,7 +27,7 @@ public final class MailRelay {
         if (host == null || host.length() > 253 || !host.matches("[a-zA-Z0-9.-]+") || host.startsWith(".")
                 || host.endsWith(".") || host.contains("..") || port < 1 || port > 65535 || !singleAddress(from)
                 || (username == null) != (password == null)
-                || username != null && (username.isBlank() || password.isBlank())) {
+                || username != null && username.isBlank() || password != null && password.isBlank()) {
             throw new IllegalArgumentException("메일 중계 설정을 확인하세요.");
         }
         var sender = new JavaMailSenderImpl();

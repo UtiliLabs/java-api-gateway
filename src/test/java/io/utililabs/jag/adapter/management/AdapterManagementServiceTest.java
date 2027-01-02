@@ -13,7 +13,7 @@ class AdapterManagementServiceTest {
     private static AdapterDocument document(boolean enabled, String clientCertificate, String cidr) {
         var server = new HttpServerChannel("receive","업무 수신",enabled,"localhost",8443,"HTTPS",
                 clientCertificate,"HTTP1",1048576,8192,List.of(cidr));
-        return new AdapterDocument("수신",false,AdapterDocument.Protocol.HTTP,List.of(server));
+        return new AdapterDocument("수신",false,AdapterDocument.Protocol.HTTP,List.<AdapterDocument.Channel>of(server));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.web;
 
+import org.jspecify.annotations.NonNull;
 import java.io.IOException;
 
 import io.utililabs.jag.shared.ManagementApi;
@@ -19,7 +20,7 @@ class AdminErrorAdvice {
 
     /** 처리되지 않은 예외가 컨테이너 오류 화면으로 나가지 않게 한다. */
     @ExceptionHandler(Exception.class)
-    void handle(Exception failure, HttpServletRequest request, HttpServletResponse response) throws IOException {
+    void handle(Exception failure, @NonNull HttpServletRequest request, @NonNull HttpServletResponse response) throws IOException {
         errors.write(failure, request, response);
     }
 }

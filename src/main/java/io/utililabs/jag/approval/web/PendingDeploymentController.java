@@ -28,6 +28,12 @@ public class PendingDeploymentController {
         return query.menus();
     }
 
+    @GetMapping("/deployments/pending/item")
+    java.util.List<PendingDeploymentQuery.Row> item(@RequestParam String menu,@RequestParam String code,
+                                                     @RequestParam long revision) {
+        return query.item(menu,code,revision);
+    }
+
     @GetMapping("/deployments/pending")
     PageResult<PendingDeploymentQuery.Row> list(@RequestParam MultiValueMap<String,String> params) {
         return query.list(params);

@@ -30,7 +30,7 @@ class CommonCatalogTest {
             var active = new ReleaseStore(db).active("TEST");
             var codec = new DocumentCodec(List.of(CatalogContributor.CODES, CatalogContributor.MESSAGES));
             var items = new ReleaseReader(db, codec).items(active.release(), Map.of());
-            var compiler = new SnapshotCompiler(List.of(new CatalogContributor(List.of()), new MessageContributor()));
+            var compiler = new SnapshotCompiler(List.<SnapshotContributor<?>>of(new CatalogContributor(List.of()), new MessageContributor()));
             var snapshot = compiler.compile(ConfigurationSnapshot.EMPTY, items).released(active.release(), active.generation());
             var accounts = snapshot.find(CatalogContributor.CODES, "ACCOUNT").orElseThrow();
             var unknown = snapshot.find(CatalogContributor.MESSAGES, "UI.RESULT_UNKNOWN").orElseThrow();
@@ -52,8 +52,8 @@ class CommonCatalogTest {
             assertEquals(unknown.code(), texts.items().getFirst().id());
             assertFalse(texts.items().getFirst().canEdit());
 
-            var incompatible = new CatalogContributor(List.of(new CodeGroupBinding("ACCOUNT", Set.of("ACTIVE"))));
-            assertThrows(ConfigurationRejected.class, () -> new SnapshotCompiler(List.of(incompatible))
+            var incompatible = new CatalogContributor(List.<CodeGroupBinding>of(new CodeGroupBinding("ACCOUNT", Set.of("ACTIVE"))));
+            assertThrows(ConfigurationRejected.class, () -> new SnapshotCompiler(List.<SnapshotContributor<?>>of(incompatible))
                     .compile(ConfigurationSnapshot.EMPTY, items));
         }
     }

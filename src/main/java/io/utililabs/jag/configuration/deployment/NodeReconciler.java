@@ -37,7 +37,6 @@ public final class NodeReconciler implements SmartLifecycle {
     public static final int PHASE = -1000;
     private static final Logger LOG = LoggerFactory.getLogger(NodeReconciler.class);
     private static final int TICK_MILLIS = io.utililabs.jag.configuration.DeploymentPolicy.POLL_MILLIS;
-    private static final int RECONNECT_SECONDS = 3;
     private final DataSource source;
     private final NodeAssignments assignments;
     private final ReleaseReader reader;
@@ -109,11 +108,23 @@ public final class NodeReconciler implements SmartLifecycle {
                 LOG.error("설정 대조 중 오류가 발생해 다시 시도합니다.", unexpected);
             }
             try {
-                stopping.await(RECONNECT_SECONDS, TimeUnit.SECONDS);
+                if (stopping.await(TICK_MILLIS, TimeUnit.MILLISECONDS)) return;
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 return;
             }
+            // 알림 연결 실패가 일반 DB 조회까지 막지는 않는다. 보안 관측은 LISTEN 복구 후에만 재개한다.
+            if (!connected) pollWithoutListener();
+        }
+    }
+
+    private void pollWithoutListener() {
+        try {
+            reconcile();
+        } catch (DataAccessException | TransactionException unavailable) {
+            // 연결 단절은 이미 기록했다. 기존 거래 구성을 유지하고 다음 주기에 재시도한다.
+        } catch (RuntimeException unexpected) {
+            LOG.error("알림 중단 중 설정 대조를 완료하지 못했습니다.", unexpected);
         }
     }
 
@@ -128,7 +139,9 @@ public final class NodeReconciler implements SmartLifecycle {
                 connected = true;
                 LOG.info("설정 변경 알림을 다시 받습니다.");
             }
-            var signals = connection.unwrap(PGConnection.class);
+            Class<? extends PGConnection> driver = PGConnection.class;
+            var signals = connection.unwrap(driver);
+            if (signals==null) throw new SQLException("설정 알림 연결을 얻지 못했습니다.");
             while (stopping.getCount() > 0) {
                 reconcile();
                 // 설정과 별개인 보안 확인에 실패해도 설정 대조 스레드와 마지막 정상 구성을 유지한다.
@@ -145,13 +158,20 @@ public final class NodeReconciler implements SmartLifecycle {
                 signals.getNotifications(TICK_MILLIS);
             }
         } finally {
-            observers.forEach(SecurityAuthorityObserver::disconnected);
+            for (var observer : observers) {
+                try {
+                    observer.disconnected();
+                } catch (RuntimeException failure) {
+                    // 관측기 하나가 실패해도 다른 관측기의 무효화와 풀 연결 정리를 끝낸다.
+                    LOG.error("보안 권위 연결 종료 처리에 실패했습니다.",failure);
+                }
+            }
             // 대조 실패로 연결을 반환할 때도 풀에 이전 LISTEN이 남지 않아야 한다.
             try (var statement = connection.createStatement()) {
                 statement.execute("UNLISTEN " + ActivationCoordinator.CHANNEL);
             } catch (SQLException failed) {
                 // 수신 해제 여부가 불명확한 연결은 다음 사용자가 받지 않도록 폐기한다.
-                connection.abort(Runnable::run);
+                connection.abort(value -> value.run());
                 throw failed;
             }
         }
@@ -189,9 +209,14 @@ public final class NodeReconciler implements SmartLifecycle {
             return follow(seen);
         }
         epoch = seen.epoch();
+        if (pendingReload != null && (!seen.reload() || !pendingReload.equals(seen.job()))) {
+            // 이미 종료된 명령의 미확정 보고는 새 작업의 성공 시각으로 쓰지 않는다.
+            pending = null;
+            pendingReload = null;
+        }
         // DB가 커밋 응답을 돌려주기 전에 끊어졌으면 세대와 기동을 먼저 재조회한다.
         // 메모리에 있는 설정을 다시 준비·활성화하지 않고 누락된 확인만 기록한다.
-        if (!seen.confirmed() || seen.state() == NodeResult.RUNNING && seen.release().equals(seen.candidate())) {
+        if (!seen.confirmed() || !seen.expired() && seen.state() == NodeResult.RUNNING && seen.release().equals(seen.candidate())) {
             if (pending == null) { pendingReload=null; pending = confirmation(current, ConfigurationSnapshot.EMPTY); }
             if (!confirm()) return false;
         } else if (pending != null) {
@@ -204,7 +229,8 @@ public final class NodeReconciler implements SmartLifecycle {
             coordinator.advance(environment);
             return true;
         }
-        if (prepared != null && !prepared.snapshot().release().equals(seen.candidate())) {
+        if (prepared != null && (seen.expired() || seen.state() != NodeResult.RUNNING
+                || !prepared.snapshot().release().equals(seen.candidate()))) {
             drop();
         }
         if (seen.expired() || seen.state() == NodeResult.SUCCESS || seen.state() == NodeResult.FAILED
@@ -220,29 +246,47 @@ public final class NodeReconciler implements SmartLifecycle {
             if (seen.reload() || prepared == null || !prepared.snapshot().release().equals(seen.release())
                     || prepared.snapshot().generation() != seen.generation()) {
                 drop();
-                prepared = build(seen.release(), seen.generation(),seen.reload());
+                if (seen.domain()!=null && (!seen.confirmed() || currentGenerationChanged(seen)))
+                    throw new IllegalStateException("기능별 재적재 전에 운영 세대를 확인해야 합니다.");
+                prepared = build(seen.release(), seen.generation(),seen.reload(),seen.domain());
             }
         } catch (DataAccessException | TransactionException unreachable) {
             throw unreachable;
         } catch (Exception failure) {
-            behind(seen, failure);
+            // 늦게 도착한 실패가 새 배정의 상태와 마지막 시도 시각을 덮지 않게 한다.
+            if (!seen.stillAssigned(assignments.read(node.identity()))) return false;
+            if (seen.reload() && seen.confirmed() && !currentGenerationChanged(seen)) {
+                // 재적재 실패가 이미 검증된 동일 세대의 신규 유입을 중단시키지 않도록 한다.
+                LOG.error("운영 설정 재적재 실패. 기존 세대를 유지합니다.",failure);
+                assignments.reloadFailed(node.identity(),seen,failure instanceof ConfigurationRejected ? "INVALID":"RESOURCE");
+                coordinator.advance(environment);
+            } else behind(seen, failure);
             return false;
         }
-        if (stopping.getCount() > 0) {
+        // 자원 준비는 DB 잠금 밖에서 오래 걸릴 수 있다. 그 사이 교체된 배정은 메모리에 게시하지 않는다.
+        Assignment latest;
+        try {
+            latest=assignments.read(node.identity());
+        } catch (RuntimeException unavailable) {
+            drop();
+            throw unavailable;
+        }
+        if (stopping.getCount()==0 || !seen.stillAssigned(latest)) {
             drop();
             return false;
         }
         var previous = registry.current();
         var next = prepared;
         prepared = null;
-        next.resources().forEach(SnapshotResource.Prepared::activate);
+        next.resources().forEach(value -> value.activate());
         registry.replace(next.snapshot());
         // 게시 전까지 이전 구성을 읽은 거래도 그 세대의 풀을 얻을 수 있어야 한다.
-        next.resources().forEach(SnapshotResource.Prepared::published);
+        next.resources().forEach(value -> value.published());
         epoch = seen.epoch();
         failedGeneration = 0;
         pendingReload=seen.reload()?seen.job():null;
-        pending = confirmation(next.snapshot(),seen.reload()?ConfigurationSnapshot.EMPTY:previous);
+        pending = seen.domain()==null ? confirmation(next.snapshot(),seen.reload()?ConfigurationSnapshot.EMPTY:previous)
+                : new Confirmation(seen.release(),seen.generation(),ReleaseReader.digest(next.snapshot().items().values()),List.of(seen.domain()));
         if (!confirm()) return false;
         readiness.clear(NodeReadiness.CONFIGURATION);
         LOG.info("설정 버전 {}을(를) 적용했습니다.", seen.generation());
@@ -256,18 +300,19 @@ public final class NodeReconciler implements SmartLifecycle {
 
     private boolean confirm() {
         if (!assignments.applied(node.identity(), pending.release(), pending.generation(), pending.digest(), pending.menus(),pendingReload)) {
-            readiness.block(NodeReadiness.CONFIGURATION, "현재 기동과 운영 설정 세대를 다시 확인하고 있습니다.");
+            if (pendingReload==null) readiness.block(NodeReadiness.CONFIGURATION, "현재 기동과 운영 설정 세대를 다시 확인하고 있습니다.");
             return false;
         }
         coordinator.advance(environment);
         pending = null;
+        pendingReload = null;
         return true;
     }
 
     private void prepare(Assignment seen) {
         try {
             drop();
-            prepared = build(seen.candidate(), seen.generation() + 1,false);
+            prepared = build(seen.candidate(), seen.generation() + 1,false,null);
             assignments.prepared(node.identity(), seen.job());
         } catch (DataAccessException | TransactionException unreachable) {
             throw unreachable;
@@ -280,18 +325,29 @@ public final class NodeReconciler implements SmartLifecycle {
         }
     }
 
-    private Candidate build(UUID release, long generation,boolean reload) throws Exception {
+    private boolean currentGenerationChanged(Assignment seen) {
+        var current=registry.current();
+        return current.generation()!=seen.generation() || !seen.release().equals(current.release());
+    }
+
+    private Candidate build(UUID release, long generation,boolean reload,String domain) throws Exception {
         var current = registry.current();
         // 명시적인 재적재는 버전 ID가 같아도 DB 원본과 요약값을 확인한다. 정상 전환은 기존 항목을 재사용한다.
-        var source=reload ? ConfigurationSnapshot.EMPTY : current;
-        var next = compiler.compile(source,reader.items(release,source.items())).released(release,generation);
+        var source=reload && domain==null ? ConfigurationSnapshot.EMPTY : current;
+        var known=source.items();
+        if (domain!=null) {
+            // 불변 버전 인덱스와 전체 요약은 검사하고 선택한 기능의 문서만 DB에서 다시 가져온다.
+            known=new java.util.HashMap<>(known);
+            known.values().removeIf(item->domain.equals(item.type().menu()));
+        }
+        var next = compiler.compile(source,reader.items(release,known)).released(release,generation);
         var ready = new ArrayList<SnapshotResource.Prepared>();
         try {
             for (var resource : resources) {
                 ready.add(resource.prepare(current, next));
             }
         } catch (Exception failure) {
-            ready.forEach(SnapshotResource.Prepared::discard);
+            ready.forEach(value -> value.discard());
             throw failure;
         }
         return new Candidate(next, ready);
@@ -311,7 +367,7 @@ public final class NodeReconciler implements SmartLifecycle {
 
     private void drop() {
         if (prepared != null) {
-            prepared.resources().forEach(SnapshotResource.Prepared::discard);
+            prepared.resources().forEach(value -> value.discard());
             prepared = null;
         }
     }

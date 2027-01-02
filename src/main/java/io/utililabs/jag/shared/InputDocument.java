@@ -1,5 +1,6 @@
 package io.utililabs.jag.shared;
 
+import org.jspecify.annotations.Nullable;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.time.LocalDate;
@@ -157,9 +158,9 @@ public final class InputDocument {
 
     /** 제품이 뜻을 정한 필수 선택 값이다. 거절된 경우 첫 상수를 돌려준다. 결과는 finish 이후에만 사용한다. */
     public <E extends Enum<E>> E option(String key, Class<E> type) {
-        E value = optionalOption(key, type);
+        @Nullable E value = optionalOption(key, type);
         if (value == null) {
-            if (values.get(key) == null || values.get(key).toString().isBlank()) {
+            if (java.util.Objects.toString(values.get(key), "").isBlank()) {
                 reject(key, "필수 값을 선택하세요.");
             }
             return type.getEnumConstants()[0];
@@ -168,13 +169,13 @@ public final class InputDocument {
     }
 
     /** 제품이 뜻을 정한 선택 값이다. 비어 있거나 거절되면 null이다. */
-    public <E extends Enum<E>> E optionalOption(String key, Class<E> type) {
+    public <E extends Enum<E>> @Nullable E optionalOption(String key, Class<E> type) {
         String value = optionalText(key, 200);
         if (value == null) {
             return null;
         }
         for (E candidate : type.getEnumConstants()) {
-            if (candidate.name().equals(value)) {
+            if (candidate != null && candidate.name().equals(value)) {
                 return candidate;
             }
         }
@@ -186,7 +187,7 @@ public final class InputDocument {
     public long number(String key, long min, long max) {
         Long value = optionalNumber(key, min, max);
         if (value == null) {
-            if (values.get(key) == null || values.get(key).toString().isBlank()) {
+            if (java.util.Objects.toString(values.get(key), "").isBlank()) {
                 reject(key, "필수 값을 입력하세요.");
             }
             return min;
@@ -365,7 +366,7 @@ public final class InputDocument {
                 reject(key, "허용하지 않는 항목입니다.");
             }
         }
-        nested.forEach(InputDocument::close);
+        nested.forEach(element -> element.close());
     }
 
     /** 모든 칸을 읽은 뒤 호출한다. 하나라도 거절되면 저장 전에 전부 취소한다. */

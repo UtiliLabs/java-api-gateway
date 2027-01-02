@@ -1,5 +1,7 @@
 package io.utililabs.jag.transaction.journal;
 
+import static java.util.Objects.requireNonNull;
+import org.jspecify.annotations.NonNull;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -50,14 +52,14 @@ final class JournalConsistency {
                     OR (response_completed_at=CAST(:responded AS timestamptz) AND elapsed_ms=CAST(:elapsed AS bigint))))
             """;
 
-    static void requireSameResult(NamedParameterJdbcTemplate db, SqlParameterSource values) {
+    static void requireSameResult(NamedParameterJdbcTemplate db, @NonNull SqlParameterSource values) {
         if (!Boolean.TRUE.equals(db.queryForObject(RESULT, values, Boolean.class))) throw conflict();
     }
 
     private JournalConsistency() {}
 
     /** 같은 묶음 안에서 먼저 제거되는 중복도 원본 일치 여부를 확인한다. */
-    static void check(List<JournalRecord> records) {
+    static void check(List<@NonNull JournalRecord> records) {
         var sequence = new HashMap<Sequence, JournalRecord>();
         var byKind = new HashMap<Operation, JournalRecord>();
         var receipts = new HashMap<UUID, JournalRecord>();
@@ -75,7 +77,7 @@ final class JournalConsistency {
     }
 
     /** 기동별로 이번 묶음의 순번만 세 색인으로 대조한다. 종류가 달라도 순번을 재사용할 수 없다. */
-    static void checkSequences(NamedParameterJdbcTemplate db, List<JournalRecord> records) {
+    static void checkSequences(NamedParameterJdbcTemplate db, List<@NonNull JournalRecord> records) {
         var groups = new HashMap<Boot, java.util.Set<Long>>();
         for (var row : records) {
             var boot = new Boot(row.nodeId(), row.bootId());
@@ -90,35 +92,35 @@ final class JournalConsistency {
                              WHERE node_id=:node AND boot_id=:boot AND result_record_seq IN (:seqs))
                          + (SELECT count(*) FROM transaction_trace
                              WHERE node_id=:node AND boot_id=:boot AND response_record_seq IN (:seqs))
-                    """, params, Integer.class);
+                    """, requireNonNull(params), Integer.class);
             if (used == null || used != sequences.size()) throw conflict();
         });
     }
 
     /** 기존 루트에 다른 회차 또는 다른 거래의 송신 시도가 붙는 것을 차단한다. */
-    static void batchRoots(NamedParameterJdbcTemplate db, String sql, Collection<MapSqlParameterSource> roots,
+    static void batchRoots(NamedParameterJdbcTemplate db, @NonNull String sql, Collection<MapSqlParameterSource> roots,
                            java.util.Set<UUID> finishing) {
         if (roots.isEmpty()) return;
-        var values = roots.toArray(SqlParameterSource[]::new);
+        var values = requireNonNull(roots.toArray(SqlParameterSource[]::new));
         var counts = db.batchUpdate(sql, values);
         for (int i = 0; i < counts.length; i++) {
             if (counts[i] == 1 || finishing.contains(values[i].getValue("tx"))) continue;
             if (!Boolean.TRUE.equals(db.queryForObject("""
                     SELECT EXISTS (SELECT 1 FROM transaction_trace
                       WHERE tx_id=:tx AND node_id=:node AND boot_id=:boot
-                    """ + RECEIPT_MATCH + ")", values[i], Boolean.class))) throw conflict();
+                    """ + RECEIPT_MATCH + ")", requireNonNull(values[i]), Boolean.class))) throw conflict();
         }
     }
 
     /** INSERT 충돌 또는 마감 갱신 0건이면 재전달인지 확인한다. 신규 적재에는 추가 왕복이 없다. */
-    static void batch(NamedParameterJdbcTemplate db, String sql, Collection<MapSqlParameterSource> rows,
+    static void batch(NamedParameterJdbcTemplate db, @NonNull String sql, Collection<MapSqlParameterSource> rows,
                       boolean confirmation) {
         if (rows.isEmpty()) return;
-        var values = rows.toArray(SqlParameterSource[]::new);
+        var values = requireNonNull(rows.toArray(SqlParameterSource[]::new));
         var counts = db.batchUpdate(sql, values);
         for (int i = 0; i < counts.length; i++) {
             if (counts[i] == 1) continue;
-            if (!Boolean.TRUE.equals(db.queryForObject(confirmation ? ATTEMPT : RESULT, values[i], Boolean.class))) {
+            if (!Boolean.TRUE.equals(db.queryForObject(confirmation ? ATTEMPT : RESULT, requireNonNull(values[i]), Boolean.class))) {
                 throw conflict();
             }
         }

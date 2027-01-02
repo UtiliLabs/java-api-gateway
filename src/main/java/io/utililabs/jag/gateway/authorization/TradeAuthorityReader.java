@@ -19,7 +19,7 @@ final class TradeAuthorityReader {
 
     TradeAuthorityReader(JdbcClient db, TransactionTemplate template) {
         this.db = db;
-        read = new TransactionTemplate(template.getTransactionManager());
+        read = new TransactionTemplate(java.util.Objects.requireNonNull(template.getTransactionManager()));
         read.setReadOnly(true);
         read.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
         read.setTimeout(4);

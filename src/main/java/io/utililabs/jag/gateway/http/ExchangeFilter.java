@@ -1,5 +1,6 @@
 package io.utililabs.jag.gateway.http;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.apicatalog.TradeAccess;
 import io.utililabs.jag.gateway.core.DefaultExchangeEngine;
 import io.utililabs.jag.gateway.core.StepResult;
@@ -22,7 +23,7 @@ public final class ExchangeFilter implements HandlerFilterFunction<ServerRespons
     }
 
     @Override
-    public ServerResponse filter(ServerRequest request, HandlerFunction<ServerResponse> next) throws Exception {
+    public ServerResponse filter(@NonNull ServerRequest request, @NonNull HandlerFunction<ServerResponse> next) throws Exception {
         var exchange = HttpExchange.from(request);
         var context = exchange.context();
         var arrival = exchange.arrival();
@@ -47,7 +48,8 @@ public final class ExchangeFilter implements HandlerFilterFunction<ServerRespons
             var certificate = request.servletRequest().isSecure()
                     && !"NONE".equals(plan.receiver().clientCertificate())
                     && evidence instanceof X509Certificate[] chain && chain.length > 0 ? chain[0] : null;
-            var decision = access.map(authority -> authority.decide(plan.version(), plan.source(), arrival.peer(), certificate))
+            // 인증서 판정기는 OAuth 토큰을 검증하지 않는다. Scope를 요구하는 거래에 대체 인증을 허용하지 않는다.
+            var decision = access.filter(_ -> plan.trade().requiredScope()==null).map(authority -> authority.decide(plan.version(), plan.source(), arrival.peer(), certificate))
                     .orElseGet(() -> TradeAccess.Result.reject(TradeAccess.Decision.UNAVAILABLE));
             context.authorize(decision);
             denial = switch (decision.decision()) {

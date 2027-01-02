@@ -1,5 +1,6 @@
 package io.utililabs.jag.bootstrap.web;
 
+import static java.util.Objects.requireNonNull;
 import io.utililabs.jag.configuration.NodeReadiness;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.ServletException;
@@ -33,7 +34,7 @@ class ConnectorBoundaryFilterTest {
 
     private void check(String roles, MockHttpServletRequest request, boolean allowed)
             throws IOException, ServletException {
-        var env = new MockEnvironment().withProperty("jag.node.roles", roles);
+        var env = new MockEnvironment().withProperty("jag.node.roles", requireNonNull(roles));
         var response = new MockHttpServletResponse();
         var chain = new MockFilterChain();
         var ready = new NodeReadiness();
@@ -110,7 +111,7 @@ class ConnectorBoundaryFilterTest {
     @Test
     void rejectInvalidBootstrap() {
         for (String roles : List.of("", " ", "UNKNOWN", "ADMIN,", "ADMIN,ADMIN")) {
-            var invalid = new MockEnvironment().withProperty("jag.node.roles", roles);
+            var invalid = new MockEnvironment().withProperty("jag.node.roles", requireNonNull(roles));
             assertThrows(IllegalArgumentException.class, () -> new ConnectorBoundaryFilter(invalid, new NodeReadiness()));
         }
         var conflict = new MockEnvironment().withProperty("jag.connector.gateway.port", "9443");

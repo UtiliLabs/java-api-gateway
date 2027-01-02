@@ -5,6 +5,8 @@
  */
 export const reviewEvents: {
   /** 운영 선택을 변경한 직후 검토 명령 실행 직전에도 다시 읽는다. */
+  canSync?:(menu:string,code:string)=>boolean;
+  approvalFor?: (menu: string) => import('../src/shared/api/contracts/role-grants').ApprovalRule | undefined;
   choices?: () => import('../src/shared/api/contracts/role-grants').OperatingChoices;
   confirmChannel?: (password: string) => boolean;
   /** 변경 후보 저장 → 상세 '변경 중인 내용'과 승인·적용 메뉴에 후보로 등록. */
@@ -38,7 +40,6 @@ export const reviewEvents: {
   /** 다른 메뉴 목록의 현재 행(검토 대역). [거래 등록 관리]가 처리 단계 거래 행을 같은 목록에 보이는 데 쓴다(04 U76). */
   listRows?: (screen: string) => readonly (readonly string[])[];
   /** 변경 처리 흐름 띠의 단계별 건수(04 U85). */
-  flowCounts?: () => import('../src/shared/ui/pages/ChangeFlow').ChangeFlowCounts;
   /** 설정 전체 엑셀(04 U83): 설정 시안의 현재 항목(Adapter·거래·정책). */
   workbookItems?: () => Record<string, import('./design-model').Item>;
   /** 설정 전체 엑셀 저장 → 항목별 변경 후보 등록(단건 저장과 같은 후보 → 승인 → 동기화). 반환은 안내 문구. */

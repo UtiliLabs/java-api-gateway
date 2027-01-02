@@ -19,6 +19,11 @@ class MailRelayTest {
         }
         verifyNoInteractions(sender);
         assertTrue(relay.send("operator@example.invalid", "안내", "시험"));
-        verify(sender).send(any(SimpleMailMessage.class));
+        var expected = new SimpleMailMessage();
+        expected.setFrom("gateway@example.invalid");
+        expected.setTo("operator@example.invalid");
+        expected.setSubject("안내");
+        expected.setText("시험");
+        verify(sender).send(expected);
     }
 }

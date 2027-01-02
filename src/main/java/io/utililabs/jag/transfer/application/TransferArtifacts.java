@@ -1,5 +1,6 @@
 package io.utililabs.jag.transfer.application;
 
+import io.utililabs.jag.shared.JdbcRows;
 import io.utililabs.jag.keymaterial.TransferProtection;
 import io.utililabs.jag.keymaterial.TransferProtection.Position;
 import io.utililabs.jag.shared.ManagementActor;
@@ -26,11 +27,11 @@ final class TransferArtifacts {
 
     void write(ManagementActor actor, UUID job, byte[] data) {
         if (data.length<1 || data.length>MAX_BYTES) throw invalid();
-        var expires = db.sql("""
+        var expires = JdbcRows.existing(db.sql("""
                 SELECT expires_at FROM operation_job WHERE job_id=:job AND kind='TRANSFER' AND scope=:env
                  AND owner=:owner AND state='RUNNING' AND expires_at>clock_timestamp() FOR UPDATE
                 """).param("job",job).param("env",actor.environment()).param("owner",actor.userId())
-                .query(Timestamp.class).optional().orElseThrow(SafeFailure::missing);
+                .query(Timestamp.class).optional());
         db.sql("""
                 INSERT INTO crypto_key_ref(key_id,purpose,key_version,external_ref,state,activated_at)
                 VALUES (:key,'TRANSFER',:version,:key,'ACTIVE',transaction_timestamp())
@@ -59,12 +60,12 @@ final class TransferArtifacts {
     /** 전체 크기를 확인한 뒤 한 조각씩 읽는다. 중복·누락·만료를 포함한 모든 실패 시 조립한 원문을 폐기한다. */
     byte[] read(ManagementActor actor, UUID job) {
         record Manifest(int size,byte[] hash) {}
-        var manifest = db.sql("""
+        var manifest = JdbcRows.existing(db.sql("""
                 SELECT CAST(payload->>'bytes' AS integer),digest FROM operation_job
                  WHERE job_id=:job AND scope=:env AND kind='TRANSFER' AND owner=:owner
                    AND payload->>'direction'='EXPORT' AND state='SUCCESS' AND expires_at>clock_timestamp() AND digest IS NOT NULL
                 """).param("job",job).param("env",actor.environment()).param("owner",actor.userId())
-                .query((r,_) -> new Manifest(r.getInt(1),r.getBytes(2))).optional().orElseThrow(SafeFailure::missing);
+                .query((r,_) -> new Manifest(r.getInt(1),r.getBytes(2))).optional());
         if (manifest.size()<1 || manifest.size()>MAX_BYTES) throw invalid();
         TransferLimits.current().check(manifest.size(),0);
         var result = new byte[manifest.size()];

@@ -20,6 +20,7 @@ import java.util.UUID;
 public final class ConfigurationBatch {
     /** 한 트랜잭션에서 잠그는 설정 객체의 절대 상한이다. 파일의 데이터 행 수와 구별한다. */
     public static final int MAX_OBJECTS = 100;
+    private final org.springframework.jdbc.core.simple.JdbcClient db;
     private final ConfigurationAuthority authority;
     private final ReleaseStore releases;
     private final ReleaseReader reader;
@@ -27,8 +28,9 @@ public final class ConfigurationBatch {
     private final DocumentCodec codec;
     private final Map<ConfigurationKind,ConfigurationImportRule<?>> rules;
 
-    ConfigurationBatch(ConfigurationAuthority authority, ReleaseStore releases, ReleaseReader reader, RevisionStore revisions,
+    ConfigurationBatch(org.springframework.jdbc.core.simple.JdbcClient db, ConfigurationAuthority authority, ReleaseStore releases, ReleaseReader reader, RevisionStore revisions,
                        DocumentCodec codec,List<ConfigurationImportRule<?>> validators) {
+        this.db = db;
         this.authority = authority;
         this.releases = releases;
         this.reader = reader;
@@ -74,12 +76,18 @@ public final class ConfigurationBatch {
     /** 편집 양식 한 건의 참조 권한을 같은 운영 세대에서 확인한다. 미적용 참조는 권한 확인 전까지 내보내지 않는다. */
     public java.util.function.BiConsumer<ConfigurationKind,ConfigurationDocument> referenceGuard(ManagementActor actor) {
         var base = authority.base(releases.active(actor.environment()));
-        return (source,document) -> {
-            for (var link : document.links()) {
-                var ref = base.find(link.kind(),link.code()).orElseThrow(SafeFailure::forbidden);
-                if (!ref.document().selectable(source,link)) actor.requireObject(ref.type().menu()+":view",ref.id());
-            }
-        };
+        return (source,document) -> requireReferences(actor,base,source,document,true);
+    }
+
+    // 기존 문서에서 참조를 삭제해도 조회 범위 밖의 대상을 조작하거나 비교 결과로 알아낼 수 없어야 한다.
+    private static void requireReferences(ManagementActor actor,ConfigurationSnapshot base,
+            ConfigurationKind source,ConfigurationDocument document,boolean workbook) {
+        for (var link:document.links()) {
+            var ref=base.find(link.kind(),link.code()).orElseThrow(SafeFailure::forbidden);
+            if (!workbook || !ref.document().selectable(source,link))
+                actor.requireObject(ref.type().menu()+":view",ref.id());
+        }
+        ScopeReference.requireAccess(actor,base,document);
     }
 
     /** 한 종류의 양식에서 변경할 설정별로 조회 가능한 영향 거래만 추린다. 세대가 달라지면 저장 전 재검증한다. */
@@ -96,7 +104,7 @@ public final class ConfigurationBatch {
             var root = base.find(check.kind(),check.code()).orElseThrow(SafeFailure::conflict);
             actor.requireObject(root.type().menu()+":view",root.id());
             var trades = find.apply(List.of(root.id())).stream().filter(t -> scope.allows(t.id()))
-                    .map(ConfigurationItem::code).sorted().toList();
+                    .map(element -> element.code()).sorted().toList();
             if (!trades.isEmpty()) result.put(check.code(),List.of("조회 가능한 영향 거래 "+trades.size()+"건 · "+
                     String.join(", ",trades.stream().limit(3).toList())+(trades.size()>3?" 외":"")));
         }
@@ -113,9 +121,12 @@ public final class ConfigurationBatch {
     public record Saved(ConfigurationKind kind,String menu,String code,long revision) {}
 
     /** 설정 모듈에서 승인 모듈의 내부 구현에 의존하지 않고 묶음 신청을 위임한다. */
+    public record Submitted(UUID approval,UUID deployment) {}
+
+    /** 저장 트랜잭션에서 승인과 자동 동기화 작업을 함께 접수한다. */
     public interface Submission {
         /** 환경 잠금과 요청자 트랜잭션 안에서만 호출한다. */
-        UUID request(ManagementActor actor,List<CandidateAuthority.Candidate> candidates,String reason,boolean immediate);
+        Submitted request(ManagementActor actor,List<CandidateAuthority.Candidate> candidates,String reason,boolean immediate);
     }
 
     /** 실제 저장 전 동일한 전체 검사를 다시 한다. 사용자가 확인하지 않은 대상은 새로 덮어쓰지 않는다. */
@@ -123,7 +134,7 @@ public final class ConfigurationBatch {
                        Submission submission,boolean immediate) {
         var pointer = releases.lock(actor.environment());
         var prepared = prepare(actor,inputs,pointer);
-        var checks = prepared.preview().items().stream().map(Comparison::check).toList();
+        var checks = prepared.preview().items().stream().map(value -> value.check()).toList();
         if (!new Evidence(pointer.generation(),checks).equals(expected)) throw SafeFailure.conflict();
         if (prepared.changes().isEmpty()) throw SafeFailure.invalid("items","저장할 변경이 없습니다.");
         var base = authority.base(pointer);
@@ -136,7 +147,7 @@ public final class ConfigurationBatch {
                 throw SafeFailure.conflict("CONFIG.BATCH_PENDING","대상에 미처리 후보가 있습니다. 기존 후보를 먼저 처리하세요.");
             }
         }
-        boolean approval = prepared.changes().stream().anyMatch(change -> change.type().approval());
+        boolean approval = checks.stream().anyMatch(check -> check.changed() && check.approval());
         if (immediate && (!approval || !prepared.preview().canApprove())) throw SafeFailure.forbidden();
         if (!approval) {
             var receipt = authority.apply(actor,reason,prepared.changes());
@@ -147,12 +158,39 @@ public final class ConfigurationBatch {
                 var type = prepared.changes().get(i).type();
                 if (saved.changed()) rows.add(new Saved(type.kind(),type.menu(),saved.code(),saved.revision()));
             }
-            return new Result(List.copyOf(rows),null,receipt.deployment());
+            return new Result(List.copyOf(rows),receipt.approval(),receipt.deployment());
         }
+        return submit(actor,base,prepared.changes(),submission,reason,immediate);
+    }
+
+    /** 소유 메뉴에서 검증한 단일 변경도 파일 입력과 같은 후보 생성·참조 검증·신청 경계를 사용한다. */
+    public Result submitManaged(ManagementActor actor,ConfigurationChange<?> change,Submission submission,
+                                String reason,boolean immediate) {
+        var pointer = releases.lock(actor.environment());
+        var type = change.type();
+        var latest = reader.latest(actor.environment(),type,change.code()).orElse(null);
+        var object = latest == null ? null : latest.id();
+        actor.requireObject(type.menu()+":edit",object);
+        actor.requireObject(type.menu()+":request",object);
+        if (!ActionApproval.menus(db).contains(type.menu()) || type.approval() || change.secret()!=null
+                || !ActionApproval.resolve(db,actor,type.menu()+":edit",object).required()) throw SafeFailure.forbidden();
+        if (latest != null) {
+            var head = revisions.lock(actor.environment(),type.kind(),change.code()).orElseThrow(SafeFailure::missing);
+            if (change.revision()==null || head.revision()!=change.revision()
+                    || !head.version().equals(head.active()) && head.stage()!=VersionState.REJECTED
+                    && head.stage()!=VersionState.WITHDRAWN) throw SafeFailure.conflict();
+            if (head.version().equals(head.active()) && latest.digest().equals(revisions.digest(type,change.requiredDocument(),null)))
+                throw SafeFailure.invalid("document","변경한 설정이 없습니다.");
+        } else if (change.revision()!=null) throw SafeFailure.conflict();
+        return submit(actor,authority.base(pointer),List.of(change),submission,reason,immediate);
+    }
+
+    private Result submit(ManagementActor actor,ConfigurationSnapshot base,List<ConfigurationChange<?>> changes,
+                          Submission submission,String reason,boolean immediate) {
         // 하나라도 승인 대상이면 관리 메뉴 변경도 단독으로 적용할 수 없도록 전건을 신청 상태에 둔다.
         var items = new HashMap<>(base.items());
         var saved = new ArrayList<ConfigurationItem<?>>();
-        for (var change : prepared.changes()) {
+        for (var change : changes) {
             var item = append(actor,change);
             items.put(item.id(),item);
             saved.add(item);
@@ -164,8 +202,8 @@ public final class ConfigurationBatch {
             members.add(CandidateAuthority.describe(item,CandidateGraph.dependencies(candidate,item)));
         }
         var request = submission.request(actor,List.copyOf(members),reason,immediate);
-        return new Result(saved.stream().map(item ->
-                new Saved(item.type().kind(),item.type().menu(),item.code(),item.revision())).toList(),request,null);
+        return new Result(saved.stream().<Saved>map(item ->
+                new Saved(item.type().kind(),item.type().menu(),item.code(),item.revision())).toList(),request.approval(),request.deployment());
     }
 
     private <T extends ConfigurationDocument> ConfigurationItem<T> append(ManagementActor actor,ConfigurationChange<T> change) {
@@ -175,7 +213,7 @@ public final class ConfigurationBatch {
                 : revisions.lock(actor.environment(),type.kind(),change.code()).orElseThrow(SafeFailure::missing).object();
         if (type.approval()) actor.requireObject(type.menu()+":request",object);
         return revisions.append(type,object,change.code(),change.revision()==null ? 1 : change.revision()+1,
-                change.document(),null,VersionState.SUBMITTED,actor.userId());
+                change.requiredDocument(),null,VersionState.SUBMITTED,actor.userId());
     }
 
     private Prepared prepare(ManagementActor actor,List<Input> inputs, ReleaseStore.Active pointer) {
@@ -186,6 +224,8 @@ public final class ConfigurationBatch {
         var checks = new ArrayList<Comparison>();
         var seen = new HashSet<String>();
         boolean canApprove = true;
+        boolean needsDecision = false;
+        var policies = ActionApproval.menus(db);
         var errors = new ArrayList<FieldFailure>();
         for (var input : inputs) {
             try {
@@ -193,10 +233,24 @@ public final class ConfigurationBatch {
                 if (rule==null || !seen.add(input.kind()+"/"+input.code().toUpperCase(Locale.ROOT))) {
                     throw SafeFailure.invalid("kind","지원하지 않는 설정이거나 같은 ID가 두 번 포함됐습니다.");
                 }
-                var result = check(actor,input,rule,base,items,changes);
+                var result = check(actor,input,rule,base,items,changes,policies);
                 if (result.check().changed() && result.check().approval()) {
-                    var object = reader.latest(actor.environment(),rule.type(),input.code()).map(ConfigurationItem::id).orElse(null);
-                    canApprove &= actor.scope(rule.type().menu()+":approve").allows(object);
+                    var object = reader.latest(actor.environment(),rule.type(),input.code()).map(element -> element.id()).orElse(null);
+                    var menu = rule.type().menu();
+                    var policy = ActionApproval.resolve(db,actor,menu+":edit",object);
+                    if (rule.type().approval() && result.active()!=null && result.active().enabled()!=result.incoming().enabled()) {
+                        var json = tools.jackson.databind.json.JsonMapper.shared();
+                        var before = json.readTree(codec.write(result.active())).deepCopy();
+                        var after = json.readTree(codec.write(result.incoming())).deepCopy();
+                        if (!(before instanceof tools.jackson.databind.node.ObjectNode original)
+                                || !(after instanceof tools.jackson.databind.node.ObjectNode incoming)) throw SafeFailure.conflict();
+                        original.remove("enabled");
+                        incoming.remove("enabled");
+                        policy = ActionApproval.combine(policy,ActionApproval.resolve(db,actor,menu+":status",object),
+                                true,!original.equals(incoming));
+                    }
+                    needsDecision |= policy.required();
+                    canApprove &= !policy.required() || policy.instant();
                 }
                 checks.add(result);
             } catch (SafeFailure failure) {
@@ -210,21 +264,35 @@ public final class ConfigurationBatch {
         }
         if (!errors.isEmpty()) throw SafeFailure.invalid(errors);
         // 통신 키·Audience처럼 소유 메뉴에서 허용한 양식 참조만 단건 선택기와 같은 범위로 처리한다. 이관 파일에는 적용하지 않는다.
-        boolean workbook = inputs.stream().allMatch(Input::workbook);
+        boolean workbook = inputs.stream().allMatch(value -> value.workbook());
         for (var change : changes) {
-            for (var link : change.document().links()) {
+            for (var link : change.requiredDocument().links()) {
                 var ref = base.find(link.kind(),link.code());
                 if (ref.isPresent() && !(workbook && ref.get().document().selectable(change.type().kind(),link)))
                     actor.requireObject(ref.get().type().menu()+":view",ref.get().id());
             }
         }
-        authority.verified(base,items);
-        return new Prepared(new Preview(pointer.generation(),List.copyOf(checks),canApprove),List.copyOf(changes));
+        var verified=authority.verified(base,items);
+        for (var change:changes) ScopeReference.requireAccess(actor,verified,change.requiredDocument());
+        return new Prepared(new Preview(pointer.generation(),List.copyOf(checks),needsDecision && canApprove),List.copyOf(changes));
+    }
+
+    // 비교 화면에 포함되는 운영본과 최신 후보를 모두 검사한다. 조회할 수 없는 기존 참조는 삭제도 불가하다.
+    private static void checkPrevious(ManagementActor actor,ConfigurationSnapshot base,Input input,
+                                      ConfigurationItem<?> active,ConfigurationItem<?> latest) {
+        if (latest==null) return;
+        if (input.kind()!=ConfigurationKind.CLIENT) {
+            ScopeReference.requireAccess(actor,base,latest.document());
+            return;
+        }
+        requireReferences(actor,base,input.kind(),latest.document(),input.workbook());
+        if (active!=null && !active.version().equals(latest.version()))
+            requireReferences(actor,base,input.kind(),active.document(),input.workbook());
     }
 
     private <T extends ConfigurationDocument> Comparison check(ManagementActor actor,Input input,
             ConfigurationImportRule<T> rule,ConfigurationSnapshot base,Map<UUID,ConfigurationItem<?>> items,
-            List<ConfigurationChange<?>> changes) {
+            List<ConfigurationChange<?>> changes,java.util.Set<String> policies) {
         var type = rule.type();
         var latest = reader.latest(actor.environment(),type,input.code()).orElse(null);
         var object = latest==null ? null : latest.id();
@@ -238,19 +306,22 @@ public final class ConfigurationBatch {
         var active = base.find(type,input.code()).orElse(null);
         if (active!=null && active.secret()!=null) throw SafeFailure.forbidden();
         if (input.schema()!=type.schema()) throw SafeFailure.invalid("schema","지원하지 않는 설정 형식입니다.");
-        T next = codec.read(type,input.schema(),input.json());
+        var next = java.util.Objects.requireNonNull(codec.read(type,input.schema(),input.json()));
+        checkPrevious(actor,base,input,active,latest);
         rule.check(actor,input.code(),next,latest);
         String digest = revisions.digest(type,next,null);
         boolean changed = active==null || !digest.equals(active.digest());
         Long revision = latest==null ? null : latest.revision();
+        var approval = type.approval() || policies.contains(type.menu())
+                && ActionApproval.resolve(db,actor,type.menu()+":edit",object).required();
         if (changed) {
             if (latest!=null && latest.document().enabled()!=next.enabled()) actor.requireObject(type.menu()+":status",object);
-            if (type.approval()) actor.requireObject(type.menu()+":request",object);
+            if (approval) actor.requireObject(type.menu()+":request",object);
             var id = object==null ? UUID.randomUUID() : object;
             items.put(id,new ConfigurationItem<>(id,UUID.randomUUID(),revision==null ? 1 : revision+1,type,input.code(),next,null,digest));
             changes.add(new ConfigurationChange<>(type,input.code(),revision,next,null));
         }
-        return new Comparison(new Check(type.kind(),input.code(),revision,digest,type.approval(),changed),
+        return new Comparison(new Check(type.kind(),input.code(),revision,digest,approval,changed),
                 active==null ? null : active.document(),latest==null ? null : latest.document(),next);
     }
 }

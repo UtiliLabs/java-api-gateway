@@ -13,10 +13,6 @@ import type {createNavigation} from '../router/workspace-navigation';
 import {bindRecordActions} from '../router/record-bindings';
 import {MenuContent} from '../router/MenuContent';
 
-/** 한 메뉴 안의 하위 업무 탭(기본 화면, 운영 화면). 메뉴를 나눌 정도로 독립적이지 않은 업무만 둔다. */
-const workTabs: Record<string, readonly [string, string]> = {
-  instances: ['인스턴스 현황', '운영 조치']
-};
 /** 받침 유무에 따른 '로/으로'(ㄹ 받침은 '로'). */
 const toParticle = (word: string) => {
   const c = word.charCodeAt(word.length - 1) - 0xac00;
@@ -58,11 +54,14 @@ const recordLinker = (perms: Permissions): RecordLinker => to =>
   const design = port.review ? reviewDesign : undefined;
   const canDesign = !!design?.supports(current.id);
   const integrated = !!design?.integrated?.(current.id);
-  const showing = canDesign && (integrated || state.design);
+
   const DesignView = design?.View;
   // 실효 권한(04 U52): 메뉴 표시·버튼 활성의 단일 판정기. 서버가 내려준 권한 키만 쓴다(역할 이름으로 판단하지 않는다).
   const perms = new Permissions(session.permissions);
-  const forbidden = !account && !perms.can(current.id, 'view');
+  const canVisit = (id: string) => id === 'my-account' || id === 'my-password' || (perms.can(id, 'view') && featureOn(id));
+  const forbidden = !canVisit(current.id);
+  const operations = canDesign && !integrated && current.id==='instances' && perms.can(current.id,'operate');
+  const showing = canDesign && (integrated || (state.design && (current.id!=='instances' || operations)));
   // 자동 통제 현황은 목록의 버튼 줄에서 팝업으로 연다(한 건을 보는 상세에는 섞지 않는다).
   const protection = ['adapters', 'traffic-control', 'service-controls'].includes(current.id) && (
     <ProtectionButton
@@ -107,7 +106,7 @@ const recordLinker = (perms: Permissions): RecordLinker => to =>
               {/* 화면 이름은 상단 경로(…/ 메뉴 이름)가 보이므로 큰 제목은 화면 낭독기용으로만 둔다(04 U95).
                   탭 화면은 메뉴 이름을 제목으로 쓴다(예: 적용 이력 탭 → 설정 적용 관리). */}
               <h1 className="sr-only">{tabParent[current.id] ? screen(tabParent[current.id]).title : current.title}</h1>
-              {state.returnTo && (
+              {state.returnTo && canVisit(state.returnTo.id) && (
                 <button
                   className="return-link"
                   title={`링크를 누른 ${state.returnTo.label} 화면으로 돌아갑니다(넘겨받은 조건과 스크롤 위치 유지).`}
@@ -122,26 +121,12 @@ const recordLinker = (perms: Permissions): RecordLinker => to =>
           {forbidden ? (
             // 메뉴에서는 숨겨지지만 링크·주소로 들어온 경우: 내용 대신 필요한 권한을 안내한다(서버도 거부한다).
             <section className="panel" role="alert">
-              <Feedback kind="warning">{perms.why(current.id, 'view')}</Feedback>
+              <Feedback kind="warning">현재 이 화면을 사용할 수 없습니다. 이용 가능한 메뉴를 선택하세요.</Feedback>
+              <button onClick={() => navigation.route('my-account')}>내 계정으로 이동</button>
             </section>
           ) : (
           <>
           {/* 같은 업무 대상의 하위 업무는 화면 안 탭으로 전환한다(페이지 제목 옆 모드 전환 버튼을 두지 않는다). */}
-          {canDesign && !integrated && workTabs[current.id] && (
-            <div className="tabs work-tabs" role="tablist" aria-label={current.title + ' 업무'}>
-              {workTabs[current.id].map((label, n) => (
-                <button
-                  key={label}
-                  role="tab"
-                  aria-selected={(n === 1) === showing}
-                  className={(n === 1) === showing ? 'selected' : ''}
-                  onClick={() => ((n === 1) === showing ? undefined : n === 1 ? navigation.openOperation() : navigation.closeOperation())}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
           {DesignView && (
             <DesignView
               permissions={perms}
@@ -173,7 +158,9 @@ const recordLinker = (perms: Permissions): RecordLinker => to =>
                 </Feedback>
               )}
               <MenuContent context={props} current={current} account={account} permissions={perms}
-                preferences={preferences} bindings={bindings} protection={protection || undefined} />
+                preferences={preferences} bindings={bindings} protection={operations
+                  ? <button type="button" onClick={()=>navigation.openOperation()}>운영 조치</button>
+                  : protection || undefined} />
             </div>
           )}
           </>

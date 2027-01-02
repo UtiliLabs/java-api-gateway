@@ -1,9 +1,10 @@
 package io.utililabs.jag.gateway.core;
 
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.adapter.AdapterDocument;
 import io.utililabs.jag.adapter.HttpClientChannel;
 import io.utililabs.jag.adapter.HttpServerChannel;
-import io.utililabs.jag.adapter.SourceNetworks;
+import io.utililabs.jag.shared.SourceNetworks;
 import io.utililabs.jag.apicatalog.TradeDocument;
 import io.utililabs.jag.apicatalog.TradeDocument.ChannelRef;
 import io.utililabs.jag.configuration.ConfigurationItem;
@@ -28,9 +29,15 @@ public final class TradeLinkValidator {
     }
 
     /** 같은 후보에 들어 있는 Adapter 버전과 설정 키를 묶는다. 꺼진 설정을 활성 거래가 참조할 수 없다. */
-    public List<ExecutionPlan> resolve(ConfigurationItem<TradeDocument> item) {
+    public List<ExecutionPlan> resolve(ConfigurationItem<@NonNull TradeDocument> item) {
         var trade = item.document();
         trade.validatePaths();
+        var required=trade.requiredScope();
+        if (required!=null) {
+            var server=draft.find(io.utililabs.jag.oauth.OAuthPolicyDocument.SERVER,required.server());
+            if (server.isEmpty() || !server.get().id().equals(required.serverId()) || !server.get().document().enabled())
+                throw new IllegalArgumentException("Scope를 발급하는 활성 인증 서버를 확인하세요.");
+        }
         var destination = adapter(trade.target());
         if (!(channel(destination, trade.target()) instanceof HttpClientChannel sender)) {
             throw new IllegalArgumentException("송신 설정에 HTTP Client를 선택하세요.");
@@ -48,12 +55,12 @@ public final class TradeLinkValidator {
         return plans;
     }
 
-    private ConfigurationItem<AdapterDocument> adapter(ChannelRef ref) {
+    private ConfigurationItem<@NonNull AdapterDocument> adapter(ChannelRef ref) {
         return draft.find(AdapterDocument.TYPE, ref.adapter()).filter(a -> a.document().enabled())
                 .orElseThrow(() -> new IllegalArgumentException("사용 중인 Adapter를 선택하세요."));
     }
 
-    private static AdapterDocument.Channel channel(ConfigurationItem<AdapterDocument> item, ChannelRef ref) {
+    private static AdapterDocument.Channel channel(ConfigurationItem<@NonNull AdapterDocument> item, ChannelRef ref) {
         return item.document().channels().stream().filter(c -> c.key().equals(ref.channel()) && c.enabled()).findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("사용 중인 통신 설정을 선택하세요."));
     }

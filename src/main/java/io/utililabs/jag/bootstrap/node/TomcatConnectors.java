@@ -8,13 +8,11 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.stream.IntStream;
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
+import io.utililabs.jag.shared.RestrictedXml;
 import javax.xml.parsers.ParserConfigurationException;
 import org.springframework.core.env.Environment;
 import org.w3c.dom.Element;
 import org.xml.sax.SAXException;
-import org.xml.sax.helpers.DefaultHandler;
 
 /** 설치와 WAR 기동이 공유하는 Connector 판정이다. 설정 파일은 수정하지 않으며 인증서 비밀을 반환하지 않는다. */
 public final class TomcatConnectors {
@@ -24,18 +22,8 @@ public final class TomcatConnectors {
 
     /** Tomcat 설정을 읽는다. 외부 문서 참조와 과도한 중첩을 금지하고 오류에 원문을 싣지 않는다. */
     public static Element read(Path base) {
-        var factory = DocumentBuilderFactory.newInstance();
         try (var stream = Files.newInputStream(base.resolve("conf").resolve("server.xml"))) {
-            factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-            factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "");
-            factory.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "");
-            factory.setAttribute("jdk.xml.maxElementDepth", "64");
-            factory.setXIncludeAware(false);
-            factory.setExpandEntityReferences(false);
-            var parser = factory.newDocumentBuilder();
-            parser.setErrorHandler(new DefaultHandler());
-            return parser.parse(stream).getDocumentElement();
+            return RestrictedXml.parser().parse(stream).getDocumentElement();
         } catch (IOException | SAXException | ParserConfigurationException failure) {
             throw new IllegalArgumentException("CATALINA_BASE의 conf/server.xml 경로·읽기 권한·XML 형식을 확인하십시오.");
         }
@@ -80,7 +68,7 @@ public final class TomcatConnectors {
                 }
                 String connections = text(connector, "maxConnections");
                 // 속성을 생략한 Tomcat NIO Connector의 기본 상한을 따른다.
-                business = List.of(new Connector(address.getHostAddress(), port, "HTTPS", certificatePolicy(connector),
+                business = List.<Connector>of(new Connector(address.getHostAddress(), port, "HTTPS", certificatePolicy(connector),
                         connections.isEmpty() ? 8192 : Integer.parseInt(connections)));
             }
         }

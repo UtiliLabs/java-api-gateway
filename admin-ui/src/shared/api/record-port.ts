@@ -25,6 +25,10 @@ export interface RecordPort {
   lists(screen?: string): Promise<Lists>;
   /** 조치 확인창을 연 행의 버전이다. 새로 조회한 버전으로 바꾸지 않는다. */
   revisionOf?(row: readonly string[]): number | undefined;
+  /** 현재 사용자와 적용본에 귀속된 조치 입력값만 돌려준다. */
+  actionDefaults?(screen: string, id: string, action: string): Values;
+  /** 현재 권한으로 열 수 있는 결재 경로다. 승인을 생략해도 별도 적용이 필요할 수 있다. */
+  approvalFor?(screen: string): {required: boolean; instant: boolean; separateApply: boolean};
   ids(screen: string): Promise<readonly string[]>;
   read(screen: string, id: string): Promise<RecordValues>;
   /**

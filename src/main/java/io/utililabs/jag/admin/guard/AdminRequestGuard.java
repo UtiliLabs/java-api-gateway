@@ -1,5 +1,7 @@
 package io.utililabs.jag.admin.guard;
 
+import org.jspecify.annotations.NonNull;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -39,13 +41,12 @@ final class AdminRequestGuard implements ManagementGuard {
 
     private <T> T withPaging(java.util.function.Supplier<T> query) {
         var book = active.current().previous(io.utililabs.jag.configuration.CodeBook.class);
-        if (book.isEmpty()) return query.get();
-        var value = book.get().name("LIST_PAGE_DEFAULT","DEFAULT");
+        var value = book.map(codes -> codes.name("LIST_PAGE_DEFAULT","DEFAULT")).orElse("");
         if (!value.matches("[1-9][0-9]{0,2}")) return query.get();
         return io.utililabs.jag.shared.ListQuery.withPageSize(Integer.parseInt(value),query);
     }
 
-    AdminRequestGuard(JdbcClient db, PlatformTransactionManager transactions, AdminSessionService sessions,
+    AdminRequestGuard(JdbcClient db, @NonNull PlatformTransactionManager transactions, AdminSessionService sessions,
                       AdminAccessQuery access, AdminReauthentication reauthentication, AdminChangeLedger ledger,
                       String environment, io.utililabs.jag.configuration.ActiveConfiguration active) {
         this.active = active;
@@ -63,7 +64,7 @@ final class AdminRequestGuard implements ManagementGuard {
     }
 
     /** 전체 건수와 현재 페이지가 같은 시점의 자료가 되게 한다. */
-    private static TransactionTemplate readOnly(PlatformTransactionManager transactions, int seconds) {
+    private static TransactionTemplate readOnly(@NonNull PlatformTransactionManager transactions, int seconds) {
         var template = new TransactionTemplate(transactions);
         template.setReadOnly(true);
         template.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
@@ -129,9 +130,9 @@ final class AdminRequestGuard implements ManagementGuard {
         });
         reading.executeWithoutResult(_ -> {
             var current = evaluate.apply(objectActor(request, Hold.NONE, permission, request.trace()));
-            if (!result.scope().equals(current)) throw SafeFailure.forbidden();
+            if (result == null || current == null || !Objects.equals(result.scope(), current)) throw SafeFailure.forbidden();
         });
-        return result.value();
+        return java.util.Objects.requireNonNull(result).value();
     }
 
     /** 개별 허용을 일반 변경이나 위임에 사용하지 않도록 전용 경계로 구분한다. */
@@ -176,10 +177,14 @@ final class AdminRequestGuard implements ManagementGuard {
     /** 일관된 목록을 만드는 도중에도 로그아웃이나 권한 회수가 가능하다. 이전 스냅샷을 벗어나 응답 직전에 확인한다. */
     private <T> T guardedRead(AdminRequest request, String permission, TransactionTemplate transaction,
                               Function<ManagementActor, T> query) {
-        var result = transaction.execute(_ -> withPaging(() -> query.apply(actor(request, Hold.NONE, permission, request.trace()))));
+        var result = transaction.execute(_ -> new Completed<>(withPaging(
+                () -> query.apply(actor(request, Hold.NONE, permission, request.trace())))));
         reading.executeWithoutResult(_ -> actor(request, Hold.NONE, permission, request.trace()));
-        return result;
+        return Objects.requireNonNull(result).value();
     }
+
+    // 명령이 정상적으로 반환한 null과 트랜잭션 자체의 반환값 부재를 구분한다.
+    private record Completed<T>(T value) {}
 
     @Override
     public <T> T change(String permission, Function<ManagementActor, T> command) {
@@ -188,11 +193,23 @@ final class AdminRequestGuard implements ManagementGuard {
 
     @Override
     public <T> T confirmed(String permission, char[] password, Function<ManagementActor, T> command) {
+        return reauthenticate(permission,password,command,false);
+    }
+
+    @Override
+    public <T> T confirmedObject(String permission, char[] password, Function<ManagementActor, T> command) {
+        return reauthenticate(permission,password,command,true);
+    }
+
+    private <T> T reauthenticate(String permission,char[] password,Function<ManagementActor,T> command,boolean scoped) {
         var request = AdminRequest.current();
         try {
             // 권한이 없는 요청은 비밀번호 비교와 실패 횟수 기록까지 가지 않게 먼저 거절한다.
             try {
-                reading.executeWithoutResult(_ -> actor(request, Hold.NONE, permission, request.trace()));
+                reading.executeWithoutResult(_ -> {
+                    if (scoped) objectActor(request,Hold.NONE,permission,request.trace());
+                    else actor(request,Hold.NONE,permission,request.trace());
+                });
             } catch (SafeFailure refusal) {
                 // 실제 변경 트랜잭션에 도달하지 않은 권한 거절도 감사 대상이다.
                 if (refusal.kind() == SafeFailure.Kind.FORBIDDEN) ledger.rejected(request, permission, refusal);
@@ -204,12 +221,12 @@ final class AdminRequestGuard implements ManagementGuard {
             // 사전 인가에서 실패하면 재인증기에 도달하지 않는다.
             if (password != null) java.util.Arrays.fill(password, '\0');
         }
-        return execute(request, permission, command, false);
+        return execute(request, permission, command, scoped);
     }
 
     private <T> T execute(AdminRequest request, String permission, Function<ManagementActor, T> command, boolean scoped) {
         try {
-            return writing.execute(_ -> {
+            return Objects.requireNonNull(writing.execute(_ -> {
                 serialize(permission);
                 String key = request.idempotencyKey();
                 // 본인 계정 변경은 자기 행을 바꾸므로 처음부터 쓰기 잠금을 잡아 잠금 승격 교착을 막는다.
@@ -219,8 +236,8 @@ final class AdminRequestGuard implements ManagementGuard {
                 if (key != null) {
                     ledger.claim(actor.userId(), key);
                 }
-                return command.apply(actor);
-            });
+                return new Completed<>(command.apply(actor));
+            })).value();
         } catch (SafeFailure refusal) {
             switch (refusal.kind()) {
                 case FORBIDDEN, INVALID, CONFLICT, REJECTED, MISSING -> ledger.rejected(request, permission, refusal);

@@ -59,12 +59,12 @@ public final class SettingsWorkbookService {
         var template = template(menu);
         boolean code = "common-codes".equals(menu);
         if (template!=null) return guard.readScoped(menu+":view",_ -> new Layout(menu,template.title(),
-                CatalogForm.VERSION,template.tabs().stream().map(tab -> new Sheet(tab.name(),tab.name(),tab.guide(),
+                CatalogForm.VERSION,template.tabs().stream().<Sheet>map(tab -> new Sheet(tab.name(),tab.name(),tab.guide(),
                 tab.columns().getFirst().title()+("DATA".equals(tab.name())?"":" + 행 키"),
                 RelatedSheets.fields(tab,true).size(),RelatedSheets.fields(tab,false).size())).toList(),
                 List.of("비밀 원문·실행 상태·승인 및 적용 이력은 편집 양식에서 제외합니다."),limits().bytes()));
         return guard.readScoped(menu+":view", _ -> new Layout(menu,CatalogForm.title(code),CatalogForm.VERSION,
-                List.of(new Sheet("DATA",CatalogForm.title(code),"항목 1개 = 1행 · 신규는 기준 revision 제외",
+                List.<Sheet>of(new Sheet("DATA",CatalogForm.title(code),"항목 1개 = 1행 · 신규는 기준 revision 제외",
                         "식별 코드",CatalogForm.KEYS.size(),CatalogForm.NEW_COLUMNS)),
                 List.of("보호 여부·변수·참조 수·적용 상태는 서버에서 관리합니다."),limits().bytes()));
     }
@@ -117,12 +117,15 @@ public final class SettingsWorkbookService {
             var environment = actor.environment();
             var policy = limits();
             if (!edit && !scope.create()) throw SafeFailure.forbidden();
-            if (template!=null) return new Generated(scope,RelatedSheets.generate(template,edit,actor,scope.view(),
-                    query,reader,policy,output(),edit ? batch.referenceGuard(actor) : (_,_) -> {}));
+            if (template!=null) {
+                SettingsTemplate<?> bound=edit ? template.forWorkbook(actor) : template;
+                return new Generated(scope,RelatedSheets.generate(bound,edit,actor,scope.view(),
+                        query,reader,policy,output(),edit ? batch.referenceGuard(actor) : (_,_) -> {}));
+            }
             List<CatalogRow> rows = !edit ? List.of() : code ? codes.export(query,scope,policy.rows())
                     : messages.export(query,scope,policy.rows());
             if (edit && rows.isEmpty()) throw CatalogForm.invalid("수정할 수 있는 행이 없습니다.");
-            if (rows.stream().map(CatalogRow::object).distinct().count()>ConfigurationBatch.MAX_OBJECTS)
+            if (rows.stream().map(element -> element.object()).distinct().count()>ConfigurationBatch.MAX_OBJECTS)
                 throw CatalogForm.invalid("편집할 그룹 또는 메시지를 "+ConfigurationBatch.MAX_OBJECTS+"개 이하로 좁혀 주세요.");
             var data = CatalogForm.file(code,edit,environment,rows,Math.min(output(),policy.bytes()));
             return new Generated(scope,new CatalogExport.File(data,rows.size()));
@@ -145,13 +148,13 @@ public final class SettingsWorkbookService {
     private Prepared review(String menu,Upload upload) {
         var template = template(menu);
         boolean code = "common-codes".equals(menu);
-        String environment = guard.readScoped(menu+":import",ManagementActor::environment);
+        String environment = guard.readScoped(menu+":import",value -> value.environment());
         var form = template==null ? CatalogForm.parse(upload.file(),limits(),menu,environment) : null;
         var related = template==null ? null : RelatedSheets.parse(template,upload.file(),limits(),environment);
         return guard.readScoped(menu+":import",actor -> {
             if (!environment.equals(actor.environment())) throw SafeFailure.forbidden();
             WorkbookRows rows = template==null ? new CatalogRows(form,code,actor,reader) :
-                    new RelatedRows(related,template,actor,reader);
+                    new RelatedRows(related,template.forWorkbook(actor),actor,reader);
             boolean approval = template!=null && template.type().approval();
             boolean canApprove = false;
             ConfigurationBatch.Evidence evidence = null;
@@ -162,7 +165,7 @@ public final class SettingsWorkbookService {
                     if (rows instanceof RelatedRows data) data.compare(preview,approval ? Map.of() : batch.impacts(actor,preview));
                     canApprove = approval && preview.canApprove();
                     if (rows.issues.isEmpty()) evidence = new ConfigurationBatch.Evidence(preview.generation(),
-                            preview.items().stream().map(ConfigurationBatch.Comparison::check).toList());
+                            preview.items().stream().map(value -> value.check()).toList());
                 } catch (ConfigurationRejected failure) {
                     for (var p : failure.problems()) rows.issue(rows.locations.getOrDefault(p.code(),3),"설정",p.message());
                 } catch (SafeFailure failure) {
@@ -171,7 +174,7 @@ public final class SettingsWorkbookService {
                 }
             }
             var id = binding(actor,menu,upload.file(),evidence);
-            var result = new Review(id,related==null?form.kind():related.kind(),environment,List.copyOf(rows.issues),
+            var result = new Review(id,related==null?Objects.requireNonNull(form).kind():related.kind(),environment,List.copyOf(rows.issues),
                     rows.issues.isEmpty()?List.copyOf(rows.changes):List.of(),approval,canApprove);
             return new Prepared(result,List.copyOf(rows.inputs),evidence);
         });
@@ -212,7 +215,7 @@ public final class SettingsWorkbookService {
             throw SafeFailure.conflict("EXCEL.STALE","파일이나 설정이 변경되었습니다. 다시 검증하세요.");
         return guard.changeObject(menu+":import",actor -> {
             var result = batch.save(actor,prepared.inputs(),prepared.evidence(),true,reason,submission,Boolean.TRUE.equals(upload.immediate()));
-            var ids = result.saved().stream().map(ConfigurationBatch.Saved::code).toList();
+            var ids = result.saved().stream().map(value -> value.code()).toList();
             audit.record(actor,AuditEntry.of(AuditAction.IMPORT,menu,null,menu).reason(reason)
                     .linked(result.approval(),null,result.deployment()).summary("설정 양식 "+ids.size()+"개 저장"));
             return new Saved(ids,result.deployment(),result.approval());

@@ -40,8 +40,8 @@ public final class CodeBook {
     public record Group(List<Code> codes, Map<String, String> names, Set<String> active) {
         /** 표시 순서대로 받은 코드로 만든다. */
         public static Group of(List<Code> codes) {
-            return new Group(List.copyOf(codes), codes.stream().collect(Collectors.toUnmodifiableMap(Code::code, Code::name)),
-                    codes.stream().filter(Code::enabled).map(Code::code).collect(Collectors.toUnmodifiableSet()));
+            return new Group(List.copyOf(codes), codes.stream().collect(Collectors.toUnmodifiableMap(element -> element.code(), element -> element.name())),
+                    codes.stream().filter(element -> element.enabled()).map(element -> element.code()).collect(Collectors.toUnmodifiableSet()));
         }
     }
 

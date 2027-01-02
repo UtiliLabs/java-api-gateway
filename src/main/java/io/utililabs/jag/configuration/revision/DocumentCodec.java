@@ -1,5 +1,6 @@
 package io.utililabs.jag.configuration.revision;
 
+import org.jspecify.annotations.NonNull;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -18,11 +19,11 @@ import tools.jackson.databind.json.JsonMapper;
 public final class DocumentCodec {
     private static final JsonMapper JSON = JsonMapper.builder()
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES).build();
-    private final Map<ConfigurationKind, ConfigurationType<?>> types;
+    private final Map<@NonNull ConfigurationKind, ConfigurationType<?>> types;
 
     /** 한 종류를 두 번 등록하면 기동을 멈춘다. */
     public DocumentCodec(Collection<ConfigurationType<?>> types) {
-        var registered = new EnumMap<ConfigurationKind, ConfigurationType<?>>(ConfigurationKind.class);
+        var registered = new EnumMap<@NonNull ConfigurationKind, ConfigurationType<?>>(ConfigurationKind.class);
         for (var type : types) {
             if (registered.put(type.kind(), type) != null) {
                 throw new IllegalStateException("설정 종류가 두 번 등록되었습니다: " + type.kind());

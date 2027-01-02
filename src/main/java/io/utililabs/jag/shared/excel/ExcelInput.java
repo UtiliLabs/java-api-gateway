@@ -112,6 +112,7 @@ public final class ExcelInput {
                         default -> { }
                     }
                 } else if ("c".equals(tag)) {
+                    if (cell == null || row == null) throw invalid("셀과 행 위치를 확인하세요.");
                     String text = value.toString();
                     if ("s".equals(type)) text = strings.getItemAt(Integer.parseInt(text)).getString();
                     if ("e".equals(type) || text.length() > 32767)
@@ -122,6 +123,7 @@ public final class ExcelInput {
                     row.add(text);
                     cell = null;
                 } else if ("row".equals(tag)) {
+                    if (row == null) throw invalid("시트의 행 위치를 확인하세요.");
                     budget.slots -= row.size();
                     if (budget.slots < 0 || cell != null) throw invalid("시트의 열 수와 빈 셀을 확인하세요.");
                     rows.put(number, List.copyOf(row));

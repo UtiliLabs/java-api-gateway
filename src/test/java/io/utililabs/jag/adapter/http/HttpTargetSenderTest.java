@@ -40,7 +40,7 @@ class HttpTargetSenderTest {
             var base = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
             var endpoint = new HttpClientChannel.Endpoint(UUID.randomUUID(), true, base, 1, 1);
             var channel = new HttpClientChannel("OUT01", "지연", true, HttpClientChannel.Balance.FAILOVER,
-                    500, 2500, 3000, 300, 1, List.of(endpoint));
+                    500, 2500, 3000, 300, 1, List.<HttpClientChannel.Endpoint>of(endpoint));
             try (var timer = new HttpDeadlineWatch(1); var sender = new HttpTargetSender(channel, timer)) {
                 var slow = new HttpTarget.Request(endpoint, base.resolve("/slow"), "GET", Map.of(), null, 0, () -> true);
                 var failure = assertThrows(IOException.class, () -> sender.send(slow, () -> TimeUnit.MILLISECONDS.toNanos(250)));
@@ -78,7 +78,7 @@ class HttpTargetSenderTest {
             var base = URI.create("http://127.0.0.1:" + server.getAddress().getPort());
             var endpoint = new HttpClientChannel.Endpoint(UUID.randomUUID(), true, base, 1, 1);
             var channel = new HttpClientChannel("OUT01", "시험", true, HttpClientChannel.Balance.FAILOVER,
-                    1000, 2000, 3000, 500, 1, List.of(endpoint));
+                    1000, 2000, 3000, 500, 1, List.<HttpClientChannel.Endpoint>of(endpoint));
             try (var timer = new HttpDeadlineWatch(1); var sender = new HttpTargetSender(channel, timer)) {
                 byte[] bytes = {0, -1, 13, 10, -80, -95};
                 for (long length : new long[] {bytes.length, -1}) {

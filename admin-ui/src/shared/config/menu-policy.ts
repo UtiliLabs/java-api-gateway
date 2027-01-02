@@ -17,13 +17,9 @@ export const approvalTarget = (route: string): boolean => approvalMenus.has(rout
 /** 메뉴 사용 대상 이름(메뉴 관리·권한 그룹 화면 표시용). 탭 하위 화면은 상위 메뉴를 따른다. */
 export const menuAudience = (id: string): '업무 메뉴' | '관리 메뉴' => (userMenus.has(tabParent[id] ?? id) ? '업무 메뉴' : '관리 메뉴');
 
-/**
- * 하위 화면 → 탐색 메뉴에 보이는 상위 메뉴. 파일 로그는 탭, 처리 단계 거래(`jobs`)는 탭 없이 [거래 등록 관리] 한 목록에 함께 보이고
- * 상세·입력만 이 화면을 쓴다(04 U76: 모든 거래는 거래 등록 관리 한 곳에서 등록).
- */
+/** 통합 목록의 하위 거래와 기존 탭은 좌측 탐색에서 상위 메뉴로 표시한다. */
 export const tabParent: Readonly<Record<string, string>> = {
-  'log-settings-file': 'log-settings',
   jobs: 'apis',
-  'change-approvals': 'approvals',
+  'log-settings-file': 'log-settings',
   'deployment-history': 'sync-management'
 };

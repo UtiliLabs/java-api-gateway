@@ -3,7 +3,7 @@ package io.utililabs.jag.gateway.http;
 import io.utililabs.jag.adapter.AdapterDocument;
 import io.utililabs.jag.adapter.HttpClientChannel;
 import io.utililabs.jag.adapter.HttpServerChannel;
-import io.utililabs.jag.adapter.SourceNetworks;
+import io.utililabs.jag.shared.SourceNetworks;
 import io.utililabs.jag.apicatalog.HttpRouteIndex;
 import io.utililabs.jag.apicatalog.TradeDocument;
 import io.utililabs.jag.configuration.ConfigurationItem;
@@ -38,21 +38,21 @@ final class HttpExchangeFixture {
         var server = new HttpClientChannel.Endpoint(UUID.randomUUID(), true,
                 URI.create("http://127.0.0.1:" + port), 1, 1);
         var outbound = new HttpClientChannel("OUT01", "송신", true,
-                HttpClientChannel.Balance.FAILOVER, 500, 2000, 3000, 200, 1, List.of(server));
+                HttpClientChannel.Balance.FAILOVER, 500, 2000, 3000, 200, 1, List.<HttpClientChannel.Endpoint>of(server));
         var adapter = new ConfigurationItem<>(UUID.randomUUID(), UUID.randomUUID(), 1,
                 AdapterDocument.TYPE, "ADH-0001", new AdapterDocument("연계", true, AdapterDocument.Protocol.HTTP,
-                        List.of(inbound, outbound)), null, "test");
+                        List.<AdapterDocument.Channel>of(inbound, outbound)), null, "test");
         var source = new TradeDocument.ChannelRef(adapter.code(), inbound.key());
-        var trade = new TradeDocument("왕복", true, List.of(source),
+        var trade = new TradeDocument("왕복", true, List.<TradeDocument.ChannelRef>of(source),
                 new TradeDocument.ChannelRef(adapter.code(), outbound.key()), "/orders/{id}", Set.of("POST"),
                 "/copy/{id}", TradeDocument.Transfer.GENERAL, 512, 512, 5000);
         var api = new ConfigurationItem<>(UUID.randomUUID(), UUID.randomUUID(), 1, TradeDocument.TYPE,
                 "TRX-ORD-0001", trade, null, "test");
         var plan = new ExecutionPlan(api.code(), api.version(), trade, source, adapter.version(),
                 inbound, new SourceNetworks(List.of()), adapter.version(), outbound);
-        var index = new HttpRouteIndex<>(List.of(new HttpRouteIndex.Route<>(
+        var index = new HttpRouteIndex<ExecutionPlan>(List.<HttpRouteIndex.Route<ExecutionPlan>>of(new HttpRouteIndex.Route<ExecutionPlan>(
                 inbound.connector(), "POST", trade.inboundPath(), plan)));
-        return new ConfigurationSnapshot(Map.of(api.id(), api, adapter.id(), adapter),
-                Map.of(HttpRoutePlans.Routes.class, new HttpRoutePlans.Routes(index))).released(UUID.randomUUID(), 1);
+        return new ConfigurationSnapshot(Map.<UUID,ConfigurationItem<?>>of(api.id(), api, adapter.id(), adapter),
+                Map.<Class<?>,Object>of(HttpRoutePlans.Routes.class, new HttpRoutePlans.Routes(index))).released(UUID.randomUUID(), 1);
     }
 }

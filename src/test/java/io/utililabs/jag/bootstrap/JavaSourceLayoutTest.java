@@ -1,5 +1,6 @@
 package io.utililabs.jag.bootstrap;
 
+import static java.util.Objects.requireNonNull;
 import com.sun.source.tree.ClassTree;
 import com.sun.source.tree.CompilationUnitTree;
 import com.sun.source.util.JavacTask;
@@ -63,7 +64,7 @@ class JavaSourceLayoutTest {
                     files.getJavaFileObjectsFromPaths(java));
             var owners = new HashMap<String, Path>();
             for (var unit : task.parse()) {
-                Path path = root.toAbsolutePath().relativize(Path.of(unit.getSourceFile().toUri()));
+                Path path = root.toAbsolutePath().relativize(Path.of(requireNonNull(unit).getSourceFile().toUri()));
                 var name = path.getFileName().toString();
                 assertNotNull(unit.getPackageName(), path.toString());
                 var pkg = unit.getPackageName().toString();
@@ -86,7 +87,7 @@ class JavaSourceLayoutTest {
     }
 
     private static void checkType(CompilationUnitTree unit, String file) {
-        var types = unit.getTypeDecls().stream().filter(ClassTree.class::isInstance).map(ClassTree.class::cast).toList();
+        var types = unit.getTypeDecls().stream().filter(ClassTree.class::isInstance).<ClassTree>map(ClassTree.class::cast).toList();
         assertEquals(1, types.size(), file);
         String type = types.getFirst().getSimpleName().toString();
         assertEquals(type + ".java", file);

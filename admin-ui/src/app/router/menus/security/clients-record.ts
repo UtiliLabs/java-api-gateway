@@ -20,7 +20,7 @@ export const clients: ScreenSpec = {
     {key: 'system', label: '호출 시스템', kind: 'select', required: true, column: 2, codeGroup: 'SYSTEM_CODE', section: '기본 정보', hint: '목록에 없으면 [공통 코드 관리]의 연계 시스템에 추가합니다.'},
     {key: 'channel', label: '허용 채널', kind: 'select', required: true, column: 3, codeGroup: 'CHANNEL', section: '기본 정보'},
     {...useField, column: 5, section: '기본 정보'},
-    {key: 'authServer', label: '인증 서버', kind: 'select', required: true, options: l => ids(l, 'auth-policies').filter(x => x.startsWith('ATH-')), initial: 'ATH-COM-001', section: '인증', hint: '변경하면 Scope·Audience를 다시 선택해야 합니다.'},
+    {key: 'authServer', label: '인증 서버', kind: 'select', required: true, options: l => (l['auth-policies'] || []).filter(row => row[2] === '인증 서버' && row[4] === '사용' && row[5] === '적용 완료').map(row => row[0]), section: '인증', hint: '변경하면 Scope·Audience를 다시 선택해야 합니다.'},
     {key: 'clientType', label: 'Client 유형', kind: 'select', required: true, codeGroup: 'CLIENT_TYPE', initial: 'CONFIDENTIAL (서버 간 연계)', fixedOnEdit: true, section: '인증', hint: 'PUBLIC은 Secret을 보관할 수 없는 브라우저·모바일 앱용이며 authorization_code + PKCE만 씁니다. 등록 후 바꿀 수 없습니다.'},
     {key: 'grant', label: '허용 Grant', kind: 'multi', required: true, codeGroup: 'OAUTH_GRANT', initial: 'client_credentials', section: '인증', hint: '서버 간 연계는 client_credentials, 사용자 로그인이 필요한 앱은 authorization_code(PKCE 필수), 갱신이 필요하면 refresh_token을 함께 고릅니다.',
       check: v =>
@@ -36,11 +36,11 @@ export const clients: ScreenSpec = {
           : ''},
     {key: 'redirectUris', label: 'Redirect URI', kind: 'textarea', required: true, when: v => hasGrant(v, 'authorization_code'), pattern: redirectPattern, patternMessage: '한 줄에 하나씩 정확한 https URI(네이티브 앱은 http://127.0.0.1)로 입력하세요. 와일드카드·#은 쓸 수 없습니다.', placeholder: 'https://shop.example.com/oauth/callback', section: '인증', hint: '등록한 URI와 정확히 같을 때만 인가 코드를 돌려줍니다.'},
     {key: 'pkce', label: 'PKCE', kind: 'readonly', initial: 'S256 필수 (plain 거절)', when: v => hasGrant(v, 'authorization_code'), section: '인증'},
-    {key: 'idp', label: '업무 IdP', kind: 'select', required: true, options: l => ids(l, 'auth-policies').filter(x => x.startsWith('IDP-')), when: v => hasGrant(v, 'authorization_code'), section: '인증', hint: '사용자 로그인은 [인증 정책 관리]에 등록한 업무 IdP가 맡습니다. JAG는 업무 사용자 계정을 보관하지 않습니다.'},
+    {key: 'idp', label: '업무 IdP', kind: 'select', required: true, options: l => (l['auth-policies'] || []).filter(row => row[2] === '업무 IdP' && row[4] === '사용' && row[5] === '적용 완료').map(row => row[0]), when: v => hasGrant(v, 'authorization_code'), section: '인증', hint: '사용자 로그인은 [인증 정책 관리]에 등록한 업무 IdP가 맡습니다. JAG는 업무 사용자 계정을 보관하지 않습니다.'},
     {key: 'clientCert', label: '연결 인증서', kind: 'multi', required: true, options: l => (l['keys-certificates'] || []).filter(r => r[2] === '호출자 인증서').map(r => r[0]), when: v => v.authMethod === 'tls_client_auth', section: '인증', hint: '[키·인증서 관리]에 용도 \'호출자 인증서\'로 등록한 것만 고릅니다. 교체 기간에는 두 개를 함께 지정합니다.'},
-    {key: 'scopes', label: 'Scope', kind: 'multi', required: true, options: l => ids(l, 'scopes'), section: '인증', hint: '이 Client가 호출할 수 있는 권한 범위입니다.'},
+    {key: 'scopes', label: 'Scope', kind: 'multi', required: true, options: (l, v) => (l.scopes || []).filter(row => row[2] === v.authServer && row[4] === '사용' && row[5] === '적용 완료').map(row => row[0]), section: '인증', hint: '이 Client가 호출할 수 있는 권한 범위입니다.'},
     {key: 'audience', label: 'Audience', kind: 'multi', required: true, codeGroup: 'AUDIENCE', initial: 'jag-api', section: '인증'},
-    {key: 'accessPolicy', label: 'Access 정책', kind: 'select', required: true, options: l => ['상속 (TKN-COM-001)', ...ids(l, 'auth-policies').filter(x => x.startsWith('TKN-') && x !== 'TKN-COM-001')], initial: '상속 (TKN-COM-001)', section: '인증'},
+    {key: 'accessPolicy', label: 'Access 정책', kind: 'select', required: true, options: l => (l['auth-policies'] || []).filter(row => row[2] === '토큰 정책' && row[4] === '사용' && row[5] === '적용 완료').map(row => row[0]), section: '인증'},
     {key: 'ips', label: '허용 IP/CIDR', kind: 'textarea', required: true, column: 4, when: v => !isPublic(v), pattern: cidrPattern, patternMessage: '한 줄에 하나씩 IPv4/IPv6 주소 또는 CIDR(예: 10.10.30.0/24)로 입력하세요.', placeholder: '10.10.30.21\n10.10.31.0/24', section: '접근 제한'},
     {key: 'virtualUse', label: '가상 응답 이용', kind: 'select', required: true, codeGroup: 'VIRTUAL_USE', resetOnCopy: true, initial: '사용 안 함', section: '접근 제한', hint: '개발·테스트 환경에서만 적용됩니다. 운영 환경에서는 허용해도 항상 차단합니다.'}
   ],

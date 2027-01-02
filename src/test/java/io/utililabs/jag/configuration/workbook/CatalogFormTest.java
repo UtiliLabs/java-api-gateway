@@ -26,7 +26,7 @@ class CatalogFormTest {
     void editKeepsKoreanMultilineTextAndVersion() {
         var item = new CatalogRow("BIZ_T.A","BIZ_T","업무","한글","=원문\n다음 줄",true,false,1,
                 List.of(),0,null,true,8,null,null,null,null,null,null,UUID.randomUUID(),true,true);
-        var file = CatalogForm.file(true,true,"DEV",List.of(item),LIMITS.bytes());
+        var file = CatalogForm.file(true,true,"DEV",List.<CatalogRow>of(item),LIMITS.bytes());
         var data = CatalogForm.parse(file,LIMITS,"common-codes","DEV");
         assertEquals("EDIT", data.kind());
         assertEquals(List.of("BIZ_T.A","BIZ_T","한글","=원문\n다음 줄","사용","8",item.object()+".BIZ_T.A",""),data.rows().get(3));

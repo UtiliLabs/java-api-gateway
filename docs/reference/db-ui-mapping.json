@@ -75,7 +75,7 @@
     {
       "table": "audit_event",
       "owner": "audit",
-      "ui": "관리자 작업 이력",
+      "ui": "작업 이력",
       "operation": "보호 조회",
       "consistency": "이력 불변"
     },

@@ -1,4 +1,6 @@
-import type {OperatingChoices, RoleGrantPort, RoleGrants, RoleScope} from '../../../shared/api/contracts/role-grants';
+import {markInstalledGroup} from '../../../shared/auth/built-in-groups';
+import {permActions, type PermissionMenu} from '../../../shared/auth/permission-actions';
+import type {ApprovalRule, OperatingChoices, RoleGrantPort, RoleGrants, RoleScope} from '../../../shared/api/contracts/role-grants';
 import {ApiFailure, route, type AdminHttp} from '../../../shared/api/http/admin-http';
 import {auditFields, flagOf, type ListSource} from '../../../shared/api/http/list-http';
 import {RecordPortError, type RecordPort, type RecordResult} from '../../../shared/api/record-port';
@@ -10,6 +12,7 @@ import {formatTimestamp} from '../../../shared/ui/timestamp-display';
 
 /** 권한 그룹 기본 정보와 조회한 시점의 변경 버전이다. */
 interface Group extends RecordAuditMetadata {
+  builtIn: boolean;
   id: string;
   name: string;
   description: string | null;
@@ -75,9 +78,10 @@ export function roleGroupApi(http: AdminHttp, environment: () => string) {
   const find = (id: string) => attempt(http.get<Group>(route`role-groups/${id}`));
   const grants = (id: string) => attempt(http.get<Grants>(route`role-groups/${id}/grants`));
   const all = () => attempt(http.get<Grants[]>('role-group-grants'));
-  const item = ({id, name, accounts, enabled, application, revision, ...audit}: Group) => {
+  const item = ({id, name, accounts, enabled, application, revision, builtIn, ...audit}: Group) => {
     const row = [id, name, String(accounts), enabled ? '사용' : '미사용', codeName('APPLY_STATE', application)];
     // 같은 ID를 다른 탭에서 조회해도 이전 확인창의 변경 기준을 덮지 않는다.
+    if (builtIn) markInstalledGroup(row);
     revisions.set(row, revision);
     return {row, audit};
   };
@@ -90,6 +94,28 @@ export function roleGroupApi(http: AdminHttp, environment: () => string) {
     }
   };
   const roleGrants: RoleGrantPort = {
+    async menus() {
+      const rows = await attempt(http.get<{key:string; title:string; parent:string; section:string}[]>('role-group-actions'));
+      const grouped = new Map<string, PermissionMenu>();
+      for (const row of rows) {
+        const [id, action] = row.key.split(':');
+        const known = permActions.find(a => a.id === action);
+        if (!known || !id) throw new Error('서버와 화면의 권한 항목이 다릅니다. 최신 화면을 불러오세요.');
+        const current = grouped.get(id);
+        grouped.set(id, {id, title:row.title, group:row.parent, section:row.section, actions:[...(current?.actions ?? []), known.id]});
+      }
+      return [...grouped.values()];
+    },
+    policies: group => attempt(http.get<ApprovalRule[]>(route`role-groups/${group}/approval-policies`)),
+    async savePolicy(group, {action,required,instant,inherited}, reason, revision) {
+      await attempt(http.send('PUT', route`role-groups/${group}/approval-policies`,
+        {action,required,instant,inherited,reason}, {revision:requireRevision(revision)}));
+      try {
+        return display(await grants(group));
+      } catch {
+        throw new Error('정책을 저장했습니다. 다시 로그인하거나 최신 그룹을 조회하세요.');
+      }
+    },
     choices: () => attempt(http.get<OperatingChoices>(route`operating-choices`)),
     async saveChoices({revision, ...values}, reason) {
       const changed = await attempt(http.send<OperatingChoices>('PUT', route`operating-choices`, {...values, reason},

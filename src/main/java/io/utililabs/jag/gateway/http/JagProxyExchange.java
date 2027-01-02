@@ -1,5 +1,7 @@
 package io.utililabs.jag.gateway.http;
 
+import static java.util.Objects.requireNonNull;
+import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.gateway.core.DefaultExchangeEngine;
 import java.io.IOException;
 import java.net.URI;
@@ -18,7 +20,7 @@ public final class JagProxyExchange implements ProxyExchange {
     }
 
     @Override
-    public ServerResponse exchange(Request request) {
+    public @NonNull ServerResponse exchange(@NonNull Request request) {
         var source = request.getServerRequest();
         var exchange = HttpExchange.from(source);
         var context = exchange.context();
@@ -49,8 +51,8 @@ public final class JagProxyExchange implements ProxyExchange {
             if (prefix.endsWith("/")) prefix = prefix.substring(0, prefix.length() - 1);
             path = prefix + arrival.rawPath();
         } else {
-            path = UriComponentsBuilder.fromPath(plan.outboundPath(base)).encode()
-                    .buildAndExpand(exchange.match().variables()).toUriString();
+            path = UriComponentsBuilder.fromPath(requireNonNull(plan.outboundPath(base))).encode()
+                    .buildAndExpand(requireNonNull(exchange.match().variables())).toUriString();
         }
         String query = arrival.rawQuery() == null ? "" : "?" + arrival.rawQuery();
         URI uri = URI.create(base.getScheme() + "://" + base.getRawAuthority() + path + query);

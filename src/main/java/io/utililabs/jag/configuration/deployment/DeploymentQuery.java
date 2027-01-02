@@ -1,10 +1,10 @@
 package io.utililabs.jag.configuration.deployment;
 
+import io.utililabs.jag.shared.JdbcRows;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 import io.utililabs.jag.shared.ManagementActor;
-import io.utililabs.jag.shared.SafeFailure;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** 적용 작업의 진행과 인스턴스별 결과를 읽는다. 저장한 화면이 실제로 적용됐는지 확인할 때도 쓴다. */
@@ -19,15 +19,14 @@ public final class DeploymentQuery {
 
     /** 적용 작업 하나를 읽는다. 요청한 본인이거나 적용 이력 조회 권한이 있어야 한다. 그 밖에는 없는 작업으로 답한다. */
     public Progress find(ManagementActor actor, UUID id) {
-        var job = db.sql("""
+        var job = JdbcRows.existing(db.sql("""
                 SELECT state, last_error, created_at, completed_at, owner FROM operation_job
                  WHERE job_id = :id AND kind = 'SYNC' AND scope = :env
                 """).param("id", id).param("env", actor.environment())
                 .query((row, _) -> new Job(row.getString("state"), row.getString("last_error"),
                         row.getObject("created_at", OffsetDateTime.class), row.getObject("completed_at", OffsetDateTime.class),
                         row.getObject("owner", UUID.class)))
-                .optional().filter(found -> actor.userId().equals(found.owner()) || actor.can(HISTORY))
-                .orElseThrow(SafeFailure::missing);
+                .optional().filter(found -> actor.userId().equals(found.owner()) || actor.can(HISTORY)));
         var targets = db.sql("""
                 SELECT n.node_name,
                 """ + NodeResult.STATE + """

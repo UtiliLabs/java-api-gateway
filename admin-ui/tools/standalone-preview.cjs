@@ -39,6 +39,15 @@ function assemble(built) {
   const css = fs.readFileSync(path.join(built, styleRef[1]), 'utf8');
   // 인라인 종료 문자열이 있으면 HTML 구조가 깨지므로 조립을 중단한다.
   if (/<\/script\b/i.test(js)) throw Error('인라인 script 종료 문자열 금지');
+  // 상세와 목록이 공유하는 고정 영역의 누락을 HTML 교체 전에 차단한다.
+  for (const token of ['--stick-gap:', '--stick-fill:', '--stick-radius:', 'var(--stick-gap)']) {
+    if (!css.includes(token)) throw Error('공통 고정 영역 스타일 누락: ' + token);
+  }
+  // 전체 메뉴용 검색 줄과 고정 영역이 누락된 시안은 배포하지 않는다.
+  for (const selector of ['.search-actions', '.search-conditions>.search-slots', '.history-search form>.history-fields']) {
+    if (!css.replace(/\s*>\s*/g, '>').includes(selector)) throw Error('공통 검색 배치 누락: ' + selector);
+  }
+  if (/\.search-actions\s*\{[^}]*margin-left:\s*auto/.test(css)) throw Error('검색 버튼을 오른쪽 끝으로 밀 수 없습니다.');
   if (/<\/style\b/i.test(css)) throw Error('인라인 style 종료 문자열 금지');
 
   const notice = fs.readFileSync(path.join(built, 'THIRD-PARTY-NOTICE.txt'), 'utf8').replace(/--/g, '- -');

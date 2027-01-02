@@ -2,6 +2,7 @@ import * as React from 'react';
 import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {idStandards, idAdvice} from '../../../shared/config/id-standards';
 import type {Trade, TradePort, ChannelRef, ChannelChoice} from '../../../shared/api/contracts/trade-candidate';
+import {TradeScopePicker} from './TradeScopePicker';
 import {Section} from '../../../shared/ui/pages/Section';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 
@@ -72,6 +73,7 @@ export function TradeCandidateForm({port, code, locked, canStatus, trade: t, set
     </Section>
     <Section title="호출 경로">
       <div className="form-grid">
+        <TradeScopePicker port={port} selected={t.requiredScope} change={requiredScope => change({requiredScope})}/>
         <ChannelPicker port={port} trade={t} change={change}/>
         <label>HTTP Method<select multiple required aria-required value={t.methods}
           onChange={e => change({methods: Array.from(e.target.selectedOptions, o => o.value)})}><CodeOptions group="HTTP_METHOD"/></select></label>

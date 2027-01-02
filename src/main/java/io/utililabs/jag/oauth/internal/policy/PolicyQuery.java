@@ -41,7 +41,7 @@ public final class PolicyQuery implements ListReport<PolicyQuery.Row> {
                 .and("o.environment=:env AND o.state<>'RETIRED' AND o.object_type IN ('AUTH_SERVER','ACCESS_POLICY')",
                         "env",actor.environment());
         if (editable) query.and("(o.object_type='ACCESS_POLICY' OR h.document#>'{server,grants}' = jsonb_build_array('CLIENT_CREDENTIALS'::text))");
-        return query.pageOrExport(db,"o.object_code,h.document->>'name',"+TYPE+","+ENABLED+","+STATE+"""
+        return query.<Row>pageOrExport(db,"o.object_code,h.document->>'name',"+TYPE+","+ENABLED+","+STATE+"""
                         ,h.revision,h.document#>>'{server,issuer}',h.document#>>'{access,format}',
                         CAST(h.document#>>'{access,seconds}' AS integer),CAST(h.document#>>'{access,skew}' AS integer),
                         h.document#>>'{access,algorithm}',
@@ -60,11 +60,11 @@ public final class PolicyQuery implements ListReport<PolicyQuery.Row> {
         return select(actor,ObjectActions.download(actor,menu(),false,false).view(),params,maximum).items();
     }
     @Override public List<ExcelTable.Column<Row>> columns(BiFunction<String,String,String> label) {
-        return List.of(column("정책 ID",25,Row::code),column("정책 이름",36,Row::name),
-                column("유형",22,r->label.apply("AUTH_POLICY_TYPE",r.type())),column("발급자",52,Row::issuer),
-                column("토큰 형식",16,Row::format),column("서명 알고리즘",18,Row::algorithm),
-                column("Access 유효 시간(초)",24,Row::seconds),column("시계 오차(초)",18,Row::skew),
-                column("Audience 코드",40,Row::audiences),column("사용 여부",15,r->label.apply("USE_YN",r.enabled())),
-                column("적용 상태",18,r->label.apply("APPLY_STATE",r.state())),column("변경 번호",16,Row::revision));
+        return List.of(column("정책 ID",25,row -> row.code()),column("정책 이름",36,row -> row.name()),
+                column("유형",22,r->label.apply("AUTH_POLICY_TYPE",r.type())),column("발급자",52,row -> row.issuer()),
+                column("토큰 형식",16,row -> row.format()),column("서명 알고리즘",18,row -> row.algorithm()),
+                column("Access 유효 시간(초)",24,row -> row.seconds()),column("시계 오차(초)",18,row -> row.skew()),
+                column("Audience 코드",40,row -> row.audiences()),column("사용 여부",15,r->label.apply("USE_YN",r.enabled())),
+                column("적용 상태",18,r->label.apply("APPLY_STATE",r.state())),column("변경 번호",16,row -> row.revision()));
     }
 }

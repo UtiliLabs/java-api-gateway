@@ -59,7 +59,7 @@ public final class AdminAccountActionService {
                 return "Done[protected]";
             }
         }
-        var done = guard.confirmed(action.permission(), password, actor -> {
+        var done = guard.<Done>confirmed(action.permission(), password, actor -> {
             var input = InputDocument.of(body);
             String reason = input.note("reason", 500);
             var fields = action == AdminAccountAction.REVEAL ? revealFields(input) : List.<String>of();

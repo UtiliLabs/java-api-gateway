@@ -6,12 +6,10 @@ import {searchDefaults} from '../../../shared/ui/tables/table-preferences';
 import {ExcelToolbar} from '../../../shared/ui/ExcelToolbar';
 import type {PermAction} from '../permissions';
 import {managedAuditScreens, logRegistrationScreens} from '../../../shared/ui/tables/audit-columns';
+import {screens, screenTabs} from '../catalog';
 import {ScreenTabs} from '../../../shared/ui/pages/ScreenTabs';
-import {screenTabs,screens} from '../catalog';
-import {ChangeFlow} from '../../../shared/ui/pages/ChangeFlow';
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
-import {SectionToolbar} from '../../../shared/ui/pages/SectionToolbar';
 import {Row} from '../../../shared/api/ui-port';
 import {RecordsTable} from '../../../shared/ui/tables/RecordsTable';
 import type {RecordsTableProps} from '../../../shared/ui/tables/records-table-contract';
@@ -59,7 +57,6 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
   const pending=usePendingDeployment({port:applying?port.pendingDeployment:undefined,rows:state.rows,loading:state.busy,
     query:appliedQuery,reload:load,title:id=>screens.find(s=>s.id===id)?.title ?? id,
     result:props.tabAvailable?.('deployment-history') ? id=>props.route('deployment-history',undefined,id) : undefined});
-  const flow=applying && !appliedQuery?.conditions.length ? {...state.flow,apply:state.total} : state.flow;
   const workbook = port.workbook?.supports(screen.id) ? port.workbook : undefined;
   const d = state.dialog;
   const history = state.history,
@@ -85,36 +82,14 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
     state.audit.get(
       trade || deployment || history ? shown.find(r => r[0] === row[trade ? transactionIdentity : 0]) || row : row
     );
-  const edit = screen.editable || (screen.id==='auth-policies' && !!port.policies && !!props.permissions?.can(screen.id,'edit'));
+  const settingsForm = (screen.id==='clients' && port.clients) || (screen.id==='auth-policies' && port.policies) || (screen.id==='scopes' && port.scopes);
+  const edit = screen.editable || (!!settingsForm && !!props.permissions?.can(screen.id,'edit'));
   const isDb = screen.id === 'log-settings';
   return (
       <div hidden={!!d || state.exceptionCreate || state.excelOpen} className="list-region">
         {props.children?.(state.rows)}
-        {(applying || screen.id === 'approvals' || screen.id === 'deployment-history') && (
-          <ChangeFlow
-            current={applying?'apply':screen.id === 'approvals' ? 'approve' : 'result'}
-            counts={flow}
-            canGo={r => props.tabAvailable?.(r) ?? true}
-            go={r => props.requestLeave(() => props.route(r))}
-          />
-        )}
-        <ScreenTabs
-          current={screen.id}
-          tabs={screenTabs[screen.id]}
-          route={id => props.route(id)}
-          available={props.tabAvailable}
-          counts={{'sync-management': flow?.apply}}
-        />
-        <SectionToolbar title={null} />
+        <ScreenTabs current={screen.id} tabs={screenTabs[screen.id]} route={id => props.route(id)} available={props.tabAvailable} />
         {/* 로그 정책 상속·권한 설정 순서 같은 설명은 화면 도움말이 안내한다(화면은 항목만, 04 U95). */}
-        {screen.id === 'log-settings-file' && state.fileRetention && (
-          <p className="muted list-summary">
-            {state.fileRetention} — 환경 공통(JAG-GATEWAY) 상세의 [수정]에서 바꿉니다. 레벨은 대상별로, 보존은 모든 인스턴스 공통입니다.{' '}
-            <button type="button" className="link" onClick={() => { const row = state.rows.find(r => r[0] === 'JAG-GATEWAY'); if (row) open({mode: 'detail', row}); }}>
-              보존 설정 보기
-            </button>
-          </p>
-        )}
         {state.message && <Feedback kind="success">{state.message}</Feedback>}
         {history && query && state.linkedRange && (
           <LinkedRangePicker
@@ -127,7 +102,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
         )}
         {batch.feedback}{pending.feedback}
         <RecordsTable selection={pending.selection??batch.selection}
-          // 기간 필수 이력 화면(거래 로그 조회·인증 이력·관리자 작업 이력)도 다른 목록과 같은 자리(목록 패널 맨 위 검색 줄)에
+          // 기간 필수 이력 화면(거래 로그 조회·인증 이력·작업 이력)도 다른 목록과 같은 자리(목록 패널 맨 위 검색 줄)에
           // 검색 조건을 둔다. 따로 떨어진 '검색 조건' 패널을 만들지 않는다(04 U90).
           searchControls={
             history && query ? (
@@ -149,6 +124,14 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
           actions={
             <span className="toolbar-action-group">
               {batch.actions}{pending.actions}
+              {screen.id === 'log-settings-file' && state.fileRetention && state.rows.some(r => r[0] === 'JAG-GATEWAY') && (
+                <button type="button" title={state.fileRetention} onClick={() => {
+                  const row = state.rows.find(r => r[0] === 'JAG-GATEWAY');
+                  if (row) open({mode: 'detail', row});
+                }}>보존 설정 보기</button>
+              )}
+              {screen.id === 'instances' && props.tabAvailable?.('sync-management') &&
+                <button type="button" onClick={() => props.route('sync-management')}>설정 적용 관리</button>}
               {screen.id === 'config-transfer' && port.transfer && can('edit') &&
                 <>
                   <button onClick={() => open({mode: 'create',row: null})}>패키지 내보내기</button>

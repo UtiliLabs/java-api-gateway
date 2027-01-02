@@ -8,12 +8,10 @@ import io.utililabs.jag.gateway.core.BodyBudget;
 import io.utililabs.jag.gateway.core.DefaultExchangeEngine;
 import io.utililabs.jag.transaction.DispatchLedger;
 import java.net.InetSocketAddress;
-import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
-import org.springframework.cloud.gateway.server.mvc.filter.HttpHeadersFilter;
 import org.springframework.cloud.gateway.server.mvc.handler.ProxyExchangeHandlerFunction;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -50,15 +48,14 @@ class HttpExchangeTest {
             var ledger = mock(DispatchLedger.class);
             var releases = new AtomicInteger();
             when(ledger.reserve()).thenAnswer(_ -> {
-                var slot = mock(DispatchLedger.Reservation.class);
+                DispatchLedger.Reservation slot = mock(DispatchLedger.Reservation.class);
                 when(slot.admit()).thenReturn(true);
                 doAnswer(_ -> releases.incrementAndGet()).when(slot).close();
                 return slot;
             });
             var engine = new DefaultExchangeEngine(HttpExchangeFixture.node(), "TEST", ledger, channels, new BodyBudget(8192));
-            app.registerBean(ProxyExchangeHandlerFunction.class, () -> new ProxyExchangeHandlerFunction(
-                    new JagProxyExchange(engine), app.getBeanProvider(HttpHeadersFilter.RequestHttpHeadersFilter.class),
-                    app.getBeanProvider(HttpHeadersFilter.ResponseHttpHeadersFilter.class)));
+            app.registerBean(JagProxyExchange.class, () -> new JagProxyExchange(engine));
+            app.registerBean(ProxyExchangeHandlerFunction.class);
             app.refresh();
             var reads = new AtomicInteger();
             var decision = new AtomicReference<>(TradeAccess.Decision.DENIED);
@@ -104,10 +101,11 @@ class HttpExchangeTest {
         http.setSecure(true);
         http.setQueryString("view=a%2Fb");
         http.setContent(bytes);
-        var request = ServerRequest.create(http, List.of());
+        var converters = new java.util.ArrayList<org.springframework.http.converter.HttpMessageConverter<?>>();
+        var request = ServerRequest.create(http, converters);
         var handler = router.route(request).orElseThrow();
         var output = new MockHttpServletResponse();
-        handler.handle(request).writeTo(http, output, List::of);
+        handler.handle(request).writeTo(http, output, () -> converters);
         return output;
     }
 }

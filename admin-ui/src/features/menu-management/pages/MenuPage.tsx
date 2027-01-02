@@ -1,7 +1,6 @@
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {Section} from '../../../shared/ui/pages/Section';
-import {SectionToolbar} from '../../../shared/ui/pages/SectionToolbar';
 import {Row} from '../../../shared/api/ui-port';
 import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
 import {RecordsTable} from '../../../shared/ui/tables/RecordsTable';
@@ -41,7 +40,7 @@ export class MenuPage extends React.Component<Props, State> {
     this.request++;
   }
   /** 최신 권위 트리 조회만 재시도한다. 실패한 변경을 자동 재전송하지 않는다. */
-  private load = async (notice = '') => {
+  private load = async (notice = '', placed = false) => {
     const ticket = ++this.request;
     this.setState({busy: true, error: ''});
     try {
@@ -58,7 +57,7 @@ export class MenuPage extends React.Component<Props, State> {
         preview: null,
         currentPreview: false,
         selected: null,
-        notice
+        placed, notice
       });
     } catch (e) {
       if (this.alive && ticket === this.request) {
@@ -109,11 +108,11 @@ export class MenuPage extends React.Component<Props, State> {
     if (!s) return;
     if (!this.state.selected)
       this.origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    // 신규 탐색 그룹의 기본 상위 메뉴는 '시스템 관리'(바꿔서 최상위 1단계로도 만들 수 있음), 기본 위치는 맨 뒤.
+    // 선택한 그룹을 우선하고 표시명이 바뀌어도 등록 위치를 그대로 유지한다.
     // 최상위 그룹을 수정할 때 상위 메뉴 값은 ''(최상위)이다.
     const parent =
       kind === 'create' && !copy
-        ? s.nodes.find(n => n.root && n.kind === 'group' && n.name === '시스템 관리')?.id || ''
+        ? s.nodes.find(n => n.root && n.kind === 'group' && n.id === this.state.group)?.id || ''
         : node?.parent || '';
     const last = (childrenOf(s.nodes, parent || null).slice(-1)[0]?.order ?? 0) + 10;
     const fields: MenuFields = {
@@ -199,7 +198,7 @@ export class MenuPage extends React.Component<Props, State> {
         selected: null,
         notice: '저장 완료. 최신 메뉴를 조회합니다.'
       });
-      await this.load('변경사항이 저장되었습니다.');
+      await this.load(c.kind === 'place' ? '화면 배치 완료 · 권한 유지' : '변경사항이 저장되었습니다.', c.kind === 'place');
     } catch (e) {
       if (!this.alive) return;
       const definite = e instanceof MenuError;
@@ -236,7 +235,6 @@ export class MenuPage extends React.Component<Props, State> {
     return (
       <div className="menu-preview">
         {walk(null)}
-        <p className="section-note">메뉴 표시 설정은 실제 업무 접근 권한과 별개입니다.</p>
       </div>
     );
   };
@@ -255,7 +253,6 @@ export class MenuPage extends React.Component<Props, State> {
     } = this.state;
     const nodes = s?.nodes || [];
     const selectedRows = nodes.filter(n => !group || n.parent === group);
-    const groups = nodes.filter(n => n.kind === 'group');
     const unplaced = nodes.filter(n => !n.root && n.kind === 'screen' && n.parent === null);
     const active = !!s && !busy && !uncertain;
     const disabled = saving || !!confirm || uncertain;
@@ -277,11 +274,15 @@ export class MenuPage extends React.Component<Props, State> {
           }}
         >
           <div className="list-region" hidden={!!selected || !!e}>
-            {/* 용도 설명은 [도움말](04 U49). 여기에는 조작 버튼만 오른쪽에 둔다. */}
-            <SectionToolbar
-              title={null}
-              actions={
-                <span className="toolbar-action-group">
+            {this.state.notice && <Feedback kind="success">{this.state.notice}
+              {this.state.placed && this.props.openRoles && <button type="button" onClick={this.props.openRoles}>권한 그룹 관리</button>}
+            </Feedback>}
+            {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
+            {uncertain && <button onClick={() => void this.load()}>최신 메뉴 다시 조회</button>}
+            {currentPreview && s && <Section title="메뉴 미리보기" action={<button onClick={() => this.setState({currentPreview: false})}>닫기</button>}>{this.tree(s)}</Section>}
+            <div hidden={currentPreview}>
+            <RecordsTable
+              actions={<>
                   {active && can(s, 'menu.create') && (
                     <button className="primary" onClick={() => this.start('create')}>
                       ＋ 신규 등록
@@ -289,38 +290,13 @@ export class MenuPage extends React.Component<Props, State> {
                   )}
                   {active && (
                     <button onClick={() => this.setState({currentPreview: !currentPreview})}>
-                      {currentPreview ? '미리보기 닫기' : '미리보기'}
+                      미리보기
                     </button>
                   )}
-                </span>
-              }
-            />
-            {this.state.notice && <Feedback kind="success">{this.state.notice}</Feedback>}
-            {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
-            {uncertain && <button onClick={() => void this.load()}>최신 메뉴 다시 조회</button>}
-            {active && (
-              <div className="menu-list-context">
-                <div className="panel menu-scope">
-                  <span className="fine">
-                    업무 화면{' '}
-                    {nodes.filter(n => n.kind === 'screen').length}개 · 탐색 그룹 {groups.length}개
-                  </span>
-                </div>
-                {can(s, 'menu.create') && (
-                  <div className="menu-unplaced">
-                    <span>미배치 업무 화면 {unplaced.length}개</span>
-                    {unplaced.map(n => (
-                      <button key={n.id} onClick={() => this.start('place', n)}>
-                        {n.name} 등록
-                      </button>
-                    ))}
-                    {!unplaced.length && <span className="fine">등록할 미배치 화면이 없습니다.</span>}
-                  </div>
-                )}
-              </div>
-            )}
-            {currentPreview && s && <Section title="메뉴 미리보기">{this.tree(s)}</Section>}
-            <RecordsTable
+                  {active && can(s,'menu.create') && unplaced.map(n=>(
+                    <button key={n.id} onClick={()=>this.start('place',n)}>{n.name} 등록</button>
+                  ))}
+              </>}
               onSearch={() => void this.load()}
               preferences={this.props.preferences}
               auditFor={r => {
@@ -338,13 +314,14 @@ export class MenuPage extends React.Component<Props, State> {
                 void this.props.excel
                   ?.exportList('menu-management', menuColumns, rows.map(r => r[0]), '')
                   .then(
-                    r => this.setState({notice: `${r.fileName} (${r.count}건)을 내려받았습니다.`, error: ''}),
+                    r => this.setState({placed: false, notice: `${r.fileName} (${r.count}건)을 내려받았습니다.`, error: ''}),
                     (e: Error) => this.setState({error: e.message})
                   )
               }
               exportHelp={excelDownloadHelp('menu-management')}
               exportDisabled={this.props.excel?.available ? undefined : excelUnavailableReason}
             />
+            </div>
           </div>
           <MenuDetail state={this.state} focus={this.setFocus} load={this.load} disabled={disabled}
             start={this.start} close={this.close} ask={this.ask} />
@@ -355,7 +332,7 @@ export class MenuPage extends React.Component<Props, State> {
           <ConfirmDialog
             messages={this.props.messages}
             title={caption + ' 확인'}
-            message={`${confirmId} · 메뉴에 보이는 구성만 바뀝니다. 업무 권한은 바뀌지 않습니다.`}
+            message={`${confirmId} · 메뉴 구성 변경 · 업무 권한 유지`}
             confirmLabel={confirm.kind === 'delete' ? '삭제' : confirm.kind === 'visibility' ? (confirm.visible ? '복원' : '숨김') : '저장'}
             busy={saving}
             onCancel={() => this.setState({confirm: null})}

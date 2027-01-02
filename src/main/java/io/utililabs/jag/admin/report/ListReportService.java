@@ -19,7 +19,7 @@ public final class ListReportService {
 
     /** 같은 메뉴에 중복 등록된 조회기가 있으면 시작을 거절한다. */
     public ListReportService(List<ListReport<?>> sources, ManagementGuard guard, AdministrationAudit audit, ActiveConfiguration active) {
-        this.sources = sources.stream().collect(Collectors.toUnmodifiableMap(ListReport::menu, r -> r));
+        this.sources = sources.stream().collect(Collectors.toUnmodifiableMap(value -> value.menu(), r -> r));
         this.guard=guard;
         this.audit=audit;
         this.active=active;
@@ -35,7 +35,7 @@ public final class ListReportService {
     public File download(String menu, Map<String,List<String>> query, Request request) {
         var source = sources.get(menu);
         if (source==null) throw SafeFailure.missing();
-        var report = guard.report(menu, actor -> {
+        var report = guard.<Result>report(menu, actor -> {
             var reason = request.reason()==null ? "" : request.reason().strip();
             if (reason.length()>500 || reason.chars().anyMatch(Character::isISOControl)
                     || source.reasonRequired() && reason.isEmpty())
@@ -55,7 +55,7 @@ public final class ListReportService {
     private <T> File create(ListReport<T> source, ManagementActor actor, Map<String,List<String>> query, List<String> fields) {
         source.authorize(actor);
         var book = active.current().part(CodeBook.class);
-        var allowed = source.columns(book::name).stream().collect(Collectors.toMap(ExcelTable.Column::title,c -> c));
+        var allowed = source.columns(book::name).stream().collect(Collectors.toMap(value -> value.title(),c -> c));
         if (fields==null || fields.isEmpty() || fields.size()>allowed.size()
                 || fields.stream().distinct().count()!=fields.size() || !allowed.keySet().containsAll(fields))
             throw SafeFailure.invalid("columns","표시할 열과 중복 여부를 확인하세요.");
@@ -64,13 +64,13 @@ public final class ListReportService {
         var rows = source.exportRows(actor,query,limit);
         if (rows.isEmpty()) throw SafeFailure.invalid("query","내려받을 결과가 없습니다. 목록을 다시 조회하세요.");
         var detail = new ExcelTable.SheetData<>(source.title(), fields.stream().map(allowed::get).toList(), rows,1);
-        var guide = new ExcelTable.SheetData<>("조회 정보",List.of(
-                new ExcelTable.Column<List<String>>("항목",25,List::getFirst),
-                new ExcelTable.Column<List<String>>("내용",68,List::getLast)),List.of(
+        var guide = new ExcelTable.SheetData<>("조회 정보",List.<ExcelTable.Column<List<String>>>of(
+                new ExcelTable.Column<List<String>>("항목",25,value -> value.getFirst()),
+                new ExcelTable.Column<List<String>>("내용",68,value -> value.getLast())),List.of(
                         List.of("메뉴",source.title()), List.of("생성 시각(KST)",ListReport.time(Instant.now())),
                         List.of("내려받은 계정",actor.login()),List.of("환경",actor.environment()),
                         List.of("대상", "검색에 일치하는 전체 "+rows.size()+"건 · 인가된 표시 열"),
                         List.of("용도","조회 및 보고용입니다. 설정 업로드에 사용할 수 없습니다.")),1);
-        return new File(ExcelTable.workbook(List.of(detail,guide),size),rows.size());
+        return new File(ExcelTable.workbook(List.<ExcelTable.SheetData<?>>of(detail,guide),size),rows.size());
     }
 }
