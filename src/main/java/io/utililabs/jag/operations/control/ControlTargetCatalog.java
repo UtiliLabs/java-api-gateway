@@ -46,6 +46,49 @@ final class ControlTargetCatalog {
         return new Impact(base.generation(),List.copyOf(targets),affected(kind,targets));
     }
 
+    /** 통제 서버 주소를 노출하지 않고 활성 설정의 식별 정보만 반환한다. */
+    record Choice(Kind kind,Reference reference,String code,String name) {}
+
+    /** 화면에 표시할 수 있는 개수보다 하나 더 읽어 검색 범위를 좁힐 시점을 알린다. */
+    List<Choice> choices(Kind kind,ObjectAccess edit,String search,int limit) {
+        var result=new ArrayList<Choice>();
+        if (kind==Kind.ALL) return List.of();
+        if (kind==Kind.API) {
+            for (var item:base.all(TradeDocument.TYPE)) {
+                if (!item.document().enabled() || !trades.allows(item.id()) || !edit.allows(item.id())) continue;
+                var choice=new Choice(kind,new Reference(item.id(),null,null),item.code(),item.document().name());
+                if (add(result,choice,search,limit)) break;
+            }
+        } else {
+            for (var item:base.all(AdapterDocument.TYPE)) {
+                if (!item.document().enabled() || !adapters.allows(item.id()) || !edit.allows(item.id())) continue;
+                for (var channel:item.document().channels()) {
+                    if (!channel.enabled()) continue;
+                    if (kind==Kind.ENDPOINT && channel instanceof HttpClientChannel client) {
+                        for (var endpoint:client.endpoints()) {
+                            if (!endpoint.enabled()) continue;
+                            var ref=new Reference(item.id(),channel.key(),endpoint.id());
+                            if (add(result,new Choice(kind,ref,item.code(),channel.name()),search,limit)) return result;
+                        }
+                    } else {
+                        var ref=new Reference(item.id(),channel.key(),null);
+                        if (matches(kind,ref,channel) &&
+                                add(result,new Choice(kind,ref,item.code(),channel.name()),search,limit)) return result;
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    private static boolean add(List<Choice> found,Choice choice,String search,int limit) {
+        var ref=choice.reference();
+        var text=choice.code()+" "+choice.name()+" "+java.util.Objects.toString(ref.channel(),"")+" "+
+                java.util.Objects.toString(ref.endpoint(),"");
+        if (search.isEmpty() || text.toLowerCase(java.util.Locale.ROOT).contains(search)) found.add(choice);
+        return found.size()>=limit;
+    }
+
     private Bound trade(Reference ref) {
         if (!trades.allows(ref.object())) throw SafeFailure.forbidden();
         var item=base.find(TradeDocument.TYPE,ref.object()).filter(t->t.document().enabled())
@@ -82,6 +125,8 @@ final class ControlTargetCatalog {
             if (kind==Kind.ALL || channels.contains(trade.target()) || trade.sources().stream().anyMatch(channels::contains))
                 result.add(item.code());
         }
+        // 관리 노드가 달라도 동일한 변경의 확인값이 일치하도록 운영 스냅샷의 순회 순서를 제거한다.
+        result.sort(java.util.Comparator.naturalOrder());
         return List.copyOf(result);
     }
 }

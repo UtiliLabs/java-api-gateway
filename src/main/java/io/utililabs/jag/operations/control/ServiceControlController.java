@@ -1,6 +1,9 @@
 package io.utililabs.jag.operations.control;
 
 import io.utililabs.jag.shared.ManagementApi;
+import io.utililabs.jag.shared.PageResult;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.RequestParam;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -10,22 +13,35 @@ import org.springframework.web.bind.annotation.RequestBody;
 /** 계획 점검의 영향 확인은 운영 명령을 만들거나 실제 거래를 전송하지 않는다. */
 @ManagementApi
 public class ServiceControlController {
+    private final ServiceControlQuery query;
     private final MaintenancePreview preview;
     private final MaintenanceDraftActions drafts;
 
     private final MaintenanceReservations reservations;
     private final MaintenanceCancellation cancellation;
 
-    ServiceControlController(MaintenancePreview preview,MaintenanceReservations reservations,
+    ServiceControlController(ServiceControlQuery query,MaintenancePreview preview,MaintenanceReservations reservations,
                              MaintenanceCancellation cancellation,MaintenanceDraftActions drafts) {
+        this.query=query;
         this.drafts=drafts;
         this.cancellation=cancellation;
         this.reservations=reservations;
         this.preview=preview;
     }
 
+    @GetMapping("/service-controls/maintenance/targets")
+    MaintenancePreview.Options targets(@RequestParam ControlTargets.Kind kind,@RequestParam String text,
+                                       @RequestParam int size) {
+        return preview.options(kind,text,size);
+    }
+
+    @GetMapping("/service-controls")
+    PageResult<ServiceControlQuery.Row> list(@RequestParam MultiValueMap<String,String> parameters) {
+        return query.list(parameters);
+    }
+
     @GetMapping("/service-controls/maintenance/drafts/{group}")
-    io.utililabs.jag.configuration.DraftWorkbook.Original<MaintenanceDraft> draft(@PathVariable UUID group) {
+    MaintenanceDraftActions.Detail draft(@PathVariable UUID group) {
         return drafts.detail(group);
     }
 

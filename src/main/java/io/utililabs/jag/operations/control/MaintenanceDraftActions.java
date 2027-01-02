@@ -38,8 +38,23 @@ final class MaintenanceDraftActions {
         @Override public String toString() { return "점검 편집 자료 삭제"; }
     }
 
-    Original<MaintenanceDraft> detail(UUID group) {
-        return guard.readScoped("service-controls:edit",actor->load(actor,group,false));
+    /** 소유자이면서 삭제 권한이 모든 대상에 유효한 경우만 삭제 버튼을 제공한다. */
+    record Detail(Original<MaintenanceDraft> source,boolean deletable) {}
+
+    Detail detail(UUID group) {
+        return guard.readScoped("service-controls:edit",actor->{
+            var source=load(actor,group,false);
+            var access=actor.scope("service-controls:delete-draft");
+            var selection=source.document().selection();
+            var allowed=selection.targets().isEmpty() ? access.allows(null)
+                    : selection.targets().stream().allMatch(t->access.allows(t.object()));
+            var owned=allowed && db.sql("""
+                    SELECT bool_and(created_by=:owner) FROM operational_override
+                    WHERE environment=:env AND control_group_id=:id AND state='DRAFT'
+                    """).param("owner",actor.userId()).param("env",actor.environment()).param("id",group)
+                    .query(Boolean.class).optional().orElse(false);
+            return new Detail(source,owned);
+        });
     }
 
     MaintenancePreview.Result inspect(UUID group,UUID version) {

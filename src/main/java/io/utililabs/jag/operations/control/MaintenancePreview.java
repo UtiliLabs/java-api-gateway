@@ -31,6 +31,21 @@ final class MaintenancePreview {
     /** 검증 식별자는 자격 증명이 아니다. 실제 저장 권한은 매 요청마다 다시 확인한다. */
     record Result(MaintenanceDraft.Preview preview,boolean overlapping,String validationId) {}
 
+    /** 검색 결과가 잘렸으면 사용자가 검색어를 좁힐 수 있게 알린다. */
+    record Options(boolean global,List<ControlTargetCatalog.Choice> items,boolean more) {}
+
+    Options options(ControlTargets.Kind kind,String text,int size) {
+        if (text.length()>100 || size<1 || size>io.utililabs.jag.shared.ListQuery.MAX_SIZE)
+            throw SafeFailure.invalid("query","검색어 길이와 조회 건수를 확인하세요.");
+        return guard.readScoped("service-controls:edit",actor->{
+            var scope=actor.scope("service-controls:view").intersect(actor.scope("service-controls:edit"));
+            if (!scope.present()) throw SafeFailure.forbidden();
+            var catalog=new ControlTargetCatalog(authority.operating(actor),actor);
+            var targets=catalog.choices(kind,scope,text.strip().toLowerCase(java.util.Locale.ROOT),size+1);
+            return new Options(scope.allows(null),targets.stream().limit(size).toList(),targets.size()>size);
+        });
+    }
+
     Result inspect(MaintenanceDraft draft) {
         return guard.readScoped("service-controls:edit",actor->inspect(actor,draft,null));
     }

@@ -26,6 +26,7 @@ import {createApprovalStore} from './approval-store';
 import {createWorkStore} from './work-store';
 import {createDetailReader} from './detail-store';
 import {createAccountAdminStore} from './account-admin-store';
+import {maintenanceStore} from './maintenance-store';
 import {instanceStore} from './instance-store';
 import {createPermissionStore} from './permission-store';
 import {createSessionStore} from './session-store';
@@ -234,6 +235,7 @@ export function createReviewPort(): UiPort {
     ], () => ['proc.read', ...(has('log-settings:edit') ? ['proc.create', 'proc.edit'] : []), ...(has('log-settings:edit') ? ['proc.validate'] : [])]);
   return {
     review: true,
+    maintenance:maintenanceStore(()=>rows,assertSession,has,signed.confirms,id=>records.current('service-controls',id)),
     instanceSettings:instances.api,
     // 검토 전용: ?purpose=MCI 로 서버 설정값 주입을 대신해 용도 표기를 확인한다.
     purpose: new URLSearchParams(window.location.search).get('purpose') ?? undefined,

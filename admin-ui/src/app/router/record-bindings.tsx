@@ -56,6 +56,7 @@ export function bindRecordActions(
           ? spec.createVariants.map(v => ({
               label: v.label,
               danger: v.danger,
+              maintenance: screenId==='service-controls' && v.preset?.type==='점검 제한',
               run: () => openSpecForm({screen: screenId, intent: 'create', variant: v})
             }))
           : undefined,

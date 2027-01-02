@@ -43,7 +43,7 @@ export function TransferImportPage({port,trades,guard,leave,close}: Props) {
   const [confirmed,confirm] = React.useState(false);
   const changed = comparison?.preview.items.filter(i => i.check.changed) ?? [];
   const conflict = input.conflict === 'STOP' && changed.some(i => i.check.revision != null);
-  const approval = changed.some(i => i.check.approval);
+  const approval = changed.some(i => i.check.decisionRequired ?? i.check.approval);
   const update = (patch: Partial<TransferInput>) => {
     setInput(old => ({...old,...patch})); review(undefined); approve(false); confirm(false); select(0); fail(''); guard(true,false);
   };
@@ -83,11 +83,13 @@ export function TransferImportPage({port,trades,guard,leave,close}: Props) {
           if (!comparison || blocked) return;
           const saved = await port.save(input,comparison,reason.trim(),immediate);
           finish(saved); review(undefined); setInput({...input,file:'',mappings:[],renames:[]}); inspect(undefined); guard(false,false);
-        })}>{approval ? immediate ? '저장 및 즉시 승인' : '저장 및 승인 신청' : '저장 및 적용 요청'}</button>
+        })}>{approval ? immediate ? '저장 및 즉시 승인' : '저장 및 승인 신청' : '변경 저장'}</button>
     </>}>
     {error && <Feedback kind="error">{error}</Feedback>}
     {receipt ? <Section title="저장 결과">
-      <p>작업 {receipt.id} · {receipt.result.approval ? (immediate ? '즉시 승인 ' : '승인 신청 ') + receipt.result.approval : '적용 작업 ' + receipt.result.deployment}</p>
+      <p>작업 {receipt.id} · {receipt.result.pendingApproval?'승인 대기':receipt.result.deployment?'적용 접수':'적용 대기'}</p>
+      {receipt.result.approval && <p>신청 ID {receipt.result.approval}</p>}
+      {receipt.result.deployment && <p>적용 ID {receipt.result.deployment}</p>}
       <DetailTable columns={['업무 ID','변경 번호']} rows={receipt.result.saved.map(i => [i.code,String(i.revision)])}/>
     </Section> : <>
       <Section title="이관 패키지">
@@ -149,7 +151,7 @@ export function TransferImportPage({port,trades,guard,leave,close}: Props) {
           </label>}
           <label>사유<input required aria-required disabled={busy} maxLength={500} value={reason} onChange={e => {explain(e.target.value); confirm(false);}}/></label>
           <label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e => confirm(e.target.checked)}/>
-            변경 {changed.length}건을 함께 {approval ? immediate ? '즉시 승인' : '승인 신청' : '적용 요청'}합니다.</label>
+            변경 {changed.length}건을 함께 {approval ? immediate ? '즉시 승인' : '승인 신청' : '저장'}합니다.</label>
         </>}
       </Section>}
     </>}

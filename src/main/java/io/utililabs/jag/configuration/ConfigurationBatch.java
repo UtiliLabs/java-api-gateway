@@ -56,8 +56,9 @@ public final class ConfigurationBatch {
         @Override public String toString() {return kind.name();}
     }
 
-    /** 대상 환경에서 확인한 최신 번호와 입력 요약값이다. 새 등록이면 revision은 null이다. */
-    public record Check(ConfigurationKind kind,String code,Long revision,String digest,boolean approval,boolean changed) {}
+    /** 대상 환경의 최신 번호·입력 요약값과 대상별 실효 결재 조건이다. 정책 변경 시 재검증한다. 새 등록이면 revision은 null이다. */
+    public record Check(ConfigurationKind kind,String code,Long revision,String digest,boolean approval,boolean changed,
+                        boolean decisionRequired,boolean instantAllowed) {}
 
     /** 화면 비교용 자료다. 후보와 운영이 다르면 둘을 같은 값으로 표시하지 않는다. */
     public record Comparison(Check check,ConfigurationDocument active,ConfigurationDocument latest,
@@ -115,13 +116,13 @@ public final class ConfigurationBatch {
     public record Evidence(long generation,List<Check> checks) {}
 
     /** 권한 검사를 마친 파일의 전건 저장 결과다. 신청 묶음과 관리 메뉴의 적용 작업은 구분한다. */
-    public record Result(List<Saved> saved,UUID approval,UUID deployment) {}
+    public record Result(List<Saved> saved,UUID approval,UUID deployment,boolean pendingApproval) {}
 
     /** 같은 코드가 여러 종류에 있어도 이관 후 조회 권한을 구별하는 최소 식별 정보다. */
     public record Saved(ConfigurationKind kind,String menu,String code,long revision) {}
 
     /** 설정 모듈에서 승인 모듈의 내부 구현에 의존하지 않고 묶음 신청을 위임한다. */
-    public record Submitted(UUID approval,UUID deployment) {}
+    public record Submitted(UUID approval,UUID deployment,boolean pendingApproval) {}
 
     /** 저장 트랜잭션에서 승인과 자동 동기화 작업을 함께 접수한다. */
     public interface Submission {
@@ -158,7 +159,7 @@ public final class ConfigurationBatch {
                 var type = prepared.changes().get(i).type();
                 if (saved.changed()) rows.add(new Saved(type.kind(),type.menu(),saved.code(),saved.revision()));
             }
-            return new Result(List.copyOf(rows),receipt.approval(),receipt.deployment());
+            return new Result(List.copyOf(rows),receipt.approval(),receipt.deployment(),false);
         }
         return submit(actor,base,prepared.changes(),submission,reason,immediate);
     }
@@ -203,7 +204,7 @@ public final class ConfigurationBatch {
         }
         var request = submission.request(actor,List.copyOf(members),reason,immediate);
         return new Result(saved.stream().<Saved>map(item ->
-                new Saved(item.type().kind(),item.type().menu(),item.code(),item.revision())).toList(),request.approval(),request.deployment());
+                new Saved(item.type().kind(),item.type().menu(),item.code(),item.revision())).toList(),request.approval(),request.deployment(),request.pendingApproval());
     }
 
     private <T extends ConfigurationDocument> ConfigurationItem<T> append(ManagementActor actor,ConfigurationChange<T> change) {
@@ -234,23 +235,9 @@ public final class ConfigurationBatch {
                     throw SafeFailure.invalid("kind","지원하지 않는 설정이거나 같은 ID가 두 번 포함됐습니다.");
                 }
                 var result = check(actor,input,rule,base,items,changes,policies);
-                if (result.check().changed() && result.check().approval()) {
-                    var object = reader.latest(actor.environment(),rule.type(),input.code()).map(element -> element.id()).orElse(null);
-                    var menu = rule.type().menu();
-                    var policy = ActionApproval.resolve(db,actor,menu+":edit",object);
-                    if (rule.type().approval() && result.active()!=null && result.active().enabled()!=result.incoming().enabled()) {
-                        var json = tools.jackson.databind.json.JsonMapper.shared();
-                        var before = json.readTree(codec.write(result.active())).deepCopy();
-                        var after = json.readTree(codec.write(result.incoming())).deepCopy();
-                        if (!(before instanceof tools.jackson.databind.node.ObjectNode original)
-                                || !(after instanceof tools.jackson.databind.node.ObjectNode incoming)) throw SafeFailure.conflict();
-                        original.remove("enabled");
-                        incoming.remove("enabled");
-                        policy = ActionApproval.combine(policy,ActionApproval.resolve(db,actor,menu+":status",object),
-                                true,!original.equals(incoming));
-                    }
-                    needsDecision |= policy.required();
-                    canApprove &= !policy.required() || policy.instant();
+                if (result.check().changed()) {
+                    needsDecision |= result.check().decisionRequired();
+                    canApprove &= result.check().instantAllowed();
                 }
                 checks.add(result);
             } catch (SafeFailure failure) {
@@ -312,8 +299,25 @@ public final class ConfigurationBatch {
         String digest = revisions.digest(type,next,null);
         boolean changed = active==null || !digest.equals(active.digest());
         Long revision = latest==null ? null : latest.revision();
-        var approval = type.approval() || policies.contains(type.menu())
-                && ActionApproval.resolve(db,actor,type.menu()+":edit",object).required();
+        // 한 번 읽은 운영본과 대상 권한을 사용한다. 혼합 이관은 신청 대상 외의 변경도 같은 묶음으로 결정한다.
+        var menu=type.menu();
+        boolean governed=policies.contains(menu);
+        var policy=changed && governed ? ActionApproval.resolve(db,actor,menu+":edit",object)
+                : new ActionApproval(false,false);
+        if (changed && governed && type.approval() && active!=null && active.document().enabled()!=next.enabled()) {
+            var json=tools.jackson.databind.json.JsonMapper.shared();
+            var before=json.readTree(codec.write(active.document()));
+            var after=json.readTree(codec.write(next));
+            if (!(before instanceof tools.jackson.databind.node.ObjectNode original)
+                    || !(after instanceof tools.jackson.databind.node.ObjectNode incoming)) throw SafeFailure.conflict();
+            original.remove("enabled");
+            incoming.remove("enabled");
+            policy=ActionApproval.combine(policy,ActionApproval.resolve(db,actor,menu+":status",object),
+                    true,!original.equals(incoming));
+        }
+        boolean approval=type.approval() || policy.required();
+        boolean instant=changed && actor.scope(menu+":view").allows(object)
+                && (!governed || actor.scope(menu+":approve").allows(object) && (!policy.required() || policy.instant()));
         if (changed) {
             if (latest!=null && latest.document().enabled()!=next.enabled()) actor.requireObject(type.menu()+":status",object);
             if (approval) actor.requireObject(type.menu()+":request",object);
@@ -321,7 +325,7 @@ public final class ConfigurationBatch {
             items.put(id,new ConfigurationItem<>(id,UUID.randomUUID(),revision==null ? 1 : revision+1,type,input.code(),next,null,digest));
             changes.add(new ConfigurationChange<>(type,input.code(),revision,next,null));
         }
-        return new Comparison(new Check(type.kind(),input.code(),revision,digest,approval,changed),
+        return new Comparison(new Check(type.kind(),input.code(),revision,digest,approval,changed,policy.required(),instant),
                 active==null ? null : active.document(),latest==null ? null : latest.document(),next);
     }
 }

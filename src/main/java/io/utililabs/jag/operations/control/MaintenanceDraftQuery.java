@@ -13,21 +13,6 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** 대상 권한을 묶음별 집계 전에 적용한다. 원본 전체는 한 쿼리로 읽어 다른 예약과 섞이지 않게 한다. */
 final class MaintenanceDraftQuery {
-    private static final ListSchema FILTERS=new ListSchema("-start","g.control_group_id",
-            ListField.text("id","CAST(g.control_group_id AS text)"),ListField.text("target","g.targets"),
-            ListField.exact("type","CAST('MAINTENANCE' AS text)"),ListField.exact("state","CAST('DRAFT' AS text)"),
-            ListField.time("start","g.start_at"),ListField.time("end","g.end_at"));
-    private static final String GROUPS="""
-            (SELECT o.control_group_id,o.start_at,o.end_at,
-                    string_agg(concat_ws(' ',c.object_code,o.channel_key,o.endpoint_id),' ' ORDER BY o.override_id) targets
-               FROM operational_override o
-               LEFT JOIN config_object c ON c.environment=o.environment AND c.object_id=o.target_id
-              WHERE o.environment=:env AND o.state='DRAFT' AND o.mode='PLANNED' AND o.approval_id IS NULL
-              GROUP BY o.control_group_id,o.start_at,o.end_at
-             HAVING bool_and(CASE WHEN o.target_kind='ALL' THEN :global
-                         WHEN o.target_kind='API' THEN :apis <> (o.target_id=ANY(:apiIds))
-                         ELSE :adapters <> (o.target_id=ANY(:adapterIds)) END)) g
-            """;
     private final JdbcClient db;
 
     MaintenanceDraftQuery(JdbcClient db) { this.db=db; }
@@ -35,12 +20,9 @@ final class MaintenanceDraftQuery {
     List<Original<MaintenanceDraft>> select(ManagementActor actor,ConfigurationSnapshot base,
             Map<String,List<String>> filters,int limit) {
         var scope=ObjectActions.download(actor,"service-controls",true,false).view();
-        var apis=scope.intersect(actor.scope("apis:view"));
-        var adapters=scope.intersect(actor.scope("adapters:view"));
-        var ids=FILTERS.read(filters).bind("env",actor.environment()).bind("global",scope.allows(null))
-                .bind("apis",apis.all()).bind("apiIds",apis.exceptions().toArray(UUID[]::new))
-                .bind("adapters",adapters.all()).bind("adapterIds",adapters.exceptions().toArray(UUID[]::new))
-                .all(db,"g.control_group_id",GROUPS,(rs,_)->JdbcRows.required(rs,1,UUID.class).toString(),limit);
+        var ids=ServiceControlQuery.filtered(actor,scope,filters,true)
+                .all(db,"g.control_group_id",ServiceControlQuery.GROUPS,
+                        (rs,_)->JdbcRows.required(rs,1,UUID.class).toString(),limit);
         var docs=load(actor,base,ids,false,"service-controls:export");
         if (ids.size()!=docs.size()) throw SafeFailure.conflict();
         return ids.stream().<Original<MaintenanceDraft>>map(id->docs.get(id)).toList();

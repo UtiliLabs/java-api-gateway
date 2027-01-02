@@ -35,7 +35,7 @@ export function settingsWorkbookApi(http:AdminHttp, menus:Readonly<Record<string
       if (kind === 'EDIT' && !query) throw Error('목록을 먼저 조회하세요.');
       const params = query && kind === 'EDIT' ? listParams(menus[menu],query) : new URLSearchParams();
       const name = (await layout(menu)).title;
-      return http.workbook(path(menu)+'/download',params,[kind],name+(kind === 'EDIT'?' 설정 전체':' 신규 등록')+'.xlsx');
+      return http.workbook(path(menu)+'/download',params,[kind],name+(kind === 'EDIT'?(menu==='service-controls'?' 편집 저장 자료':' 설정 전체'):' 신규 등록')+'.xlsx');
     },
     async validate(menu,_environment,file) {
       const result = await http.send<Review>('POST',path(menu)+'/validate',{file:await input(menu,file)},{recorded:false});
@@ -53,21 +53,24 @@ export function settingsWorkbookApi(http:AdminHttp, menus:Readonly<Record<string
       try { content = await input(menu,file); }
       catch (e) { return {state:'REJECTED',reason:'VALIDATION',error:e instanceof Error ? e.message : '파일을 확인하세요.'}; }
       try {
-        const result = await http.send<{candidateIds:string[];approval?:string;deployment?:string}>('POST',path(menu)+'/save',
+        const result = await http.send<{candidateIds:string[];approval?:string;deployment?:string;pendingApproval:boolean}>('POST',path(menu)+'/save',
           {file:content,validationId,reason,immediate},{requestId});
         if (!result) return {state:'UNKNOWN'};
-        return result.approval ? {state:'SAVED',candidateIds:result.candidateIds,approval:result.approval,
-          message:immediate ? '신청과 승인을 완료했습니다. 설정 적용 관리에서 적용하세요.' : '승인을 신청했습니다. 신청 내역에서 확인하세요.'}
-          : saved(result.candidateIds,result.deployment);
+        if (menu==='service-controls') return {state:'SAVED',candidateIds:result.candidateIds,
+          message:'편집 자료를 저장했습니다. 목록에서 편집 저장 상태를 열어 점검을 예약하세요.'};
+        if (!result.approval) return saved(result.candidateIds,result.deployment);
+        return {state:'SAVED',candidateIds:result.candidateIds,approval:result.approval,deployment:result.deployment,
+          message:result.pendingApproval?'승인을 신청했습니다.':result.deployment?
+            '적용을 접수했습니다. 서버별 반영 결과는 설정 적용 이력에서 확인하세요.':'저장했습니다. 적용 대기 상태입니다.'};
       } catch (e) {
         if (!(e instanceof ApiFailure) || !e.status || e.status >= 500) return {state:'UNKNOWN'};
         return {state:'REJECTED',reason:e.status === 409 ? 'CONFLICT' : e.status === 403 ? 'FORBIDDEN' : 'VALIDATION',
           error:e.summary};
       }
     },
-    async result(_menu,_environment,requestId) {
+    async result(menu,_environment,requestId) {
       const receipt = await http.get<{done:boolean}>(route`changes/${requestId}`);
-      return receipt.done ? {state:'SAVED',candidateIds:[],message:'저장 요청이 처리되었습니다. 신청 또는 적용 내역을 확인하세요.'} : {state:'UNKNOWN'};
+      return receipt.done ? {state:'SAVED',candidateIds:[],message:menu==='service-controls'?'편집 자료를 저장했습니다. 예약은 상세에서 진행하세요.':'저장 요청이 처리되었습니다. 신청 또는 적용 내역을 확인하세요.'} : {state:'UNKNOWN'};
     }
   };
 }

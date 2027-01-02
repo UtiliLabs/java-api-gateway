@@ -192,7 +192,7 @@ function recordFamily(route: string, d: WorkbookDeps): Family {
     idTitle: idField?.label || 'ID',
     autoId: !idField,
     editUnavailable:
-      spec.editable === false
+      spec.editable === false && route!=='service-controls'
         ? `${title}는 등록 후 수정하지 않습니다(상세의 처리 버튼으로 예약 변경·해제). 엑셀은 신규 등록 양식만 받습니다.`
         : undefined,
     excluded: ['비밀번호·Secret·개인키·Webhook 주소(전용 화면에서만 입력)', '실행·승인·적용 상태(시스템이 기록)', ...(route === 'service-controls' ? ['긴급 차단(화면에서만 즉시 실행)'] : [])],
@@ -208,7 +208,7 @@ function recordFamily(route: string, d: WorkbookDeps): Family {
       }))
     ],
     async snapshot(ids) {
-      const all = (d.rows()[route] || []).map(r => r[0]);
+      const all = (d.rows()[route] || []).filter(r=>route!=='service-controls' || r[5]==='편집 저장').map(r => r[0]);
       const pick = ids ? all.filter(x => ids.includes(x)) : all;
       return Promise.all(
         pick.map(async id => {
@@ -246,11 +246,24 @@ function recordFamily(route: string, d: WorkbookDeps): Family {
     async save(list, reason) {
       const ids: string[] = [];
       for (const {o, creating} of list) {
+        if (route==='service-controls' && !creating && !d.rows()[route].some(r=>r[0]===o.id && r[5]==='편집 저장'))
+          throw Error('편집 저장 상태의 자료만 수정할 수 있습니다.');
         const rev = creating ? 0 : (await d.records.read(route, o.id)).revision;
         await d.records.save(route, creating ? null : o.id, toValues(o), rev);
         // 서버 발급 ID는 저장 결과(목록 맨 앞 행)에서 읽는다.
-        ids.push(creating && !idField ? d.rows()[route]?.[0]?.[0] || o.id : o.id);
+        const savedId=creating && !idField ? d.rows()[route]?.[0]?.[0] || o.id : o.id;
+        if (route==='service-controls') {
+          const row=d.rows()[route]?.find(r=>r[0]===savedId);
+          if (row) {
+            const values=toValues(o);
+            row[3]=values.start.replace('T',' ');
+            row[4]=values.end.replace('T',' ');
+            row[5]='편집 저장';
+          }
+        }
+        ids.push(savedId);
       }
+      if (route==='service-controls') return {ids,message:'편집 자료를 저장했습니다. 예약은 상세에서 진행하세요.'};
       return {ids, message: spec.approval ? `변경 ${ids.length}건을 저장했습니다. 승인·적용 후 운영에 반영됩니다.` : `${ids.length}건을 저장했습니다.`};
     }
   };

@@ -28,7 +28,7 @@ export const approvedTransactionRows: readonly [string, string, string, string, 
   ['20261213002952500-JAG-01-00006', 'JAG-01', tcpSampleApi.name, tcpSampleApi.src, tcpSampleApi.tgt]
 ];
 /** TCP 표본 거래인가(수신 프로토콜 기록 = TCP). */
-const sampleFlows = new Map<string, {gid: string; eid?: string; gidSource: string; info?: readonly string[]}>();
+const sampleFlows = new Map<string, {gid: string; eid?: string; info?: readonly string[]}>();
 
 /** 검토 대역은 한 실행의 목록·검색·상세에 같은 표본을 쓴다. 실제 서버에서는 저널 값을 읽는다. */
 export function sampleFlow(id: string) {
@@ -38,8 +38,7 @@ export function sampleFlow(id: string) {
   const flow = {
     gid: generated ? id.slice(0,17)+'JAG'+id.slice(22,24).padStart(7,'0')+id.slice(-5) : crypto.randomUUID(),
     eid: id === '20261213002955123-JAG-01-00001' ? 'ORD202612130001' : undefined,
-    info: id === '20261213002955123-JAG-01-00001' ? ['MBR-****-1234', '주문'] : undefined,
-    gidSource: generated ? 'JAG 발급' : isTcpTransaction(id) ? '수신 본문' : '수신 헤더'
+    info: id === '20261213002955123-JAG-01-00001' ? ['MBR-****-1234', '주문'] : undefined
   };
   sampleFlows.set(id, flow);
   return flow;

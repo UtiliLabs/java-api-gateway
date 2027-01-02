@@ -41,9 +41,9 @@ public final class TradeApprovalService implements io.utililabs.jag.configuratio
         if (immediate && (system || !approvable(actor,members))) throw SafeFailure.forbidden();
         var request = requests.submit(actor,primary(members),text,null,members,system);
         record(actor,request.candidate(),AuditAction.REQUEST,request.id(),text,"설정 묶음 신청 "+members.size()+"건",null);
-        if (!system && !immediate) return new Submitted(request.id(),null);
+        if (!system && !immediate) return new Submitted(request.id(),null,true);
         var result=decide(actor,request,system ? Decision.SYSTEM : Decision.APPROVE,text);
-        return new Submitted(request.id(),result.deployment());
+        return new Submitted(request.id(),result.deployment(),false);
     }
 
     private Candidate primary(List<Candidate> members) {

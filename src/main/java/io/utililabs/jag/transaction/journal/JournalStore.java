@@ -15,11 +15,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 public final class JournalStore {
     private static final String ROOT = """
             INSERT INTO transaction_trace
-              (tx_id, correlation_id, tid, id_source, auto_generated, gid, gid_source, eid, info1, info2, info3, info4, info5, environment,
+              (tx_id, correlation_id, tid, id_source, auto_generated, gid, eid, info1, info2, info3, info4, info5, environment,
                node_id, boot_id, generation, snapshot_id, trigger_type, client_id, source_id, src_channel_key, src_channel_id,
                adapter_id, tgt_channel_key, tgt_channel_id, api_id, api_version_id, api_code, api_name,
                method, processing_mode, transfer_type, log_mode_at_capture, received_at, state, request_bytes, response_bytes)
-            VALUES (:tx, :correlation, :correlation, 'INTERNAL', true, :flowId, :flowSource, :eid, :info1, :info2, :info3, :info4, :info5, :env,
+            VALUES (:tx, :correlation, :correlation, 'INTERNAL', true, :flowId, :eid, :info1, :info2, :info3, :info4, :info5, :env,
                     :node, :boot, :generation, :snapshot, 'REQUEST', :client, :src, :srcKey, :srcId,
                     :tgt, :tgtKey, :tgtId, :api, :version, :code, :name, :method,
                     'SYNC', :transfer, 'OFF', :received, 'PROCESSING', 0, 0)
@@ -174,7 +174,6 @@ public final class JournalStore {
         var route = receipt.route();
         var row = new MapSqlParameterSource().addValue("tx", receipt.txId()).addValue("correlation", receipt.correlation())
                 .addValue("flowId", receipt.flow()==null ? null : receipt.flow().value())
-                .addValue("flowSource", receipt.flow()==null ? null : receipt.flow().source().name())
                 .addValue("eid", receipt.info()==null ? null : receipt.info().eid())
                 .addValue("info1", receipt.info()==null ? null : receipt.info().info1())
                 .addValue("info2", receipt.info()==null ? null : receipt.info().info2())

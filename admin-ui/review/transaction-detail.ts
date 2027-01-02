@@ -28,7 +28,6 @@ function basics(r: Row, name: string, more: readonly DetailField[]): DetailSecti
       ['처리 결과', {status: resultLabel(state.join(' / '))}],
       ['외부 거래 ID(EID)', sampleFlow(id).eid || '미기록'],
       ['GID', sampleFlow(id).gid],
-      ['GID 출처', sampleFlow(id).gidSource],
       ['거래 코드', trade],
       ['거래 이름', name],
       ['요청시간', `${date} ${req}`],

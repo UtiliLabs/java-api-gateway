@@ -307,7 +307,6 @@ export class CatalogPage extends React.Component<Props, State> {
             initialDownload={s.workbookKind}
             canEdit={canWrite}
             canCreate={canCreate}
-            appliesOnSave={!!this.props.port.exportList}
             canImport={canImport}
             canExport={canExport}
             onGuard={this.props.onGuard}

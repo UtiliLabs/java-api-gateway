@@ -42,8 +42,6 @@ interface Props {
   canEdit: boolean;
   /** 대상별 수정만 위임받은 사용자는 신규 등록 양식을 숨긴다. */
   canCreate?: boolean;
-  /** 별도 승인이 없는 메뉴에서는 저장 직후 적용 요청이 생성된다. */
-  appliesOnSave?: boolean;
   canImport: boolean;
   canExport: boolean;
   onGuard: (dirty: boolean, saving: boolean) => void;
@@ -215,7 +213,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
       );
     const next =
       r.reason === 'CONFLICT'
-        ? ' [설정 전체 내려받기]로 최신 설정을 다시 받아 고친 뒤 올리세요.'
+        ? (this.props.route==='service-controls'?' 편집 저장 자료를 다시 받아 고친 뒤 올리세요.':' [설정 전체 내려받기]로 최신 설정을 다시 받아 고친 뒤 올리세요.')
         : r.reason === 'VALIDATION'
           ? ' 파일을 고쳐 다시 올리세요.'
           : r.reason === 'SAVE'
@@ -324,7 +322,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
                 title={p.port.editUnavailable(p.route) || (!p.ids.length && !s.layout?.editScope ? '목록 검색 결과가 없습니다.' : undefined)}
                 onClick={() => void this.download('EDIT')}
               >
-                설정 전체 내려받기 ({s.layout?.editScope || (p.query ? '수정 가능한 검색 결과 전체' : p.ids.length.toLocaleString() + '건')})
+                {p.route==='service-controls'?'편집 저장 자료':'설정 전체'} 내려받기 ({p.route==='service-controls'?'검색된 편집 저장 건':s.layout?.editScope || (p.query ? '수정 가능한 검색 결과 전체' : p.ids.length.toLocaleString() + '건')})
               </button>}
               {this.permitted('NEW') && (
                 <button disabled={locked || !p.port.available} onClick={() => void this.download('NEW')}>
@@ -406,7 +404,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
             <Section title={`${step(3)}. 검증 결과`}>
               <DetailFields
                 fields={[
-                  ['양식 종류', v.kind === 'NEW' ? '신규 등록 양식' : '설정 전체(수정) 양식'],
+                  ['양식 종류', v.kind === 'NEW' ? '신규 등록 양식' : p.route==='service-controls'?'편집 저장 자료(수정) 양식':'설정 전체(수정) 양식'],
                   ['적용 환경', v.environment],
                   ['신규', `${v.summary.create}건`],
                   ['수정', `${v.summary.update}건`],
@@ -477,7 +475,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
                   {v.approval && v.canApprove && <label className="wide">
                     <input type="checkbox" checked={s.immediate} disabled={locked}
                       onChange={e => this.setState({immediate:e.target.checked})} /> 신청과 동시에 승인
-                    <small className="fine">승인 후 설정 적용 관리에서 별도로 적용합니다.</small>
+                    <small className="fine">적용 권한과 대상에 따라 자동으로 적용을 요청합니다.</small>
                   </label>}
                 </div>
               )}
@@ -511,7 +509,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
         {s.confirm && v && (
           <ConfirmDialog
             title="엑셀 변경 저장 확인"
-            message={`신규 ${v.summary.create}건 · 수정 ${v.summary.update}건을 한 번에 변경으로 저장합니다. 하나라도 실패하면 전체를 저장하지 않습니다. ${s.immediate ? '신청과 동시에 승인합니다. 운영 적용은 별도입니다.' : p.appliesOnSave ? '저장과 함께 운영 반영을 요청합니다.' : '운영 반영은 승인·적용 후입니다.'}`}
+            message={`신규 ${v.summary.create}건 · 수정 ${v.summary.update}건을 한 번에 변경으로 저장합니다. 하나라도 실패하면 전체를 저장하지 않습니다. ${p.route==='service-controls' ? '편집 자료만 저장합니다. 예약은 상세에서 진행하세요.' : v.approval && !s.immediate ? '승인을 신청합니다.' : (s.immediate ? '즉시 승인합니다. ' : '')+'적용 권한과 대상에 따라 자동으로 적용을 요청합니다.'}`}
             confirmLabel="저장"
             onCancel={() => this.setState({confirm: false})}
             onConfirm={() => void this.save()}

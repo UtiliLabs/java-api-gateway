@@ -68,6 +68,19 @@ class ControlTargetCatalogTest {
     }
 
     @Test
+    void choicesIntersectEditAndViewBeforeLimiting() {
+        var all=new ObjectAccess(true,Set.of());
+        var catalog=catalog();
+        assertEquals(List.of("TRX-01"),catalog.choices(Kind.API,all,"trx",2).stream()
+                .map(choice->choice.code()).toList());
+        assertTrue(catalog.choices(Kind.API,all,"trx-02",1).isEmpty());
+        assertTrue(catalog.choices(Kind.API,restricted,"",1).isEmpty());
+        assertTrue(catalog.choices(Kind.SRC,restricted,"",1).isEmpty());
+        assertEquals(endpoint,catalog.choices(Kind.ENDPOINT,restricted,endpoint.toString(),1)
+                .getFirst().reference().endpoint());
+    }
+
+    @Test
     void onlyVisibleTradesAndSelectedEndpoint() {
         var selection=new ControlTargets(Kind.ENDPOINT,List.<Reference>of(new Reference(adapter,"out",endpoint)));
         var impact=catalog().inspect(selection,restricted);

@@ -8,6 +8,8 @@ import {transactionColumns, transactionDisplay} from '../../../features/history-
 import {DeploymentEvidence} from '../../../features/deployment-history/model/deployment-display';
 import {OAuthPolicyPage,ScopePage,ClientPage} from '../../../features/configuration-management';
 import {codeOf} from '../../../shared/codes/built-in-codes';
+import {MaintenanceForm} from '../../../features/traffic-control/components/MaintenanceForm';
+import {MaintenancePage} from '../../../features/traffic-control/components/MaintenancePage';
 import {InstanceSettingsPage} from '../../../features/deployment-history/components/InstanceSettingsPage';
 import {DeploymentHistoryPage} from '../../../features/deployment-history/components/DeploymentHistoryPage';
 import {DeploymentDetail} from '../../../features/deployment-history/components/DeploymentDetail';
@@ -108,6 +110,15 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
     return <OAuthPolicyPage key={d.row?.[0]??'create'} id={d.row?.[0]} port={port.policies}
       kind={codeOf('AUTH_POLICY_TYPE',d.row?.[2]??'')==='AUTH_SERVER'?'AUTH_SERVER':'ACCESS_POLICY'}
       guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
+  if (d?.mode==='create' && screen.id==='service-controls' && port.maintenance) {
+    return <MaintenanceForm port={port.maintenance} guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
+  if (d?.mode==='detail' && d.row && screen.id==='service-controls' && port.maintenance &&
+      codeOf('CONTROL_TYPE',d.row[2])==='MAINTENANCE') {
+    return <MaintenancePage key={d.row[0]} row={d.row} port={port.maintenance} guard={props.onGuard} leave={props.requestLeave}
       close={message=>{close();if(message) update({message});void load();}}/>;
   }
   if (d?.row && screen.id==='instances' && port.instanceSettings) {

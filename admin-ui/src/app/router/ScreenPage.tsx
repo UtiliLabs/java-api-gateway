@@ -98,6 +98,7 @@ export class ScreenPage extends React.Component<Props, State> {
         || (this.props.screen.id === 'clients' && this.props.port.clients)
         || (this.props.screen.id === 'scopes' && this.props.port.scopes)
         || (this.props.screen.id === 'auth-policies' && this.props.port.policies)
+        || (this.props.screen.id === 'service-controls' && this.props.port.maintenance)
         || (this.props.screen.id === 'instances' && this.props.port.instanceSettings)
         || (this.props.screen.id === 'adapters' && this.props.port.adapters)
         || (this.props.screen.id === 'config-transfer' && this.props.port.transfer)
@@ -333,7 +334,6 @@ export class ScreenPage extends React.Component<Props, State> {
             port={workbook}
             query={this.remote?.appliedQuery}
             canCreate={this.props.permissions?.can(screen.id,'edit')}
-            appliesOnSave={!!this.remote && ['adapters','auth-policies','scopes','clients'].includes(screen.id)}
             initialFile={this.state.excelFile}
             initialDownload={this.state.workbookKind}
             canEdit={this.can('edit')}

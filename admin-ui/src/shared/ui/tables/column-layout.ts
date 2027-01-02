@@ -72,3 +72,8 @@ export function columnStyle(item?:ColumnChoice):import('react').CSSProperties {
   const textAlign=item?.align==='C'?'center':item?.align==='L'?'left':item?.align==='R'?'right':undefined;
   return {textAlign,width,minWidth:width,maxWidth:width};
 }
+
+/** 열 너비만 머리글에 공유한다. 개인·메뉴의 내용 맞춤은 본문에만 적용한다. */
+export function headingStyle({width,minWidth,maxWidth}:import('react').CSSProperties):import('react').CSSProperties {
+  return {width,minWidth,maxWidth};
+}

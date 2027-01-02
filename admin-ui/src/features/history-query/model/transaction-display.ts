@@ -28,7 +28,6 @@ export const transactionColumns = [
   '실행 계기',
   '실행 주체',
   '외부 거래 ID(EID)',
-  'GID 출처',
   ...transactionInfoColumns,
   'GID'
 ];
@@ -40,7 +39,7 @@ export const transactionIdentity = transactionColumns.indexOf('거래 ID');
  * 찾았는지를 목록에서 바로 읽기 위해서다(04 U66). 검색 조건의 모든 항목(거래 이름·거래 코드·SRC Endpoint 포함)은 [컬럼 설정]에서 켤 수 있는 열과 1:1로 짝을 이룬다
  * (검색할 수 있는데 볼 수 없는 값을 두지 않는다).
  */
-export const transactionListHidden = ['응답시간', '인스턴스 ID', '거래 코드', '거래 구분', 'Client ID', '실행 계기', '실행 주체',  '외부 거래 ID(EID)', 'GID', 'GID 출처', ...transactionInfoColumns] as const;
+export const transactionListHidden = ['응답시간', '인스턴스 ID', '거래 코드', '거래 구분', 'Client ID', '실행 계기', '실행 주체',  '외부 거래 ID(EID)', 'GID', ...transactionInfoColumns] as const;
 /**
  * 원본 7열 표본을 보존한다. 현재 거래 설정으로 과거 실제 노드/송신 통신 설정을 추정하지 않는다.
  * SRC·TGT 통신 설정은 거래 처리 때 기록한 '통신 설정 ID · 당시 설정명'이다(04 U79: 실제 대상 서버·설정 버전은 상세에서 본다).
@@ -70,7 +69,6 @@ export function transactionDisplay(r: Row, c: HistoryContext | null): Row {
     meta?.trigger || '미확인',
     meta?.actor || '미확인',
     meta?.eid || '미기록',
-    meta?.gidSource || '미기록',
     ...transactionInfoColumns.map((_, index) => meta?.info?.[index] ?? '—'),
     meta?.gid || '미기록'
   ];

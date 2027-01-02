@@ -29,6 +29,8 @@ record MaintenanceDraft(ControlTargets selection,LocalDateTime start,LocalDateTi
         var edit=actor.scope("service-controls:view").intersect(actor.scope("service-controls:edit"));
         if (!edit.present()) throw SafeFailure.forbidden();
         var codes=base.part(CodeBook.class);
+        if (!codes.codes("CONTROL_TARGET").contains(selection.kind().name()))
+            throw SafeFailure.invalid("targets","활성 통제 대상 유형을 선택하세요.");
         if (zone==null || !codes.codes("TIME_ZONE").contains(zone))
             throw SafeFailure.invalid("zone","사용 가능한 시간대를 선택하세요.");
         var period=MaintenanceWindow.planned(start,end,codes.name("TIME_ZONE",zone),now);

@@ -26,7 +26,6 @@ const definitions: Record<HistoryScreen, readonly Omit<SearchField, 'column'>[]>
     {label: '거래 ID', kind: 'text', match: 'prefix'},
     {label: '외부 거래 ID(EID)', kind: 'text', match: 'exact'},
     {label: 'GID', kind: 'text', match: 'exact', placeholder: 'GID 전체 입력'},
-    {label: 'GID 출처', kind: 'text', match: 'exact'},
     ...transactionInfoColumns.map(label => ({label, kind: 'text' as const, match: 'exact' as const})),
     {label: '인스턴스 ID', kind: 'reference'},
     {label: '거래 코드', kind: 'text'},

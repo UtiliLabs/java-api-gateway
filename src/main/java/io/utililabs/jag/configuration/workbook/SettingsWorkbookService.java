@@ -95,7 +95,7 @@ public final class SettingsWorkbookService {
     public record Review(String validationId,String kind,String environment,List<WorkbookRows.Issue> issues,
                          List<WorkbookRows.Change> changes,boolean approval,boolean canApprove) {}
     /** 저장 완료는 노드 반영과 구분한다. */
-    public record Saved(List<String> candidateIds, UUID deployment,UUID approval) {}
+    public record Saved(List<String> candidateIds, UUID deployment,UUID approval,boolean pendingApproval) {}
     private record Prepared(Review review,List<ConfigurationBatch.Input> inputs,ConfigurationBatch.Evidence evidence) {}
     private record Generated(ObjectActions scope,CatalogExport.File file) {}
 
@@ -195,13 +195,14 @@ public final class SettingsWorkbookService {
             if (!environment.equals(actor.environment())) throw SafeFailure.forbidden();
             WorkbookRows rows = template==null ? new CatalogRows(form,code,actor,reader) :
                     new RelatedRows(related,template.forWorkbook(actor),actor,reader);
-            boolean approval = template!=null && template.type().approval();
+            boolean approval = false;
             boolean canApprove = false;
             ConfigurationBatch.Evidence evidence = null;
             if (rows.issues.isEmpty()) {
                 try {
                     var preview = batch.preview(actor,rows.inputs);
                     rows.verifyRevisions(preview);
+                    approval = preview.items().stream().anyMatch(row->row.check().decisionRequired());
                     if (rows instanceof RelatedRows data) data.compare(preview,approval ? Map.of() : batch.impacts(actor,preview));
                     canApprove = approval && preview.canApprove();
                     if (rows.issues.isEmpty()) evidence = new ConfigurationBatch.Evidence(preview.generation(),
@@ -250,7 +251,7 @@ public final class SettingsWorkbookService {
         var reason = upload.reason()==null ? "" : upload.reason().strip();
         if (reason.isBlank() || reason.length()>500 || reason.chars().anyMatch(Character::isISOControl))
             throw SafeFailure.invalid("reason","사유를 제어 문자 없이 1~500자로 입력하세요.");
-        if (drafts.containsKey(menu)) return new Saved(draft(menu,upload,reason).ids(),null,null);
+        if (drafts.containsKey(menu)) return new Saved(draft(menu,upload,reason).ids(),null,null,false);
         var prepared = review(menu,upload);
         if (!prepared.review().issues().isEmpty() || prepared.evidence()==null || !prepared.review().validationId().equals(upload.validationId()))
             throw SafeFailure.conflict("EXCEL.STALE","파일이나 설정이 변경되었습니다. 다시 검증하세요.");
@@ -259,7 +260,7 @@ public final class SettingsWorkbookService {
             var ids = result.saved().stream().map(value -> value.code()).toList();
             audit.record(actor,AuditEntry.of(AuditAction.IMPORT,menu,null,menu).reason(reason)
                     .linked(result.approval(),null,result.deployment()).summary("설정 양식 "+ids.size()+"개 저장"));
-            return new Saved(ids,result.deployment(),result.approval());
+            return new Saved(ids,result.deployment(),result.approval(),result.pendingApproval());
         });
     }
 }

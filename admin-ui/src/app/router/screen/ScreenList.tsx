@@ -161,7 +161,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
                   className={a.danger ? 'danger' : 'primary'}
                   disabled={!!a.disabledReason}
                   title={a.disabledReason || undefined}
-                  onClick={a.run}
+                  onClick={a.maintenance && port.maintenance ? ()=>open({mode:'create',row:null}) : a.run}
                 >
                   ＋ {a.label}
                 </button>
@@ -179,8 +179,8 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
             workbook && can('edit')
               ? [
                   ...(can('export') ? [{
-                    label: '설정 전체',
-                    help: '상세 설정·하위 설정(1:N) 전체 · 고쳐서 [엑셀 업로드]',
+                    label: screen.id==='service-controls' ? '편집 저장 자료' : '설정 전체',
+                    help: screen.id==='service-controls' ? '점검 편집용 · 예약 및 긴급 차단 제외' : '상세 설정·하위 설정(1:N) 전체 · 고쳐서 [엑셀 업로드]',
                     disabledReason: workbook.available ? workbook.editUnavailable(screen.id) || undefined : excelUnavailableReason,
                     onSelect: (rows: readonly Row[]) => openWorkbook({workbookKind: 'EDIT', excelFile: null, workbookIds: rows.map(r => r[0])})
                   }] : []),
@@ -221,7 +221,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
             {column: 7, label: '사용 상태', kind: 'select', codeGroup: 'USE_STATE'},
             {column: 8, label: '진행 단계', kind: 'select', codeGroup: 'CANDIDATE_STAGE'}]
             : historyFields || (deployment ? deploymentSearchFields : screen.filters)}
-          addedHidden={trade ? {'외부 거래 ID(EID)':4,GID:4,'GID 출처':3,...Object.fromEntries(transactionInfoColumns.map(c=>[c,3]))} : undefined}
+          addedHidden={trade ? {'외부 거래 ID(EID)':4,GID:4,...Object.fromEntries(transactionInfoColumns.map(c=>[c,3]))} : undefined}
           defaultHidden={layout.hidden}
           unsortableColumns={screen.id === 'admin-accounts' ? ['직원명'] : undefined}
           columns={displayColumns}

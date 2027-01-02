@@ -26,7 +26,7 @@ final class MaintenanceSchedule {
     }
 
     /** 확인 화면에만 제공한다. 사유·응답 본문을 진단 로그에 남기지 않는다. */
-    record Detail(Status status,ControlResponse response,String reason) {
+    record Detail(Status status,ControlResponse response,String reason,boolean cancellable,boolean editable) {
         @Override public String toString() { return "점검 예약 상세"; }
     }
 
@@ -41,7 +41,13 @@ final class MaintenanceSchedule {
                 .param("state",status.state()).query((rs,_)->{
                     var response=new ControlResponse(ControlResponse.Mode.valueOf(JdbcRows.required(rs,1,String.class)),
                             JdbcRows.value(rs,2,Integer.class),rs.getString(3),rs.getString(4),rs.getString(5));
-                    return new Detail(status,response,JdbcRows.required(rs,6,String.class));
+                    var access=actor.scope("service-controls:operate");
+                    var targets=status.selection().targets();
+                    boolean allowed=targets.isEmpty()?access.allows(null):targets.stream().allMatch(t->access.allows(t.object()));
+                    var edit=actor.scope("service-controls:edit");
+                    boolean editable=targets.isEmpty()?edit.allows(null):targets.stream().allMatch(t->edit.allows(t.object()));
+                    return new Detail(status,response,JdbcRows.required(rs,6,String.class),
+                            allowed && status.pending(),editable && status.pending());
                 });
         return JdbcRows.required(JdbcRows.optional(data),SafeFailure::conflict);
     }

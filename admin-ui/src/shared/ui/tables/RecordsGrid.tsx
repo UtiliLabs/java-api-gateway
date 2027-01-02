@@ -1,4 +1,4 @@
-import {columnStyle,tableList,choices,visibleIndices} from './column-layout';
+import {headingStyle,columnStyle,tableList,choices,visibleIndices} from './column-layout';
 import {CodeBookContext, codeLabel} from '../../codes/code-book';
 import {displayTimestamp} from '../timestamp-display';
 import {compactChannelRefs} from '../../config/adapter-channels';
@@ -115,12 +115,12 @@ export function RecordsGrid({props, state, update, shown, columns, identity, pic
             )}
             {indices.map(i =>
               props.unsortableColumns?.includes(columns[i]) ? (
-                <th key={i} data-field={columns[i]} style={styles[i]} className={align(i)} title="정렬할 수 없는 항목입니다.">
-                  <span style={{textAlign:styles[i].textAlign}} className="th-label">{headingLabel(columns[i])}</span>
+                <th key={i} data-field={columns[i]} style={headingStyle(styles[i])} title="정렬할 수 없는 항목입니다.">
+                  <span className="th-label">{headingLabel(columns[i])}</span>
                 </th>
               ) : (
-                <th key={i} data-field={columns[i]} style={styles[i]} className={align(i)} aria-sort={state.sort === i ? (state.asc ? 'ascending' : 'descending') : undefined}>
-                  <button style={{textAlign:styles[i].textAlign}}
+                <th key={i} data-field={columns[i]} style={headingStyle(styles[i])} aria-sort={state.sort === i ? (state.asc ? 'ascending' : 'descending') : undefined}>
+                  <button
                     onClick={() => update(s => ({sort: i, asc: s.sort === i ? !s.asc : true, page: 1}))}
                   >
                     {headingLabel(columns[i])}

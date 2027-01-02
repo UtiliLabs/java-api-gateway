@@ -19,6 +19,22 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** PostgreSQL 실행 역할로 거래·시도·집계의 동시 확정과 재전달을 확인한다. */
 class JournalStoreTest {
+    /** 기존 저널의 부가 속성은 복원 대상에서 제외하고 다음 기록에는 식별값만 남긴다. */
+    @Test
+    void journalKeepsOnlyFlowValue() {
+        var json=tools.jackson.databind.json.JsonMapper.shared();
+        var flow=requireNonNull(json.readValue("""
+                {"value":"EXT-23","source":"SRC_HEADER"}
+                """,io.utililabs.jag.transaction.FlowId.class));
+        assertEquals("EXT-23",flow.value());
+        var retained=flow.inherited();
+        assertEquals(retained,io.utililabs.jag.transaction.FlowId.start(retained,null,"unused"));
+        assertTrue(retained.retained());
+        assertEquals(json.readTree("""
+                {"value":"EXT-23"}
+                """),json.readTree(json.writeValueAsBytes(retained)));
+    }
+
     @Test
     void redeliveryAndMissingDispatch() throws SQLException {
         try (var pg = new PostgresInstallation()) {
@@ -44,8 +60,7 @@ class JournalStoreTest {
             var now = Instant.now();
             var receipt = new DispatchLedger.Receipt(UUID.randomUUID(), "20261213002955123-JAG-01-00001",
                     now, "GET", "TEST", snapshot, generation, route)
-                    .withFlow(new io.utililabs.jag.transaction.FlowId("G".repeat(100),
-                            io.utililabs.jag.transaction.FlowId.Source.SRC_HEADER),
+                    .withFlow(new io.utililabs.jag.transaction.FlowId("G".repeat(100)),
                             new io.utililabs.jag.transaction.TraceInfo("E".repeat(100),"한".repeat(100),null,null,null,null));
             var other = new DispatchLedger.Receipt(UUID.randomUUID(), "it2", now, "GET", "TEST", snapshot, generation, null);
             var attempt = new DispatchLedger.Attempt(UUID.randomUUID(), 1, UUID.randomUUID(), now);

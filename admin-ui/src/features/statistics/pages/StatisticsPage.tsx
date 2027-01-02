@@ -7,7 +7,7 @@ import {SearchConditions} from '../../../shared/ui/search/SearchConditions';
 import type {SearchField, SearchSlot} from '../../../shared/ui/search/search-conditions';
 import {limits, anchorDay, defaultRange, presetOf, presetRange, statPresets, groupLabels, periodLabels, usageProblem, rangeProblem, type StatGroup, type StatisticsPort, type StatOptions, type StatPeriod, type StatRow, type UsageQuery, type UsageResult} from '../model/statistics';
 import {ReportColumns,reportColumns} from '../../../shared/ui/tables/ReportColumns';
-import {columnStyle} from '../../../shared/ui/tables/column-layout';
+import {headingStyle,columnStyle} from '../../../shared/ui/tables/column-layout';
 import {metrics,orderedRows,statList} from '../model/stat-columns';
 import {n} from '../model/stat-format';
 import {StatisticsSummary} from '../components/StatisticsSummary';
@@ -394,8 +394,7 @@ export class StatisticsPage extends React.Component<Props, State> {
                 <table className="detail-table stat-table">
                   <thead>
                     <tr>
-                      {visible.map(({metric,style})=><th key={metric.label} style={style} title={metric.hint}
-                        className={metric===metrics[0]?'':'col-num'}>{metric===metrics[0]?groupLabels[q.group]:metric.label}</th>)}
+                      {visible.map(({metric,style})=><th key={metric.label} style={headingStyle(style)} title={metric.hint}>{metric===metrics[0]?groupLabels[q.group]:metric.label}</th>)}
                       {narrowable(q.group) && <th className="col-center" title="이 행만 남기고 다른 기준으로 나눠 봅니다">좁혀 보기</th>}
                     </tr>
                   </thead>

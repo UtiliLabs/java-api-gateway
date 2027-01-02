@@ -1,10 +1,9 @@
 /** 조회 시점·기록 시각은 서버 계약의 값이다. 검토 데이터는 대역에서만 제공한다. */
 export type HistoryScreen = 'auth-history' | 'transaction-logs' | 'admin-audit';
 export interface TransactionHistoryMetadata {
-  /** 실행 당시의 GID와 출처다. 과거 누락값은 거래 ID로 대체하지 않는다. */
+  /** 실행 당시의 GID 값이다. 과거 누락값은 거래 ID로 대체하지 않는다. */
   gid?: string;
   eid?: string;
-  gidSource?: string;
   /** 권한과 마스킹 적용 후의 선택 정보만 받는다. */
   info?: readonly (string | null)[];
   nodeId: string;

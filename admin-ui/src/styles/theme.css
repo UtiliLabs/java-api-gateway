@@ -1900,7 +1900,7 @@ input[aria-invalid='true'] {
   --tx-opt-f: 0px;
   width: 100%;
   min-width: calc(34ch + 16px + 1102px + var(--tx-opt-a) + var(--tx-opt-b) + var(--tx-opt-c) + var(--tx-opt-d) + var(--tx-opt-e) + var(--tx-opt-f)
-    + var(--tx-eid, 0px) + var(--tx-gid, 0px) + var(--tx-source, 0px)
+    + var(--tx-eid, 0px) + var(--tx-gid, 0px)
     + var(--tx-info1, 0px) + var(--tx-info2, 0px) + var(--tx-info3, 0px) + var(--tx-info4, 0px) + var(--tx-info5, 0px));
   table-layout: fixed;
   border-collapse: separate;
@@ -1932,6 +1932,8 @@ input[aria-invalid='true'] {
 }
 .transaction-table [data-field='처리시간'] {
   width: 73px;
+}
+.transaction-table td[data-field='처리시간'] {
   text-align: right;
 }
 /* JAG 거래 ID는 고정 30자다. 머리글과 본문은 같은 중심선에 맞춘다. */
@@ -2022,8 +2024,6 @@ input[aria-invalid='true'] {
 /* GID는 기본 32자와 UUID 전체를 표시한다. 긴 외부 ID와 INFO는 공통 셀의 전체 값 도움말을 쓴다. */
 .transaction-table table:has(th[data-field='GID']) { --tx-gid: 312px; }
 .transaction-table [data-field='GID'] { width: var(--tx-gid); }
-.transaction-table table:has(th[data-field='GID 출처']) { --tx-source: 110px; }
-.transaction-table [data-field='GID 출처'] { width: var(--tx-source); }
 .transaction-table [data-field^='INFO'] { width: 150px; }
 .transaction-table table:has(th[data-field='INFO1']) { --tx-info1: 150px; }
 .transaction-table table:has(th[data-field='INFO2']) { --tx-info2: 150px; }
@@ -3128,12 +3128,10 @@ select.search-preset {
 }
 
 /* 목록 컬럼 정렬(공통 column-align.ts): 숫자 오른쪽·고정폭, 일시·상태·구분 가운데, 문자열 왼쪽. */
-th.col-num,
 td.col-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-th.col-center,
 td.col-center {
   text-align: center;
 }
@@ -3619,14 +3617,11 @@ button.danger:disabled {
   content: ')';
 }
 
-/* 머리글 버튼이 블록으로 늘어나는 표(거래 내역 등)에서도 머리글 정렬이 값 정렬과 같게 한다. */
-th.col-center button,
-th.col-center .th-label {
+/* 정렬 가능한 열과 일반 열의 머리글은 같은 중심선을 쓴다. 행 제목과 그룹 구분은 제외한다. */
+thead th,
+thead th button,
+thead th .th-label {
   text-align: center;
-}
-th.col-num button,
-th.col-num .th-label {
-  text-align: right;
 }
 
 /* 화면 도움말(04 U49): 상단 [도움말] 버튼과 오른쪽 패널. 본문을 가리지 않게 오른쪽에서 열고 Esc·바깥 클릭으로 닫는다. */
@@ -3906,7 +3901,7 @@ th.col-num .th-label {
 .perm-matrix .perm-cell:disabled { cursor: default; opacity: 1; }
 .perm-matrix span.perm-cell { display: inline-flex; align-items: center; justify-content: center; cursor: default; }
 .perm-matrix .perm-no { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #fdecec; color: #b4232c; font-size: 12px; font-weight: 700; }
-/* 거래 로그 표: 머리글 정렬 버튼이 글자 폭으로 줄어들지 않게 칸 전체를 쓰고, 칸의 정렬(가운데·오른쪽)을 그대로 따른다. */
+/* 거래 로그의 정렬 버튼은 칸 전체를 사용하고 머리글 정렬을 따른다. */
 .transaction-table th button { width: 100%; text-align: inherit; }
 
 /* ── API 사용 통계(04 U55): 브랜드 변수만 쓴다. 성공=--good, 실패=--danger ── */
@@ -6035,16 +6030,17 @@ dl.details > div.wide {
   font-size: var(--fs-body);
 }
 .detail-table-box .detail-table :is(th, td),
-.detail-table-box .detail-table :is(th, td).col-center {
+.detail-table-box .detail-table td.col-center {
   padding: 10px 16px;
   text-align: left;
   vertical-align: middle;
 }
-.detail-table-box .detail-table :is(th, td).col-num {
+.detail-table-box .detail-table td.col-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 .detail-table-box .detail-table thead th {
+  text-align: center;
   font-size: var(--fs-label);
   font-weight: 700;
   color: var(--detail-label-ink);

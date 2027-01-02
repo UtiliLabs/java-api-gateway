@@ -25,7 +25,7 @@ export interface ScreenProps {
   /** 목록 '＋ 신규 등록'(전용 입력 화면이 있는 설정 메뉴). */
   onCreate?: () => void;
   /** 유형별 등록 버튼(예: 점검 등록·긴급 차단, 내보내기·가져오기). 있으면 '＋ 신규 등록' 대신 표시한다. */
-  createActions?: readonly {label: string; danger?: boolean; disabledReason?: string; run: () => void}[];
+  createActions?: readonly {label: string; danger?: boolean; maintenance?: boolean; disabledReason?: string; run: () => void}[];
   /** 로그인 세션 실효 권한(04 U52). 없으면 버튼을 제한하지 않는다(서버가 최종 판단). */
   permissions?: Permissions;
   /** 로그인 ID(본인 신청 승인 금지 판정). */

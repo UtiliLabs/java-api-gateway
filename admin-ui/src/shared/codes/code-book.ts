@@ -54,6 +54,7 @@ export const codeGroups = {
   VIRTUAL_USE: {label: 'Client 가상 응답 이용', protected: true},
   AUDIENCE: {label: 'Audience', protected: false},
   CONTROL_TYPE: {label: '통제 유형', protected: true},
+  CONTROL_TARGET: {label: '서비스 통제 대상 유형', protected: true},
   CONTROL_STATE: {label: '통제 상태', protected: true},
   CONTROL_RESPONSE: {label: '통제 응답 방식', protected: true},
   TIME_ZONE: {label: '시간대', protected: false},

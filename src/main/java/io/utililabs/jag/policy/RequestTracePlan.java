@@ -58,8 +58,8 @@ public final class RequestTracePlan {
             var value=step.reader().read(input);
             if (value==null || value.isBlank() || value.codePointCount(0,value.length())>step.limit()) continue;
             if (field==TraceBinding.Field.GID) {
-                if (fallback.source()==FlowId.Source.INHERITED || !FlowId.valid(value)) continue;
-                gid=new FlowId(value,step.header()?FlowId.Source.SRC_HEADER:FlowId.Source.SRC_BODY);
+                if (fallback.retained() || !FlowId.valid(value)) continue;
+                gid=new FlowId(value);
             } else if (field==TraceBinding.Field.EID) {
                 if (!FlowId.valid(value)) continue;
             } else if (step.binding().storage()==TraceBinding.Storage.MASKED) {

@@ -21,6 +21,7 @@ export function ReferencePicker({
   disabled,
   required,
   invalid,
+  onSearch,
   onChange
 }: {
   label: string;
@@ -33,10 +34,13 @@ export function ReferencePicker({
   disabled?: boolean;
   required?: boolean;
   invalid?: boolean;
+  /** 원격 후보 조회 시 입력한 조건을 전달한다. */
+  onSearch?: (text:string)=>void;
   onChange: (value: string) => void;
 }) {
   const picked = multiple ? (value ? value.split(', ').filter(Boolean) : []) : value ? [value] : [];
   const [query, setQuery] = React.useState('');
+  React.useEffect(()=>{onSearch?.(query.trim());},[query,onSearch]);
   const [open, setOpen] = React.useState(false);
   const [active, setActive] = React.useState(0);
   const listId = React.useId();

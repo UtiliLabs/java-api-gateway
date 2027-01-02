@@ -5,6 +5,7 @@ import {roleGroupApi} from '../features/admin-accounts/api/role-group-api';
 import {transferApi, transferList} from '../features/transfer';
 import {adapterApi, adapterList} from '../features/adapters';
 import {screens} from './router/catalog';
+import {controlList,maintenanceApi} from '../features/traffic-control/api/maintenance-api';
 import {instanceSettingsApi,instanceList} from '../features/deployment-history/api/instance-settings-api';
 import {pendingDeploymentApi,pendingList} from '../features/deployment-history/api/pending-deployment-api';
 import {deploymentHistoryApi,deploymentList} from '../features/deployment-history/api/deployment-history-api';
@@ -103,15 +104,18 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     clients:clientApi(http),
     scopes:scopeApi(http),
     policies:policyApi(http),
+    maintenance:maintenanceApi(http),
     instanceSettings:instanceSettingsApi(http),
     pendingDeployment:pendingDeploymentApi(http,pending),
     deployments: deploymentHistoryApi(http,()=>environment),
     trades: tradeCandidateApi(http),
     approvals: tradeApprovalApi(http),
     excel: listReportApi(http,{
+      'service-controls':controlList,
       clients:clientList,scopes:scopeList,'auth-policies':policyList,instances:instanceList,'deployment-history':deploymentList,adapters:adapterList,apis:tradeList,'api-requests':approvalList(true),
       'admin-accounts':accountList,'role-groups':groups.source,'admin-audit':audit.source}),
     pages: createPagePort(http, {
+      'service-controls':controlList,
       clients:clientList,scopes:scopeList,'auth-policies':policyList,instances:instanceList,'sync-management':pending,'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
       'admin-accounts': accountList, 'role-groups': groups.source, 'admin-audit': audit.source
     }),
@@ -131,7 +135,7 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     },
     menus: menuApi(http, allowed),
     catalog: catalogApi(http, allowed),
-    workbook: settingsWorkbookApi(http,{clients:clientList.fields,scopes:scopeList.fields,'auth-policies':policyList.fields,adapters:adapterList.fields,apis:tradeList.fields,
+    workbook: settingsWorkbookApi(http,{'service-controls':controlList.fields,clients:clientList.fields,scopes:scopeList.fields,'auth-policies':policyList.fields,adapters:adapterList.fields,apis:tradeList.fields,
       'common-codes':catalogFields,'common-messages':catalogFields}),
     account: {
       ...self,

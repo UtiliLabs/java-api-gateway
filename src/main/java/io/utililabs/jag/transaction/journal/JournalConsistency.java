@@ -22,14 +22,13 @@ final class JournalConsistency {
     // 최초 수신과 다른 구성·경로가 같은 거래 ID로 마감되는 것을 막는다.
     static final String RECEIPT_MATCH = """
                  AND gid IS NOT DISTINCT FROM CAST(:flowId AS varchar)
-                 AND gid_source IS NOT DISTINCT FROM CAST(:flowSource AS varchar)
                  AND eid IS NOT DISTINCT FROM CAST(:eid AS varchar)
                  AND info1 IS NOT DISTINCT FROM CAST(:info1 AS varchar)
                  AND info2 IS NOT DISTINCT FROM CAST(:info2 AS varchar)
                  AND info3 IS NOT DISTINCT FROM CAST(:info3 AS varchar)
                  AND info4 IS NOT DISTINCT FROM CAST(:info4 AS varchar)
                  AND info5 IS NOT DISTINCT FROM CAST(:info5 AS varchar)
-                 AND (gid_source IS NULL OR tid=:correlation) AND correlation_id=:correlation AND environment=:env AND snapshot_id=:snapshot
+                 AND (gid IS NULL OR tid=:correlation) AND correlation_id=:correlation AND environment=:env AND snapshot_id=:snapshot
                  AND generation=:generation AND received_at=:received AND method=:method
                  AND client_id IS NOT DISTINCT FROM CAST(:client AS uuid)
                  AND api_id IS NOT DISTINCT FROM CAST(:api AS uuid)

@@ -1,15 +1,19 @@
 package io.utililabs.jag.transaction;
 
-import java.util.Objects;
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 /** 요청 흐름의 비고유 검색값이다. 거래 UID·인증 주체·멱등 키와 구분하며 원문을 진단 로그에 노출하지 않는다. */
-public record FlowId(String value,Source source) {
-    /** 입력 위치와 자체 발급, 기존 실행에서 이어받은 값을 구별한다. */
-    public enum Source { SRC_HEADER, SRC_BODY, GENERATED, INHERITED }
+@JsonIgnoreProperties("source")
+public record FlowId(String value,@JsonIgnore boolean retained) {
+    /** 수신과 자체 발급 모두 값만 기록한다. 기존 저널의 분류 필드는 역직렬화할 때 무시한다. */
+    @JsonCreator(mode=JsonCreator.Mode.PROPERTIES)
+    public FlowId(@JsonProperty("value") String value) { this(value,false); }
 
     /** DB와 전달 규격을 벗어난 값은 잘라 쓰지 않는다. */
     public FlowId {
-        Objects.requireNonNull(source);
         if (!valid(value)) throw new IllegalArgumentException("통합 추적 ID 형식이 올바르지 않습니다.");
     }
 
@@ -24,12 +28,11 @@ public record FlowId(String value,Source source) {
     /** 기존 흐름이 최우선이다. 수신 후보가 없거나 독립 실행이면 한 번만 발급한다. */
     public static FlowId start(FlowId parent,FlowId received,String issued) {
         if (parent!=null) return parent.inherited();
-        if (received!=null && (received.source==Source.SRC_HEADER || received.source==Source.SRC_BODY)) return received;
-        return new FlowId(issued,Source.GENERATED);
+        return received!=null ? received : new FlowId(issued);
     }
 
-    /** 연계 실행이나 재처리의 새 거래에 원거래의 값을 전달한다. */
-    public FlowId inherited() { return new FlowId(value,Source.INHERITED); }
+    /** 재처리에서 기존 값을 덮어쓰지 않도록 실행 중에만 보호한다. */
+    public FlowId inherited() { return retained ? this : new FlowId(value,true); }
 
-    @Override public String toString() { return source.name(); }
+    @Override public String toString() { return "GID"; }
 }

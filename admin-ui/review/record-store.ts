@@ -182,6 +182,12 @@ export function createRecordStore(
     if (screen === 'role-groups') {
       v.envs = r[0] === 'DEV' ? '개발, 검증' : '개발, 검증, 운영';
     }
+    if (screen==='service-controls' && r[5]==='편집 저장') {
+      v.target=r[1].startsWith('TRX-')?r[1].split(' · ')[0]:r[1];
+      v.start=r[3].replace(' ','T').slice(0,16);
+      v.end=r[4].replace(' ','T').slice(0,16);
+      v.reason='대상 시스템 정기 점검';
+    }
     const merged = {...v, ...(executionValues(screen, r) || {}), ...(extra.get(k(screen, r[0])) || {})};
     // 사용 여부는 목록 행이 최신이다(사용 중지·재개가 동기화되면 행만 바뀐다).
     if (enabled) merged.enabled = enabled;
