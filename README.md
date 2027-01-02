@@ -213,7 +213,7 @@ DB 접속 정보와 비밀값은 환경 변수나 외부 보호 설정으로도 
 ### 연계와 실행
 
 <table>
-  <tr><th width="140" align="left">영역&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th><th width="840" align="left">제공 기능</th></tr>
+  <tr><th width="140" align="left">영&#8288;역&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th><th width="840" align="left">제공 기능</th></tr>
   <tr>
     <td><b>연계</b></td>
     <td><ul>
@@ -244,7 +244,7 @@ DB 접속 정보와 비밀값은 환경 변수나 외부 보호 설정으로도 
 ### 정책과 인증
 
 <table>
-  <tr><th width="140" align="left">영역&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th><th width="840" align="left">제공 기능</th></tr>
+  <tr><th width="140" align="left">영&#8288;역&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th><th width="840" align="left">제공 기능</th></tr>
   <tr>
     <td><b>정책</b></td>
     <td><ul>
@@ -266,7 +266,7 @@ DB 접속 정보와 비밀값은 환경 변수나 외부 보호 설정으로도 
 ### 변경과 운영
 
 <table>
-  <tr><th width="140" align="left">영역&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th><th width="840" align="left">제공 기능</th></tr>
+  <tr><th width="140" align="left">영&#8288;역&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</th><th width="840" align="left">제공 기능</th></tr>
   <tr>
     <td><b>변경&nbsp;관리</b></td>
     <td><ul>
