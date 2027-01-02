@@ -1,12 +1,13 @@
+import {pageBlock} from './table-preferences';
 
 
 /**
- * 페이지 번호 목록. 현재 페이지가 속한 10개 단위 그룹에서 실제 존재하는 번호만 표시한다(02 공통 조회, 04 §11.4).
+ * 페이지 번호 목록. 현재 페이지가 속한 공통 코드 BLOCK 단위 그룹에서 실제 존재하는 번호만 표시한다(02 공통 조회, 04 §11.4).
  * 처음/이전/다음/마지막 버튼은 별도로 렌더링한다.
  */
 export function paginationItems(page: number, pages: number): number[] {
-  const start = Math.floor((Math.max(1, page) - 1) / 10) * 10 + 1;
-  return Array.from({length: Math.max(0, Math.min(start + 9, pages) - start + 1)}, (_, i) => start + i);
+  const start = Math.floor((Math.max(1, page) - 1) / pageBlock) * pageBlock + 1;
+  return Array.from({length: Math.max(0, Math.min(start + pageBlock - 1, pages) - start + 1)}, (_, i) => start + i);
 }
 
 interface Props {

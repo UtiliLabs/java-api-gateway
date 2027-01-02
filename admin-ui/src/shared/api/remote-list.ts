@@ -6,6 +6,10 @@ import type {ListCondition, ListItem, ListPage, ListQuery, PagePort} from './lis
  */
 export class RemoteList {
   private query?: ListQuery;
+  private applied?: ListQuery;
+
+  /** 필수 기간을 포함해 서버가 응답한 마지막 질의만 파일 요청에 사용한다. */
+  get appliedQuery() { return this.applied; }
   private running?: AbortController;
   constructor(private readonly port: PagePort, private readonly screen: string) {}
 
@@ -26,7 +30,9 @@ export class RemoteList {
     if (!this.query) return null;
     const own = (this.running = new AbortController());
     try {
-      const page = await this.port.page(this.screen, {...this.query, conditions: [...required, ...this.query.conditions]}, own.signal);
+      const query = {...this.query, conditions: [...required, ...this.query.conditions]};
+      const page = await this.port.page(this.screen,query,own.signal);
+      if (!own.signal.aborted) this.applied = query;
       return own.signal.aborted ? null : page;
     } catch (e) {
       if (own.signal.aborted) return null;
@@ -38,6 +44,7 @@ export class RemoteList {
   }
   /** 화면을 떠날 때 진행 중인 조회를 끊는다. */
   cancel() {
+    this.applied = undefined;
     this.running?.abort();
   }
 }

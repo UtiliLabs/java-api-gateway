@@ -8,8 +8,8 @@ import {formatTimestamp} from '../../../shared/ui/timestamp-display';
  * 설정 적용 이력 상세(04 U85): 기본 정보(요청 요약·적용 방식·버전 변화) → 인스턴스별 실제 적용 결과와 실패 원인.
  * 실패 인스턴스만 재적용·롤백은 아래 '업무 조치'가 같은 판정 함수로 가능 여부와 이유를 보인다(여기서 따로 표로 되풀이하지 않는다).
  */
-export function DeploymentDetail({row, evidence, environment}: {row: Row; evidence?: DeploymentEvidence; environment?: string}) {
-  const view = deploymentDisplay(row, evidence, environment),
+export function DeploymentDetail({row, evidence, environment, serverView}: {row: Row; serverView?: Row; evidence?: DeploymentEvidence; environment?: string}) {
+  const view = serverView ?? deploymentDisplay(row, evidence, environment),
     nodes = deploymentNodes(row, evidence, environment);
   const rolling = evidence?.mode === 'ROLLING';
   const ordered = nodes && rolling ? [...nodes].sort((a, b) => (a.order || 0) - (b.order || 0)) : nodes;
@@ -38,7 +38,7 @@ export function DeploymentDetail({row, evidence, environment}: {row: Row; eviden
         <DetailFields
           fields={[
             ...deploymentColumns
-              .map((c, i) => [c, i === 4 && nodes ? formatTimestamp(view[i]) : view[i]] as const)
+              .map((c, i) => [c, i === 4 && nodes && !serverView ? formatTimestamp(view[i]) : view[i]] as const)
               .filter(([c]) => c !== '적용 결과'),
             ['적용 구분', kind],
             ['적용 방식', rolling ? '순차 적용 (한 대씩 확인 후 다음)' : '전체 동시 적용'],
@@ -57,7 +57,7 @@ export function DeploymentDetail({row, evidence, environment}: {row: Row; eviden
             n.targetVersion,
             n.actualVersion || '미확인',
             n.appliedAt ? formatTimestamp(n.appliedAt) : '미확인',
-            n.durationMs !== undefined ? `${(n.durationMs / 1000).toFixed(1)}초` : '—',
+            n.durationMs != null ? `${(n.durationMs / 1000).toFixed(1)}초` : '—',
             nodeStateLabel[n.state],
             n.reason || (n.state === 'APPLIED' ? '정상 적용' : '사유 미수신')
           ])}

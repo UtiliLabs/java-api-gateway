@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import io.utililabs.jag.configuration.ConfigurationItem;
 import io.utililabs.jag.configuration.deployment.DeploymentLedger.Job;
 import io.utililabs.jag.configuration.deployment.DeploymentLedger.JobState;
 import io.utililabs.jag.configuration.deployment.DeploymentLedger.Result;
@@ -42,9 +43,23 @@ public final class ActivationCoordinator {
      * 앞선 적용이 없으면 바로 시작하고, 있으면 그 뒤에 최신 운영 버전 위에서 이어진다.
      */
     public UUID request(String environment, UUID owner, DeploymentPlan plan, UUID parent) {
+        // 승인 시 대조한 기준을 대기열에 보존한다. 앞선 작업이 운영 구성을 바꾸면 묵시적으로 재승인하지 않는다.
+        ledger.requireAvailable(environment, plan);
+        if (plan.cause() == DeploymentPlan.Cause.APPLY) {
+            var base = releases.active(environment);
+            plan = new DeploymentPlan(plan.cause(), plan.reason(), plan.changes(), base.release(), base.generation(), null);
+        }
         UUID job = ledger.enqueue(environment, owner, plan, parent);
         step(environment);
         return job;
+    }
+
+    /** 관리 메뉴의 저장과 영향 거래 재검증 결과를 같은 적용 작업에 연결한다. 실패하면 작업 접수도 취소된다. */
+    public UUID managed(String environment, UUID owner, DeploymentPlan plan, List<ConfigurationItem<?>> impacted) {
+        if (plan.cause() != DeploymentPlan.Cause.SAVE) throw new IllegalArgumentException("관리 메뉴 저장만 가능합니다.");
+        var id = request(environment, owner, plan, null);
+        new SystemApprovalStore(db).record(environment, owner, id, plan, impacted);
+        return id;
     }
 
     /** 대상의 보고나 시간 초과를 반영해 나아갈 수 있는 만큼 나아간다. 여러 인스턴스가 동시에 불러도 한 번만 처리한다. */
@@ -83,6 +98,12 @@ public final class ActivationCoordinator {
             return false;
         }
         var active = releases.active(environment);
+        if (job.plan().cause() == DeploymentPlan.Cause.APPLY
+                && !active.release().equals(job.plan().base())
+                && ledger.referencesChanged(job.plan(), active.release())) {
+            ledger.finish(job.id(), JobState.FAILED, "BASE_CHANGED");
+            return false;
+        }
         var opened = releases.open(environment, active.release(), changes(job.plan()));
         ledger.begin(job.id(), job.plan().opened(active.release(), active.generation(), opened.release()), opened.digest(),
                 targets, PREPARE_SECONDS);

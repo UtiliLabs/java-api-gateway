@@ -36,6 +36,7 @@ export interface WorkspaceProps {
   logout: () => void;
   expire: (notice: string) => void;
   dismiss: (run?: () => void) => void;
+  rememberChannels: (selection: WorkspaceState['dashboardSelection']) => void;
   onProfile: (name: string) => void;
   openAccount: (form: NonNullable<WorkspaceState["accountForm"]>) => void;
   reloadMenu: () => Promise<void>;

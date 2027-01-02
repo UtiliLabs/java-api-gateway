@@ -18,6 +18,14 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * 권한·환경 범위는 조회 코드가 {@link #and}로 더한다. 한 요청에서만 사용하며 스레드 사이에 공유하지 않는다.
  */
 public final class ListQuery {
+    private static final ScopedValue<Integer> DEFAULT_SIZE = ScopedValue.newInstance();
+
+    /** 관리 요청 한 건의 활성 목록 기본값을 조회 중에만 사용한다. 예외·취소 뒤에는 자동으로 해제된다. */
+    public static <T> T withPageSize(int size, java.util.function.Supplier<T> action) {
+        if (size<1 || size>MAX_SIZE) throw new IllegalArgumentException("기본 건수가 허용 범위를 벗어났습니다.");
+        return ScopedValue.where(DEFAULT_SIZE,size).call(action::get);
+    }
+
     /** 목록과 이력이 공유하는 페이지당 최대 건수다. */
     public static final int MAX_SIZE = 100;
     /** 이력 한 번에 조회할 수 있는 최대 기간이다. */
@@ -35,7 +43,8 @@ public final class ListQuery {
     ListQuery(ListSchema schema, Map<String, List<String>> request) {
         var values = single(schema, request);
         page = integer(values.remove("page"), "page", 1, Integer.MAX_VALUE, 1);
-        size = integer(values.remove("size"), "size", 1, MAX_SIZE, 20);
+        // 관리 요청 밖의 내부 조회는 설정을 읽을 수 없으므로 누락된 건수에 최소 범위만 허용한다.
+        size = integer(values.remove("size"), "size", 1, MAX_SIZE, DEFAULT_SIZE.orElse(1));
         if ((long) (page - 1) * size > MAX_OFFSET) {
             failures.add(new FieldFailure("page", null, "검색 조건을 좁혀 다시 조회하세요."));
         }
@@ -253,6 +262,13 @@ public final class ListQuery {
             return new PageResult<>(List.of(), 0, page, size);
         }
         return new PageResult<>(rows(db, columns, source, mapper, size, (page - 1) * size), total, page, size);
+    }
+
+    /** 목록과 엑셀이 같은 SQL과 표시 처리를 공유한다. 파일 상한이 없을 때만 페이지를 적용한다. */
+    public <T> PageResult<T> pageOrExport(JdbcClient db, String columns, String source, RowMapper<T> mapper, Integer maximum) {
+        if (maximum == null) return page(db,columns,source,mapper);
+        var data = all(db,columns,source,mapper,maximum);
+        return new PageResult<>(data,data.size(),1,maximum);
     }
 
     /** 내려받기처럼 페이지 없이 읽는다. 상한보다 한 건 더 읽어 초과 여부를 판정하고 초과하면 거절한다. */

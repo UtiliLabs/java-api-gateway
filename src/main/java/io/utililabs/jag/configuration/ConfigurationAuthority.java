@@ -45,6 +45,67 @@ public final class ConfigurationAuthority {
         this.coordinator = coordinator;
     }
 
+    /** 공통 조회 가드 안에서 사용한다. 승인·저장 대기인 다른 사람의 값은 이관 원본이 아니다. */
+    public ConfigurationSnapshot operating(ManagementActor actor) {
+        return base(releases.active(actor.environment()));
+    }
+
+    /** 작성 화면의 최신 버전이다. 원문을 반환하기 전에 대상의 조회 권한을 확인한다. */
+    public <T extends ConfigurationDocument> ConfigurationItem<T> latest(ManagementActor actor,
+                                                                          ConfigurationType<T> type, String code) {
+        var item = reader.latest(actor.environment(),type,code).orElseThrow(SafeFailure::missing);
+        actor.requireObject(type.menu() + ":view",item.id());
+        return item;
+    }
+
+    /** 저장 전 검증을 마친 문서의 요약값과 운영 세대다. 저장 권한이나 성공을 뜻하지 않는다. */
+    public record Validation(String digest, long generation) {}
+
+    /** 등록·수정 후보만 현재 구성에 대입한다. 버전 생성·노드 적용·외부 통신은 하지 않는다. */
+    public <T extends ConfigurationDocument> Validation validate(ManagementActor actor, ConfigurationChange<T> change) {
+        var type = change.type();
+        if (type.approval() || change.document() == null) throw SafeFailure.forbidden();
+        var existing = change.revision()==null ? null : latest(actor,type,change.code());
+        actor.requireObject(type.menu()+":edit", existing == null ? null : existing.id());
+        if (existing != null) RowRevision.require(existing.revision(),change.revision());
+        else if (revisions.exists(actor.environment(),type.kind(),change.code())) {
+            throw SafeFailure.conflict("CONFIG.ID_TAKEN", "이미 등록되었거나 폐기된 ID입니다.");
+        }
+        var pointer = releases.active(actor.environment());
+        var current = base(pointer);
+        var items = new HashMap<>(current.items());
+        var id = existing == null ? UUID.randomUUID() : existing.id();
+        var digest = revisions.digest(type, change.document(), change.secret());
+        items.put(id, new ConfigurationItem<>(id, UUID.randomUUID(), existing == null ? 1 : existing.revision()+1,
+                type,change.code(),change.document(),change.secret(),digest));
+        verified(current,items);
+        return new Validation(digest,pointer.generation());
+    }
+
+    /** 저장 트랜잭션에서 검증 뒤의 문서 변조와 운영 세대 변경을 막는다. 전체 검증은 적용 직전에도 실행한다. */
+    public void requireValidated(ManagementActor actor, ConfigurationChange<?> change, Validation confirmed) {
+        if (confirmed == null || releases.lock(actor.environment()).generation()!=confirmed.generation()
+                || !revisions.digest(change.type(),change.document(),change.secret()).equals(confirmed.digest())) {
+            throw SafeFailure.conflict("CONFIG.VALIDATION_CHANGED","문서 또는 운영 설정이 변경됐습니다. 다시 검증하세요.");
+        }
+    }
+
+    /** 영향 확인 시점의 운영 세대와 이 계정에 표시할 수 있는 거래만 전달한다. */
+    public record Impact(long generation, List<String> trades, boolean more) {}
+
+    /** 확인창에서는 읽기 전용으로, 저장 직전에는 환경을 잠근 상태로 같은 범위를 계산한다. */
+    public Impact impact(ManagementActor actor, ConfigurationItem<?> item, Long confirmedGeneration) {
+        actor.requireObject(item.type().menu() + ":view", item.id());
+        var pointer = confirmedGeneration == null ? releases.active(actor.environment()) : releases.lock(actor.environment());
+        if (confirmedGeneration != null && confirmedGeneration.longValue() != pointer.generation()) {
+            throw SafeFailure.conflict("CONFIG.IMPACT_CHANGED", "적용 구성이 바뀌었습니다. 영향 거래를 다시 확인하세요.");
+        }
+        var scope = actor.scope("apis:view");
+        var visible = CandidateGraph.impacted(base(pointer), List.of(item.id())).stream()
+                .filter(trade -> scope.allows(trade.id())).map(ConfigurationItem::code).sorted().limit(101).toList();
+        return new Impact(pointer.generation(), visible.stream().limit(100).toList(), visible.size()>100);
+    }
+
     /**
      * 관리 메뉴의 변경을 저장하고 바로 적용을 요청한다. 전부 저장하거나 전부 거절한다.
      *
@@ -80,12 +141,14 @@ public final class ConfigurationAuthority {
                 link(next, next.items().get(change.object()));
             }
         }
-        return new Receipt(saved, coordinator.request(environment, actor.userId(),
-                DeploymentPlan.waiting(DeploymentPlan.Cause.SAVE, reason, planned), null));
+        // 초안이나 미적용 버전은 제외하고 운영 거래를 기준으로 재승인 대상을 한 번만 계산한다.
+        var trades = CandidateGraph.impacted(base, planned.stream().map(DeploymentPlan.Change::object).toList());
+        return new Receipt(saved, coordinator.managed(environment, actor.userId(),
+                DeploymentPlan.waiting(DeploymentPlan.Cause.SAVE, reason, planned), trades));
     }
 
     /** 이 인스턴스가 운영 버전을 쓰고 있으면 메모리의 구성을 그대로 쓰고, 방금 바뀌었으면 달라진 항목만 더 읽는다. */
-    private ConfigurationSnapshot base(ReleaseStore.Active pointer) {
+    ConfigurationSnapshot base(ReleaseStore.Active pointer) {
         var current = active.current();
         return pointer.release().equals(current.release()) ? current
                 : new ConfigurationSnapshot(reader.items(pointer.release(), current.items()), Map.of());
@@ -103,7 +166,7 @@ public final class ConfigurationAuthority {
         } else {
             var head = head(actor, change);
             String digest = revisions.digest(type, document, change.secret());
-            if (!digest.equals(head.digest())) {
+            if (!digest.equals(head.digest()) || head.stage()==VersionState.REJECTED || head.stage()==VersionState.WITHDRAWN) {
                 item = revisions.append(type, head.object(), change.code(), head.revision() + 1, document, change.secret(),
                         VersionState.APPROVED, actor.userId());
             } else if (head.version().equals(head.active())) {
@@ -152,10 +215,14 @@ public final class ConfigurationAuthority {
             throw SafeFailure.missing();
         }
         RowRevision.require(head.revision(), change.revision());
+        if (head.stage()==VersionState.SUBMITTED || head.stage()==VersionState.APPROVED
+                && !head.version().equals(head.active()) && revisions.bundled(head.version())) {
+            throw SafeFailure.conflict("CONFIG.BATCH_PENDING","대상에 미처리 후보가 있습니다. 기존 후보를 먼저 처리하세요.");
+        }
         return head;
     }
 
-    private ConfigurationSnapshot verified(ConfigurationSnapshot base, Map<UUID, ConfigurationItem<?>> items) {
+    ConfigurationSnapshot verified(ConfigurationSnapshot base, Map<UUID, ConfigurationItem<?>> items) {
         try {
             return compiler.compile(base, items);
         } catch (ConfigurationRejected rejected) {
@@ -167,7 +234,7 @@ public final class ConfigurationAuthority {
     }
 
     /** 새로 저장한 버전의 참조만 기록한다. 다시 적용하는 버전은 처음 저장할 때 이미 기록했다. */
-    private void link(ConfigurationSnapshot next, ConfigurationItem<?> item) {
+    void link(ConfigurationSnapshot next, ConfigurationItem<?> item) {
         if (revisions.linked(item.version())) {
             return;
         }

@@ -12,7 +12,7 @@ interface DialogProps {
   props: Props;
   rows: readonly Row[];
   statusCols: readonly string[];
-  can: (id: string) => boolean;
+  can: (id: string, ref?:string) => boolean;
   close: () => void;
   update: React.Component<Props, State>['setState'];
   selectChart: (patch: Partial<State>) => void;
@@ -21,9 +21,12 @@ interface DialogProps {
 /** 현재 선택과 조회된 상태를 전달받아 상세·메뉴 이동·선택 창을 표시한다. */
 export function DashboardDialog({s, props, rows, statusCols, can, close, update, selectChart}: DialogProps) {
   const {screen} = props;
+  const receiving = s.popup === 'source-selection';
+  const selecting = receiving || s.popup === 'selection';
+  const options = receiving ? s.sources : s.targets;
   const title =
-    s.popup === 'selection'
-      ? '송신 통신 설정 선택'
+    selecting
+      ? receiving ? '수신 통신 설정 선택' : '송신 통신 설정 선택'
       : s.popup === 'status'
         ? 'Adapter 운영 상태'
         : s.popup === 'protection'
@@ -36,7 +39,7 @@ export function DashboardDialog({s, props, rows, statusCols, can, close, update,
       ? s.detail && !s.detail[0].includes(' · ')
         ? statusCols
         : screen('dashboard').columns
-      : s.popup && !['selection', 'protection', 'transaction-logs'].includes(s.popup)
+      : s.popup && !['selection', 'source-selection', 'protection', 'transaction-logs'].includes(s.popup)
         ? screen(s.popup).columns
         : [];
   if (!s.popup) return null;
@@ -45,20 +48,21 @@ export function DashboardDialog({s, props, rows, statusCols, can, close, update,
       title={title}
       onClose={close}
       footer={
-        s.popup === 'selection' ? (
+        selecting ? (
           <button
             className="primary"
             onClick={() => {
-              const selected = [...s.draft].sort();
+              const chosen = new Set(s.draft);
+              const selected = options.filter(r => chosen.has(r[0])).map(r => r[0]);
               close();
-              selectChart({selected, group: 0});
+              selectChart(receiving ? {incoming: selected} : {selected});
             }}
           >
             적용
           </button>
         ) : s.popup !== 'protection' ? (
           <>
-            {s.popup === 'status' && s.detail && can('adapters') && (
+            {s.popup === 'status' && s.detail && can('adapters',s.detail[0]) && (
               // 장애 설정을 고른 상태면 그 Adapter 상세로 바로 간다(전체 목록에서 다시 찾지 않는다, UI-14).
               <button
                 className="primary"
@@ -84,21 +88,24 @@ export function DashboardDialog({s, props, rows, statusCols, can, close, update,
         ) : undefined
       }
     >
-      {s.popup === 'selection' ? (
+      {selecting ? (
         <div className="mon-picker">
+          <small>선택은 이번 로그인 동안 유지됩니다. 공통 기본값은 Adapter 관리에서 변경합니다.</small>
           <input
+            placeholder="Adapter ID · 이름 · 통신 설정명 · 프로토콜"
             aria-label="Adapter 검색"
             value={s.query}
             onChange={e => update({query: e.target.value})}
           />
           <div>
-            <button onClick={() => update({draft: s.targets.map(r => r[0])})}>전체 선택</button>
+            <button onClick={() => update({draft: options.map(r => r[0])})}>전체 선택</button>
             <button onClick={() => update({draft: []})}>전체 해제</button>
+            <button onClick={() => update({draft: [...(receiving ? s.defaultSources : s.defaultTargets)]})}>기본 선택 복원</button>
             <span>{s.draft.length}개 선택</span>
           </div>
           <div className="mon-picker-rows">
-            {s.targets
-              .filter(r => (r[0] + ' ' + r[1]).toLowerCase().includes(s.query.toLowerCase()))
+            {options
+              .filter(r => r.slice(0,4).join(' ').toLowerCase().includes(s.query.toLowerCase()))
               .map(r => (
                 <label key={r[0]}>
                   <input
@@ -110,7 +117,8 @@ export function DashboardDialog({s, props, rows, statusCols, can, close, update,
                       })
                     }
                   />
-                  {r[0]} · {r[1]}
+                  {r[0]} · {r[1]} · {r[2]} {r[3]}
+                  {(receiving ? s.defaultSources : s.defaultTargets).includes(r[0]) && <small> · 기본</small>}
                 </label>
               ))}
           </div>
@@ -125,7 +133,7 @@ export function DashboardDialog({s, props, rows, statusCols, can, close, update,
       ) : s.detail ? (
         <div>
           <button onClick={() => update({detail: null})}>목록으로</button>
-          {s.popup === 'status' && (
+          {s.popup === 'status' && can('adapters',s.detail[0]) && (
             <p className="hint">
               {statusAdapterId(s.detail[0])}의 통신 설정별·대상 서버별 상태는 [Adapter 관리] 상세에서 확인합니다. 장애가 이어지면
               상세의 [통신 설정 운영]에서 Server 설정은 [재구동], Client·Consumer·Producer 등 나머지 설정은 [재접속]을 사유와

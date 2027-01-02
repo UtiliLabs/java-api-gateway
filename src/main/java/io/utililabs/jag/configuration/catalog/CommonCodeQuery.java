@@ -51,11 +51,20 @@ public final class CommonCodeQuery {
 
     /** 조건에 맞는 코드 한 페이지를 읽는다. 아직 적용하지 못한 변경이 있으면 그 내용을 보이고 운영 중인 값을 함께 준다. */
     public PageResult<CatalogRow> list(Map<String, List<String>> request, ObjectActions scope) {
-        return CatalogRow.named(scope.view().filterConfiguration(LIST.read(request)).bind("env", environment)
+        return CatalogRow.named(filtered(request, scope).page(db, COLUMNS, SOURCE, CommonCodeQuery::row), directory, scope);
+    }
+
+    /** 현재 페이지와 같은 조건으로 권한 범위 전체를 읽고 초과 시 부분 파일을 만들지 않는다. */
+    public List<CatalogRow> export(Map<String, List<String>> request, ObjectActions scope, int limit) {
+        var rows = filtered(request, scope).all(db, COLUMNS, SOURCE, CommonCodeQuery::row, limit);
+        return CatalogRow.named(new PageResult<>(rows, rows.size(), 1, limit), directory, scope).items();
+    }
+
+    private io.utililabs.jag.shared.ListQuery filtered(Map<String, List<String>> request, ObjectActions scope) {
+        return scope.view().filterConfiguration(LIST.read(request)).bind("env", environment)
                 .bind("kind", CatalogContributor.CODES.kind().name()).and(ConfigurationRows.VISIBLE)
                 .administrator("createdBy", "o.created_by", "o.created_at", directory)
-                .administrator("updatedBy", "o.updated_by", "o.updated_at", directory)
-                .page(db, COLUMNS, SOURCE, CommonCodeQuery::row), directory, scope);
+                .administrator("updatedBy", "o.updated_by", "o.updated_at", directory);
     }
 
     private static CatalogRow row(ResultSet r, int n) throws SQLException {

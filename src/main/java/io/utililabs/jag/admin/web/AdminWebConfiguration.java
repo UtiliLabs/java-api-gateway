@@ -8,7 +8,8 @@ import org.springframework.context.annotation.Import;
 
 /** 보안 체인과 공통 오류 응답을 조립한다. */
 @Configuration(proxyBeanMethods = false)
-@Import({AdminSecurityConfiguration.class, AdminErrorAdvice.class, AdminChangeController.class})
+@Import({AdminSecurityConfiguration.class, AdminErrorAdvice.class, AdminChangeController.class,
+        ListReportController.class, io.utililabs.jag.admin.report.ListReportService.class})
 public class AdminWebConfiguration {
     @Bean
     AdminErrorResponse adminErrorResponse(AdminSessionCookies cookies, ActiveConfiguration active) {

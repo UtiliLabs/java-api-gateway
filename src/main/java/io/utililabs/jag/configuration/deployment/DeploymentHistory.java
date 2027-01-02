@@ -1,0 +1,140 @@
+package io.utililabs.jag.configuration.deployment;
+
+import io.utililabs.jag.shared.*;
+import io.utililabs.jag.shared.excel.ExcelTable;
+import io.utililabs.jag.shared.excel.ListReport;
+import java.time.OffsetDateTime;
+import java.util.*;
+import java.util.function.BiFunction;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import static io.utililabs.jag.shared.excel.ListReport.column;
+
+/** 설정 적용 이력의 목록·상세·엑셀에 동일한 세대 및 인스턴스 검증 기준을 적용한다. */
+public final class DeploymentHistory implements ListReport<DeploymentHistory.Row> {
+    // 한 노드가 여러 메뉴를 보고한 경우 모든 메뉴의 세대·요약값이 맞아야 한 대를 완료로 센다.
+    private static final String NODES = """
+            SELECT s.node_id,s.boot_id,
+                   CASE WHEN bool_or(s.status='FAILED') THEN 'FAILED'
+                        WHEN bool_and(s.status='SUCCESS' AND s.applied_generation IS NOT DISTINCT FROM s.target_generation
+                             AND s.applied_digest IS NOT DISTINCT FROM s.target_digest AND s.acked_at IS NOT NULL
+                             AND s.target_digest=j.digest AND s.target_generation=CAST(j.payload->>'from' AS bigint)+1)
+                             THEN 'APPLIED'
+                        WHEN bool_and(s.status IN ('PENDING','RUNNING')) THEN 'PENDING' ELSE 'UNKNOWN' END AS result,
+                   max(s.acked_at) AS observed,min(s.requested_at) AS requested,
+                   min(s.reason_code) AS reason
+              FROM node_deployment_status s WHERE s.job_id=j.job_id GROUP BY s.node_id,s.boot_id
+            """;
+    private static final String SOURCE = """
+            operation_job j CROSS JOIN LATERAL (
+                SELECT count(*) AS total,count(*) FILTER (WHERE result='APPLIED') AS done,
+                       count(*) FILTER (WHERE result='FAILED') AS failed,
+                       count(*) FILTER (WHERE result='PENDING') AS pending,
+                       count(*) FILTER (WHERE result='UNKNOWN') AS uncertain
+                  FROM (
+            """ + NODES + """
+                  ) nodes
+            ) x
+            """;
+    private static final String STATE = """
+            CASE WHEN j.state='FAILED' THEN 'FAILED'
+                 WHEN j.state IN ('PENDING','RUNNING') THEN 'RUNNING'
+                 WHEN x.failed>0 AND x.done>0 THEN 'PARTIAL'
+                 WHEN x.failed>0 THEN 'FAILED'
+                 WHEN x.total=0 OR x.total<>x.done THEN 'UNKNOWN'
+                 WHEN j.payload->>'cause'='ROLLBACK' THEN 'ROLLED_BACK' ELSE 'APPLIED' END
+            """;
+    private static final String VERSION = "(CAST(j.payload->>'from' AS bigint)+1)";
+    private static final String SUMMARY = """
+            concat(CASE j.payload->>'cause' WHEN 'ROLLBACK' THEN '롤백' WHEN 'SAVE' THEN '관리 설정 저장' ELSE '승인 적용' END,
+                   ' · ',j.payload->'changes'->0->>'code',
+                   CASE WHEN jsonb_array_length(j.payload->'changes')>1 THEN
+                     concat(' 외 ',jsonb_array_length(j.payload->'changes')-1,'건') ELSE '' END)
+            """;
+    private static final ListSchema SCHEMA = new ListSchema("-requested","j.job_id",
+            ListField.text("id","CAST(j.job_id AS text)"),ListField.external("owner"),
+            ListField.time("requested","j.created_at"),ListField.text("version","CAST("+VERSION+" AS text)"),
+            ListField.text("changes",SUMMARY),ListField.exact("state",STATE),ListField.number("unknown","x.uncertain"),
+            ListField.order("total","x.total"),ListField.order("done","x.done"),ListField.order("failed","x.failed"),
+            ListField.order("pending","x.pending"));
+    private final JdbcClient db;
+    private final AdministratorDirectory directory;
+    private final ManagementGuard guard;
+
+    /** 관리자 이름 검색은 기존 보호 색인 조회를 사용한다. */
+    public DeploymentHistory(JdbcClient db,AdministratorDirectory directory,ManagementGuard guard) {
+        this.db=db;
+        this.directory=directory;
+        this.guard=guard;
+    }
+
+    /** 목표 세대가 아직 없으면 version은 null이다. 실패한 준비 작업은 운영 세대를 바꾸지 않는다. */
+    public record Row(UUID id,String changes,Long version,String owner,OffsetDateTime requested,
+                      String state,int total,int done,int failed,int pending,int unknown,String reason) {}
+    private record Entry(Row row,UUID owner) {}
+
+    /** 적용 작업과 대상 결과는 같은 환경과 권한 안에서만 읽는다. */
+    public PageResult<Row> list(Map<String,List<String>> params) {
+        return guard.history(menu()+":view",actor -> select(actor,params,null,null));
+    }
+
+    private PageResult<Row> select(ManagementActor actor,Map<String,List<String>> params,Integer maximum,UUID id) {
+        var query = SCHEMA.read(params).administrator("owner","j.owner","j.created_at",directory)
+                .and("j.scope=:env AND j.kind='SYNC'","env",actor.environment());
+        if (id!=null) query.and("j.job_id=:job","job",id);
+        var page = query.pageOrExport(db,"j.job_id,"+SUMMARY+","+VERSION+",j.owner,j.created_at,"+STATE+
+                ",x.total,x.done,x.failed,x.pending,x.uncertain,j.last_error",SOURCE,
+                (r,i)->new Entry(new Row(r.getObject(1,UUID.class),r.getString(2),r.getObject(3,Long.class),null,
+                        r.getObject(5,OffsetDateTime.class),r.getString(6),r.getInt(7),r.getInt(8),r.getInt(9),
+                        r.getInt(10),r.getInt(11),r.getString(12)),r.getObject(4,UUID.class)),maximum);
+        var labels = directory.labels(page.items().stream().map(Entry::owner).filter(Objects::nonNull).distinct().toList());
+        return page.map(e -> {
+            var r=e.row();
+            return new Row(r.id(),r.changes(),r.version(),e.owner()==null?"SYSTEM":labels.getOrDefault(e.owner(),"확인 불가"),
+                    r.requested(),r.state(),r.total(),r.done(),r.failed(),r.pending(),r.unknown(),r.reason());
+        });
+    }
+
+    /** 적용 성공일 때만 확인 시각과 실제 적용 버전을 표시한다. */
+    public record Node(String id,UUID boot,String state,OffsetDateTime observed,Long durationMs,String reason) {}
+    /** 현재 운영 세대는 페이지나 검색 결과에서 추론하지 않는다. */
+    public record Detail(Row row,long current,Long rollbackTo,List<Node> nodes) {}
+
+    /** 이력 상세는 방금 선택한 작업만 다시 읽는다. */
+    public Detail detail(UUID id) {
+        return guard.history(menu()+":view",actor -> {
+            var item = select(actor,Map.of(),null,id).items().stream().findFirst().orElseThrow(SafeFailure::missing);
+            var nodes = db.sql("SELECT n.node_name,x.* FROM operation_job j CROSS JOIN LATERAL ("+NODES+
+                    ") x JOIN node_instance n ON n.node_id=x.node_id WHERE j.job_id=:job AND j.scope=:env ORDER BY n.node_name")
+                    .param("env",actor.environment()).param("job",id).query((r,i)->{
+                        var at = r.getObject("observed",OffsetDateTime.class);
+                        var start = r.getObject("requested",OffsetDateTime.class);
+                        return new Node(r.getString("node_name"),r.getObject("boot_id",UUID.class),r.getString("result"),
+                                at,at==null?null:java.time.Duration.between(start,at).toMillis(),r.getString("reason"));
+                    }).list();
+            return db.sql("""
+                    SELECT a.generation,CASE WHEN j.payload->>'cause'='ROLLBACK' THEN CAST(p.payload->>'from' AS bigint)+1 END
+                      FROM operation_job j JOIN active_release a ON a.environment=j.scope
+                      LEFT JOIN operation_job p ON p.job_id=j.parent_job_id AND p.scope=j.scope
+                     WHERE j.job_id=:job AND j.scope=:env
+                    """).param("env",actor.environment()).param("job",id)
+                    .query((r,i)->new Detail(item,r.getLong(1),r.getObject(2,Long.class),nodes)).single();
+        });
+    }
+
+    @Override public String menu() { return "deployment-history"; }
+    @Override public String title() { return "설정 적용 이력"; }
+    @Override public boolean reasonRequired() { return false; }
+    @Override public List<Row> exportRows(ManagementActor actor,Map<String,List<String>> request,int maximum) {
+        return select(actor,request,maximum,null).items();
+    }
+    @Override public List<ExcelTable.Column<Row>> columns(BiFunction<String,String,String> label) {
+        return List.of(column("적용 ID",40,r->r.id().toString()),column("변경 대상 및 주요 내용",48,Row::changes),
+                column("설정 버전",16,Row::version),column("적용 요청자",25,Row::owner),
+                column("요청일시",23,r->ListReport.time(r.requested().toInstant())),
+                column("적용 결과",46,r->"완료 "+r.done()+"/"+r.total()+" · 실패 "+r.failed()+" · 대기 "+r.pending()+" · 미확인 "+r.unknown()),
+                column("전체 대상",14,Row::total),column("적용 완료",14,Row::done),column("실패",12,Row::failed),
+                column("대기",12,Row::pending),column("미확인",12,Row::unknown),
+                column("현재 적용 상태",22,r->label.apply("DEPLOY_STATE",r.state())),
+                column("등록일시",23,r->ListReport.time(r.requested().toInstant())));
+    }
+}

@@ -26,7 +26,8 @@ public class AdminGuardConfiguration {
     @Bean
     ManagementGuard managementGuard(JdbcClient db, PlatformTransactionManager transactions, AdminSessionService sessions,
                                     AdminAccessQuery access, AdminReauthentication reauthentication,
-                                    AdminChangeLedger ledger, AdminModuleSettings settings) {
-        return new AdminRequestGuard(db, transactions, sessions, access, reauthentication, ledger, settings.environment());
+                                    AdminChangeLedger ledger, AdminModuleSettings settings,
+                                    io.utililabs.jag.configuration.ActiveConfiguration active) {
+        return new AdminRequestGuard(db, transactions, sessions, access, reauthentication, ledger, settings.environment(),active);
     }
 }

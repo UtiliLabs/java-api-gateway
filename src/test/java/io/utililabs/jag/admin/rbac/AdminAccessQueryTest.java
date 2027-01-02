@@ -38,6 +38,28 @@ class AdminAccessQueryTest {
     }
 
     @Test
+    void denyingOneTradeDoesNotRemoveOtherDecisionsOrGrantGlobalApproval() throws SQLException {
+        try (var pg = new PostgresInstallation()) {
+            pg.install(false, false, () -> {});
+            var db = pg.owner();
+            var user = db.sql("SELECT user_id FROM admin_user WHERE login_id='admin'").query(UUID.class).single();
+            var access = new AdminAccessQuery(db, "TEST", Set.of());
+            var excluded = UUID.randomUUID();
+            db.sql("""
+                    INSERT INTO admin_role_permission(role_id,menu_code,action_code,effect,scope_kind,scope_ref)
+                    SELECT p.role_id,p.menu_code,p.action_code,'DENY','OBJECT',:ref
+                      FROM admin_role_permission p JOIN admin_user_role ur ON ur.role_id=p.role_id
+                     WHERE ur.user_id=:user AND p.action_code='apis:approve' AND p.scope_kind='ALL'
+                    """).param("ref",excluded.toString()).param("user",user).update();
+            var approval = access.objectScopes(user).get("apis:approve");
+            assertFalse(approval.allows(excluded));
+            assertTrue(approval.allows(UUID.randomUUID()));
+            assertFalse(access.usable(user).contains("apis:approve"));
+            assertTrue(access.visible(user).contains("apis:approve"));
+        }
+    }
+
+    @Test
     void delegatedScopeStaysSeparateFromGeneralEditAndUnrestrictedGrant() throws SQLException {
         try (var pg = new PostgresInstallation()) {
             pg.install(false, false, () -> {});

@@ -2,8 +2,8 @@
  * 검토(Mock) 전용 거래 통계 저장소(04 U55). 표본 거래·Adapter·Client로 결정적인(같은 조건이면 같은 값) 집계를 만든다.
  * 실제 제품은 서버의 api_usage_hourly/daily/monthly 집계 테이블을 조회한다. 원본 거래를 세지 않는다.
  */
-import {blockedOutcomes, groupLabels, HOURLY_RETENTION_DAYS, outcomeLabels, periodLabels, rate, usageProblem, type StatHour, type StatOutcome, type StatisticsPort, type StatOptions, type StatRow, type StatTrend, type UsageQuery, type UsageResult, type StatCode} from '../src/features/statistics/model/statistics';
-import {buildWorkbook} from './xlsx-writer';
+import {statViewRows, blockedOutcomes, HOURLY_RETENTION_DAYS, outcomeLabels, usageProblem, type StatHour, type StatOutcome, type StatisticsPort, type StatOptions, type StatRow, type StatTrend, type UsageQuery, type UsageResult, type StatCode} from '../src/features/statistics/model/statistics';
+import {exportStatistics} from './excel-report/statistics';
 import {adapterSample, adapterSamples, sampleChannelId} from './adapter-catalog';
 import {adapterOfChannelId, channelRef, functionDirection} from '../src/shared/config/adapter-channels';
 
@@ -184,31 +184,15 @@ export function createStatsStore(rows: () => Rows, enabled = true, can: (action:
     },
     async exportUsage(q: UsageQuery) {
       const r = await usage(q, 'export');
-      const head = [groupLabels[q.group], '이름', '거래 건수', '성공', '실패', '차단·제한', '실패율(%)', '평균 응답(ms)', 'P95(ms)', '최대(ms)'];
-      const data = [head, ...[r.summary, ...r.rows].map(x => [x.key, x.name, x.total, x.success, x.fail, x.blocked, rate(x.fail, x.total), x.avgMs, x.p95Ms, x.maxMs].map(String))];
-      const guide = [
-        ['항목', '내용'],
-        ['메뉴', '거래 통계'],
-        ['조회 조건', `${periodLabels[q.period]} ${q.from} ~ ${q.to} · 구분 ${groupLabels[q.group]}${q.result ? ' · ' + q.result : ''}`],
-        ['원천', '서버 집계 테이블(api_usage_*) · 거래 원문·개인정보 미포함'],
-        ['다시 올리기', '시스템이 만든 집계입니다. 올리기(업로드)는 지원하지 않습니다.']
-      ];
-      const fileName = `JAG_statistics_${q.period}_${q.from}_${q.to}.xlsx`;
-      const url = URL.createObjectURL(buildWorkbook(data, guide));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const fileName = `JAG_statistics_${q.group}_${q.period}_${q.from}_${q.to}.xlsx`;
+      exportStatistics(q,r,fileName);
       return {fileName, count: r.rows.length};
     }
   };
   /** 서버 조회 대역: 수집 여부 → 권한 → 입력 2차 검증 순서로 거절한다(04 U56). */
   async function usage(q: UsageQuery, action: 'view' | 'export'): Promise<UsageResult> {
       if (!enabled) throw new Error('통계 수집이 꺼져 있습니다(jag.stats.enabled=false).');
-      if (!can(action)) throw new Error(action === 'export' ? '엑셀 다운로드 권한이 없습니다.' : '조회 권한이 없습니다.');
+      if (!can('view') || !can(action)) throw new Error(action === 'export' ? '엑셀 다운로드 권한이 없습니다.' : '조회 권한이 없습니다.');
       const problem = usageProblem(q, kstNow().today);
       if (problem) throw new Error(problem);
       const summary = empty('전체', '기간 합계');
@@ -255,18 +239,27 @@ export function createStatsStore(rows: () => Rows, enabled = true, can: (action:
           const live = t.label === now.today;
           const upto = live ? now.hour : 23;
           const share = HOUR_WEIGHT.slice(0, upto + 1).reduce((a, b) => a + b, 0);
+          // 시간별 표본을 반올림해도 성공·실패 각각의 하루 합계가 요약과 일치하도록 누적 차이를 쓴다.
+          let weight = 0, success = 0, fail = 0;
           for (let h = 0; h <= upto; h++) {
-            hours[h].total += Math.round(((t.success + t.fail) * HOUR_WEIGHT[h]) / share);
-            hours[h].fail += Math.round((t.fail * HOUR_WEIGHT[h]) / share);
+            weight += HOUR_WEIGHT[h];
+            const nextSuccess = Math.round(t.success * weight / share);
+            const nextFail = Math.round(t.fail * weight / share);
+            hours[h].total += nextSuccess-success+nextFail-fail;
+            hours[h].fail += nextFail-fail;
+            success = nextSuccess;
+            fail = nextFail;
             hours[h].days++;
           }
         }
       }
       const list: StatCode[] = [...codeCount].map(([code, count]) => ({code, meaning: codes.find(x => x[0] === code)?.[1] || '기타', count})).sort((a, b) => b.count - a.count);
+      const sorted = [...groups.values()].sort((a,b) => b.total-a.total || a.key.localeCompare(b.key));
       return {
         summary,
         trend,
-        rows: [...groups.values()].sort((a, b) => b.total - a.total).slice(0, 100),
+        groupCount: sorted.length,
+        rows: action === 'export' ? sorted : sorted.slice(0,statViewRows),
         codes: list,
         hours,
         // 집계 기준 시각: 적재 주기(기본 5초)만큼 늦다(U59 저널 적재 시 집계).

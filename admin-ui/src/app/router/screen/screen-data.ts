@@ -39,7 +39,7 @@ export async function readScreen(
   const flowStep = id === 'approvals' || id === 'deployment-history';
   const [list, references, exception, deployment, fileCommon, flow] = await Promise.all([
     remote ? remote.read(period ? [periodCondition(period.historyQuery!)] : []) : readAll(port, id),
-    id === 'apis' ? port.listApiReferences() : Promise.resolve([]),
+    id === 'apis' && !port.trades ? port.listApiReferences() : Promise.resolve([]),
     id === 'log-settings' ? port.dbException.read().catch(() => null) : Promise.resolve(null),
     id === 'deployment-history' && port.readDeploymentEvidence ? port.readDeploymentEvidence().catch(() => null) : Promise.resolve(null),
     // 파일 로그 보존·정리는 환경 공통 한 곳에서 정한다: 목록 위에 요약해 어디서 바꾸는지 보인다(FL04).

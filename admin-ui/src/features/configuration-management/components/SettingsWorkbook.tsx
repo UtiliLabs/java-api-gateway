@@ -1,5 +1,7 @@
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
+import {TablePagination} from '../../../shared/ui/tables/TablePagination';
+import {defaultPageSize} from '../../../shared/ui/tables/table-preferences';
 import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
 import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
 import {Section} from '../../../shared/ui/pages/Section';
@@ -17,6 +19,8 @@ import type {
 const actionLabel: Record<WorkbookChange['action'], string> = {CREATE: '신규', UPDATE: '수정', UNCHANGED: '변경 없음'};
 
 interface Props {
+  /** 서버 페이지 목록의 경우 마지막으로 조회에 성공한 조건을 그대로 전달한다. */
+  query?: import('../../../shared/api/list-query').ListQuery;
   route: string;
   /** 메뉴 표시 이름(02 표시 이름 그대로). */
   title: string;
@@ -36,6 +40,10 @@ interface Props {
    * - canExport: 엑셀 다운로드(없으면 양식 받기 단계가 없다)
    */
   canEdit: boolean;
+  /** 대상별 수정만 위임받은 사용자는 신규 등록 양식을 숨긴다. */
+  canCreate?: boolean;
+  /** 별도 승인이 없는 메뉴에서는 저장 직후 적용 요청이 생성된다. */
+  appliesOnSave?: boolean;
   canImport: boolean;
   canExport: boolean;
   onGuard: (dirty: boolean, saving: boolean) => void;
@@ -53,6 +61,8 @@ interface State {
   open: string | null;
   showUnchanged: boolean;
   confirm: boolean;
+  immediate: boolean;
+  page: number;
   requestId: string | null;
   result: WorkbookResult | null;
   /** 파일 공통 변경 사유(1~500자). 모든 변경 후보와 감사 이력에 남는다. */
@@ -75,6 +85,8 @@ export class SettingsWorkbook extends React.Component<Props, State> {
     open: null,
     showUnchanged: false,
     confirm: false,
+    immediate: false,
+    page: 1,
     requestId: null,
     result: null,
     reason: ''
@@ -91,7 +103,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
         .catch(e => this.alive && this.setState({error: this.message(e)}));
     // 권한이 없으면 넘겨받은 파일·내려받기도 실행하지 않는다(목록 버튼과 같은 판정).
     if (this.state.file && p.canImport && p.canEdit) void this.validate(this.state.file);
-    if (p.initialDownload && p.canExport && (p.initialDownload !== 'NEW' || p.canEdit)) void this.download(p.initialDownload);
+    if (p.initialDownload && p.canExport && (p.initialDownload !== 'NEW' || (p.canEdit && p.canCreate !== false))) void this.download(p.initialDownload);
   }
   componentWillUnmount() {
     this.alive = false;
@@ -104,13 +116,13 @@ export class SettingsWorkbook extends React.Component<Props, State> {
     if (!p.port.available || this.state.busy) return;
     this.setState({busy: 'download', error: '', notice: ''});
     try {
-      const r = await p.port.download(p.route, p.environment, kind, kind === 'EDIT' ? p.ids : []);
+      const r = await p.port.download(p.route, p.environment, kind, kind === 'EDIT' ? p.ids : [], p.query);
       if (this.alive)
         this.setState({
           notice:
             kind === 'EDIT'
-              ? `${r.fileName} · 설정 ${r.count.toLocaleString()}건(상세·1:N 전체)을 내려받았습니다. 고친 뒤 아래에서 올리세요.`
-              : `${r.fileName} · 신규 등록 양식을 내려받았습니다. DATA 시트 3행부터 적어 올리세요.`
+              ? `${r.fileName} · 설정 ${r.count.toLocaleString()}건(상세·1:N 전체)을 내려받았습니다. ${p.canImport ? '고친 뒤 아래에서 올리세요.' : '업로드는 별도 권한이 필요합니다.'}`
+              : `${r.fileName} · 신규 등록 양식을 내려받았습니다. ${p.canImport ? 'DATA 시트 3행부터 적어 올리세요.' : '업로드는 별도 권한이 필요합니다.'}`
         });
     } catch (e) {
       if (this.alive) this.setState({error: this.message(e)});
@@ -121,7 +133,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
   private validate = async (file: File) => {
     const p = this.props;
     if (!p.port.available) return;
-    this.setState({busy: 'validate', error: '', notice: '', validation: null, result: null, requestId: null, open: null});
+    this.setState({busy: 'validate', error: '', notice: '', validation: null, result: null, requestId: null, open: null, immediate: false, page: 1});
     p.onGuard(true, false);
     try {
       const v = await p.port.validate(p.route, p.environment, file);
@@ -142,7 +154,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
     if (!this.alive) return;
     const p = this.props;
     this.setState({result: r, busy: ''});
-    if (r.state === 'UNKNOWN') p.onGuard(true, true);
+    if (r.state === 'UNKNOWN') p.onGuard(true, false);
     else if (r.state === 'SAVED') {
       p.onGuard(false, false);
       p.onSaved?.(r.candidateIds);
@@ -156,7 +168,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
     this.setState({confirm: false, busy: 'save', requestId});
     p.onGuard(true, true);
     try {
-      this.handle(await p.port.save(p.route, p.environment, s.validation.validationId, requestId, s.reason.trim()));
+      this.handle(await p.port.save(p.route, p.environment, s.validation.validationId, requestId, s.reason.trim(), s.file, s.immediate));
     } catch {
       this.handle({state: 'UNKNOWN'});
     }
@@ -182,7 +194,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
     if (r.state === 'SAVED')
       return (
         <Feedback kind="success">
-          {r.message} 대상: {r.candidateIds.slice(0, 5).join(', ')}
+          {r.message} {r.candidateIds.length > 0 && '대상'} {r.candidateIds.slice(0, 5).join(', ')}
           {r.candidateIds.length > 5 ? ` 외 ${r.candidateIds.length - 5}건` : ''}
         </Feedback>
       );
@@ -190,7 +202,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
     if (r.state === 'UNKNOWN')
       return (
         <Feedback kind="warning">
-          저장 요청의 응답을 받지 못했습니다. 저장됐는지 모르므로 다시 저장하지 말고 [저장 결과 조회]로 확인하세요.
+          저장 결과를 확인하지 못했습니다. 다시 저장하지 말고 [저장 결과 조회]로 확인하세요. 창을 닫을 경우 작업 이력에서 요청 ID로 확인하세요. 요청 ID {this.state.requestId}
         </Feedback>
       );
     const next =
@@ -288,7 +300,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
         label={`${p.title} 엑셀 등록·수정`}
         title={`${p.title} 엑셀 등록·수정`}
         actions={
-          <button disabled={locked} title={unknown ? '저장 결과를 먼저 확인하세요.' : undefined} onClick={() => p.requestLeave(p.onClose)}>
+          <button disabled={!!s.busy} title={unknown ? '요청 ID를 기록한 후 작업 이력에서 저장 결과를 확인하세요.' : undefined} onClick={() => p.requestLeave(p.onClose)}>
             목록으로
           </button>
         }
@@ -303,9 +315,9 @@ export class SettingsWorkbook extends React.Component<Props, State> {
                 title={p.port.editUnavailable(p.route) || (!p.ids.length && !s.layout?.editScope ? '목록 검색 결과가 없습니다.' : undefined)}
                 onClick={() => void this.download('EDIT')}
               >
-                설정 전체 내려받기 ({s.layout?.editScope || p.ids.length.toLocaleString() + '건'})
+                설정 전체 내려받기 ({s.layout?.editScope || (p.query ? '수정 가능한 검색 결과 전체' : p.ids.length.toLocaleString() + '건')})
               </button>
-              {p.canEdit && (
+              {p.canEdit && p.canCreate !== false && (
                 <button disabled={locked || !p.port.available} onClick={() => void this.download('NEW')}>
                   신규 등록 양식 내려받기
                 </button>
@@ -400,7 +412,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
                     rows={issues.map(i => [i.sheet, i.row ? String(i.row) : '—', i.column || '—', i.cause, i.fix])}
                   />
                   <div className="workbook-actions">
-                    <button onClick={() => void p.port.downloadIssues(p.route, v.validationId).catch(e => this.setState({error: this.message(e)}))}>오류 목록 내려받기</button>
+                    <button onClick={() => void p.port.downloadIssues(p.route, v.validationId, s.file).catch(e => this.setState({error: this.message(e)}))}>오류 목록 내려받기</button>
                   </div>
                 </>
               ) : (
@@ -408,7 +420,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
                   <p className="section-note">아직 저장하지 않았습니다. 행을 펼치면 항목별 변경 전·후를 봅니다.</p>
                   {v.summary.unchanged > 0 && (
                     <label className="inline-check">
-                      <input type="checkbox" checked={s.showUnchanged} onChange={e => this.setState({showUnchanged: e.target.checked})} /> 변경 없음 {v.summary.unchanged}건도 보기
+                      <input type="checkbox" checked={s.showUnchanged} onChange={e => this.setState({showUnchanged: e.target.checked, page: 1, open: null})} /> 변경 없음 {v.summary.unchanged}건도 보기
                     </label>
                   )}
                   <div className="table-wrap">
@@ -424,10 +436,12 @@ export class SettingsWorkbook extends React.Component<Props, State> {
                           <th />
                         </tr>
                       </thead>
-                      <tbody>{changes.slice(0, 200).map(c => this.changeRow(c))}</tbody>
+                      <tbody>{changes.slice((s.page-1)*defaultPageSize, s.page*defaultPageSize).map(c => this.changeRow(c))}</tbody>
                     </table>
                   </div>
-                  {changes.length > 200 && <p className="muted">앞 200건만 표시합니다. 저장은 {v.summary.create + v.summary.update}건 전체가 대상입니다.</p>}
+                  {changes.length > defaultPageSize && <TablePagination page={s.page} size={defaultPageSize}
+                    pages={Math.ceil(changes.length/defaultPageSize)} total={changes.length}
+                    onChange={page => this.setState({page,open:null})} />}
                 </>
               )}
             </Section>
@@ -449,6 +463,11 @@ export class SettingsWorkbook extends React.Component<Props, State> {
                     />
                     <small className="fine">모든 변경과 이력에 남습니다.</small>
                   </label>
+                  {v.approval && v.canApprove && <label className="wide">
+                    <input type="checkbox" checked={s.immediate} disabled={locked}
+                      onChange={e => this.setState({immediate:e.target.checked})} /> 신청과 동시에 승인
+                    <small className="fine">승인 후 설정 적용 관리에서 별도로 적용합니다.</small>
+                  </label>}
                 </div>
               )}
               <div className="workbook-actions">
@@ -481,7 +500,7 @@ export class SettingsWorkbook extends React.Component<Props, State> {
         {s.confirm && v && (
           <ConfirmDialog
             title="엑셀 변경 저장 확인"
-            message={`신규 ${v.summary.create}건 · 수정 ${v.summary.update}건을 한 번에 변경으로 저장합니다. 하나라도 실패하면 전체를 저장하지 않습니다. 운영 반영은 승인·적용 후입니다.`}
+            message={`신규 ${v.summary.create}건 · 수정 ${v.summary.update}건을 한 번에 변경으로 저장합니다. 하나라도 실패하면 전체를 저장하지 않습니다. ${s.immediate ? '신청과 동시에 승인합니다. 운영 적용은 별도입니다.' : p.appliesOnSave ? '저장과 함께 운영 반영을 요청합니다.' : '운영 반영은 승인·적용 후입니다.'}`}
             confirmLabel="저장"
             onCancel={() => this.setState({confirm: false})}
             onConfirm={() => void this.save()}

@@ -32,11 +32,19 @@ export interface ApprovalEvent {
   readonly comment?: string;
 }
 export interface ApprovalRequestView {
+  /** 묶음은 모든 항목을 하나의 승인으로 결정한다. */
+  members?: {menu: string; code: string; revision: number; before: unknown; document: unknown}[];
   readonly id: string;
   readonly type: ApprovalType;
   readonly state: ApprovalState;
   readonly requester: string;
   readonly requesterId: string;
+  /** 승인 권한이 있으나 운영 정책으로 현재 신청을 직접 승인할 수 없는 이유다. */
+  readonly approvalBlocked?: string;
+  /** 서버가 읽기 범위와 별도로 계산한 결정 권한 및 신청 당시의 내용 요약값이다. */
+  readonly canApprove?: boolean;
+  readonly canWithdraw?: boolean;
+  readonly digest?: string;
   readonly requestedAt: string;
   readonly reason: string;
   readonly environment: string;
@@ -48,15 +56,22 @@ export interface ApprovalRequestView {
   readonly clients: readonly string[];
   readonly scopes: readonly string[];
   readonly changes: readonly ApprovalChange[];
-  readonly impact: {readonly clients: number; readonly dailyCalls: string; readonly relatedApis: readonly string[]};
+  readonly impact: {readonly clients: number | null; readonly dailyCalls: string; readonly relatedApis: readonly string[]};
   readonly checks: readonly ApprovalCheck[];
   readonly history: readonly ApprovalEvent[];
 }
 export type ApprovalDecision = '승인' | '반려';
 export interface ApprovalPort {
-  read(id: string): Promise<ApprovalRequestView>;
+  /** 조회한 행의 불변 요약값은 화면에 표시하지 않는다. 일괄 결정은 한 번에 전건을 요청한다. */
+  batch?: {
+    eligible(row: readonly string[]): {mine: boolean; blocked: string} | undefined;
+    decide(rows: readonly (readonly string[])[], decision: ApprovalDecision, comment: string): Promise<void>;
+  };
+  read(id: string, mine?: boolean): Promise<ApprovalRequestView>;
+  /** 본인 신청 내역에서 확인한 신청만 철회한다. */
+  withdraw?(id: string, digest: string, reason: string): Promise<ApprovalRequestView>;
   /** 서버가 권한·재처리 분리 승인 정책·상태(승인 대기)·경합을 재검증한다. */
-  decide(id: string, decision: ApprovalDecision, comment: string): Promise<ApprovalRequestView>;
+  decide(id: string, decision: ApprovalDecision, comment: string, digest?: string): Promise<ApprovalRequestView>;
 }
 export class ApprovalError extends Error {
   constructor(readonly code: 'UNAVAILABLE' | 'FORBIDDEN' | 'STATE_CHANGED' | 'INVALID') {

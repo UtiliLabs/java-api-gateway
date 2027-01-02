@@ -1,11 +1,19 @@
+import {channelRef,familyChannels} from '../shared/config/adapter-channels';
 import {adminAccountApi, accountList} from '../features/admin-accounts/api/admin-account-api';
 import {accountDetail} from '../features/admin-accounts/model/account-detail';
 import {roleGroupApi} from '../features/admin-accounts/api/role-group-api';
+import {transferApi, transferList} from '../features/transfer';
+import {adapterApi, adapterList} from '../features/adapters';
+import {deploymentHistoryApi,deploymentList} from '../features/deployment-history/api/deployment-history-api';
+import {tradeCandidateApi, tradeList} from '../features/api-approval/api/trade-candidate-api';
+import {approvalList, tradeApprovalApi} from '../features/api-approval/api/trade-approval-api';
 import {adminAuditApi} from '../features/history-query/api/admin-audit-api';
+import {listReportApi} from '../shared/api/http/list-report-api';
 import {createPagePort} from '../shared/api/http/list-http';
 import {myAccountApi} from '../features/my-account/api/my-account-api';
 import {sessionApi, type Opening} from '../features/session/api/session-api';
-import {catalogApi} from '../features/catalog-management/api/catalog-api';
+import {settingsWorkbookApi} from '../features/configuration-management/api/settings-workbook-api';
+import {catalogApi,catalogFields} from '../features/catalog-management/api/catalog-api';
 import {menuApi} from '../features/menu-management/api/menu-api';
 import type {AdminHttp} from '../shared/api/http/admin-http';
 import {TablePreferenceApi} from '../shared/api/http/table-preference-api';
@@ -78,7 +86,21 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     tablePreferences: preferences,
     adminAccounts: accounts,
     roleGrants: groups.roleGrants,
+    adapters: adapterApi(http),
+    async readDashboardChannels() {
+      const channels = await http.get<{adapter:string;key:string;name:string;channel:string;receiving:boolean;preferred:boolean;inspect:boolean}[]>('dashboard/channels');
+      return channels.map(c => ({key: JSON.stringify([c.adapter,c.key]), id: channelRef(c.adapter,c.channel), name:c.name, protocol:familyChannels.HTTP.label,
+        role:(c.receiving ? familyChannels.HTTP.in : familyChannels.HTTP.out)[1],receiving:c.receiving,preferred:c.preferred,inspect:c.inspect}));
+    },
+    transfer: transferApi(http),
+    deployments: deploymentHistoryApi(http,()=>environment),
+    trades: tradeCandidateApi(http),
+    approvals: tradeApprovalApi(http),
+    excel: listReportApi(http,{
+      'deployment-history':deploymentList,adapters:adapterList,apis:tradeList,'api-requests':approvalList(true),
+      'admin-accounts':accountList,'role-groups':groups.source,'admin-audit':audit.source}),
     pages: createPagePort(http, {
+      'deployment-history':deploymentList,'config-transfer': transferList, adapters: adapterList, apis: tradeList, 'api-requests': approvalList(true), approvals: approvalList(false),
       'admin-accounts': accountList, 'role-groups': groups.source, 'admin-audit': audit.source
     }),
     historyContext: audit.historyContext,
@@ -97,6 +119,8 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
     },
     menus: menuApi(http, allowed),
     catalog: catalogApi(http, allowed),
+    workbook: settingsWorkbookApi(http,{adapters:adapterList.fields,apis:tradeList.fields,
+      'common-codes':catalogFields,'common-messages':catalogFields}),
     account: {
       ...self,
       async changePassword(change) {

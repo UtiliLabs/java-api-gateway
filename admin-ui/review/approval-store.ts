@@ -1,6 +1,7 @@
 import {reviewEvents} from './review-events';
 import {adapterSample} from './adapter-catalog';
 import {
+  validateDecision,
   ApprovalChange,
   ApprovalCheck,
   ApprovalDecision,
@@ -166,6 +167,8 @@ export function createApprovalStore(
       state: state as ApprovalRequestView['state'],
       requester,
       requesterId: retry ? requester : people[requester] || '미등록 사용자',
+      approvalBlocked: retry && requester === currentUser() && !reviewEvents.choices?.().immediateApproval
+        ? '재처리는 다른 승인자가 확인해야 합니다.' : undefined,
       requestedAt: iso(at),
       reason: retry ? proof![1] : reasons[kind][n % reasons[kind].length],
       environment: '개발',
@@ -207,7 +210,8 @@ export function createApprovalStore(
       if (view.state !== '승인 대기') throw new ApprovalError('STATE_CHANGED');
       if (view.type === '재처리' && decision === '승인' && view.requesterId === currentUser() && !reviewEvents.choices?.().immediateApproval) throw new ApprovalError('FORBIDDEN');
       if (!can(view.type === '재처리' ? 'transaction-logs:approve' : 'api-requests:approve')) throw new ApprovalError('FORBIDDEN');
-      if (decision === '반려' && comment.trim().length < 5) throw new ApprovalError('INVALID');
+      if (decision === '반려' && view.requesterId === currentUser()) throw new ApprovalError('FORBIDDEN');
+      if (validateDecision(decision, comment)) throw new ApprovalError('INVALID');
       if (decision === '승인' && view.checks.some(c => c.level === '실패')) throw new ApprovalError('INVALID');
       const data = rows();
       const next = decision === '승인' ? '승인 완료' : '반려';

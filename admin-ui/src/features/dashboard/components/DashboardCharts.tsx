@@ -1,13 +1,18 @@
 import * as React from 'react';
+import {summarize} from '../model/trend-samples';
 import {Row} from '../../../shared/api/ui-port';
-import {WindowMinutes, Series} from '../model/dashboard-contract';
+import {Series} from '../model/dashboard-contract';
 import type {DashboardProps as Props, DashboardState as State} from '../model/dashboard-state';
 import {TrendChart} from './TrendChart';
-import {time} from '../model/observation-time';
+import {observationSeconds} from '../../../shared/api/contracts/dashboard';
+import {DashboardControls} from './DashboardControls';
 
 interface ChartProps {
-  s: Readonly<State>;
-  can: (id: string) => boolean;
+  display:import('../../../shared/api/contracts/dashboard-policy').DashboardPolicy;
+  refreshSeconds:number;
+  download?: Props['port']['exportDashboard'];
+  s: Readonly<State>; maximum: number; historyMaximum:number; legendCount: number; months: number; exportAllowed: boolean;
+  can: (id: string,ref?:string) => boolean;
   open: (id: string, row?: Row) => void;
   adapter: (id: string) => void;
   update: React.Component<Props, State>['setState'];
@@ -16,93 +21,55 @@ interface ChartProps {
   selectChart: (patch: Partial<State>) => void;
 }
 
-/** 차트 선택·조회와 송신·노드 자원 추이를 표시한다. */
-export function DashboardCharts({s, can, open, adapter, update, node, loadChart, selectChart}: ChartProps) {
+/** 차트 선택·조회와 수신·송신·노드 자원 추이를 표시한다. */
+export function DashboardCharts(props:ChartProps) {
+  const {s,legendCount,can,open,adapter,node} = props;
+  const [highlight,mark] = React.useState<{src:boolean;id:string}>();
   const t = s.trend;
+  const minutes = t ? t.points.length*observationSeconds/60 : s.window;
+  const seconds = props.display.tiers.find(r => r.minutes >= minutes)!.step;
+  const unit = (seconds%60 ? seconds+'초' : seconds/60+'분')+(seconds > observationSeconds ? ' 평균 · 최저~최고' : ' 구간');
   const points = t?.points || [];
-  const series = (k: 'tps' | 'completed'): Series[] =>
-    t?.targets.map(r => ({id: r.id, name: r.name, values: r[k]})) ||
-    s.selected.slice(s.group * 6, s.group * 6 + 6).map(id => ({id, name: id, values: []}));
   const ns = (k: 'cpu' | 'memory' | 'heap' | 'disk'): Series[] =>
     t?.nodes.map(r => ({id: r.id, name: r.name, values: r[k]})) || [];
-  const pages = Math.max(1, Math.ceil(s.selected.length / 6));
+  const directions = (['수신','송신'] as const).map(label => {
+    const src = label === '수신';
+    const ids = src ? s.incoming : s.selected;
+    const order = new Map(ids.map((id,i) => [id,i]));
+    const rows = src ? t?.sources : t?.targets;
+    const measured = rows?.filter(row => summarize(row.tps).count > 0).length ?? 0;
+    const series = (rate: boolean): Series[] => {
+      if (!rows) return ids.map(id => ({id, name: id, values: []}));
+      // 같은 통신 설정은 서버 응답 순서가 바뀌어도 위·아래 차트에서 같은 색을 유지한다.
+      return [...rows].sort((a,b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)).map(row => ({
+        id: row.id, name: row.name, values: rate ? row.tps : 'received' in row ? row.received : row.completed
+      }));
+    };
+    const focus = {
+      legendCount, highlighted: highlight?.src === src && order.has(highlight.id) ? highlight.id : undefined,
+      highlight: (id?:string) => mark(id ? {src,id} : undefined)
+    };
+    const onOpen = can('adapters') ? adapter : undefined;
+    return <section key={label} aria-label={label + ' 관측'} className="mon-tgt">
+      <div className="mon-chart-tools">
+        <button aria-label={label + ' 통신 설정 선택'} onClick={() => open(src ? 'source-selection' : 'selection')}>
+          {label} 통신 설정 · {ids.length}/{src ? s.sources.length : s.targets.length} 선택 ▾
+        </button>
+        {rows && ids.length > 0 && <small title="현재 관측 기간에 TPS 표본이 하나라도 있는 통신 설정 수입니다.">
+          관측 {measured}개{measured < ids.length && <> · 미관측 {ids.length-measured}개</>}
+        </small>}
+      </div>
+      <TrendChart step={seconds} {...focus} label={label + ' 통신 설정별 TPS'+(seconds>observationSeconds ? ' ('+unit+')' : '')} points={points} series={series(true)} onOpen={onOpen} mayOpen={id => can('adapters',id)}
+        description={(src ? '수신 요청 수' : '송신 시도 수') + ' ÷ 5초 · 선에 마우스를 올리면 실측값과 기간 최저·최고를 표시합니다.'} />
+      <TrendChart step={seconds} {...focus} label={(src ? '수신 요청 건수' : '송신 처리 건수') + ' (' + unit + ')'} points={points}
+        series={series(false)} onOpen={onOpen} mayOpen={id => can('adapters',id)} description={src ? '수신 통신 설정이 식별된 요청' : '송신 측 종결 거래 · 재시도는 별도 거래로 세지 않습니다.'} />
+    </section>;
+  });
   return (
     <>
-      <section className="panel mon-controls">
-        <label>
-          관측 기간{' '}
-          <select
-            aria-label="관측 기간"
-            value={s.window}
-            onChange={e => selectChart({window: Number(e.target.value) as WindowMinutes})}
-          >
-            <option value={1}>최근 1분</option>
-            <option value={3}>최근 3분</option>
-            <option value={5}>최근 5분</option>
-          </select>
-        </label>
-        <span className="mon-select">
-          송신 통신 설정{' '}
-          <button onClick={() => open('selection')}>
-            {s.selected.length
-              ? s.selected[0] + (s.selected.length > 1 ? ' 외 ' + (s.selected.length - 1) + '개' : '')
-              : '선택 없음'}{' '}
-            ▾
-          </button>
-          <small>
-            {s.selected.length}/{s.targets.length} 선택
-          </small>
-        </span>
-        <label className="mon-auto">
-          <input type="checkbox" checked={s.autoChart} onChange={e => update({autoChart: e.target.checked})} />
-          자동 갱신
-        </label>
-        <button className="primary" disabled={s.chartBusy} onClick={() => void loadChart()}>
-          새로고침
-        </button>
-      </section>
+      <DashboardControls {...props}/>
       <div className="mon-charts">
-        <div className="mon-tgt">
-          <div className="mon-chart-tools">
-            <span>
-              {s.chartBusy
-                ? '조회 중…'
-                : s.chartError ||
-                  (t ? `관측 ${t.observedNodes}/${t.expectedNodes} · ${time(t.observedAt)}` : '미관측')}
-            </span>
-            <div>
-              <button
-                aria-label="이전 범례"
-                disabled={s.group === 0}
-                onClick={() => selectChart({group: s.group - 1})}
-              >
-                ‹
-              </button>
-              <small>
-                {s.group + 1}/{pages}
-              </small>
-              <button
-                aria-label="다음 범례"
-                disabled={s.group + 1 >= pages}
-                onClick={() => selectChart({group: s.group + 1})}
-              >
-                ›
-              </button>
-            </div>
-          </div>
-          <TrendChart
-            label="송신 통신 설정별 TPS"
-            points={points}
-            series={series('tps')}
-            onOpen={id => adapter(id)}
-          />
-          <TrendChart
-            label="송신 통신 설정별 처리 건수 (5초 구간)"
-            points={points}
-            series={series('completed')}
-            onOpen={id => adapter(id)}
-          />
-        </div>
+        <div className="mon-directions">{directions}</div>
         <div className="mon-resources">
           {(
             [
@@ -113,7 +80,7 @@ export function DashboardCharts({s, can, open, adapter, update, node, loadChart,
             ] as const
           ).map(([label, key]) => (
             <TrendChart
-              key={key}
+              step={seconds} key={key}
               label={label}
               points={points}
               series={ns(key)}

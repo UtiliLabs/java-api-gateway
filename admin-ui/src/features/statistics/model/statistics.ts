@@ -1,3 +1,5 @@
+import {builtInCodes} from '../../../shared/codes/built-in-codes';
+import type {CodeBook} from '../../../shared/codes/code-book';
 
 import {type StatPeriod, type StatGroup, type StatOutcome, type UsageQuery, type StatPreset} from '../../../shared/api/contracts/statistics';
 export {
@@ -40,27 +42,34 @@ export const groupLabels: Readonly<Record<StatGroup, string>> = {
   outcome: '처리 유형',
   code: '응답 코드'
 };
-/** 시간 집계 보존 일수(서버 api_usage_hourly 파티션 보존과 같은 값). 시간별 조회·시간대 분포는 이 안에서만 된다. */
-export const HOURLY_RETENTION_DAYS = 35;
-export const statPresets: Readonly<Record<StatPeriod, readonly StatPreset[]>> = {
-  // 시간별은 '오늘'이 진행 중이어도 의미가 있으므로 기준일을 늘 오늘로 둔다(어제 = 기준일 하루 전 하루).
-  hour: [
-    {key: 'h0', label: '오늘', days: 1},
-    {key: 'hy', label: '어제', days: 1},
-    {key: 'h3', label: '최근 3일', days: 3},
-    {key: 'h7', label: '최근 7일', days: 7}
-  ],
-  day: [
-    {key: 'd7', label: '최근 7일', days: 7},
-    {key: 'd10', label: '최근 10일', days: 10},
-    {key: 'd14', label: '최근 14일', days: 14},
-    {key: 'dm1', label: '최근 1개월', months: 1}
-  ],
-  month: [1, 2, 3, 6, 12].map(v => ({key: 'm' + v, label: `최근 ${v}개월`, months: v})),
-  year: [1, 2, 3, 5, 10].map(v => ({key: 'y' + v, label: `최근 ${v}년`, years: v}))
-};
-/** 단위별 기본 빠른 기간: 일별 최근 14일, 월별 최근 12개월, 연별 최근 3년. */
-export const defaultPresetKey: Readonly<Record<StatPeriod, string>> = {hour: 'h0', day: 'd14', month: 'm12', year: 'y3'};
+/** 화면의 상위 그룹 표시 한도다. 전체 요약과 엑셀에는 적용하지 않는다. */
+export let statViewRows: number;
+export let HOURLY_RETENTION_DAYS: number;
+export let statPresets: Readonly<Record<StatPeriod, readonly StatPreset[]>>;
+export let defaultPresetKey: Readonly<Record<StatPeriod,string>>;
+export let limits: Record<StatPeriod,number>;
+
+/** 설치 기본값과 현재 서버 코드에 같은 해석기를 적용한다. 단위별 빠른 기간과 상한은 함께 교체한다. */
+export function applyStatisticPolicy(book: CodeBook) {
+  const rows = (group: 'STAT_POLICY'|'STAT_PRESET') => book[group] ?? builtInCodes[group].map(([code,name]) => ({code,name}));
+  const values = Object.fromEntries(rows('STAT_POLICY').map(c => [c.code,c.name]));
+  const presets: Record<StatPeriod,StatPreset[]> = {hour:[],day:[],month:[],year:[]};
+  limits = {hour:Number(values.HOUR_DAYS),day:Number(values.DAY_DAYS),month:Number(values.MONTH_MONTHS),year:Number(values.YEAR_YEARS)};
+  for (const entry of rows('STAT_PRESET')) {
+    const key = entry.code.toLowerCase();
+    const group = ({h:'hour',d:'day',m:'month',y:'year'} as const)[key[0] as 'h'|'d'|'m'|'y'];
+    if (!group) continue;
+    const amount = key === 'hy' || key === 'h0' ? 1 : Number(key.replace(/^dm?/, '').replace(/^[hmy]/,''));
+    const unit = key.startsWith('dm') || group === 'month' ? 'months' : group === 'year' ? 'years' : 'days';
+    if (amount > 0 && (key.startsWith('dm') ? amount * 31 : amount) <= limits[group])
+      presets[group].push({key,label:entry.name,[unit]:amount});
+  }
+  statViewRows = Number(values.VIEW_ROWS);
+  HOURLY_RETENTION_DAYS = Number(values.HOURLY_RETENTION);
+  statPresets = presets;
+  defaultPresetKey = {hour:values.HOUR.toLowerCase(),day:values.DAY.toLowerCase(),month:values.MONTH.toLowerCase(),year:values.YEAR.toLowerCase()};
+}
+applyStatisticPolicy({});
 
 const ymd = (t: number) => new Date(t).toISOString().slice(0, 10);
 
@@ -126,7 +135,7 @@ export function rangeProblem(period: StatPeriod, from: string, to: string, today
       : period === 'month'
         ? (Number(to.slice(0, 4)) - Number(from.slice(0, 4))) * 12 + Number(to.slice(5, 7)) - Number(from.slice(5, 7)) + 1
         : Number(to) - Number(from) + 1;
-  const max = period === 'hour' ? 7 : period === 'day' ? 93 : period === 'month' ? 36 : 10;
+  const max = limits[period];
   const unit = period === 'hour' || period === 'day' ? '일' : period === 'month' ? '개월' : '년';
   const next = period === 'hour' ? '일별' : period === 'day' ? '월별' : '연별';
   return span > max ? `${periodLabels[period]} 조회는 최대 ${max}${unit}입니다. 더 긴 기간은 ${next}로 보세요.` : '';

@@ -49,6 +49,7 @@ export class CatalogPage extends React.Component<Props, State> {
         : 'UI.CATALOG_UNKNOWN'
     );
   private query?: ListQuery;
+  private appliedQuery?: ListQuery;
   private controller?: AbortController;
 
   /** 서버 목록은 표가 복원한 조회 조건과 페이지 크기로만 요청한다. */
@@ -72,8 +73,10 @@ export class CatalogPage extends React.Component<Props, State> {
     try {
       this.controller?.abort();
       this.controller = new AbortController();
+      this.appliedQuery = undefined;
       const snapshot = await this.props.port.read(this.props.kind, this.query, this.controller.signal);
       if (this.alive && g === this.generation) {
+        this.appliedQuery = this.query;
         this.props.onGuard(false, false);
         this.setState(
           {
@@ -257,15 +260,22 @@ export class CatalogPage extends React.Component<Props, State> {
             messages={this.props.messages}
             columns={catalogColumns}
             rows={rows}
-            onExport={!canExport ? undefined : (list, table) =>
-              // 파일 행 집합 = 지금 검색 결과 전체(목록과 같은 원천).
-              void this.props.excel
-                ?.exportList(kind === 'code' ? 'common-codes' : 'common-messages', table.columns, list.map(r => r[0]), '', table.values)
-                .then(
-                  r => this.setState({notice: `${r.fileName} (${r.count}건)을 내려받았습니다. ${canImport ? '고친 뒤 [엑셀 업로드]로 올리면 검증한 뒤 변경으로 저장합니다.' : ''}`, error: ''}),
-                  (e: Error) => this.setState({error: e.message})
-                )
-            }
+            onExport={!canExport ? undefined : (list, table) => {
+              const {port, excel} = this.props;
+              if (s.busy || this.pending) return;
+              const task = port.exportList
+                ? this.appliedQuery && port.exportList(kind, this.appliedQuery, table.columns, this.controller?.signal)
+                : excel?.exportList(route, table.columns, list.map(r => r[0]), '', table.values);
+              if (!task) return;
+              const generation = this.generation;
+              this.setState({busy: true, error: '', notice: ''});
+              void task.then(r => {
+                if (this.alive && generation === this.generation) this.setState({busy: false,
+                  notice: `${r.fileName} (${r.count}건)을 내려받았습니다. 목록은 조회용입니다.${canImport && workbook?.available ? ' 변경할 때는 [설정 전체] 양식을 사용하세요.' : ''}`});
+              }, (e: Error) => {
+                if (this.alive && generation === this.generation) this.setState({busy: false, error: e.message});
+              });
+            }}
             exportHelp={excelDownloadHelp(route)}
             exportOptions={
               canExport && canWrite && workbook
@@ -276,7 +286,9 @@ export class CatalogPage extends React.Component<Props, State> {
                   ]
                 : undefined
             }
-            exportDisabled={this.props.excel?.available ? undefined : excelUnavailableReason}
+            exportDisabled={s.busy ? '작업 중입니다.' : this.props.port.exportList
+              ? this.appliedQuery ? undefined : '목록을 먼저 조회하세요.'
+              : this.props.excel?.available ? undefined : excelUnavailableReason}
             filters={catalogSearchFields}
             busy={s.busy && s.mode === 'list'}
             error={s.mode === 'list' ? s.error : ''}
@@ -289,10 +301,13 @@ export class CatalogPage extends React.Component<Props, State> {
             title={title}
             environment={this.props.environment || ''}
             ids={s.workbookIds || []}
+            query={this.appliedQuery}
             port={workbook}
             initialFile={s.excelFile}
             initialDownload={s.workbookKind}
             canEdit={canWrite}
+            canCreate={canCreate}
+            appliesOnSave={!!this.props.port.exportList}
             canImport={canImport}
             canExport={canExport}
             onGuard={this.props.onGuard}

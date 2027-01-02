@@ -1,3 +1,4 @@
+import {useApprovalBatch} from '../../../features/api-approval/components/useApprovalBatch';
 import {searchDefaults} from '../../../shared/ui/tables/table-preferences';
 import {ExcelToolbar} from '../../../shared/ui/ExcelToolbar';
 import type {PermAction} from '../permissions';
@@ -49,6 +50,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
     return ref ? [ref.client, ref.scope, ref.extraction, ref.format, ref.policies] : [];
   };
   const {screen, port} = props;
+  const batch = useApprovalBatch(screen.id === 'approvals' ? port.approvals?.batch : undefined, state.rows, load);
   const workbook = port.workbook?.supports(screen.id) ? port.workbook : undefined;
   const d = state.dialog;
   const history = state.history,
@@ -65,7 +67,8 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
       : history
         ? shown.map(r => eventDisplay(r, history))
         : shown;
-  const displayColumns = trade ? transactionColumns : deployment ? deploymentColumns : screen.columns;
+  const candidates = screen.id === 'apis' && port.trades;
+  const displayColumns = candidates ? [...screen.columns, '사용 상태', '진행 단계'] : trade ? transactionColumns : deployment ? deploymentColumns : screen.columns;
   // 이력 화면의 추가 조건은 표시 열 + DB 저장 등록일시 열(마지막)에 결박한다.
   const historyFields = isHistory(screen.id) ? historyExtraFields(screen.id, [...displayColumns, '등록일시']) : undefined;
   const metadataFor = (row: Row) =>
@@ -112,7 +115,8 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
             onClose={() => update({linkedRange: null})}
           />
         )}
-        <RecordsTable
+        {batch.feedback}
+        <RecordsTable selection={batch.selection}
           // 기간 필수 이력 화면(거래 로그 조회·인증 이력·관리자 작업 이력)도 다른 목록과 같은 자리(목록 패널 맨 위 검색 줄)에
           // 검색 조건을 둔다. 따로 떨어진 '검색 조건' 패널을 만들지 않는다(04 U90).
           searchControls={
@@ -134,6 +138,12 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
           leadAction={props.listAction}
           actions={
             <span className="toolbar-action-group">
+              {batch.actions}
+              {screen.id === 'config-transfer' && port.transfer && can('edit') &&
+                <>
+                  <button onClick={() => open({mode: 'create',row: null})}>패키지 내보내기</button>
+                  <button className="primary" onClick={() => open({mode: 'copy',row: null})}>가져오기</button>
+                </>}
               {excelMode(screen.id) === 'both' && can('import') && (
                 <ExcelToolbar
                   disabledReason={workbook?.available ? undefined : excelUnavailableReason}
@@ -171,7 +181,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
           onExport={excelMode(screen.id) !== 'none' && can('export') ? (rows, table) => exportIds(rows.map(r => r[trade ? transactionIdentity : 0]), table) : undefined}
           exportHelp={excelDownloadHelp(screen.id)}
           exportOptions={
-            workbook
+            workbook && can('edit')
               ? [
                   {
                     label: '설정 전체',
@@ -179,7 +189,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
                     disabledReason: workbook.available ? workbook.editUnavailable(screen.id) || undefined : excelUnavailableReason,
                     onSelect: rows => openWorkbook({workbookKind: 'EDIT', excelFile: null, workbookIds: rows.map(r => r[0])})
                   },
-                  ...(can('edit')
+                  ...((props.permissions?.can(screen.id,'edit') ?? can('edit'))
                     ? [
                         {
                           label: '신규 등록 양식',
@@ -192,7 +202,8 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
                 ]
               : undefined
           }
-          exportDisabled={props.port.excel?.available ? undefined : excelUnavailableReason}
+          exportDisabled={state.exportBusy ? '파일을 생성하고 있습니다.'
+            : props.port.excel?.available && props.port.excel.supports?.(screen.id) !== false ? undefined : excelUnavailableReason}
           preferences={props.preferences}
           preferenceScreen={screen.id}
           className={trade ? 'transaction-table' : ''}
@@ -209,7 +220,11 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
           hideSearch={!!historyFields}
           externalConditions={historyFields ? state.historyExtra : undefined}
           initialConditions={historyFields ? undefined : listConditions(props)}
-          filters={historyFields || (deployment ? deploymentSearchFields : screen.filters)}
+          filters={screen.id === 'adapters' && port.adapters ? screen.filters?.map(f => f.column === 3 ? {...f,codeGroup: 'CHANNEL_STATE' as const} : f) : candidates ? [...(screen.filters ?? []),
+            {column: 6, label: '응답 제한 시간', kind: 'numberRange'},
+            {column: 7, label: '사용 상태', kind: 'select', codeGroup: 'USE_STATE'},
+            {column: 8, label: '진행 단계', kind: 'select', codeGroup: 'CANDIDATE_STAGE'}]
+            : historyFields || (deployment ? deploymentSearchFields : screen.filters)}
           defaultHidden={
             deployment
               ? deploymentListHidden

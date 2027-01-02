@@ -9,6 +9,8 @@ on:
     branches: [main]
     paths:
       - 'gradle.lockfile'
+      - 'gradle/libs.versions.toml'
+      - 'build.gradle'
       - 'buildscript-gradle.lockfile'
       - 'admin-ui/package-lock.json'
       - '.github/workflows/dependency-security.yml'
@@ -25,6 +27,19 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      # 빌드 플러그인 잠금도 포함한다. 허용 버전은 Gradle 카탈로그 한 곳에서 읽는다.
+      - name: Check logging dependencies
+        run: |
+          python3 - <<'PY'
+          import pathlib, tomllib
+          version = tomllib.loads(pathlib.Path("gradle/libs.versions.toml").read_text(encoding="utf-8"))["versions"]["log4jBridge"]
+          allowed = {f"org.apache.logging.log4j:{name}:{version}" for name in ("log4j-api", "log4j-to-slf4j")}
+          for path in ("gradle.lockfile", "buildscript-gradle.lockfile"):
+              coordinates = {line.partition("=")[0] for line in pathlib.Path(path).read_text(encoding="utf-8").splitlines()}
+              logging = {item for item in coordinates if "log4j" in item.lower() or "reload4j" in item.lower()}
+              if logging - allowed or (path == "gradle.lockfile" and logging != allowed):
+                  raise SystemExit(f"{path} 로그 모듈 또는 버전을 확인하세요. {sorted(logging)}")
+          PY
       - name: Scan Java and UI dependencies
         run: |
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \

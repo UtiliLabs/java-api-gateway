@@ -1,0 +1,64 @@
+import {route,type AdminHttp} from '../../../shared/api/http/admin-http';
+import {idInName,type ListSource} from '../../../shared/api/http/list-http';
+import type {DeploymentHistoryPort,DeploymentRecord} from '../../../shared/api/contracts/deployment-history';
+import type {DeploymentState} from '../../../shared/api/contracts/deployment-display';
+import {codeName} from '../../../shared/codes/built-in-codes';
+import {formatTimestamp} from '../../../shared/ui/timestamp-display';
+import {resultSummary} from '../model/deployment-display';
+
+/** 상세와 같은 판정값을 사용한다. 대상이 없는 실패 작업도 완료로 표시하지 않는다. */
+export function deploymentRow(r:DeploymentRecord) {
+  return [r.id,r.changes,String(r.version ?? '—'),r.owner,formatTimestamp(r.requested),
+    r.total ? resultSummary(r.total,r.done,r.failed,r.pending,r.unknown) : '대상 없음',
+    ...[r.total,r.done,r.failed,r.pending,r.unknown].map(String),codeName('DEPLOY_STATE',r.state)];
+}
+
+/** 원격 페이지 조회와 보고서 내보내기가 검색·정렬 계약을 공유한다. */
+export const deploymentList:ListSource<DeploymentRecord> = {
+  path:'deployments',identity:'id',
+  fields:{
+    '적용 ID':{key:'id'},'변경 대상 및 주요 내용':{key:'changes'},'설정 버전':{key:'version'},
+    '적용 요청자':{key:'owner',value:idInName,sortable:false},요청일시:{key:'requested'},
+    '전체 대상':{key:'total',searchable:false},'적용 완료':{key:'done',searchable:false},
+    실패:{key:'failed',searchable:false},대기:{key:'pending',searchable:false},미확인:{key:'unknown'},
+    '현재 적용 상태':{key:'state',code:'DEPLOY_STATE'}
+  },
+  item:r=>({row:deploymentRow(r),audit:{storedAt:new Date(r.requested).toISOString()}})
+};
+
+interface Detail {
+  row:DeploymentRecord;
+  current:number;
+  rollbackTo?:number;
+  nodes:{id:string;boot:string;state:DeploymentState;observed?:string;durationMs?:number;reason?:string}[];
+}
+
+/** 서버에서 확인한 기동 ID와 완료 시각만 실제 적용 증거로 쓴다. */
+export function deploymentHistoryApi(http:AdminHttp,environment:()=>string):DeploymentHistoryPort {
+  return {
+    async read(id) {
+      const {row:r,current,rollbackTo,nodes}=await http.get<Detail>(route`deployments/${id}/history`);
+      const version=String(r.version ?? '—');
+      return {record:r,current,evidence:{
+        id:r.id,version,environment:environment(),sample:false,changes:r.changes,
+        kind:rollbackTo!=null?'ROLLBACK':'APPLY',rollbackTo:rollbackTo!=null?String(rollbackTo):undefined,
+        requestedBy:r.owner,requestedAt:new Date(r.requested).toISOString(),
+        fromVersion:r.version!=null?String(r.version-1):undefined,
+        targets:nodes.map(({id,boot})=>({id,boot})),
+        results:nodes.map(n=>({...n,targetVersion:version,verified:n.state!=='UNKNOWN',
+          actualVersion:n.state==='APPLIED'?version:undefined,
+          appliedAt:n.state==='APPLIED' && n.observed?new Date(n.observed).toISOString():undefined}))
+      }};
+    },
+    impact:id=>http.get(route`deployments/${id}/rollback`),
+    async restore({source,current,target},reason,password,requestId) {
+      const receipt=await http.send<{deployment:string}>('POST',route`deployments/${source}/rollback`,
+        {current,target,checked:true,reason,password},{requestId});
+      if (!receipt?.deployment) throw Error('적용 결과를 다시 확인하세요.');
+      return receipt.deployment;
+    },
+    async result(requestId) {
+      return (await http.get<{done:boolean}>(route`changes/${requestId}`)).done;
+    }
+  };
+}

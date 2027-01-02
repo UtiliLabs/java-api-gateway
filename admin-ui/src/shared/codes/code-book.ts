@@ -188,6 +188,13 @@ export const codeGroups = {
   ALERT_SEVERITY: {label: '알림 심각도', protected: true},
   FILE_FORMAT: {label: '파일 형식', protected: true},
   RETRY_SCOPE: {label: '재처리 범위', protected: true},
+  LIST_PAGE_POLICY: {label: '목록 표시 설정', protected: false},
+  EXCEL_POLICY: {label:'엑셀 제한', protected:false},
+  TRANSFER_POLICY: {label:'설정 이관 제한', protected:false},
+  STAT_POLICY: {label: '거래 통계 조회 설정', protected: false},
+  STAT_PRESET: {label: '거래 통계 빠른 기간', protected: false},
+  DASHBOARD_POLICY: {label: '대시보드 관측 정책', protected: false},
+  DASHBOARD_WINDOW: {label: '대시보드 관측 기간', protected: true},
   LIST_PAGE_SIZE: {label: '목록 페이지당 건수', protected: false},
   LIST_PAGE_DEFAULT: {label: '목록 기본 건수', protected: false}
 } as const satisfies Record<string, {label: string; protected: boolean}>;
@@ -212,3 +219,8 @@ export const missingCodeReason = (group: CodeGroupId) =>
  */
 export const codeMatches = (cell: string, name: string) =>
   cell === name || cell.split(/\s*(?:→|·|,|\/|\()\s*/).some(t => t.replace(/\)$/, '').trim() === name);
+
+/** 새 통신 설정에만 적용한다. 저장된 표시 여부는 Adapter 설정을 따른다. */
+export function newChannelVisible(book: CodeBook): boolean {
+  return book.DASHBOARD_POLICY?.find(item => item.code === 'NEW_CHANNEL')?.name !== '0';
+}

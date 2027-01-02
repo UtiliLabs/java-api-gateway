@@ -232,15 +232,28 @@ export const builtInCodes: Readonly<Record<CodeGroupId, readonly (readonly [code
   ALERT_SEVERITY: [['INFO', '정보'], ['WARN', '주의'], ['CRITICAL', '심각']],
   FILE_FORMAT: [['DELIMITED', '구분자'], ['FIXED', '고정길이'], ['CSV', 'CSV'], ['JSON_LINES', 'JSON Lines'], ['XML', 'XML'], ['EDI', 'EDI'], ['BINARY', '바이너리 (원본 그대로)']],
   RETRY_SCOPE: [['FAILED_RECORDS', '실패 레코드'], ['UNKNOWN_CHECK', '결과 불명 확인(대사)'], ['SRC_UPDATE_ONLY', 'SRC 갱신만(후행 SQL만 재실행)'], ['FAILED_FILES', '실패 파일'], ['CHK_ONLY', 'CHK만 재생성'], ['RESUME', '중단 단계부터 재개']],
-  // 목록 건수(04 U78): 선택지·기본값 모두 표시 이름 = 건수(5~500). 기본값 DEFAULT는 선택지 안의 값이어야 한다. 바꾸면 모든 목록에 적용된다.
+  DASHBOARD_POLICY: [['EXPORT_MULTI_MINUTES','60'], ['EXPORT_SINGLE_MINUTES','1440'], ['EXPORT_CELLS','500000'], ['STEP_5','5'], ['STEP_10','5'], ['STEP_30','30'], ['STEP_60','60'], ['STEP_HISTORY','300'], ['DEFAULT_MINUTES', '5'], ['MAX_MINUTES', '60'], ['HISTORY_MINUTES', '1440'], ['RETENTION_MONTHS', '3'], ['AUTO_CHART', '1'], ['AUTO_STATUS', '1'], ['REFRESH_SECONDS', '5'], ['STATUS_SECONDS','30'], ['NEW_CHANNEL', '1'], ['LEGEND_COUNT', '3']],
+  LIST_PAGE_POLICY: [['SEARCH_LIMIT','5'], ['BELL_SECONDS','60'], ['BLOCK', '10'], ['TRADE_EXTRA', '3']],
+  EXCEL_POLICY: [['LIST_ROWS', '5000'], ['EXPORT_MIB', '8'], ['UPLOAD_ROWS', '5000'], ['MAX_MIB', '5'], ['INFLATED_MIB', '32']],
+  TRANSFER_POLICY: [['MAX_ITEMS','100'], ['MAX_MIB','8'], ['RETENTION_HOURS','24'], ['PARALLEL','2']],
+  STAT_POLICY: [['HOUR', 'h0'], ['DAY', 'd14'], ['MONTH', 'm12'], ['YEAR', 'y3'], ['HOUR_DAYS', '7'], ['DAY_DAYS', '93'], ['MONTH_MONTHS', '36'], ['YEAR_YEARS', '10'], ['VIEW_ROWS', '100'], ['HOURLY_RETENTION', '35']],
+  STAT_PRESET: [['H0', '오늘'], ['HY', '어제'], ['H3', '최근 3일'], ['H7', '최근 7일'], ['D7', '최근 7일'], ['D10', '최근 10일'], ['D14', '최근 14일'], ['DM1', '최근 1개월'], ['M1', '최근 1개월'], ['M2', '최근 2개월'], ['M3', '최근 3개월'], ['M6', '최근 6개월'], ['M12', '최근 12개월'], ['Y1', '최근 1년'], ['Y2', '최근 2년'], ['Y3', '최근 3년'], ['Y5', '최근 5년'], ['Y10', '최근 10년']],
+  DASHBOARD_WINDOW: [['M5', '최근 5분'], ['M10', '최근 10분'], ['M30', '최근 30분'], ['M60', '최근 1시간']],
+  // 목록 건수(04 U78): 선택지·기본값 모두 표시 이름 = 건수(5~100, 거래별 통계 전용 3건 포함). 기본값 DEFAULT는 선택지 안의 값이어야 한다. 바꾸면 모든 목록에 적용된다.
   LIST_PAGE_SIZE: [['SIZE_5', '5'], ['SIZE_10', '10'], ['SIZE_15', '15'], ['SIZE_20', '20'], ['SIZE_50', '50'], ['SIZE_100', '100']],
-  LIST_PAGE_DEFAULT: [['DEFAULT', '20'], ['CHART', '5']]
+  LIST_PAGE_DEFAULT: [['DEFAULT', '20'], ['CHART', '5'], ['TRADE', '3']]
 };
 
 /** 값 자체가 설정인 그룹의 설명(운영자가 무엇을 바꾸는지 바로 알게). */
 export const codeGuides: Partial<Record<CodeGroupId, string>> = {
+  EXCEL_POLICY: 'LIST_ROWS 목록 최대 행 수 · EXPORT_MIB 엑셀 출력 최대 크기(MiB) · UPLOAD_ROWS 업로드 최대 행 수 · MAX_MIB 업로드 최대 크기(MiB) · INFLATED_MIB 압축 해제 합계 한도(MiB)',
+  TRANSFER_POLICY: 'MAX_ITEMS 참조 포함 설정 수 · MAX_MIB 파일 크기(MiB) · RETENTION_HOURS 보존 시간 · PARALLEL 관리 노드별 동시 작업',
+  STAT_POLICY: 'HOUR·DAY·MONTH·YEAR 기본 빠른 기간 코드와 단위별 조회 상한, HOURLY_RETENTION 보존 일수',
+  STAT_PRESET: 'H 시간별 · D 일별 · M 월별 · Y 연별 빠른 기간',
+  LIST_PAGE_POLICY: 'SEARCH_LIMIT 검색 조건 수 · BELL_SECONDS 상단 알림 갱신 초 · BLOCK 페이지 번호 묶음 · TRADE_EXTRA 거래별 추가 선택지',
+  DASHBOARD_POLICY: 'STEP_5·10·30·60·HISTORY 기간별 표시 간격(초) · EXPORT_MULTI_MINUTES 다중·EXPORT_SINGLE_MINUTES 단일 Adapter 내려받기 상한(분) · EXPORT_CELLS 최대 셀 수 · AUTO_CHART 차트 · AUTO_STATUS 상태 자동 갱신(1 켜짐, 0 꺼짐) · REFRESH_SECONDS 차트 · STATUS_SECONDS 상태 갱신 주기(초) · NEW_CHANNEL 신규 통신 설정 표시(1 켜짐, 0 꺼짐) · LEGEND_COUNT 요약 범례 수 · DEFAULT_MINUTES 기본 기간(분) · MAX_MINUTES 실시간 상한(분) · HISTORY_MINUTES 이력 상한(분) · RETENTION_MONTHS 보존 개월(0이면 적재 중지)',
   LIST_PAGE_SIZE: '목록 페이지당 건수 선택지 · 표시 이름 = 건수(5~100, 서버 페이지 상한 100)',
-  LIST_PAGE_DEFAULT: '목록 기본 페이지당 건수 · DEFAULT = 일반 목록, CHART = 차트가 있는 통계 화면 목록 · 표시 이름을 선택지 중 하나로 바꾸면 모든 목록에 적용'
+  LIST_PAGE_DEFAULT: '목록 기본 페이지당 건수 · DEFAULT = 일반 목록, CHART = 일반 통계, TRADE = 거래별 통계(3건도 허용)'
 };
 
 const names = new Map<string, string>();

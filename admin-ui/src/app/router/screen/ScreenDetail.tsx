@@ -6,10 +6,14 @@ import {Row} from '../../../shared/api/ui-port';
 import {eventDisplay} from '../../../features/history-query/model/history-query';
 import {transactionColumns, transactionDisplay} from '../../../features/history-query/model/transaction-display';
 import {DeploymentEvidence} from '../../../features/deployment-history/model/deployment-display';
+import {DeploymentHistoryPage} from '../../../features/deployment-history/components/DeploymentHistoryPage';
 import {DeploymentDetail} from '../../../features/deployment-history/components/DeploymentDetail';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {DetailSections} from '../../../shared/ui/pages/DetailSections';
 import {Section} from '../../../shared/ui/pages/Section';
+import {TransferPage, TransferImportPage} from '../../../features/transfer';
+import {AdapterPage} from '../../../features/adapters';
+import {TradeCandidatePage} from '../../../features/api-approval/components/TradeCandidatePage';
 import {ApprovalRequestDetail} from '../../../features/api-approval/components/ApprovalRequestDetail';
 import {RecordPage} from '../../../shared/ui/pages/RecordPage';
 import type {ScreenProps as Props, ScreenState as State} from './screen-state';
@@ -79,6 +83,30 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   const exceptionDetail = isDb && d?.row && d.row[0] !== 'LOG-DEFAULT';
   // 환경 공통 정책(LOG-DEFAULT)은 저장 방식·보존·적재 설정을 가진 전용 상세·수정 화면이다.
   const defaultPolicy = isDb && d?.mode === 'detail' && d.row?.[0] === 'LOG-DEFAULT';
+  if (d?.row && deployment && port.deployments) {
+    return <DeploymentHistoryPage key={d.row[0]} id={d.row[0]} port={port.deployments}
+      canSync={!!props.permissions?.can('deployment-history','sync')}
+      close={message=>{close();if (message) update({message});void load();}}/>;
+  }
+  if (d && screen.id === 'adapters' && port.adapters) {
+    return <AdapterPage key={d.row?.[0] ?? 'create'} port={port.adapters} id={d.row?.[0]}
+      canCreate={!!props.permissions?.can('adapters','edit')} guard={props.onGuard} leave={props.requestLeave}
+      close={(message, denied) => {close(); if (message) {update({message: denied ? '' : message}); void load().then(() => {if (denied) update({error: message});});}}}/>;
+  }
+  if (d && screen.id === 'config-transfer' && port.transfer) {
+    if (d.mode === 'copy' && props.permissions?.can('config-transfer','edit')) {
+      return <TransferImportPage port={port.transfer} trades={port.trades} guard={props.onGuard}
+        leave={props.requestLeave} close={() => {close(); void load();}}/>;
+    }
+    return <TransferPage key={d.row?.[0] ?? 'create'} port={port.transfer} id={d.row?.[0]}
+      environment={props.environment ?? ''} editable={!!props.permissions?.can('config-transfer','edit')}
+      guard={props.onGuard} leave={props.requestLeave} close={() => {close(); void load();}}/>;
+  }
+  if (d && screen.id === 'apis' && port.trades) {
+    return <TradeCandidatePage key={d.row?.[0] ?? 'create'} port={port.trades} id={d.row?.[0]}
+      can={action => !!props.permissions?.can('apis', action)} guard={props.onGuard} leave={props.requestLeave}
+      close={(message, denied) => {close(); if (message) {update({message: denied ? '' : message}); void load().then(() => {if (denied) update({error: message});});}}}/>;
+  }
   return state.exceptionCreate ? (
     <DbLogException
       port={port.dbException}
@@ -116,10 +144,11 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
           d.mode === 'detail' && d.row ? (
             (screen.id === 'approvals' || screen.id === 'api-requests') && port.approvals ? (
               <ApprovalRequestDetail
+                key={screen.id + d.row[0]}
                 port={port.approvals}
                 id={d.row[0]}
                 decidable={screen.id === 'approvals'}
-                canApprove={!!props.permissions?.can(d.row[5] === '재처리' ? 'transaction-logs' : 'api-requests', 'approve')}
+                canApprove={!!props.permissions?.can(d.row[5] === '재처리' ? 'transaction-logs' : 'apis', 'approve')}
                 user={props.user}
                 onDecided={() => void load()}
               />

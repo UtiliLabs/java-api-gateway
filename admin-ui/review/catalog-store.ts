@@ -1,3 +1,4 @@
+import {validateDisplayPolicy} from './display-policy';
 import {managedAudit} from './audit-fixture';
 import {codeSeed, messageSeed} from './catalog-seed';
 import {defaults} from '../src/shared/messages/catalog';
@@ -70,6 +71,8 @@ export function createCatalogStore(
     if (!p.read || !p.write || (old && entryOf(old).enabled !== c.entry.enabled && !p.status))
       throw new CatalogError('FORBIDDEN');
     validateEntry(c.kind, c.entry, old ? entryOf(old) : null);
+    if (c.kind === 'code' && /^(LIST_PAGE_|DASHBOARD_|STAT_)/.test(c.entry.group))
+      validateDisplayPolicy([...s.items.filter(i => i !== old).map(entryOf), c.entry]);
     return {s, old};
   };
   return {

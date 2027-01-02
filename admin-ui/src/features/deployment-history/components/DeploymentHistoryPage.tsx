@@ -1,0 +1,104 @@
+import {useEffect,useState} from 'react';
+import type {DeploymentHistoryPort,RollbackImpact} from '../../../shared/api/contracts/deployment-history';
+import {ApiFailure} from '../../../shared/api/http/admin-http';
+import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
+import {Section} from '../../../shared/ui/pages/Section';
+import {Feedback} from '../../../shared/ui/feedback/Feedback';
+import {ConfirmDialog} from '../../../shared/ui/dialogs/ConfirmDialog';
+import {DeploymentDetail} from './DeploymentDetail';
+import {deploymentRow} from '../api/deployment-history-api';
+
+interface Props {
+  port:DeploymentHistoryPort;
+  id:string;
+  canSync:boolean;
+  close:(notice?:string)=>void;
+}
+
+/** 현재 운영 세대와 선택한 성공 작업을 서버에서 다시 확인한다. 결과 불명 상태에서는 자동 재실행하지 않는다. */
+export function DeploymentHistoryPage({port,id,canSync,close}:Props) {
+  const [detail,setDetail]=useState<Awaited<ReturnType<DeploymentHistoryPort['read']>>>();
+  const [impact,setImpact]=useState<RollbackImpact>();
+  const [busy,setBusy]=useState(false);
+  const [reload,setReload]=useState(0);
+  const [error,setError]=useState('');
+  const [reason,setReason]=useState('');
+  const [checked,setChecked]=useState(false);
+  const [password,setPassword]=useState('');
+  const [unknown,setUnknown]=useState('');
+  const [denied,setDenied]=useState(false);
+  const failure=(e:unknown)=>{
+    if (e instanceof ApiFailure && [401,403].includes(e.status)) {setDetail(undefined);setDenied(true);}
+    setError(e instanceof ApiFailure?e.summary:'처리 결과를 확인할 수 없습니다. 이력을 다시 조회하세요.');
+  };
+  useEffect(()=>{
+    let live=true;
+    setDetail(undefined); setError('');
+    void port.read(id).then(result=>{if (live) setDetail(result);},e=>{if (live) failure(e);});
+    return ()=>{live=false;};
+  },[port,id,reload]);
+
+  const cancel=()=>{setPassword('');setReason('');setChecked(false);setImpact(undefined);};
+  const inspect=async()=>{
+    setBusy(true);setError('');
+    try {setImpact(await port.impact(id));}
+    catch(e) {failure(e);}
+    finally {setBusy(false);}
+  };
+  const ready=!!(checked && reason.trim() && password && !busy && canSync && !unknown);
+  const restore=async()=>{
+    if (!impact || !ready) return;
+    const key=crypto.randomUUID();
+    setBusy(true);setPassword('');
+    try {
+      const job=await port.restore(impact,reason.trim(),password,key);
+      close('롤백을 요청했습니다. 적용 ID '+job+'의 인스턴스별 결과를 확인하세요.');
+    } catch(e) {
+      if (!(e instanceof ApiFailure) || !e.status || e.status>=500) setUnknown(key);
+      failure(e);
+    } finally {cancel();setBusy(false);}
+  };
+  const result=async()=>{
+    setBusy(true);
+    try {
+      if (await port.result(unknown)) close('롤백 요청이 처리되었습니다. 새 적용 이력을 확인하세요.');
+      else setError('요청 결과가 아직 확인되지 않습니다. 잠시 후 결과를 다시 조회하세요.');
+    } catch(e) {failure(e);}
+    finally {setBusy(false);}
+  };
+  const r=detail?.record;
+  const blocked= !r || !['APPLIED','ROLLED_BACK'].includes(r.state)?'전체 적용을 확인한 이력만 선택하세요.':
+    !r.version || r.version>=detail!.current?'현재 운영 버전보다 앞선 버전만 복구할 수 있습니다.':'';
+  return <RecordFrame label="설정 적용 이력" title={'설정 적용 이력 · '+id} recordId={id}
+    actions={<>
+      <button disabled={busy} onClick={()=>close()}>목록으로</button>
+      {!denied && <button disabled={busy} onClick={()=>setReload(v=>v+1)}>새로고침</button>}
+    </>}>
+    {error && <Feedback kind="error">{error}</Feedback>}
+    {!detail && !error && <p>인스턴스별 적용 결과를 조회하고 있습니다.</p>}
+    {detail && r && <>
+      <DeploymentDetail row={[id,String(r.version ?? '—'),r.owner]} serverView={deploymentRow(r)}
+        evidence={detail.evidence} environment={detail.evidence.environment}/>
+      {r.reason && <Feedback kind="warning">작업 사유 코드 · {r.reason}</Feedback>}
+      {canSync && <Section title="업무 조치">
+        {unknown ? <button disabled={busy} onClick={()=>void result()}>롤백 요청 결과 조회</button> :
+          <button disabled={busy || !!blocked} title={blocked || undefined} onClick={()=>void inspect()}>이 버전으로 롤백</button>}
+      </Section>}
+    </>}
+    {impact && canSync && <ConfirmDialog title="설정 롤백 확인" busy={busy} confirmDisabled={!ready}
+      confirmLabel="롤백 실행" onCancel={cancel} onConfirm={()=>void restore()}
+      message={`현재 운영 버전 ${impact.current}에서 버전 ${impact.target}의 내용으로 새 버전을 만듭니다. 모든 대상에 동시 적용하며 계정·권한·차단·키 폐기는 유지합니다.`}
+      details={<>
+        <p>변경 대상 {impact.changes.length+impact.hidden}건 · 영향 거래 {impact.affectedTrades}건</p>
+        <details><summary>복구 범위 보기</summary>
+          {impact.changes.map(c=><p key={c.menu+'/'+c.code}>{c.code} · {c.removed?'운영 구성에서 제외':'이전 내용 복원'}</p>)}
+          {impact.hidden>0 && <p>조회 권한이 없는 설정 {impact.hidden}건 포함</p>}
+        </details>
+        <div className="form-grid">
+          <label className="wide">사유<input aria-required="true" value={reason} disabled={busy} maxLength={500} onChange={e=>setReason(e.target.value)}/></label>
+          <label className="wide">현재 비밀번호<input aria-required="true" type="password" autoComplete="current-password" disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/></label>
+          <label className="wide"><input type="checkbox" disabled={busy} checked={checked} onChange={e=>setChecked(e.target.checked)}/> 이후 변경도 함께 되돌아가는 범위를 확인했습니다.</label>
+        </div>
+      </>}/>}
+  </RecordFrame>;
+}

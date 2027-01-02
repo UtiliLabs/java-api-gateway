@@ -1,3 +1,4 @@
+import {excelLimits} from './excel-limits';
 import {executionAct, executionRow, executionValues, importCalendar} from './execution-store';
 import {readWorkbook} from './xlsx-reader';
 import type {Row} from '../src/shared/api/ui-port';
@@ -236,6 +237,7 @@ export function createRecordStore(
       r[2] = v.to;
       r[3] = new Date(Date.now() + 9 * 3600_000).toISOString().slice(5, 16).replace('T', ' ');
       r[4] = '검증 완료';
+      r[5] = r[0];
     }
     if (screen === 'role-groups') {
       // 계정 매핑은 복사하지 않는다(RBAC-COPY). 권한 그룹은 저장 즉시 권위 반영되므로 적용 상태는 곧바로 '적용 완료'.
@@ -766,7 +768,8 @@ export function createRecordStore(
         // 파일은 서버가 다시 검사한다: XLSX만, 수식·매크로·외부 링크 거절, 달력 시트 행 검증(04 U101).
         const file = files?.file;
         if (!file || !/\.xlsx$/i.test(file.name)) throw new RecordPortError(422, 'XLSX 파일만 올릴 수 있습니다.');
-        const wb = await readWorkbook(file).catch(() => {
+        const wb = await readWorkbook(file, excelLimits(await activeCodes())).catch((e: unknown) => {
+          if (e instanceof Error) throw new RecordPortError(422, e.message);
           throw new RecordPortError(422, 'XLSX를 읽을 수 없습니다. 엑셀에서 다시 저장(.xlsx)하세요.');
         });
         if (wb.macro || wb.externalLinks || wb.formulas.length) throw new RecordPortError(422, '수식·매크로·외부 링크가 있는 파일은 올릴 수 없습니다. 값만 남겨 저장하세요.');

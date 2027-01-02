@@ -5,6 +5,8 @@ package io.utililabs.jag.keymaterial.protection;
  * 새 용도를 추가하면 설치 명령이 만드는 키 파일에도 함께 들어간다.
  */
 public enum ProtectionPurpose {
+    /** 설정 이관 작업의 임시 산출물 보호용이다. 환경 간에 이 키를 교환하지 않는다. */
+    TRANSFER("jag-transfer", "AES"),
     /** 관리자 추가 인증 비밀 */
     ADMIN_MFA("jag-admin-mfa", "AES"),
     /** 관리자 계정의 개인정보 */

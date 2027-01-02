@@ -34,7 +34,7 @@ interface State {
   error: string;
   /** 확인창에서 입력하는 처리 의견(반려면 반려 사유). */
   comment: string;
-  pending: ApprovalDecision | null;
+  pending: ApprovalDecision | '신청 취소' | null;
   busy: boolean;
   notice: string;
 }
@@ -47,36 +47,44 @@ const checkStatus = (level: CheckLevel): DetailStatus => ({
 /**
  * 거래 신청 승인 상세(모든 상세 화면과 같은 표준 섹션).
  * 기본 정보 → 호출 경로 → 변경 내용 → 영향 범위 → 사전 검증 → 처리 이력 → 업무 조치(승인 관리에서만) 순서로 둔다.
- * 승인·반려 의견은 확인창에서 받으며 반려 사유는 필수다. 실제 권한·자기 승인 금지·상태 경합은 서버가 판정한다.
+ * 승인·반려 의견은 확인창에서 받으며 반려 사유는 필수다. 실제 권한·본인 신청 처리 정책·상태 경합은 서버가 판정한다.
  */
 export class ApprovalRequestDetail extends React.Component<Props, State> {
   state: State = {view: null, error: '', comment: '', pending: null, busy: false, notice: ''};
   componentDidMount() {
     void this.load();
   }
-  private load = async () => {
+  private load = async (error = '') => {
     try {
-      this.setState({view: await this.props.port.read(this.props.id), error: ''});
+      this.setState({view: await this.props.port.read(this.props.id, !this.props.decidable), error});
     } catch (e) {
-      this.setState({error: approvalErrorText[e instanceof ApprovalError ? e.code : 'UNAVAILABLE']});
+      this.setState({view: null, error: approvalErrorText[e instanceof ApprovalError ? e.code : 'UNAVAILABLE']});
     }
   };
   /** 처리 확인창을 연다. 의견 입력·검증은 확인창 안에서 하고, 서버가 결정 시점에 상태·권한·자기 승인을 다시 검증한다. */
-  private ask = (decision: ApprovalDecision) => this.setState({pending: decision, comment: '', notice: ''});
+  private ask = (decision: ApprovalDecision | '신청 취소') => this.setState({pending: decision, comment: '', notice: ''});
   private decide = async () => {
     const decision = this.state.pending;
-    if (!decision || validateDecision(decision, this.state.comment)) return;
+    if (this.state.busy || !decision || validateDecision(decision, this.state.comment)) return;
     this.setState({busy: true});
     try {
-      const view = await this.props.port.decide(this.props.id, decision, this.state.comment.trim());
+      const {port, id} = this.props;
+      const digest = this.state.view?.digest;
+      const text = this.state.comment.trim();
+      let view: ApprovalRequestView;
+      if (decision === '신청 취소') {
+        if (!port.withdraw || !digest || !this.state.view?.canWithdraw) throw new ApprovalError('FORBIDDEN');
+        view = await port.withdraw(id, digest, text);
+      } else {
+        view = await port.decide(id, decision, text, digest);
+      }
       this.setState({view, pending: null, busy: false, comment: '', notice: `${decision} 처리했습니다.`, error: ''});
       this.props.onDecided?.();
     } catch (e) {
-      this.setState({
-        pending: null,
-        busy: false,
-        error: approvalErrorText[e instanceof ApprovalError ? e.code : 'UNAVAILABLE']
-      });
+      const code = e instanceof ApprovalError ? e.code : 'UNAVAILABLE';
+      // 권한 회수 뒤에는 기존 신청 내용을 남기지 않는다. 경합 시 재조회만 하며 결정은 재전송하지 않는다.
+      this.setState({pending: null, busy: false, comment: '', notice: '', view: null, error: approvalErrorText[code]});
+      if (code === 'STATE_CHANGED') await this.load(approvalErrorText[code]);
     }
   };
   /** 처리 불가 이유: 이미 결정된 신청. 권한이 없으면 처리 영역 자체가 없다. */
@@ -85,10 +93,10 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
       ? `이미 '${v.state}' 처리된 신청이라 다시 처리할 수 없습니다. 바꾸려면 신청자가 새로 신청합니다.`
       : '';
   /** 확인창 안의 의견 입력. 반려는 사유가 필수이고, 승인 의견은 선택이다. */
-  private commentField(decision: ApprovalDecision) {
-    const reject = decision === '반려';
+  private commentField(decision: ApprovalDecision | '신청 취소') {
+    const reject = decision !== '승인';
     const invalid = validateDecision(decision, this.state.comment);
-    const name = reject ? '반려 사유' : '처리 의견';
+    const name = decision === '신청 취소' ? '신청 취소 사유' : reject ? '반려 사유' : '처리 의견';
     return (
       <div className="form-grid">
         <label className="wide">
@@ -108,7 +116,7 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
               {invalid}
             </span>
           ) : (
-            reject && <small className="fine">5자 이상 적습니다. 신청자가 이 사유를 보고 고쳐 다시 신청합니다.</small>
+            reject && <small className="fine">사유를 1~500자로 적습니다.</small>
           )}
         </label>
       </div>
@@ -121,7 +129,8 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
     const warned = v.checks.filter(c => c.level === '주의').length;
     const pending = this.state.pending;
     const why = this.blocked(v);
-    const approveWhy = why || (failed ? `사전 검증 실패 ${failed}건이 있어 승인할 수 없습니다. 반려해 다시 신청하도록 합니다.` : '');
+    const rejectWhy = why || (this.props.user === v.requesterId ? '본인 신청은 거래 신청 내역에서 취소하세요.' : '');
+    const approveWhy = why || v.approvalBlocked || (failed ? `사전 검증 실패 ${failed}건이 있어 승인할 수 없습니다. 반려해 다시 신청하도록 합니다.` : '');
     return (
       <>
         <Section title="기본 정보">
@@ -133,7 +142,7 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
               ['적용 환경', v.environment],
               ['거래 코드', v.api.id],
               ['거래 이름', v.api.name],
-              ['신청자', `${v.requester} (${v.requesterId})`],
+              ['신청자', v.requester === v.requesterId ? v.requester : `${v.requester} (${v.requesterId})`],
               ['신청일시', formatTimestamp(v.requestedAt)],
               ...(v.clients.length
                 ? ([
@@ -159,6 +168,13 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
             ]}
           />
         </Section>
+        {!!v.members?.length && <Section title="묶음 변경 내용" caption={v.members.length + '건 · 함께 승인 및 적용'}>
+          {v.members.map(member => <details key={member.menu + '/' + member.code}>
+            <summary>{member.menu} · {member.code} · 변경 번호 {member.revision}</summary>
+            <b>신청 당시 운영 설정</b><pre className="transfer-compare">{JSON.stringify(member.before ?? null,null,2)}</pre>
+            <b>신청 설정</b><pre className="transfer-compare">{JSON.stringify(member.document,null,2)}</pre>
+          </details>)}
+        </Section>}
         <Section title="변경 내용" caption={`${v.changes.length}건`}>
           <DetailTable
             label="변경 내용"
@@ -170,7 +186,7 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
         <Section title="영향 범위">
           <DetailFields
             fields={[
-              ['사용 중인 Client', `${v.impact.clients}개`],
+              ['사용 중인 Client', v.impact.clients == null ? '조회 권한 없음' : `${v.impact.clients}개`],
               ['최근 1일 호출', v.impact.dailyCalls],
               ['같은 TGT를 쓰는 거래', v.impact.relatedApis.length ? v.impact.relatedApis.join(', ') : '없음']
             ]}
@@ -192,18 +208,29 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
         </Section>
         {this.state.notice && <Feedback kind="success">{this.state.notice}</Feedback>}
         {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
-        {this.props.decidable && this.props.canApprove && (
+        {!this.props.decidable && v.canWithdraw && this.props.port.withdraw && (
+          <Section title="업무 조치">
+            <ActionTable>
+              <ActionRow name="신청 취소" blocked={[[ '신청 취소', why ]]}>
+                <button className="danger" disabled={!!why} title={why || undefined} onClick={() => this.ask('신청 취소')}>
+                  신청 취소
+                </button>
+              </ActionRow>
+            </ActionTable>
+          </Section>
+        )}
+        {this.props.decidable && (v.canApprove ?? this.props.canApprove) && (
           // 이미 결정된 신청도 같은 자리에 버튼을 비활성으로 두고 이유를 보인다(버튼이 사라지면 권한 문제로 오해한다).
           <Section title="업무 조치">
             <ActionTable>
               <ActionRow
                 name="승인 처리"
                 blocked={[
-                  ['반려', why],
+                  ['반려', rejectWhy],
                   ['승인', approveWhy]
                 ]}
               >
-                <button className="danger" disabled={!!why} title={why || undefined} onClick={() => this.ask('반려')}>
+                <button className="danger" disabled={!!rejectWhy} title={rejectWhy || undefined} onClick={() => this.ask('반려')}>
                   반려
                 </button>
                 <button className="primary" disabled={!!approveWhy} title={approveWhy || undefined} onClick={() => this.ask('승인')}>

@@ -10,7 +10,9 @@ import java.util.List;
 import java.util.Locale;
 
 /** 상대 시스템 하나의 불변 설정이다. 연결 풀이나 TLS 세션을 문서에 보관하지 않는다. */
-public record AdapterDocument(String name, boolean enabled, Protocol protocol, List<Channel> channels)
+public record AdapterDocument(String name, boolean enabled, Protocol protocol, List<Channel> channels,
+                              @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_EMPTY)
+                              List<String> dashboardHidden)
         implements ConfigurationDocument {
     /** 설정 참조는 이 객체의 업무 ID와 하위 통신 설정 키를 함께 사용한다. */
     public static final ConfigurationType<AdapterDocument> TYPE =
@@ -34,9 +36,25 @@ public record AdapterDocument(String name, boolean enabled, Protocol protocol, L
         boolean enabled();
     }
 
+    /** 거래 등록의 통신 선택기와 같이 사용 중인 통신 키와 방향만 공개한다. 주소나 인증 설정은 제공하지 않는다. */
+    @Override
+    public boolean selectable(ConfigurationKind source,io.utililabs.jag.configuration.ConfigurationLink link) {
+        return enabled && source==ConfigurationKind.TRADE && link.kind()==ConfigurationKind.ADAPTER
+                && channels.stream().anyMatch(channel -> channel.enabled() && channel.key().equals(link.detail())
+                    && (channel instanceof HttpServerChannel && "SRC".equals(link.relation())
+                    || channel instanceof HttpClientChannel && "TGT".equals(link.relation())));
+    }
+
+    /** 기존 문서와 설치용 입력에는 사용 가능한 통신 설정을 모두 표시한다. */
+    public AdapterDocument(String name, boolean enabled, Protocol protocol, List<Channel> channels) {
+        this(name,enabled,protocol,channels,List.of());
+    }
+
     /** 이름과 키의 중복 및 활성 설정이 없는 Adapter 적용을 막는다. */
     public AdapterDocument {
         channels = List.copyOf(channels);
+        // 화면 표시 정보는 연결 풀·통신 설정의 동등성에 포함하지 않는다.
+        dashboardHidden = dashboardHidden == null ? List.of() : List.copyOf(dashboardHidden);
         if (name.isBlank() || protocol == null || channels.size() > 16
                 || (enabled && channels.stream().noneMatch(Channel::enabled))) {
             throw new IllegalArgumentException("Adapter 이름·프로토콜·사용할 통신 설정을 확인하세요.");
@@ -48,6 +66,10 @@ public record AdapterDocument(String name, boolean enabled, Protocol protocol, L
                     || !names.add(channel.name().strip().toLowerCase(Locale.ROOT))) {
                 throw new IllegalArgumentException("통신 설정 키와 이름은 Adapter 안에서 고유해야 합니다.");
             }
+        }
+        if (dashboardHidden.size()>channels.size() || !keys.containsAll(dashboardHidden)
+                || new HashSet<>(dashboardHidden).size()!=dashboardHidden.size()) {
+            throw new IllegalArgumentException("대시보드 기본 표시 제외 대상은 이 Adapter의 통신 설정에서 중복 없이 선택하세요.");
         }
     }
 }

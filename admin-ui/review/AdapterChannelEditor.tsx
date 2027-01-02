@@ -18,6 +18,7 @@ import {HttpFields} from './HttpFields';
 import {defaultHttp, normalizedHttp, type HttpFields as HttpValues} from './http-model';
 import {MessagingFields} from './MessagingFields';
 import {BatchAdapterFields} from './BatchAdapterFields';
+import {CodeBookContext,newChannelVisible} from '../src/shared/codes/code-book';
 import {defaultMessaging, isProtocol, normalizedMessaging, type AdapterProtocol, type MessagingFields as MessagingValues} from './messaging-model';
 import {defaultTcp, normalizedTcp, type TcpFields as TcpValues} from './tcp-model';
 import {defaultFile, defaultJdbc, isJobProtocol, normalizedFile, type FileFields as FileValues, type JdbcFields as JdbcValues} from './batch-adapter-model';
@@ -40,6 +41,7 @@ export interface ChannelDraft extends AdapterChannel {
 export function toDraft(c: AdapterChannel, copy = false): ChannelDraft {
   return {
     ...c,
+    dashboardDefault: c.dashboardDefault !== false,
     tls: c.tls ? (copy ? {...c.tls, serverKey: '', trustCa: '', clientKey: ''} : c.tls) : undefined,
     http: c.http ? {...defaultHttp(), ...c.http, ...(copy ? {secretRef: ''} : {})} : defaultHttp(),
     tcp: c.tcp ? {...c.tcp, ...(copy ? {certificateRef: '', peerRef: ''} : {})} : defaultTcp(),
@@ -57,6 +59,7 @@ export function fromDraft(p: AdapterProtocol, d: ChannelDraft): AdapterChannel {
     name: d.name.trim(),
     fn: d.fn,
     enabled: d.enabled,
+    dashboardDefault: isProtocol(p) && !!d.dashboardDefault,
     endpoint: d.endpoint.trim(),
     // 설정 단위 전체 제한 시간은 HTTP Client만 쓴다(TCP는 TCP 고급 설정의 응답 대기 제한 시간 하나만 쓴다).
     ...(p === 'HTTP' && !src && d.timeout ? {timeout: d.timeout} : {}),
@@ -133,6 +136,8 @@ interface State {
   results: Record<string, ConnectionTestResult>;
 }
 export class AdapterChannelEditor extends React.Component<Props, State> {
+  static contextType = CodeBookContext;
+  declare context: React.ContextType<typeof CodeBookContext>;
   state: State = {results: {}};
   /**
    * 이 편집에서 방향별로 이미 발급한 최대 순번. 저장된 설정의 순번에서 시작하고, 추가했다 지운 순번도 기억해
@@ -149,6 +154,7 @@ export class AdapterChannelEditor extends React.Component<Props, State> {
     // 같은 계열 묶음의 끝에 넣는다(orderChannels: 수신 묶음 → 송신 묶음).
     const inbound = isInbound({fn});
     const c = newChannel(this.props.protocol, fn, this.props.channels, inbound ? this.issued.in : this.issued.out);
+    c.dashboardDefault = newChannelVisible(this.context);
     if ((c.seq || 0) > CHANNEL_SEQ_MAX) return;
     if (inbound) this.issued.in = c.seq || 0;
     else this.issued.out = c.seq || 0;
@@ -238,6 +244,10 @@ export class AdapterChannelEditor extends React.Component<Props, State> {
             사용
             <input type="checkbox" aria-label="설정 사용" checked={c.enabled} disabled={c.enabled && !!blocked} onChange={e => this.patch(c.key, {enabled: e.target.checked})} />
           </label>
+          {isProtocol(p) && <label className="check-field" title="적용 후 사용 중인 통신 설정만 대시보드 첫 화면에 표시합니다.">
+            대시보드 기본 표시
+            <input type="checkbox" checked={!!c.dashboardDefault} onChange={e => this.patch(c.key,{dashboardDefault:e.target.checked})}/>
+          </label>}
           <label className="wide">
             {epLabel}
             {src && p === 'HTTP' ? (

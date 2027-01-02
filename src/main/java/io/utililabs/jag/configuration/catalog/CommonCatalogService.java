@@ -25,12 +25,12 @@ public final class CommonCatalogService {
     private static final String CODE_EDIT = "common-codes:edit";
     private static final String MESSAGE_EDIT = "common-messages:edit";
     private static final Pattern GROUP = Pattern.compile("[A-Z][A-Z0-9_]{0,31}");
-    private static final Pattern CODE = Pattern.compile("[A-Z][A-Z0-9_]{0,61}");
+    static final Pattern CODE = Pattern.compile("[A-Z][A-Z0-9_]{0,61}");
     /** 이후 제품 버전이 더하는 그룹과 겹치지 않게 사용자 그룹의 이름 공간을 나눈다. */
-    private static final Pattern CUSTOM_GROUP = Pattern.compile("BIZ_[A-Z0-9_]{1,28}");
-    private static final Pattern CUSTOM_MESSAGE = Pattern.compile("CUSTOM\\.[A-Z][A-Z0-9_]{0,56}");
+    static final Pattern CUSTOM_GROUP = Pattern.compile("BIZ_[A-Z0-9_]{1,28}");
+    static final Pattern CUSTOM_MESSAGE = Pattern.compile("CUSTOM\\.[A-Z][A-Z0-9_]{0,56}");
     private static final int MAX_ID = 64;
-    private static final int MAX_CODES = 200;
+    static final int MAX_CODES = 200;
     private final ManagementGuard guard;
     private final ConfigurationAuthority authority;
     private final ReleaseReader reader;

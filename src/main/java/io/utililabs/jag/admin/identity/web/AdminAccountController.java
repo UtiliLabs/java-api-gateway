@@ -47,7 +47,7 @@ public class AdminAccountController {
     /** 조건에 맞는 계정 한 페이지를 돌려준다. */
     @GetMapping("/admins")
     PageResult<Row> list(@RequestParam MultiValueMap<String, String> request) {
-        return guard.read(VIEW, actor -> accounts.list(request));
+        return guard.read(VIEW, actor -> accounts.list(actor,request));
     }
 
     /** 계정 상세와 조치 가능 여부를 돌려준다. */

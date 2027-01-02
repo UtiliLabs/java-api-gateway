@@ -1,3 +1,4 @@
+import {applyStatisticPolicy} from '../../features/statistics/model/statistics';
 import {registerChannelIds} from '../../shared/config/adapter-channels';
 import {messageText} from '../../shared/messages/catalog';
 import * as React from 'react';
@@ -19,6 +20,7 @@ export class SessionCatalogs {
     this.codeRequest++;
     registerChannelIds([]);
     applyListPaging({});
+    applyStatisticPolicy({});
   }
   private menuRequest = 0;
   private codeRequest = 0;
@@ -31,6 +33,7 @@ export class SessionCatalogs {
       ]);
       if (ticket !== this.codeRequest || !this.state().session) return;
       applyListPaging(codes);
+      applyStatisticPolicy(codes);
       this.update({codes, messages});
     } catch {
       /* 최초 적재 실패 시 공통 선택 상자가 사유를 보이고 문구는 안전 기본값을 쓴다. */

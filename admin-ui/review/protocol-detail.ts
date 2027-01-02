@@ -169,7 +169,8 @@ export function adapterView(i: Item, saved: AdapterConfig): DetailView {
       ...channels.map(c => ({
         title: `${channelIdFor(saved.id, saved.channels, c)} · ${c.name}`,
         caption: `${functionLabel(c.fn)} (${isInbound(c) ? '수신' : '송신'})`,
-        fields: channelFacts(p, saved.id, c)
+        fields: isJobProtocol(p) ? channelFacts(p,saved.id,c)
+          : [['대시보드 기본 표시',c.dashboardDefault !== false ? '표시' : '—'] as DetailField, ...channelFacts(p,saved.id,c)]
       })),
       {title: '연결 및 처리 한도', fields: protectionFacts(saved)}
     ]

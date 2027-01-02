@@ -54,6 +54,8 @@ export class CatalogError extends Error {
 }
 export type CatalogSaveResult = 'PENDING' | 'UNCHANGED' | 'APPLIED';
 export interface CatalogPort {
+  /** 서버 목록과 같은 조건·열로 전체 검색 결과를 내려받는다. */
+  exportList?(kind: CatalogKind, query: ListQuery, columns: readonly string[], signal?: AbortSignal): Promise<{fileName: string; count: number}>;
   readonly ability?: ListAbility;
   read(kind: CatalogKind, query?: ListQuery, signal?: AbortSignal): Promise<CatalogSnapshot>;
   activeMessages(): Promise<MessageMap>;

@@ -1,9 +1,10 @@
 # DB 물리 테이블–업무–관리 화면 연결 계약
 
-03 §6.3~6.3.3의 물리 원천 59개를 연결한다. 기존 48개(제품 47개와 Flyway 이력)와 통계·저널·실행 원천 11개를 합산한 수다. 이 표는 **화면/소유권 설계**이며 실제 화면 구현·권한 승인·DDL 인수 증거가 아니다. 관리 UI는 테이블 편집기가 아니다. 행위의 서버 권한·보호·감사·revision 및 기존 01~03의 업무 계약을 적용한다. 화면명이 기존 원천과 다르면 동일 업무의 기존 상세/탭/조작으로 구현하고 별도 메뉴를 임의 생성하지 않는다. 설치 상태는 Quick Start CLI/관리자 시스템 진단의 읽기 전용 상태로 연결한다. 원문 비밀, 내부 lock, hash, 암호문, lease 및 이력에는 직접 등록/수정/삭제 버튼을 제공하지 않는다.
+03 §6.3~6.3.3의 물리 원천 60개를 연결한다. 기존 48개(제품 47개와 Flyway 이력)와 통계·저널·실행 원천 11개와 관측 이력 1개를 합산한 수다. 이 표는 **화면/소유권 설계**이며 실제 화면 구현·권한 승인·DDL 인수 증거가 아니다. 관리 UI는 테이블 편집기가 아니다. 행위의 서버 권한·보호·감사·revision 및 기존 01~03의 업무 계약을 적용한다. 화면명이 기존 원천과 다르면 동일 업무의 기존 상세/탭/조작으로 구현하고 별도 메뉴를 임의 생성하지 않는다. 설치 상태는 Quick Start CLI/관리자 시스템 진단의 읽기 전용 상태로 연결한다. 원문 비밀, 내부 lock, hash, 암호문, lease 및 이력에는 직접 등록/수정/삭제 버튼을 제공하지 않는다.
 
 | 물리 테이블 | 책임 패키지 (io.utililabs.jag 하위) | 연결할 UI/설치 경로 | 허용 관리 형태 | 일관성 경계 |
 |---|---|---|---|---|
+| dashboard_observation | operations.monitoring | 대시보드 날짜별 이력·내려받기 | 권한 범위 내 조회만 | 환경·대상·지표·UTC 5분별 확정 표본, 중복 거절·기간 만료 |
 | admin_user | admin | 관리자 계정 / 내 계정 | 관리 명령 | 보안 epoch |
 | admin_ui_preference | admin | 목록 컬럼·개인 설정 | 본인 범위 변경 | 사용자별 캐시 폐기 |
 | admin_role | admin | 권한 그룹 | 관리 명령 | 보안 epoch |
@@ -221,7 +222,7 @@ C259의 거래/환경/Client typed revision, node 모드 권위, 가상 거래 �
 | 접속 테스트 | 저장 없음 · `admin_audit`(실행 사실·요약) | 결과·응답 값 미저장, 운영 `endpoint_health`·Circuit 불변 |
 | 재접속·재구동 | `operation_job`(kind 운영 명령, payload = adapter object_id·channel_key·대상 node 목록·action·reason·요청 시 adapter revision, `UQ(kind, idempotency_key)`) · `admin_audit` · 인스턴스별 결과(성공·실패·건너뜀) | 설정 version 불변. 실행 직전 revision 불일치·진행 중 명령/반영은 거절. 명령 종류는 프로토콜별 표(HTTP Server·로컬 디렉터리 없음, 04 U81) |
 | 거래 로그 SRC/TGT 통신 설정·실제 대상 서버·설정 버전 | 거래 저널·`transaction_trace`의 src/tgt adapter·`channel_key`·기록 당시 통신 설정 ID·config version, `transaction_attempt`의 adapter_version_id·`channel_key`·endpoint_id | 표시 이름은 기록 당시 'Adapter ID · 설정명'. **최소 거래 이력은 상세 로그 모드와 무관하게 항상 기록**(04 U81) |
-| 대시보드 역할/Adapter 기준 | 메모리 관측(저장 안 함) | Adapter 기준은 설정 행의 파생 집계 |
+| 대시보드 역할/Adapter 기준 | 실시간 관측 캐시 및 dashboard_observation(날짜별 관측 이력) | Adapter 기준은 설정 행의 파생 집계 |
 | 통계 SRC/TGT 통신 설정·Adapter 기준 | `api_usage_hourly/daily/monthly` 차원 `src_adapter_id`·`src_channel_key`·`tgt_adapter_id`·`tgt_channel_key`(집계 UQ에 포함, 화면·조회 값은 통신 설정 ID로 변환) | 설정명 변경 후에도 같은 키로 집계 연속 |
 | Adapter 상세 '사용 거래' | 설정별 `config_reference` 역참조 COUNT(활성·후보 revision, 권한 범위) | 거래 목록을 상세에 복제하지 않는다. 건수 링크 = [거래 등록 관리] SRC/TGT 조건(04 U81) |
 | 실행 이력 ↔ 거래 로그 | `job_run.run_id`·`tx_id`·`origin_run_id` ↔ `transaction_trace`의 실행 ID·원거래 ID | 건너뛴 실행(`SKIPPED`)은 `job_run`에만 남고 거래·통계로 세지 않는다 |

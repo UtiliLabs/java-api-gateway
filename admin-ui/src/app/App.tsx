@@ -81,8 +81,8 @@ export class App extends React.Component<Props, State> {
       const now = await this.props.port.signIn.current();
       if (this.state.session !== held || this.saving || this.state.leaving) return;
       if (now?.name !== held.name) this.expire(messageText(this.state.messages, now ? 'UI.SESSION_CHANGED' : 'UI.SESSION_ENDED'));
-      else if (JSON.stringify([now.group, now.role, now.permissions, now.modules]) !==
-               JSON.stringify([held.group, held.role, held.permissions, held.modules])) {
+      else if (JSON.stringify([now.environment, now.group, now.role, now.permissions, now.modules]) !==
+               JSON.stringify([held.environment, held.group, held.role, held.permissions, held.modules])) {
         // 기존 상세와 폼은 저장 당시의 권한을 보관하므로 새 권한으로 다시 열도록 한다.
         this.guard(false, false);
         this.setState({
@@ -219,6 +219,7 @@ export class App extends React.Component<Props, State> {
         codes={this.moduleCodes()} navigation={this.navigation} featureOn={this.featureOn}
         guard={this.guard} requestLeave={this.requestLeave} logout={this.logout} expire={this.expire}
         dismiss={run => this.setState({confirmation: null}, run)}
+        rememberChannels={dashboardSelection => this.setState({dashboardSelection})}
         onProfile={displayName => this.setState({session: {...session, displayName}})}
         openAccount={accountForm => this.requestLeave(() => this.setState({accountForm}))}
         reloadMenu={this.catalogs.reloadMenu} reloadMessages={this.catalogs.reloadMessages}

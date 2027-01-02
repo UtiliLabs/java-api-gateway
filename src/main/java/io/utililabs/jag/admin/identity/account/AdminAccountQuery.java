@@ -1,5 +1,8 @@
 package io.utililabs.jag.admin.identity.account;
 
+import io.utililabs.jag.shared.excel.ListReport;
+import io.utililabs.jag.shared.excel.ExcelTable;
+import static io.utililabs.jag.shared.excel.ListReport.column;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -32,7 +35,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * 관리자 계정을 읽는다. 타인의 사번·이메일·휴대폰은 가려서 돌려주고, 보호한 칸은 정확히 일치할 때만 찾으며 정렬하지 않는다.
  * 삭제한 계정은 목록과 상세에 나오지 않는다.
  */
-public final class AdminAccountQuery {
+public final class AdminAccountQuery implements ListReport<AdminAccountQuery.Row> {
     private static final Logger LOG = LoggerFactory.getLogger(AdminAccountQuery.class);
     private static final String STATE = "(CASE WHEN NOT u.enabled THEN 'DISABLED'"
             + " WHEN u.locked_until > CURRENT_TIMESTAMP THEN 'LOCKED' ELSE 'ACTIVE' END)";
@@ -79,7 +82,39 @@ public final class AdminAccountQuery {
     }
 
     /** 조건에 맞는 계정 한 페이지를 읽는다. */
-    public PageResult<Row> list(Map<String, List<String>> request) {
+    public PageResult<Row> list(ManagementActor actor,Map<String, List<String>> request) {
+        return select(actor,request,null);
+    }
+
+    /** 등록된 서버 목록과 동일한 권한 키를 쓴다. */
+    @Override public String menu() { return "admin-accounts"; }
+
+    /** 한글 메뉴명을 보고서에 함께 표시한다. */
+    @Override public String title() { return "사용자 관리"; }
+
+    /** 화면의 다운로드 사유 정책을 서버에서도 강제한다. */
+    @Override public boolean reasonRequired() { return true; }
+
+    /** 보고용 목록의 공개 열만 허용한다. */
+    @Override public List<ExcelTable.Column<Row>> columns(java.util.function.BiFunction<String,String,String> label) {
+        return List.of(
+                column("로그인 ID",25,Row::login),
+                column("직원명",24,r -> r.name()==null ? r.login() : r.name()),
+                column("권한 그룹",40,r -> r.group()==null ? null : (r.groupName()==null ? r.group() : r.groupName())+" ("+r.group()+")"),
+                column("계정 상태",19,r -> label.apply("ACCOUNT",r.state())),
+                column("최근 로그인",24,r -> ListReport.time(r.lastLogin())),
+                column("등록자",24,Row::createdBy),
+                column("등록일시",24,r -> ListReport.time(r.createdAt())),
+                column("수정자",24,Row::updatedBy),
+                column("수정일시",24,r -> ListReport.time(r.updatedAt())));
+    }
+
+    /** 마스킹과 검색 조건을 동일하게 유지하고 현재 페이지 제한만 제거한다. */
+    @Override public List<Row> exportRows(ManagementActor actor,Map<String,List<String>> request,int maximum) {
+        return select(actor,request,maximum).items();
+    }
+
+    private PageResult<Row> select(ManagementActor actor,Map<String,List<String>> request,Integer maximum) {
         var query = LIST.read(request).and("u.state = 'ACTIVE'").bind("env", environment)
                 .administrator("createdBy", "u.created_by", "u.created_at", directory)
                 .administrator("updatedBy", "u.updated_by", "u.updated_at", directory);
@@ -88,9 +123,9 @@ public final class AdminAccountQuery {
         protectedMatch(query, "organization", Field.ORGANIZATION, "org_bidx");
         protectedMatch(query, "email", Field.EMAIL, "email_bidx");
         protectedMatch(query, "phone", Field.PHONE, "phone_bidx");
-        var page = query.page(db, "u.user_id, u.login_id, u.employee_name_enc, g.role_code, g.name AS role_name, "
+        var page = query.pageOrExport(db, "u.user_id, u.login_id, u.employee_name_enc, g.role_code, g.name AS role_name, "
                 + STATE + " AS state, u.mfa_enabled, u.last_login_at, u.created_at, u.created_by, u.updated_at, u.updated_by",
-                SOURCE, this::row);
+                SOURCE, (r,n) -> row(r,actor.userId()),maximum);
         var names = directory.labels(page.items().stream().flatMap(row -> Stream.of(row.creator(), row.editor()))
                 .filter(Objects::nonNull).collect(Collectors.toSet()));
         return page.map(row -> row.named(names));
@@ -102,10 +137,12 @@ public final class AdminAccountQuery {
                 query.and("u." + column + " = ANY(:" + key + "_index)", key + "_index", personal.candidates(field, text)));
     }
 
-    private Row row(ResultSet r, int number) throws SQLException {
+    private Row row(ResultSet r, UUID viewer) throws SQLException {
         UUID id = r.getObject("user_id", UUID.class);
         String login = r.getString("login_id");
-        return new Row(login, readable(id, login, r.getBytes("employee_name_enc")), r.getString("role_code"),
+        String name = readable(id, login, r.getBytes("employee_name_enc"));
+        if (!id.equals(viewer)) name = io.utililabs.jag.admin.identity.PersonalMask.name(name);
+        return new Row(login, name, r.getString("role_code"),
                 r.getString("role_name"), r.getString("state"), r.getBoolean("mfa_enabled"), time(r, "last_login_at"),
                 time(r, "created_at"), r.getObject("created_by", UUID.class), null,
                 time(r, "updated_at"), r.getObject("updated_by", UUID.class), null);

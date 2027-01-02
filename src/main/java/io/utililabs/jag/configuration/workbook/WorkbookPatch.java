@@ -1,0 +1,84 @@
+package io.utililabs.jag.configuration.workbook;
+
+import io.utililabs.jag.configuration.*;
+import io.utililabs.jag.configuration.SettingsTemplate.*;
+import java.util.*;
+
+/** 수정은 저장된 원본에 명시한 변경만 병합한다. 누락 행·빈 셀은 유지하고 파일의 정렬 순서는 사용하지 않는다. */
+final class WorkbookPatch {
+    private WorkbookPatch() {}
+
+    /** 최신 버전의 임의 UUID와 시트·행의 조합으로 다른 부모나 이전 버전의 행을 구분한다. */
+    static String key(UUID version,Tab tab,int index) {
+        return version+"."+tab.name()+"."+(index+1);
+    }
+
+    static <T extends ConfigurationDocument> T apply(SettingsTemplate<T> template,Row parent,
+            Map<String,List<Row>> children,ConfigurationItem<T> latest) {
+        var original = latest==null ? Map.<String,List<List<String>>>of() : template.flatten(latest.code(),latest.document());
+        var combined = new HashMap<String,List<Row>>();
+        for (var tab : template.tabs()) {
+            var old = original.getOrDefault(tab.name(),List.of());
+            if ("DATA".equals(tab.name())) {
+                if (latest!=null) {
+                    if (!latest.version().toString().equals(parent.required("baseVersion")))
+                        throw parent.error("baseVersion","대상 ID와 기준 버전을 확인하세요.");
+                    parent = merge(tab,parent,old.getFirst());
+                }
+                continue;
+            }
+            var rows = new LinkedHashMap<String,Row>();
+            for (int i=0;i<old.size();i++) {
+                String key = key(latest.version(),tab,i);
+                rows.put(key,merge(tab,new Row(tab.name(),parent.number(),Map.of()),old.get(i)));
+            }
+            var added = new TreeMap<String,Row>();
+            var seen = new HashSet<String>();
+            for (var row : children.getOrDefault(tab.name(),List.of())) {
+                var key = row.required("rowKey");
+                if (!seen.add(key)) throw row.error("rowKey","같은 행에 두 번 지시할 수 없습니다.");
+                var action = row.required("action");
+                if ("ADD".equals(action)) {
+                    if (!key.matches("[A-Za-z0-9_-]{1,64}")) throw row.error("rowKey","신규 행 키는 영문·숫자·_·-로 1~64자입니다.");
+                    if (!row.get("clear").isBlank()) throw row.error("clear","신규 행에는 CLEAR를 사용할 수 없습니다.");
+                    added.put(key,row);
+                    continue;
+                }
+                if (!rows.containsKey(key)) throw row.error("rowKey","기존 행 키를 확인하세요. 신규 행은 ADD를 지정하세요.");
+                if ("DELETE".equals(action)) {
+                    if (!row.get("clear").isBlank()) throw row.error("clear","삭제와 CLEAR를 함께 지정할 수 없습니다.");
+                    rows.remove(key);
+                } else if ("UPDATE".equals(action)) {
+                    var prior = rows.get(key);
+                    var updated = merge(tab,row,tab.columns().stream().map(col->prior.get(col.key())).toList());
+                    for (var column : List.of("key","endpoint")) {
+                        if (!prior.get(column).equals(updated.get(column)))
+                            throw row.error(column,"기존 식별자는 변경할 수 없습니다. 삭제와 추가를 구분하세요.");
+                    }
+                    rows.put(key,updated);
+                } else throw row.error("action","ADD, UPDATE, DELETE 중 하나를 지정하세요.");
+            }
+            rows.putAll(added);
+            combined.put(tab.name(),List.copyOf(rows.values()));
+        }
+        return template.assemble(parent,combined);
+    }
+
+    private static Row merge(Tab tab,Row row,List<String> original) {
+        var cells = new HashMap<String,String>();
+        String clear = row.get("clear");
+        if (!clear.isBlank() && !("DATA".equals(tab.name()) && "targetPath".equals(clear)
+                || "SERVER".equals(tab.name()) && "networks".equals(clear)))
+            throw row.error("clear","이 시트에서 비울 수 없는 필드입니다.");
+        for (int i=0;i<tab.columns().size();i++) {
+            var key = tab.columns().get(i).key();
+            var value = row.get(key);
+            if (key.equals(clear)) {
+                if (!value.isBlank()) throw row.error(key,"값 입력과 CLEAR를 동시에 지정할 수 없습니다.");
+                cells.put(key,"");
+            } else cells.put(key,value.isBlank()?original.get(i):value);
+        }
+        if (!clear.isBlank() && !cells.containsKey(clear)) throw row.error("clear","지원하지 않는 필드입니다.");
+        return new Row(tab.name(),row.number(),cells);
+    }
+}

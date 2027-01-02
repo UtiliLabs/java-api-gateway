@@ -18,6 +18,14 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * 요약값은 DB가 정규화한 JSON으로 계산한다. 칸 순서나 공백이 달라도 같은 내용이면 같은 값이 된다.
  */
 public final class RevisionStore {
+    /** 묶음으로 승인한 미적용 후보를 일반 설정 편집에서 분리하지 않는다. */
+    public boolean bundled(UUID version) {
+        return db.sql("""
+                SELECT EXISTS (SELECT 1 FROM approval_request WHERE kind='CONFIG' AND status='APPROVED'
+                    AND requested_payload->'members' @> jsonb_build_array(jsonb_build_object('version',CAST(:v AS uuid))))
+                """).param("v",version).query(Boolean.class).single();
+    }
+
     private static final String DIGEST = """
             sha256(convert_to(concat_ws(':', CAST(:kind AS text), CAST(:schema AS text),
                 CAST(CAST(:document AS jsonb) AS text)), 'UTF8') || COALESCE(CAST(:secret AS bytea), ''))
@@ -58,6 +66,14 @@ public final class RevisionStore {
                 """).param("id", id).param("kind", kind.name()).param("code", code).param("env", environment)
                 .param("actor", actor, Types.OTHER).update();
         return created == 1 ? Optional.of(id) : Optional.empty();
+    }
+
+    /** 삭제한 ID도 재사용하지 않는다. 동시 등록은 최종 INSERT의 유일 제약으로 다시 확인한다. */
+    public boolean exists(String environment, ConfigurationKind kind, String code) {
+        return db.sql("""
+                SELECT EXISTS (SELECT 1 FROM config_object WHERE environment=:env AND object_type=:kind
+                                AND lower(object_code COLLATE "C")=lower(CAST(:code AS varchar) COLLATE "C"))
+                """).param("env",environment).param("kind",kind.name()).param("code",code).query(Boolean.class).single();
     }
 
     /** 저장하지 않고 요약값만 계산한다. 바뀐 내용이 없는 저장을 가려낸다. */

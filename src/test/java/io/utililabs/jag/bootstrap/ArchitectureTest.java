@@ -59,6 +59,7 @@ class ArchitectureTest {
         if (origin.equals(ROOT)) {
             return target.equals(ROOT + ".bootstrap");
         }
+        if (target.equals(ROOT + ".shared.excel")) return level(module(origin)) > level("shared");
         String other = module(target);
         return other.equals(module(origin)) || (target.equals(ROOT + "." + other)
                 && level(other) >= 0 && level(other) < level(module(origin)));
@@ -85,6 +86,7 @@ class ArchitectureTest {
     }
 
     private static boolean forbiddenApi(String pkg, String type) {
+        if (type.startsWith("org.apache.poi.") && !pkg.equals(ROOT + ".shared.excel")) return true;
         if (FORBIDDEN.stream().anyMatch(type::startsWith)) {
             return true;
         }

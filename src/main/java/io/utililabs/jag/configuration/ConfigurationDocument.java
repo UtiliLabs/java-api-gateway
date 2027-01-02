@@ -13,6 +13,11 @@ public interface ConfigurationDocument {
     /** 사용 여부다. 저장만으로 바뀌지 않고 이 버전이 적용된 뒤에 효력이 생긴다. */
     boolean enabled();
 
+    /** 이 설정의 관리 권한 없이 다른 업무에서 선택할 수 있는 참조 키인지 확인한다. 기본은 허용하지 않는다. */
+    default boolean selectable(ConfigurationKind source,ConfigurationLink link) {
+        return false;
+    }
+
     /** 이 설정이 가리키는 다른 설정이다. 저장할 때 대상이 있는지 확인하고, 대상이 바뀌면 함께 다시 검증한다. */
     default List<ConfigurationLink> links() {
         return List.of();

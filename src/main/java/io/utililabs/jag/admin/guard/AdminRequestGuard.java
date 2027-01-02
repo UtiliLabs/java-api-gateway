@@ -29,15 +29,26 @@ final class AdminRequestGuard implements ManagementGuard {
     private final AdminAccessQuery access;
     private final AdminReauthentication reauthentication;
     private final AdminChangeLedger ledger;
+    private final AdminHistoryLimit downloads = new AdminHistoryLimit(1, 2);
     private final AdminHistoryLimit limit = new AdminHistoryLimit();
     private final TransactionTemplate reading;
     private final TransactionTemplate history;
     private final TransactionTemplate writing;
     private final String environment;
+    private final io.utililabs.jag.configuration.ActiveConfiguration active;
+
+    private <T> T withPaging(java.util.function.Supplier<T> query) {
+        var book = active.current().previous(io.utililabs.jag.configuration.CodeBook.class);
+        if (book.isEmpty()) return query.get();
+        var value = book.get().name("LIST_PAGE_DEFAULT","DEFAULT");
+        if (!value.matches("[1-9][0-9]{0,2}")) return query.get();
+        return io.utililabs.jag.shared.ListQuery.withPageSize(Integer.parseInt(value),query);
+    }
 
     AdminRequestGuard(JdbcClient db, PlatformTransactionManager transactions, AdminSessionService sessions,
                       AdminAccessQuery access, AdminReauthentication reauthentication, AdminChangeLedger ledger,
-                      String environment) {
+                      String environment, io.utililabs.jag.configuration.ActiveConfiguration active) {
+        this.active = active;
         this.db = db;
         this.sessions = sessions;
         this.access = access;
@@ -76,23 +87,30 @@ final class AdminRequestGuard implements ManagementGuard {
     @Override
     public <T> T download(String menu, boolean editable, boolean sensitive, Function<ObjectActions, T> query) {
         var request = AdminRequest.current();
-        return limit.run(request.authentication().subject().user(), () -> scopedRead(menu + ":export", actor -> {
-            actor.require(menu + ":export");
-            if (sensitive) actor.require(menu + ":sensitive");
-            var actions = ObjectActions.of(actor, menu);
-            if (editable && !actions.edit().present()) throw SafeFailure.forbidden();
-            return actions;
-        }, query));
+        return downloads.run(request.authentication().subject().user(), () -> scopedRead(menu + ":export",
+                actor -> ObjectActions.download(actor, menu, editable, sensitive), query));
     }
 
-    /** 응답 생성 전후 같은 정책으로 판정한다. 두 번째 조회는 새 트랜잭션에서 실행한다. */
-    private <T> T scopedRead(String permission, Function<ManagementActor, ObjectActions> evaluate,
-                             Function<ObjectActions, T> query) {
+    /** 편집 양식과 일반 보고서가 같은 사용자별 동시 작업 한도를 공유한다. */
+    @Override
+    public <T> T report(String menu, Function<ManagementActor,T> query) {
         var request = AdminRequest.current();
-        record ScopedResult<V>(ObjectActions scope, V value) {}
+        return downloads.run(request.authentication().subject().user(), () -> readScoped(menu + ":export", query));
+    }
+
+    /** 다른 메뉴의 대상 범위와 사용자까지 결과에 영향을 주는 승인 조회를 보호한다. */
+    @Override
+    public <T> T readScoped(String permission, Function<ManagementActor, T> query) {
+        return scopedRead(permission, Function.identity(), query);
+    }
+
+    private <S,T> T scopedRead(String permission, Function<ManagementActor, S> evaluate,
+                               Function<S, T> query) {
+        var request = AdminRequest.current();
+        record ScopedResult<A,V>(A scope, V value) {}
         var result = reading.execute(status -> {
             var scope = evaluate.apply(objectActor(request, Hold.NONE, permission, request.trace()));
-            return new ScopedResult<>(scope, query.apply(scope));
+            return new ScopedResult<>(scope, withPaging(() -> query.apply(scope)));
         });
         reading.executeWithoutResult(status -> {
             var current = evaluate.apply(objectActor(request, Hold.NONE, permission, request.trace()));
@@ -125,7 +143,7 @@ final class AdminRequestGuard implements ManagementGuard {
     /** 일관된 목록을 만드는 도중에도 로그아웃이나 권한 회수가 가능하다. 이전 스냅샷을 벗어나 응답 직전에 확인한다. */
     private <T> T guardedRead(AdminRequest request, String permission, TransactionTemplate transaction,
                               Function<ManagementActor, T> query) {
-        var result = transaction.execute(status -> query.apply(actor(request, Hold.NONE, permission, request.trace())));
+        var result = transaction.execute(status -> withPaging(() -> query.apply(actor(request, Hold.NONE, permission, request.trace()))));
         reading.executeWithoutResult(status -> actor(request, Hold.NONE, permission, request.trace()));
         return result;
     }

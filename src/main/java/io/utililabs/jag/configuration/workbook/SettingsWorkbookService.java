@@ -1,0 +1,216 @@
+package io.utililabs.jag.configuration.workbook;
+
+import io.utililabs.jag.audit.*;
+import io.utililabs.jag.configuration.*;
+import io.utililabs.jag.configuration.catalog.*;
+import io.utililabs.jag.configuration.revision.ReleaseReader;
+import io.utililabs.jag.shared.*;
+import io.utililabs.jag.shared.excel.ExcelInput;
+import io.utililabs.jag.shared.excel.ExcelTable;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.*;
+import java.util.concurrent.Semaphore;
+import java.util.function.Supplier;
+import tools.jackson.databind.json.JsonMapper;
+
+/** 파일은 검증 또는 저장 요청 동안에만 보유한다. 저장 시 파일·세션·권한·변경 번호를 다시 대조한다. */
+public final class SettingsWorkbookService {
+    private final ManagementGuard guard;
+    private final ActiveConfiguration active;
+    private final ReleaseReader reader;
+    private final ConfigurationBatch batch;
+    private final ConfigurationBatch.Submission submission;
+    private final AdministrationAudit audit;
+    private final CommonCodeQuery codes;
+    private final CommonMessageQuery messages;
+    private final Map<String,SettingsTemplate<?>> templates;
+    private final Semaphore parsing = new Semaphore(1);
+
+    /** 관리 노드에서만 등록한다. 단건과 동일한 승인·적용·감사 경계를 사용한다. */
+    public SettingsWorkbookService(ManagementGuard guard, ActiveConfiguration active, ReleaseReader reader,
+            ConfigurationBatch batch, ConfigurationBatch.Submission submission, AdministrationAudit audit,
+            CommonCodeQuery codes, CommonMessageQuery messages,List<SettingsTemplate<?>> templates) {
+        this.guard=guard;
+        this.active=active;
+        this.reader=reader;
+        this.batch=batch;
+        this.submission=submission;
+        this.audit=audit;
+        this.codes=codes;
+        this.messages=messages;
+        this.templates=templates.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(t->t.type().menu(),t->t));
+    }
+
+    private SettingsTemplate<?> template(String menu) {
+        if ("common-codes".equals(menu) || "common-messages".equals(menu)) return null;
+        var template = templates.get(menu);
+        if (template==null) throw SafeFailure.missing();
+        return template;
+    }
+
+    /** 빈 등록 양식과 변경 번호를 포함한 편집 양식의 열을 구분한다. */
+    public record Sheet(String name,String title,String purpose,String key,int columns) {}
+    /** 로그인 환경의 실제 업로드 제한과 양식 정보를 제공한다. */
+    public record Layout(String route,String title,String formVersion,List<Sheet> sheets,List<String> excluded,int maxBytes) {}
+
+    /** 메뉴 조회 권한을 확인한 뒤 양식 메타데이터만 전달한다. */
+    public Layout layout(String menu) {
+        var template = template(menu);
+        boolean code = "common-codes".equals(menu);
+        if (template!=null) return guard.readScoped(menu+":view",actor -> new Layout(menu,template.title(),
+                CatalogForm.VERSION,template.tabs().stream().map(tab -> new Sheet(tab.name(),tab.name(),tab.guide(),
+                tab.columns().getFirst().title(),tab.columns().size())).toList(),
+                List.of("누락한 행은 유지합니다. 삭제는 DELETE로 지정하세요."),limits().bytes()));
+        return guard.readScoped(menu+":view", actor -> new Layout(menu,CatalogForm.title(code),CatalogForm.VERSION,
+                List.of(new Sheet("DATA",CatalogForm.title(code),"항목 1개 = 1행 · 신규는 기준 revision 제외",
+                        "식별 코드",CatalogForm.KEYS.size())),
+                List.of("보호 여부·변수·참조 수·적용 상태는 서버에서 관리합니다."),limits().bytes()));
+    }
+
+    /** 업로드 본문은 로그에 넣지 않는다. */
+    public record Upload(byte[] file,String validationId,String reason,Boolean immediate) {
+        @Override public String toString() { return "설정 양식"; }
+    }
+    /** 검증한 파일의 변경 또는 오류 중 한 쪽만 노출한다. */
+    public record Review(String validationId,String kind,String environment,List<WorkbookRows.Issue> issues,
+                         List<WorkbookRows.Change> changes,boolean approval,boolean canApprove) {}
+    /** 저장 완료는 노드 반영과 구분한다. */
+    public record Saved(List<String> candidateIds, UUID deployment,UUID approval) {}
+    private record Prepared(Review review,List<ConfigurationBatch.Input> inputs,ConfigurationBatch.Evidence evidence) {}
+    private record Generated(ObjectActions scope,CatalogExport.File file) {}
+
+    /** 권한 확인 후에만 본문을 읽고 압축 해제 전부터 동시 메모리 사용을 제한한다. */
+    public <T> T process(String menu,Supplier<Upload> source,java.util.function.Function<Upload,T> handler) {
+        guard.readScoped(menu+":import", actor -> true);
+        if (!parsing.tryAcquire()) throw SafeFailure.limited();
+        try {
+            var input = source.get();
+            if (input.file()==null) throw CatalogForm.invalid("파일을 선택하세요.");
+            try { return handler.apply(input); }
+            finally { Arrays.fill(input.file(),(byte)0); }
+        } finally {
+            parsing.release();
+        }
+    }
+
+    private ExcelInput.Limits limits() {
+        var book = active.current().part(CodeBook.class);
+        return new ExcelInput.Limits(Integer.parseInt(book.name("EXCEL_POLICY","MAX_MIB"))*1024*1024,
+                Integer.parseInt(book.name("EXCEL_POLICY","INFLATED_MIB"))*1024*1024,
+                Integer.parseInt(book.name("EXCEL_POLICY","UPLOAD_ROWS")));
+    }
+
+    private int output() {
+        return Integer.parseInt(active.current().part(CodeBook.class).name("EXCEL_POLICY","EXPORT_MIB"))*1024*1024;
+    }
+
+    /** 현재 목록과 같은 검색 조건으로 읽되 수정 가능한 행만 제공한다. */
+    public CatalogExport.File download(String menu,boolean edit,Map<String,List<String>> query) {
+        var template = template(menu);
+        boolean code = "common-codes".equals(menu);
+        var generated = guard.report(menu,actor -> {
+            var scope = ObjectActions.download(actor,menu,true,false);
+            var environment = actor.environment();
+            var policy = limits();
+            if (!edit && !scope.create()) throw SafeFailure.forbidden();
+            if (template!=null) return new Generated(scope,RelatedSheets.generate(template,edit,actor,scope.view(),
+                    query,reader,policy,output(),edit ? batch.referenceGuard(actor,template.type().kind()) : doc -> {}));
+            List<CatalogRow> rows = !edit ? List.of() : code ? codes.export(query,scope,policy.rows())
+                    : messages.export(query,scope,policy.rows());
+            if (edit && rows.isEmpty()) throw CatalogForm.invalid("수정할 수 있는 행이 없습니다.");
+            if (rows.stream().map(CatalogRow::object).distinct().count()>ConfigurationBatch.MAX_OBJECTS)
+                throw CatalogForm.invalid("편집할 그룹 또는 메시지를 "+ConfigurationBatch.MAX_OBJECTS+"개 이하로 좁혀 주세요.");
+            var data = CatalogForm.file(code,edit,environment,rows,Math.min(output(),policy.bytes()));
+            return new Generated(scope,new CatalogExport.File(data,rows.size()));
+        });
+        return guard.changeObject(menu+":export",actor -> {
+            if (!generated.scope.equals(ObjectActions.download(actor,menu,true,false))) throw SafeFailure.forbidden();
+            audit.record(actor, AuditEntry.of(AuditAction.EXPORT,menu,null,menu)
+                    .summary(edit ? "설정 전체 양식 "+generated.file.count()+"행" : "신규 등록 양식"));
+            return generated.file;
+        });
+    }
+
+    /** 원본 파일을 보관하지 않고 현재 로그인과 검증 결과에 묶인 확인값을 준다. */
+    public Review validate(String menu,Upload upload) {
+        return review(menu,upload).review();
+    }
+
+    private Prepared review(String menu,Upload upload) {
+        var template = template(menu);
+        boolean code = "common-codes".equals(menu);
+        String environment = guard.readScoped(menu+":import",ManagementActor::environment);
+        var form = template==null ? CatalogForm.parse(upload.file(),limits(),menu,environment) : null;
+        var related = template==null ? null : RelatedSheets.parse(template,upload.file(),limits(),environment);
+        return guard.readScoped(menu+":import",actor -> {
+            if (!environment.equals(actor.environment())) throw SafeFailure.forbidden();
+            WorkbookRows rows = template==null ? new CatalogRows(form,code,actor,reader) :
+                    new RelatedRows(related,template,actor,reader);
+            boolean approval = template!=null && template.type().approval();
+            boolean canApprove = false;
+            ConfigurationBatch.Evidence evidence = null;
+            if (rows.issues.isEmpty()) {
+                try {
+                    var preview = batch.preview(actor,rows.inputs);
+                    rows.verifyRevisions(preview);
+                    if (rows instanceof RelatedRows data) data.compare(preview,approval ? Map.of() : batch.impacts(actor,preview));
+                    canApprove = approval && preview.canApprove();
+                    if (rows.issues.isEmpty()) evidence = new ConfigurationBatch.Evidence(preview.generation(),
+                            preview.items().stream().map(ConfigurationBatch.Comparison::check).toList());
+                } catch (ConfigurationRejected failure) {
+                    for (var p : failure.problems()) rows.issue(rows.locations.getOrDefault(p.code(),3),"설정",p.message());
+                } catch (SafeFailure failure) {
+                    if (failure.kind()!=SafeFailure.Kind.INVALID || failure.fields().isEmpty()) throw failure;
+                    for (var f : failure.fields()) rows.issue(rows.locations.getOrDefault(f.row(),3),"설정",f.message());
+                }
+            }
+            var id = binding(actor,menu,upload.file(),evidence);
+            var result = new Review(id,related==null?form.kind():related.kind(),environment,List.copyOf(rows.issues),
+                    rows.issues.isEmpty()?List.copyOf(rows.changes):List.of(),approval,canApprove);
+            return new Prepared(result,List.copyOf(rows.inputs),evidence);
+        });
+    }
+
+    private static String binding(ManagementActor actor,String menu,byte[] file,ConfigurationBatch.Evidence evidence) {
+        try {
+            var hash = MessageDigest.getInstance("SHA-256");
+            hash.update(file);
+            hash.update(JsonMapper.shared().writeValueAsBytes(Arrays.asList(actor.sessionId(),actor.environment(),menu,evidence)));
+            return HexFormat.of().formatHex(hash.digest());
+        } catch (NoSuchAlgorithmException unavailable) {
+            throw new IllegalStateException(unavailable);
+        }
+    }
+
+    /** 행 오류 목록은 다시 검증한 동일 파일에서만 생성한다. */
+    public CatalogExport.File issues(String menu, Upload upload) {
+        var review = validate(menu,upload);
+        if (!review.validationId().equals(upload.validationId()) || review.issues().isEmpty()) throw SafeFailure.conflict();
+        var rows = review.issues().stream().map(i -> List.of(i.sheet(),Integer.toString(i.row()),i.column(),i.cause(),i.fix())).toList();
+        var sheet = CatalogForm.tab("ERRORS",List.of("시트","행","열","원인","해결 방법"),List.of(16,10,24,65,55),rows,1);
+        var file = new CatalogExport.File(ExcelTable.workbook(List.of(sheet),output()),rows.size());
+        return guard.changeObject(menu+":import",actor -> {
+            audit.record(actor, AuditEntry.of(AuditAction.EXPORT,menu,null,menu)
+                    .summary("설정 양식 검증 오류 "+rows.size()+"건"));
+            return file;
+        });
+    }
+
+    /** 입력 검증과 실제 쓰기 사이 변경은 공통 묶음 저장기가 환경 잠금 안에서 거절한다. */
+    public Saved save(String menu, Upload upload) {
+        var reason = upload.reason()==null ? "" : upload.reason().strip();
+        if (reason.isBlank() || reason.length()>500 || reason.chars().anyMatch(Character::isISOControl))
+            throw SafeFailure.invalid("reason","사유를 제어 문자 없이 1~500자로 입력하세요.");
+        var prepared = review(menu,upload);
+        if (!prepared.review().issues().isEmpty() || prepared.evidence()==null || !prepared.review().validationId().equals(upload.validationId()))
+            throw SafeFailure.conflict("EXCEL.STALE","파일이나 설정이 변경되었습니다. 다시 검증하세요.");
+        return guard.changeObject(menu+":import",actor -> {
+            var result = batch.save(actor,prepared.inputs(),prepared.evidence(),true,reason,submission,Boolean.TRUE.equals(upload.immediate()));
+            var ids = result.saved().stream().map(ConfigurationBatch.Saved::code).toList();
+            audit.record(actor,AuditEntry.of(AuditAction.IMPORT,menu,null,menu).reason(reason)
+                    .linked(result.approval(),null,result.deployment()).summary("설정 양식 "+ids.size()+"개 저장"));
+            return new Saved(ids,result.deployment(),result.approval());
+        });
+    }
+}

@@ -1,0 +1,69 @@
+package io.utililabs.jag.configuration.workbook;
+
+import io.utililabs.jag.adapter.*;
+import io.utililabs.jag.adapter.management.AdapterWorkbookTemplate;
+import io.utililabs.jag.apicatalog.TradeDocument;
+import io.utililabs.jag.approval.request.TradeWorkbookTemplate;
+import io.utililabs.jag.configuration.*;
+import io.utililabs.jag.configuration.SettingsTemplate.Row;
+import io.utililabs.jag.shared.SafeFailure;
+import java.net.URI;
+import java.util.*;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** 실제 문서 변환기로 행 생략·정렬·삭제·빈 값과 통신 대상 보존을 검증한다. */
+class WorkbookPatchTest {
+    private final UUID version = UUID.randomUUID();
+    private final TradeWorkbookTemplate trades = new TradeWorkbookTemplate(null);
+    private final Row parent = new Row("DATA",3,Map.of("id","TRX-01","baseVersion",version.toString(),"name",""));
+    private final TradeDocument trade = new TradeDocument("주문",true,List.of(
+            new TradeDocument.ChannelRef("HTTP-A","recv"),new TradeDocument.ChannelRef("HTTP-B","recv")),
+            new TradeDocument.ChannelRef("HTTP-C","send"),"/order",Set.of("POST"),"/orders",
+            TradeDocument.Transfer.GENERAL,1000,2000,3000);
+    private final ConfigurationItem<TradeDocument> current = new ConfigurationItem<>(UUID.randomUUID(),version,5,
+            TradeDocument.TYPE,"TRX-01",trade,null,"digest");
+
+    private Row source(int index,String action) {
+        return new Row("SRC",index+3,Map.of("id","TRX-01","rowKey",
+                WorkbookPatch.key(version,trades.tabs().get(1),index),"action",action));
+    }
+
+    @Test
+    void omittedAndSortedRowsKeepTheOriginal() {
+        assertEquals(trade,WorkbookPatch.apply(trades,parent,Map.of(),current));
+        assertEquals(trade,WorkbookPatch.apply(trades,parent,Map.of("SRC",
+                List.of(source(1,"UPDATE"),source(0,"UPDATE"))),current));
+    }
+
+    @Test
+    void explicitDeleteAndClearOnly() {
+        var row = new Row("DATA",3,Map.of("id","TRX-01","baseVersion",version.toString(),"clear","targetPath"));
+        var changed = WorkbookPatch.apply(trades,row,Map.of("SRC",List.of(source(0,"DELETE"))),current);
+        assertNull(changed.targetPath());
+        assertEquals(List.of(trade.sources().getLast()),changed.sources());
+        assertThrows(SafeFailure.class,()->WorkbookPatch.apply(trades,parent,
+                Map.of("SRC",List.of(source(0,"UPDATE"),source(0,"DELETE"))),current));
+        var invalid = new Row("DATA",3,Map.of("baseVersion",version.toString(),"clear","targetPath","targetPath","/new"));
+        assertThrows(SafeFailure.class,()->WorkbookPatch.apply(trades,invalid,Map.of(),current));
+    }
+
+    @Test
+    void keepServerClientAndHiddenSelection() {
+        var adapters = new AdapterWorkbookTemplate(null);
+        var server = new HttpServerChannel("in","수신",true,"localhost",8443,"HTTPS","REQUIRED","HTTP1",
+                1024,4096,List.of("127.0.0.1/32"));
+        var endpoint = new HttpClientChannel.Endpoint(UUID.randomUUID(),true,URI.create("https://example.invalid"),0,1);
+        var client = new HttpClientChannel("out","송신",true,HttpClientChannel.Balance.ROUND_ROBIN,
+                100,200,300,50,5,List.of(endpoint));
+        var document = new AdapterDocument("연계",true,AdapterDocument.Protocol.HTTP,List.of(server,client),List.of("out"));
+        var receiving = new ConfigurationLink("SRC","0",ConfigurationKind.ADAPTER,"ADH-01","in");
+        assertTrue(document.selectable(ConfigurationKind.TRADE,receiving));
+        assertFalse(document.selectable(ConfigurationKind.ADAPTER,receiving));
+        assertFalse(document.selectable(ConfigurationKind.TRADE,
+                new ConfigurationLink("TGT","",ConfigurationKind.ADAPTER,"ADH-01","in")));
+        var item = new ConfigurationItem<>(UUID.randomUUID(),version,2,AdapterDocument.TYPE,"ADH-01",document,null,"digest");
+        var row = new Row("DATA",3,Map.of("id","ADH-01","baseVersion",version.toString()));
+        assertEquals(document,WorkbookPatch.apply(adapters,row,Map.of(),item));
+    }
+}

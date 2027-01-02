@@ -81,10 +81,15 @@ export function validateEntry(kind: CatalogKind, entry: Entry, old: Entry | null
   )
     fail();
   if (!entry.enabled && (entry.protected || entry.references > 0)) fail();
-  // 목록 건수 코드(04 U78·U81)는 표시 이름이 곧 건수다: 5~서버 페이지 상한(100) 사이 정수만 허용(서버도 같은 규칙, 기본값은 선택지 안의 값이어야 적용).
+  // 기본 기간과 최대 기간 조합은 서버가 활성 코드 그룹 전체를 기준으로 다시 검증한다.
+  if (kind === 'code' && entry.group === 'DASHBOARD_POLICY') {
+    const months = entry.id === 'DASHBOARD_POLICY.RETENTION_MONTHS';
+    if (!entry.enabled || !(months ? /^(0|[1-9][0-9]?)$/ : /^[1-9][0-9]{0,3}$/).test(entry.name)) fail();
+  }
+  // 목록 건수 코드(04 U78·U81)는 표시 이름이 곧 건수다: 거래별 전용 선택지과 5~서버 페이지 상한(100) 사이 정수를 허용(서버도 같은 규칙, 기본값은 선택지 안의 값이어야 적용).
   if (kind === 'code' && (entry.group === 'LIST_PAGE_SIZE' || entry.group === 'LIST_PAGE_DEFAULT')) {
     const n = Number(entry.name);
-    if (!/^\d{1,3}$/.test(entry.name) || n < 5 || n > serverPageCap) fail();
+    if (!/^\d{1,3}$/.test(entry.name) || (n < 5 && !(entry.id === 'LIST_PAGE_DEFAULT.TRADE' && n > 0)) || n > serverPageCap) fail();
     if (entry.group === 'LIST_PAGE_DEFAULT' && !entry.enabled) fail();
   }
   if (kind === 'message') {

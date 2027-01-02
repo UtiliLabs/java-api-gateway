@@ -1,0 +1,256 @@
+package io.utililabs.jag.configuration;
+
+import io.utililabs.jag.configuration.revision.DocumentCodec;
+import io.utililabs.jag.configuration.revision.ReleaseReader;
+import io.utililabs.jag.configuration.revision.ReleaseStore;
+import io.utililabs.jag.configuration.revision.VersionState;
+import io.utililabs.jag.configuration.revision.RevisionStore;
+import io.utililabs.jag.shared.FieldFailure;
+import io.utililabs.jag.shared.ManagementActor;
+import io.utililabs.jag.shared.SafeFailure;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/** 파일 입력의 설정별 권한·변경 번호·형식과 묶음 전체 참조를 같은 경계에서 확인한다. */
+public final class ConfigurationBatch {
+    /** 한 트랜잭션에서 잠그는 설정 객체의 절대 상한이다. 파일의 데이터 행 수와 구별한다. */
+    public static final int MAX_OBJECTS = 100;
+    private final ConfigurationAuthority authority;
+    private final ReleaseStore releases;
+    private final ReleaseReader reader;
+    private final RevisionStore revisions;
+    private final DocumentCodec codec;
+    private final Map<ConfigurationKind,ConfigurationImportRule<?>> rules;
+
+    ConfigurationBatch(ConfigurationAuthority authority, ReleaseStore releases, ReleaseReader reader, RevisionStore revisions,
+                       DocumentCodec codec,List<ConfigurationImportRule<?>> validators) {
+        this.authority = authority;
+        this.releases = releases;
+        this.reader = reader;
+        this.revisions = revisions;
+        this.codec = codec;
+        var registry = new HashMap<ConfigurationKind,ConfigurationImportRule<?>>();
+        for (var validator : validators) {
+            if (registry.put(validator.type().kind(),validator)!=null) throw new IllegalStateException("중복 설정 입력 규칙");
+        }
+        rules = Map.copyOf(registry);
+    }
+
+    /** 파일에서 읽은 JSON은 해당 업무의 등록 문서로만 변환한다. */
+    public record Input(ConfigurationKind kind,String code,int schema,String json,boolean requireNew,boolean workbook) {
+        /** 이관 문서는 참조 대상의 조회 권한까지 확인한다. */
+        public Input(ConfigurationKind kind,String code,int schema,String json,boolean requireNew) {
+            this(kind,code,schema,json,requireNew,false);
+        }
+        /** 기존 ID를 유지하는 파일 입력은 원래 메뉴의 변경 정책을 적용한다. */
+        public Input(ConfigurationKind kind,String code,int schema,String json) {
+            this(kind,code,schema,json,false);
+        }
+        @Override public String toString() {return kind.name();}
+    }
+
+    /** 대상 환경에서 확인한 최신 번호와 입력 요약값이다. 새 등록이면 revision은 null이다. */
+    public record Check(ConfigurationKind kind,String code,Long revision,String digest,boolean approval,boolean changed) {}
+
+    /** 화면 비교용 자료다. 후보와 운영이 다르면 둘을 같은 값으로 표시하지 않는다. */
+    public record Comparison(Check check,ConfigurationDocument active,ConfigurationDocument latest,
+                             ConfigurationDocument incoming) {}
+
+    /** 검증 중에는 저장하거나 송신하지 않는다. */
+    public record Preview(long generation,List<Comparison> items,boolean canApprove) {}
+
+    private record Prepared(Preview preview,List<ConfigurationChange<?>> changes) {}
+
+    /** 권한은 호출자 가드와 여기의 행별 범위를 모두 통과해야 한다. */
+    public Preview preview(ManagementActor actor,List<Input> inputs) {
+        return prepare(actor,inputs,releases.active(actor.environment())).preview();
+    }
+
+    /** 편집 양식 한 건의 참조 권한을 같은 운영 세대에서 확인한다. 미적용 참조는 권한 확인 전까지 내보내지 않는다. */
+    public java.util.function.Consumer<ConfigurationDocument> referenceGuard(ManagementActor actor,ConfigurationKind source) {
+        var base = authority.base(releases.active(actor.environment()));
+        return document -> {
+            for (var link : document.links()) {
+                var ref = base.find(link.kind(),link.code()).orElseThrow(SafeFailure::forbidden);
+                if (!ref.document().selectable(source,link)) actor.requireObject(ref.type().menu()+":view",ref.id());
+            }
+        };
+    }
+
+    /** 한 종류의 양식에서 변경할 설정별로 조회 가능한 영향 거래만 추린다. 세대가 달라지면 저장 전 재검증한다. */
+    public Map<String,List<String>> impacts(ManagementActor actor,Preview preview) {
+        var pointer = releases.active(actor.environment());
+        if (pointer.generation()!=preview.generation()) throw SafeFailure.conflict();
+        var base = authority.base(pointer);
+        var find = CandidateGraph.reverseIndex(base);
+        var scope = actor.scope("apis:view");
+        var result = new HashMap<String,List<String>>();
+        for (var comparison : preview.items()) {
+            var check = comparison.check();
+            if (!check.changed() || check.approval() || comparison.active()==null) continue;
+            var root = base.find(check.kind(),check.code()).orElseThrow(SafeFailure::conflict);
+            actor.requireObject(root.type().menu()+":view",root.id());
+            var trades = find.apply(List.of(root.id())).stream().filter(t -> scope.allows(t.id()))
+                    .map(ConfigurationItem::code).sorted().toList();
+            if (!trades.isEmpty()) result.put(check.code(),List.of("조회 가능한 영향 거래 "+trades.size()+"건 · "+
+                    String.join(", ",trades.stream().limit(3).toList())+(trades.size()>3?" 외":"")));
+        }
+        return Map.copyOf(result);
+    }
+
+    /** 화면에서 검증한 운영 세대와 대상별 변경 번호·요약값이다. */
+    public record Evidence(long generation,List<Check> checks) {}
+
+    /** 권한 검사를 마친 파일의 전건 저장 결과다. 신청 묶음과 관리 메뉴의 적용 작업은 구분한다. */
+    public record Result(List<Saved> saved,UUID approval,UUID deployment) {}
+
+    /** 같은 코드가 여러 종류에 있어도 이관 후 조회 권한을 구별하는 최소 식별 정보다. */
+    public record Saved(ConfigurationKind kind,String menu,String code,long revision) {}
+
+    /** 설정 모듈에서 승인 모듈의 내부 구현에 의존하지 않고 묶음 신청을 위임한다. */
+    public interface Submission {
+        /** 환경 잠금과 요청자 트랜잭션 안에서만 호출한다. */
+        UUID request(ManagementActor actor,List<CandidateAuthority.Candidate> candidates,String reason,boolean immediate);
+    }
+
+    /** 실제 저장 전 동일한 전체 검사를 다시 한다. 사용자가 확인하지 않은 대상은 새로 덮어쓰지 않는다. */
+    public Result save(ManagementActor actor,List<Input> inputs,Evidence expected,boolean allowChange,String reason,
+                       Submission submission,boolean immediate) {
+        var pointer = releases.lock(actor.environment());
+        var prepared = prepare(actor,inputs,pointer);
+        var checks = prepared.preview().items().stream().map(Comparison::check).toList();
+        if (!new Evidence(pointer.generation(),checks).equals(expected)) throw SafeFailure.conflict();
+        if (prepared.changes().isEmpty()) throw SafeFailure.invalid("items","저장할 변경이 없습니다.");
+        var base = authority.base(pointer);
+        for (var change : prepared.changes()) {
+            if (change.revision()==null) continue;
+            if (!allowChange) throw SafeFailure.invalid("conflict","기존 설정을 새 변경으로 저장할지 확인하세요.");
+            var head = revisions.lock(actor.environment(), change.type().kind(), change.code()).orElseThrow(SafeFailure::missing);
+            if (head.revision()!=change.revision() || !head.version().equals(head.active())
+                    && head.stage()!=VersionState.REJECTED && head.stage()!=VersionState.WITHDRAWN) {
+                throw SafeFailure.conflict("CONFIG.BATCH_PENDING","대상에 미처리 후보가 있습니다. 기존 후보를 먼저 처리하세요.");
+            }
+        }
+        boolean approval = prepared.changes().stream().anyMatch(change -> change.type().approval());
+        if (immediate && (!approval || !prepared.preview().canApprove())) throw SafeFailure.forbidden();
+        if (!approval) {
+            var receipt = authority.apply(actor,reason,prepared.changes());
+            var rows = new ArrayList<Saved>();
+            // 적용 결과는 변경 입력과 동일 순서다. 같은 이름의 다른 종류를 코드만으로 연결하지 않는다.
+            for (int i=0; i<receipt.items().size(); i++) {
+                var saved = receipt.items().get(i);
+                var type = prepared.changes().get(i).type();
+                if (saved.changed()) rows.add(new Saved(type.kind(),type.menu(),saved.code(),saved.revision()));
+            }
+            return new Result(List.copyOf(rows),null,receipt.deployment());
+        }
+        // 하나라도 승인 대상이면 관리 메뉴 변경도 단독으로 적용할 수 없도록 전건을 신청 상태에 둔다.
+        var items = new HashMap<>(base.items());
+        var saved = new ArrayList<ConfigurationItem<?>>();
+        for (var change : prepared.changes()) {
+            var item = append(actor,change);
+            items.put(item.id(),item);
+            saved.add(item);
+        }
+        var candidate = authority.verified(base,items);
+        var members = new ArrayList<CandidateAuthority.Candidate>();
+        for (var item : saved) {
+            authority.link(candidate,item);
+            members.add(CandidateAuthority.describe(item,CandidateGraph.dependencies(candidate,item)));
+        }
+        var request = submission.request(actor,List.copyOf(members),reason,immediate);
+        return new Result(saved.stream().map(item ->
+                new Saved(item.type().kind(),item.type().menu(),item.code(),item.revision())).toList(),request,null);
+    }
+
+    private <T extends ConfigurationDocument> ConfigurationItem<T> append(ManagementActor actor,ConfigurationChange<T> change) {
+        var type = change.type();
+        var object = change.revision()==null
+                ? revisions.register(actor.environment(),type.kind(),change.code(),actor.userId()).orElseThrow(SafeFailure::conflict)
+                : revisions.lock(actor.environment(),type.kind(),change.code()).orElseThrow(SafeFailure::missing).object();
+        if (type.approval()) actor.requireObject(type.menu()+":request",object);
+        return revisions.append(type,object,change.code(),change.revision()==null ? 1 : change.revision()+1,
+                change.document(),null,VersionState.SUBMITTED,actor.userId());
+    }
+
+    private Prepared prepare(ManagementActor actor,List<Input> inputs, ReleaseStore.Active pointer) {
+        if (inputs.isEmpty() || inputs.size()>MAX_OBJECTS) throw SafeFailure.invalid("items","1~"+MAX_OBJECTS+"건을 선택하세요.");
+        var base = authority.base(pointer);
+        var items = new HashMap<>(base.items());
+        var changes = new ArrayList<ConfigurationChange<?>>();
+        var checks = new ArrayList<Comparison>();
+        var seen = new HashSet<String>();
+        boolean canApprove = true;
+        var errors = new ArrayList<FieldFailure>();
+        for (var input : inputs) {
+            try {
+                var rule = rules.get(input.kind());
+                if (rule==null || !seen.add(input.kind()+"/"+input.code().toUpperCase(Locale.ROOT))) {
+                    throw SafeFailure.invalid("kind","지원하지 않는 설정이거나 같은 ID가 두 번 포함됐습니다.");
+                }
+                var result = check(actor,input,rule,base,items,changes);
+                if (result.check().changed() && result.check().approval()) {
+                    var object = reader.latest(actor.environment(),rule.type(),input.code()).map(ConfigurationItem::id).orElse(null);
+                    canApprove &= actor.scope(rule.type().menu()+":approve").allows(object);
+                }
+                checks.add(result);
+            } catch (SafeFailure failure) {
+                if (failure.kind()==SafeFailure.Kind.FORBIDDEN) throw failure;
+                errors.add(new FieldFailure("items["+checks.size()+"]",input.code(),failure.getMessage()));
+                checks.add(null);
+            } catch (tools.jackson.core.JacksonException | IllegalArgumentException invalid) {
+                errors.add(new FieldFailure("items["+checks.size()+"]",input.code(),"문서 형식이나 필수 입력이 올바르지 않습니다."));
+                checks.add(null);
+            }
+        }
+        if (!errors.isEmpty()) throw SafeFailure.invalid(errors);
+        // 거래 편집 양식의 통신 키만 단건 선택기와 같은 범위로 처리한다. 이관 파일에는 적용하지 않는다.
+        boolean workbook = inputs.stream().allMatch(Input::workbook);
+        for (var change : changes) {
+            for (var link : change.document().links()) {
+                var ref = base.find(link.kind(),link.code());
+                if (ref.isPresent() && !(workbook && ref.get().document().selectable(change.type().kind(),link)))
+                    actor.requireObject(ref.get().type().menu()+":view",ref.get().id());
+            }
+        }
+        authority.verified(base,items);
+        return new Prepared(new Preview(pointer.generation(),List.copyOf(checks),canApprove),List.copyOf(changes));
+    }
+
+    private <T extends ConfigurationDocument> Comparison check(ManagementActor actor,Input input,
+            ConfigurationImportRule<T> rule,ConfigurationSnapshot base,Map<UUID,ConfigurationItem<?>> items,
+            List<ConfigurationChange<?>> changes) {
+        var type = rule.type();
+        var latest = reader.latest(actor.environment(),type,input.code()).orElse(null);
+        var object = latest==null ? null : latest.id();
+        actor.requireObject(type.menu()+":import",object);
+        actor.requireObject(type.menu()+":edit",object);
+        if (input.requireNew() && latest!=null) throw SafeFailure.invalid("code","신규 ID가 이미 사용 중입니다.");
+        if (latest==null && revisions.exists(actor.environment(),type.kind(),input.code())) {
+            throw SafeFailure.invalid("code","대소문자 충돌 또는 폐기된 ID입니다.");
+        }
+        if (latest!=null && latest.secret()!=null) throw SafeFailure.forbidden();
+        var active = base.find(type,input.code()).orElse(null);
+        if (active!=null && active.secret()!=null) throw SafeFailure.forbidden();
+        if (input.schema()!=type.schema()) throw SafeFailure.invalid("schema","지원하지 않는 설정 형식입니다.");
+        T next = codec.read(type,input.schema(),input.json());
+        rule.check(actor,input.code(),next,latest);
+        String digest = revisions.digest(type,next,null);
+        boolean changed = active==null || !digest.equals(active.digest());
+        Long revision = latest==null ? null : latest.revision();
+        if (changed) {
+            if (latest!=null && latest.document().enabled()!=next.enabled()) actor.requireObject(type.menu()+":status",object);
+            if (type.approval()) actor.requireObject(type.menu()+":request",object);
+            var id = object==null ? UUID.randomUUID() : object;
+            items.put(id,new ConfigurationItem<>(id,UUID.randomUUID(),revision==null ? 1 : revision+1,type,input.code(),next,null,digest));
+            changes.add(new ConfigurationChange<>(type,input.code(),revision,next,null));
+        }
+        return new Comparison(new Check(type.kind(),input.code(),revision,digest,type.approval(),changed),
+                active==null ? null : active.document(),latest==null ? null : latest.document(),next);
+    }
+}

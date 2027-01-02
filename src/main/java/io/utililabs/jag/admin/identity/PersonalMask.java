@@ -7,6 +7,13 @@ package io.utililabs.jag.admin.identity;
 public final class PersonalMask {
     private PersonalMask() {}
 
+    /** 타인 이름은 첫 글자만 표시한다. 한 글자 이름과 보조 평면 문자도 원문 전체가 노출되지 않는다. */
+    public static String name(String value) {
+        if (value == null || value.isBlank()) return null;
+        int end = value.offsetByCodePoints(0, 1);
+        return end == value.length() ? "***" : value.substring(0,end) + "***";
+    }
+
     /** 앞 두 글자와 도메인을 남긴 이메일. 계정 관리에 쓴다. */
     public static String email(String value) {
         String hidden = "****";

@@ -61,6 +61,8 @@ export interface WorkbookChange {
   readonly impact: readonly string[];
 }
 export interface WorkbookValidation {
+  readonly approval?: boolean;
+  readonly canApprove?: boolean;
   readonly validationId: string;
   readonly fileName: string;
   readonly kind: WorkbookKind;
@@ -87,16 +89,16 @@ export interface SettingsWorkbookPort {
    * 설정 전체(EDIT: ids의 현재 설정·revision·1:N 전체) 또는 빈 신규 양식(NEW)을 내려받는다.
    * ids는 목록 검색 결과 전체의 식별자다(현재 페이지가 아님). 서버가 권한 범위로 다시 조회한다.
    */
-  download(route: string, environment: string, kind: WorkbookKind, ids: readonly string[]): Promise<{fileName: string; count: number}>;
+  download(route: string, environment: string, kind: WorkbookKind, ids: readonly string[], query?: import('./list-query').ListQuery): Promise<{fileName: string; count: number}>;
   /** 파일을 올려 검증한다. 유형(NEW/EDIT)·메뉴·환경·양식 버전은 파일 META에서 읽고 서버가 확인한다. 저장하지 않는다. */
   validate(route: string, environment: string, file: File): Promise<WorkbookValidation>;
   /** 오류가 있으면 각 행 옆에 원인을 적은 파일(ERRORS 시트 포함)을 내려받는다. */
-  downloadIssues(route: string, validationId: string): Promise<void>;
+  downloadIssues(route: string, validationId: string, file?: File | null): Promise<void>;
   /**
    * 같은 검증 ID의 전건을 변경 후보로 원자 저장한다. requestId는 응답 유실 시 결과 조회 키다.
    * reason은 파일 공통 변경 사유(1~500자)로, 모든 후보와 감사 이력에 남는다. 서버가 길이를 다시 검증한다.
    */
-  save(route: string, environment: string, validationId: string, requestId: string, reason: string): Promise<WorkbookResult>;
+  save(route: string, environment: string, validationId: string, requestId: string, reason: string, file?: File | null, immediate?: boolean): Promise<WorkbookResult>;
   /** 응답을 받지 못한 저장 요청의 결과만 조회한다(다시 저장하지 않음). */
   result(route: string, environment: string, requestId: string): Promise<WorkbookResult>;
 }

@@ -1,11 +1,11 @@
 import * as React from 'react';
 import {DateField} from '../../../shared/ui/forms/DateField';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
-import {paginationItems} from '../../../shared/ui/tables/RecordsTable';
-import {chartPageSize, preferenceSizes} from '../../../shared/ui/tables/table-preferences';
+import {TablePagination} from '../../../shared/ui/tables/TablePagination';
+import {chartPageSize, preferenceSizes, tradePageSize, tradeSizes} from '../../../shared/ui/tables/table-preferences';
 import {SearchConditions} from '../../../shared/ui/search/SearchConditions';
 import type {SearchField, SearchSlot} from '../../../shared/ui/search/search-conditions';
-import {anchorDay, defaultRange, presetOf, presetRange, statPresets, groupLabels, periodLabels, usageProblem, rangeProblem, rate, type StatGroup, type StatisticsPort, type StatOptions, type StatPeriod, type StatRow, type UsageQuery, type UsageResult} from '../model/statistics';
+import {limits, anchorDay, defaultRange, presetOf, presetRange, statPresets, groupLabels, periodLabels, usageProblem, rangeProblem, rate, type StatGroup, type StatisticsPort, type StatOptions, type StatPeriod, type StatRow, type UsageQuery, type UsageResult} from '../model/statistics';
 import {n, ms} from '../model/stat-format';
 import {StatisticsSummary} from '../components/StatisticsSummary';
 
@@ -31,7 +31,7 @@ interface State {
   busy: boolean;
   error: string;
   notice: string;
-  /** 구분별 표의 현재 페이지·페이지당 건수(공통 코드 LIST_PAGE_SIZE 선택지 · 차트 화면 기본값 LIST_PAGE_DEFAULT/CHART, 04 U78). */
+  /** 구분별 표의 현재 페이지·페이지당 건수(공통 코드 LIST_PAGE_SIZE 선택지 · 차트 화면 기본값 LIST_PAGE_DEFAULT의 TRADE·CHART, 04 U78). */
   page: number;
   size: number;
   /** 초기화 시 추가 조건 입력을 다시 그리기 위한 토큰. */
@@ -79,38 +79,18 @@ const nextGroup: Readonly<Record<NarrowGroup, StatGroup>> = {api: 'src', src: 'a
 
 export class StatisticsPage extends React.Component<Props, State> {
   private alive = true;
-  /** 공통 목록과 같은 페이지 이동(머리 영역·버튼 모양 동일). 서버가 상위 100행까지만 주므로 화면에서 나눈다. */
+  /** 공통 목록과 같은 페이지 이동(머리 영역·버튼 모양 동일). 검토 화면은 전체 집계를 페이지로 나눈다. */
   private pager(total: number) {
     const size = this.state.size,
       pages = Math.ceil(total / size),
       page = Math.min(this.state.page, pages),
       go = (p: number) => this.setState({page: p});
-    return (
-      <nav className="pagination" aria-label="페이지 이동">
-        <span className="page-range">
-          {(page - 1) * size + 1}–{Math.min(page * size, total)} / {total}건
-        </span>
-        <div className="page-numbers">
-          <button aria-label="처음" title="처음" disabled={page === 1} onClick={() => go(1)}>«</button>
-          <button aria-label="이전" title="이전" disabled={page === 1} onClick={() => go(page - 1)}>‹</button>
-          {paginationItems(page, pages).map(p => (
-            <button key={p} aria-label={p + ' 페이지'} aria-current={p === page ? 'page' : undefined} onClick={() => go(p)}>
-              {p}
-            </button>
-          ))}
-          <button aria-label="다음" title="다음" disabled={page === pages} onClick={() => go(page + 1)}>›</button>
-          <button aria-label="마지막" title="마지막" disabled={page === pages} onClick={() => go(pages)}>»</button>
-        </div>
-        <span className="page-count" aria-label="현재 페이지">
-          {page} / {pages}
-        </span>
-      </nav>
-    );
+    return <TablePagination page={page} pages={pages} size={size} total={total} onChange={go}/>;
   }
   constructor(props: Props) {
     super(props);
     const q = this.initial();
-    this.state = {draft: q, extra: [], applied: q, appliedExtra: [], options: null, result: null, busy: false, error: '', notice: '', page: 1, size: chartPageSize, resetToken: 0};
+    this.state = {draft: q, extra: [], applied: q, appliedExtra: [], options: null, result: null, busy: false, error: '', notice: '', page: 1, size: tradePageSize, resetToken: 0};
   }
   /** 빠른 기간의 기준일: 오늘 집계가 있으면 오늘, 없으면 어제(서버가 알려 준 최근 집계 일자 기준). */
   private anchor(options = this.state?.options): string {
@@ -179,7 +159,9 @@ export class StatisticsPage extends React.Component<Props, State> {
     try {
       const result = await this.props.port.usage(q);
       // 조회가 성공해야 적용 조건이 바뀐다. 실패하면 이전 결과와 조건을 그대로 유지한다.
-      if (this.alive) this.setState({result, applied: q, appliedExtra: extra, busy: false, page: 1});
+      // 조회가 성공한 뒤 기준을 바꾼 경우에만 새 기본값을 적용한다. 재조회 때는 직접 고른 건수를 유지한다.
+      if (this.alive) this.setState(prev => ({result, applied: q, appliedExtra: extra, busy: false, page: 1,
+        size: prev.applied.group === q.group ? prev.size : q.group === 'api' ? tradePageSize : chartPageSize}));
     } catch (e) {
       if (this.alive) this.setState({busy: false, error: e instanceof Error ? e.message : '통계를 불러오지 못했습니다.'});
     }
@@ -217,7 +199,7 @@ export class StatisticsPage extends React.Component<Props, State> {
     if (p === 'year') {
       // 연도는 숫자 입력칸(스피너가 값을 가림) 대신 선택 목록으로 고른다: 올해부터 조회 상한(10년)까지.
       const thisYear = Number(this.props.today.slice(0, 4));
-      const years = Array.from({length: 10}, (_, i) => String(thisYear - i));
+      const years = Array.from({length: limits.year}, (_, i) => String(thisYear - i));
       return (
         <select className="search-value stat-year" aria-label={label} value={this.state.draft[key]} aria-invalid={invalid} onChange={e => this.change({[key]: e.target.value} as Partial<UsageQuery>)}>
           {years.map(y => (
@@ -277,7 +259,9 @@ export class StatisticsPage extends React.Component<Props, State> {
   render() {
     const {draft: d, applied: q, options, result, busy, error, notice} = this.state;
     // 기간·입력 오류는 입력 즉시 보이고 [조회]를 막는다. 서버도 같은 규칙으로 다시 거절한다(04 U56).
-    const problem = usageProblem(this.compose(d, this.state.extra), this.props.today);
+    const pending = this.compose(d,this.state.extra);
+    const changed = (Object.keys(q) as (keyof UsageQuery)[]).some(key => q[key] !== pending[key]);
+    const problem = usageProblem(pending, this.props.today);
     const exportDenied = this.props.port.exportUsage ? '' : '엑셀 서버에 연결되지 않아 사용할 수 없습니다.';
     const size = this.state.size;
     return (
@@ -373,22 +357,23 @@ export class StatisticsPage extends React.Component<Props, State> {
               </div>
               <div className="list-meta">
                 <span>
-                  검색 결과 <b>{result.rows.length}</b>건<span className="muted"> · 집계 기준 {result.collectedUntil}</span>
+                  {changed && <span className="warning">조건 변경됨 · 조회 전 결과 표시 · </span>}검색 결과 <b>{result.groupCount}</b>건{result.groupCount > result.rows.length &&
+                    ` 중 거래 건수 상위 ${result.rows.length}건 표시${this.props.canExport ? " · 엑셀은 검색 전체" : ""}`}<span className="muted"> · 집계 기준 {result.collectedUntil}</span>
                 </span>
                 <div className="table-actions">
                   {this.props.canExport && (
                   <button
-                    disabled={busy || !result.rows.length || !!exportDenied}
-                    title={exportDenied || (!result.rows.length ? '내려받을 검색 결과가 없습니다.' : '적용된 조건의 집계 표를 서버가 다시 집계해 내려받습니다.')}
+                    disabled={busy || changed || !result.rows.length || !!exportDenied}
+                    title={exportDenied || (changed ? '변경한 조건으로 조회한 뒤 내려받으세요.' : !result.rows.length ? '내려받을 검색 결과가 없습니다.' : '조회한 조건 전체의 요약·추이·시간대·응답 코드·구분별 상세를 받습니다.')}
                     onClick={() => void this.exportUsage()}
                   >
-                    엑셀 다운로드
+                    엑셀 다운로드 · 전체
                   </button>
                   )}
                   <label>
                     페이지당{' '}
                     <select aria-label="페이지당 건수" value={size} onChange={e => this.setState({size: Number(e.target.value), page: 1})}>
-                      {preferenceSizes.map(v => (
+                      {(q.group === 'api' ? tradeSizes : preferenceSizes).map(v => (
                         <option key={v}>{v}</option>
                       ))}
                     </select>

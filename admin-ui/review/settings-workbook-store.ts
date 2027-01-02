@@ -1,3 +1,4 @@
+import {excelLimits} from './excel-limits';
 import type {
   SettingsWorkbookPort, WorkbookChange, WorkbookFieldChange, WorkbookKind, WorkbookLayout, WorkbookResult, WorkbookValidation
 } from '../src/shared/api/settings-workbook-port';
@@ -34,9 +35,7 @@ import {readWorkbook} from './xlsx-reader';
  * Adapter·거래·정책 = 설정 시안 후보). 고정 건수·가정 메시지로 성공을 만들지 않으며, 모든 결과는 올린 파일의 실제 내용으로 계산한다.
  * 검토용 장애 주입: window.__jagWorkbookFault = 'SAVE' | 'UNKNOWN' (저장 실패·응답 유실). 경합은 실제 revision 차이로만 생긴다.
  */
-export const FORM_VERSION = 'UI48-2';
-const MAX_BYTES = 5 * 1024 * 1024;
-const MAX_ROWS = 5000;
+export const FORM_VERSION = 'UI48-3-REVIEW';
 type R = Record<string, string>;
 interface Col {
   key: string;
@@ -106,15 +105,26 @@ export interface WorkbookDeps {
   codes: () => Promise<CodeBook>;
 }
 
-const ACTION_DELETE = '삭제';
+const ACTION_DELETE = 'DELETE';
+const clearCol: Col = {key:'clear', title:'CLEAR (비울 필드)', note:'비울 수 있는 선택 항목의 필드 키 한 개를 입력합니다. 값 칸은 비우세요.'};
+/** 검토용 양식도 빈 셀은 유지한다. 식별자와 의무 입력값은 삭제할 수 없다. */
+function mergeCells(sheet: Sheet, cols: Col[], input: R, previous: R | undefined, line: number, issues: Issue[]): R {
+  const result: R = {};
+  const clear = input.clear || '';
+  const target = cols.find(c => c.key === clear);
+  if (clear && (!previous || !target || target.required || sheet.rowKey?.includes(clear) || ['id','order'].includes(clear) || input[clear]))
+    issues.push({sheet:sheet.name,row:line,column:'CLEAR',cause:'이 필드를 비울 수 없거나 값도 함께 입력했습니다.',fix:'기존 행의 선택 항목 하나만 지정하고 값 칸을 비우세요.'});
+  for (const c of cols) result[c.key] = c.key === clear ? '' : input[c.key] || previous?.[c.key] || '';
+  return result;
+}
 const childCols = (s: Sheet): Col[] => [
   {key: s.parent!, title: '부모 ID', required: true},
   ...s.cols,
-  ...(s.order ? [{key: 'order', title: '순서', note: '1부터. 위에서부터 먼저 적용합니다.'}] : []),
-  {key: 'action', title: '동작', values: ['', ACTION_DELETE], note: '빈 칸 = 추가·수정 · 삭제 = 이 행 삭제. 파일에 없는 기존 행은 그대로 유지합니다.'}
+  ...(s.order ? [{key: 'order', title: '순서', note: '1부터. 순서 값이 작은 행을 먼저 적용합니다.'}] : []),
+  {key: 'action', title: '동작', values: ['ADD','UPDATE', ACTION_DELETE], required:true, note: 'ADD 추가 · UPDATE 수정 · DELETE 삭제. 파일에 없는 기존 행은 유지합니다.'},clearCol
 ];
 const dataCols = (s: Sheet, kind: WorkbookKind): Col[] =>
-  kind === 'EDIT' ? [...s.cols, {key: 'revision', title: '기준 revision', note: '내려받을 때의 버전(보호 값). 바꾸지 마세요.'}] : s.cols;
+  kind === 'EDIT' ? [...s.cols, clearCol, {key: 'revision', title: '기준 revision', note: '내려받을 때의 버전(보호 값). 바꾸지 마세요.'}] : s.cols;
 const allCols = (s: Sheet, kind: WorkbookKind) => (s.parent ? childCols(s) : dataCols(s, kind));
 const rowKeyOf = (s: Sheet, r: R) => (s.rowKey || []).map(k => r[k] || '').join(' · ');
 /** 저장 때 ID를 발급받는 신규 행: 빈 칸·NEW-n, 또는 Adapter 추천 앞부분 + NEW(예: ADH-ACC-NEW, ADH-ACC-NEW-2 → ADH-ACC-다음 번호, 04 U97). */
@@ -925,8 +935,8 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
         ['사용 방법', '', '', '', '', ''],
         ['1', '1행은 필드 키, 2행은 표시 이름입니다. 3행부터 고치거나 추가하세요. 머리글은 바꾸지 마세요.'],
         ['2', kind === 'EDIT' ? '수정 양식입니다. ID·기준 revision은 바꾸지 마세요. 신규 등록은 [신규 등록 양식]을 받아 쓰세요.' : '신규 양식입니다. 이미 있는 ID는 쓸 수 없습니다.' + (f.autoId ? ' ID는 서버가 발급합니다: 비워 두거나, 자식 시트와 묶을 때는 NEW-1·NEW-2처럼 파일 안 임시 키를 적으세요.' : '')],
-        ['3', '자식 시트(1:N)는 부모 ID로 묶습니다. 새 자식 행의 행 키는 NEW-1처럼 적거나 비웁니다. 파일에 없는 기존 자식 행은 그대로 두며, 지우려면 동작 칸에 삭제를 적습니다.'],
-        ['4', '빈 칸은 값 없음입니다. 상속은 입력 방식 칸(상속/직접) 또는 INHERIT로 적습니다.'],
+        ['3', '자식 시트(1:N)는 부모 ID로 묶습니다. 동작은 추가 ADD, 수정 UPDATE, 삭제 DELETE입니다. 누락한 행은 유지합니다.'],
+        ['4', '수정 시 빈 칸은 유지합니다. 선택 항목을 비울 때는 CLEAR에 필드 키를 입력합니다. 상속은 입력 방식 칸(상속/직접) 또는 INHERIT로 적습니다.'],
         ['5', '수식·매크로·외부 링크가 있으면 올릴 수 없습니다. 비밀번호·Secret·개인키는 넣지 않습니다(전용 화면에서 입력).'],
         ['6', '올리면 전건 검증 후 변경 미리보기를 보입니다. 저장한 변경은 승인·적용 후 운영에 반영됩니다.'],
         [],
@@ -938,13 +948,19 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
         ...sheets.map(s => {
           const cols = allCols(s, kind);
           const rows = s.parent
-            ? objs.flatMap(o => (o.children[s.name] || []).map(r => cols.map(c => (c.key === s.parent ? o.id : r[c.key] ?? ''))))
+            ? objs.flatMap(o => (o.children[s.name] || []).map(r => cols.map(c => (c.key === s.parent ? o.id : c.key === 'action' ? 'UPDATE' : r[c.key] ?? ''))))
             : objs.map(o => cols.map(c => (c.key === 'revision' ? String(o.rev) : o.data[c.key] ?? '')));
           return {name: s.name, rows: [cols.map(c => c.key), cols.map(c => c.title + (c.required ? ' *' : '')), ...rows], header: 2};
         })
       ];
       const fileName = `JAG_${route}_${kind === 'EDIT' ? '설정' : '신규양식'}_${now().slice(0, 10).replace(/-/g, '')}.xlsx`;
-      download(buildSheets(out), fileName);
+      const limits = excelLimits(codes);
+      const oversized = out.slice(2).find(sheet => sheet.rows.length - sheet.header > limits.rows);
+      if (oversized) throw Error(`${oversized.name} 시트가 업로드 한도 ${limits.rows}행을 넘습니다. 검색 범위를 좁혀 주세요.`);
+      const blob = buildSheets(out);
+      if (blob.size > Math.min(limits.output, limits.input))
+        throw Error('다시 올릴 수 있는 파일 크기를 넘었습니다. 검색 범위를 좁혀 주세요.');
+      download(blob, fileName);
       return {fileName, count: objs.length};
     },
     async validate(route, env, file) {
@@ -961,8 +977,8 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
       let objs: {o: Obj; creating: boolean; before?: Obj}[] = [];
       try {
         if (!/\.xlsx$/i.test(file.name)) fatal('XLSX 파일만 올릴 수 있습니다(CSV·XLS·XLSM 불가).', '[설정 전체 내려받기]로 받은 파일을 쓰세요.', '파일');
-        if (file.size > MAX_BYTES) fatal(`파일이 너무 큽니다(최대 ${MAX_BYTES / 1024 / 1024}MB).`, '나눠서 올리세요.', '파일');
-        const wb = await readWorkbook(file).catch(e => fatal(e instanceof Error ? e.message : 'XLSX를 읽을 수 없습니다.', '엑셀에서 다시 저장(.xlsx)하세요.', '파일') as never);
+        const limits = excelLimits(codes);
+        const wb = await readWorkbook(file, limits).catch(e => fatal(e instanceof Error ? e.message : 'XLSX를 읽을 수 없습니다.', '엑셀에서 다시 저장(.xlsx)하세요.', '파일') as never);
         if (wb.macro) fatal('매크로가 포함된 파일은 올릴 수 없습니다.', '매크로를 지우고 .xlsx로 저장하세요.', '파일');
         if (wb.externalLinks) fatal('외부 링크가 포함된 파일은 올릴 수 없습니다.', '외부 링크를 끊고 저장하세요.', '파일');
         const meta = Object.fromEntries((wb.sheets.META || []).slice(1).map(r => [r[0], r[1] || '']));
@@ -1007,14 +1023,14 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
           const grid = wb.sheets[s.name] || [];
           const head = grid[0] || [];
           const body = grid.slice(2).map((r, i) => ({line: i + 3, r: Object.fromEntries(head.map((h, x) => [h, (r[x] ?? '').trim()])) as R})).filter(x => Object.values(x.r).some(Boolean));
-          if (body.length > MAX_ROWS) issues.push({sheet: s.name, row: 3, column: '', cause: `행이 너무 많습니다(최대 ${MAX_ROWS}행).`, fix: '나눠서 올리세요.'});
+          if (body.length > limits.rows) issues.push({sheet: s.name, row: 3, column: '', cause: `행이 너무 많습니다(최대 ${limits.rows}행).`, fix: '나눠서 올리세요.'});
           for (const {line, r} of body)
             for (const c of cols) {
               const v = r[c.key] ?? '';
               if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(v)) issues.push({sheet: s.name, row: line, column: c.title, cause: '제어 문자는 쓸 수 없습니다.', fix: '값을 다시 입력하세요.'});
               const allowed = allowedValues(c, codes);
               if (v && allowed && !allowed.includes(v)) issues.push({sheet: s.name, row: line, column: c.title, cause: `허용되지 않은 값: ${v}`, fix: `허용 값: ${allowed.filter(Boolean).join(' / ')}`});
-              if (c.required && !v && c.key !== 'id') issues.push({sheet: s.name, row: line, column: c.title, cause: '필수 값이 비어 있습니다.', fix: `${c.title}을(를) 입력하세요.`});
+              if (c.required && !v && c.key !== 'id' && (kind === 'NEW' || r.action === 'ADD' || c.key === 'action' || c.key === s.parent || s.rowKey?.includes(c.key))) issues.push({sheet: s.name, row: line, column: c.title, cause: '필수 값이 비어 있습니다.', fix: `${c.title}을(를) 입력하세요.`});
             }
           return body;
         };
@@ -1044,10 +1060,9 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
             issues.push({sheet: 'DATA', row: line, column: f.idTitle, cause: `이미 등록된 ID입니다: ${id}`, fix: '수정은 [설정 전체 내려받기] 양식으로 하세요.'});
             continue;
           }
-          const data: R = {};
-          for (const c of dataSheet.cols) data[c.key] = r[c.key] ?? '';
+          const data = mergeCells(dataSheet,[...dataSheet.cols],r,before?.data,line,issues);
           data.id = id || k;
-          objs.push({o: {id: id || k, name: r.name || id, rev: before?.rev || 0, data, children: before ? JSON.parse(JSON.stringify(before.children)) : {}}, creating: kind === 'NEW', before});
+          objs.push({o: {id: id || k, name: data.name || id, rev: before?.rev || 0, data, children: before ? JSON.parse(JSON.stringify(before.children)) : {}}, creating: kind === 'NEW', before});
         }
         const childLines = new Map<string, number>();
         for (const s of sheets.filter(x => x.parent)) {
@@ -1064,18 +1079,22 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
             const rk = rowKeyOf(s, r);
             const exists = list.findIndex(x => rowKeyOf(s, x) === rk);
             const fresh = (s.rowKey || []).some(k => isNewKey(r[k] || '')) && exists < 0 && s.rowKey?.[0] !== 'value';
-            const dupKey = pid + '|' + (fresh ? 'new' + line : rk);
+            const dupKey = pid + '|' + (fresh && !rk ? 'new' + line : rk);
             if (keySeen.has(dupKey)) issues.push({sheet: s.name, row: line, column: '행 키', cause: `같은 행 키가 두 번 있습니다: ${rk}`, fix: '한 행만 남기세요.'});
             keySeen.add(dupKey);
             childLines.set(s.name + '|' + pid + '|' + rk, line);
+            if (!['ADD','UPDATE',ACTION_DELETE].includes(r.action) || (r.action === 'ADD') === (exists >= 0) || (r.action === ACTION_DELETE && r.clear)) {
+              issues.push({sheet:s.name,row:line,column:'동작',cause:'행 키와 동작이 일치하지 않습니다.',fix:'기존 행은 UPDATE 또는 DELETE, 신규 행은 ADD를 지정하세요. 삭제 시 CLEAR는 비우세요.'});
+              continue;
+            }
             if (r.action === ACTION_DELETE) {
               if (exists < 0) issues.push({sheet: s.name, row: line, column: '동작', cause: '없는 행은 삭제할 수 없습니다.', fix: '동작 칸을 비우거나 행 키를 확인하세요.'});
               else list.splice(exists, 1);
               continue;
             }
             if (s.order && r.order && !/^[1-9]\d*$/.test(r.order)) issues.push({sheet: s.name, row: line, column: '순서', cause: '순서는 1 이상의 정수입니다.', fix: '1, 2, 3…으로 적으세요.'});
-            const row: R = {[s.parent!]: pid};
-            for (const c of [...s.cols, ...(s.order ? [{key: 'order'} as Col] : [])]) row[c.key] = r[c.key] ?? '';
+            const row = mergeCells(s,[...s.cols,...(s.order ? [{key:'order',title:'순서'}] : [])],r,list[exists],line,issues);
+            row[s.parent!] = pid;
             if (!fresh && exists < 0 && kind === 'EDIT' && s.rowKey?.[0] !== 'value' && s.name !== 'OPTION' && !isNewKey(rk))
               issues.push({sheet: s.name, row: line, column: '행 키', cause: `이 부모에 없는 행 키입니다: ${rk}`, fix: '기존 키를 그대로 쓰거나 신규는 NEW-1처럼 적으세요.'});
             if (exists >= 0) list[exists] = row;

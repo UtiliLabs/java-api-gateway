@@ -49,7 +49,7 @@ class AdminRequestGuardTest {
             var audit = new AdministrationAudit(db);
             var ledger = new AdminChangeLedger(db, audit, pg.transactions(), "TEST");
             var guard = new AdminRequestGuard(db, pg.transactions().getTransactionManager(), sessions,
-                    new AdminAccessQuery(db, "TEST", Set.of()), mock(AdminReauthentication.class), ledger, "TEST");
+                    new AdminAccessQuery(db, "TEST", Set.of()), mock(AdminReauthentication.class), ledger, "TEST", () -> io.utililabs.jag.configuration.ConfigurationSnapshot.EMPTY);
             try {
                 RequestContextHolder.setRequestAttributes(attributes);
                 SecurityContextHolder.getContext().setAuthentication(authenticated);

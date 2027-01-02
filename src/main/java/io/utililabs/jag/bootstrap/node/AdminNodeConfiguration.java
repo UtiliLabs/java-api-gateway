@@ -2,7 +2,11 @@ package io.utililabs.jag.bootstrap.node;
 
 import java.util.stream.Collectors;
 
+import io.utililabs.jag.apicatalog.TradeImportRule;
+import io.utililabs.jag.adapter.AdapterManagementConfiguration;
+import io.utililabs.jag.transfer.TransferModuleConfiguration;
 import io.utililabs.jag.admin.AdminModuleConfiguration;
+import io.utililabs.jag.approval.ApprovalModuleConfiguration;
 import io.utililabs.jag.admin.SetupLinkDelivery;
 import io.utililabs.jag.admin.AdminModuleSettings;
 import io.utililabs.jag.admin.AdminModuleSettings.Brand;
@@ -21,7 +25,8 @@ import org.springframework.core.env.Environment;
 /** 관리 노드에 필요한 업무 모듈을 한곳에서 연결한다. 모듈은 설정 키를 직접 읽지 않고 여기서 정한 값만 받는다. */
 @Configuration(proxyBeanMethods = false)
 @Conditional(AdminNodeCondition.class)
-@Import({AuditModuleConfiguration.class, AdminModuleConfiguration.class, ConfigurationAdminConfiguration.class})
+@Import({AuditModuleConfiguration.class, AdminModuleConfiguration.class, ConfigurationAdminConfiguration.class,
+        ApprovalModuleConfiguration.class, AdapterManagementConfiguration.class, TransferModuleConfiguration.class, TradeImportRule.class})
 class AdminNodeConfiguration {
     /** 환경 코드는 설치할 때 정한 값과 같아야 한다. 생략하거나 잘못 적으면 기동을 멈춘다. */
     @Bean
@@ -42,7 +47,13 @@ class AdminNodeConfiguration {
         return AccountMailDelivery.configured(env);
     }
 
-    /** 감사 모듈은 설정 모듈보다 아래 단계라 조립하는 쪽에서 코드와 대조한다. */
+    /** 관리 노드가 관측 기간을 지원하는 값과 대조한다. */
+    @Bean
+    CodeGroupBinding dashboardWindowCodes() {
+        return CodeGroupBinding.of("DASHBOARD_WINDOW", io.utililabs.jag.operations.ObservationWindow.class);
+    }
+
+    /** 감사 모듈의 코드와 조립 단계에서 대조한다. */
     @Bean
     CodeGroupBinding auditActionCodes() {
         return CodeGroupBinding.of("AUDIT_ACTION", AuditAction.class);

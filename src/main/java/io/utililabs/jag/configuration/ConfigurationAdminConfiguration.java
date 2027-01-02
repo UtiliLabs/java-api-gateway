@@ -1,13 +1,18 @@
 package io.utililabs.jag.configuration;
 
 import io.utililabs.jag.audit.AdministrationAudit;
+import io.utililabs.jag.configuration.catalog.CatalogImportRules;
 import io.utililabs.jag.configuration.catalog.CommonCatalogService;
 import io.utililabs.jag.configuration.catalog.CommonCodeQuery;
 import io.utililabs.jag.configuration.catalog.CommonMessageQuery;
 import io.utililabs.jag.configuration.catalog.web.CommonCatalogController;
 import io.utililabs.jag.configuration.deployment.DeploymentQuery;
 import io.utililabs.jag.configuration.deployment.web.DeploymentController;
+import io.utililabs.jag.configuration.revision.DocumentCodec;
 import io.utililabs.jag.configuration.revision.ReleaseReader;
+import io.utililabs.jag.configuration.revision.ReleaseStore;
+import io.utililabs.jag.configuration.revision.RevisionStore;
+import io.utililabs.jag.configuration.deployment.ActivationCoordinator;
 import io.utililabs.jag.shared.AdministratorDirectory;
 import io.utililabs.jag.shared.ManagementGuard;
 import org.springframework.context.annotation.Bean;
@@ -17,8 +22,24 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** 관리 노드에서만 필요한 설정 모듈의 조회·저장 API를 조립한다. 게이트웨이 전용 인스턴스에는 만들지 않는다. */
 @Configuration(proxyBeanMethods = false)
-@Import({CommonCatalogController.class, DeploymentController.class})
+@Import({io.utililabs.jag.configuration.catalog.CatalogExport.class, CommonCatalogController.class,
+        io.utililabs.jag.configuration.workbook.SettingsWorkbookService.class,
+        io.utililabs.jag.configuration.workbook.web.SettingsWorkbookController.class,
+        RollbackService.class, io.utililabs.jag.configuration.deployment.DeploymentHistory.class, DeploymentController.class, CatalogImportRules.class})
 public class ConfigurationAdminConfiguration {
+    @Bean
+    ConfigurationBatch configurationBatch(ConfigurationAuthority authority, ReleaseStore releases, ReleaseReader reader,
+                                          RevisionStore revisions, DocumentCodec codec,
+                                          java.util.List<ConfigurationImportRule<?>> rules) {
+        return new ConfigurationBatch(authority,releases,reader,revisions,codec,rules);
+    }
+
+    @Bean
+    CandidateAuthority candidateAuthority(JdbcClient db, ConfigurationAuthority authority, RevisionStore revisions,
+                                           ReleaseStore releases, ReleaseReader reader, ActivationCoordinator coordinator, DocumentCodec codec) {
+        return new CandidateAuthority(db, authority, revisions, releases, reader, coordinator, codec);
+    }
+
     @Bean
     CommonCodeQuery commonCodeQuery(JdbcClient db, AdministratorDirectory directory, NodeSettings settings) {
         return new CommonCodeQuery(db, directory, settings.environment());

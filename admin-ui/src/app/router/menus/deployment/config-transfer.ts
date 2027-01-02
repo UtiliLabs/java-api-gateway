@@ -6,12 +6,13 @@ export const configTransferScreen: Screen = {
   title: '설정 이관 관리',
   group: '시스템 관리',
   section: '승인·적용 관리',
-  columns: ['패키지 ID', '원본 환경', '대상 환경', '생성일시', '검증 상태'],
+  columns: ['작업 ID', '원본 환경', '대상 환경', '생성일시', '검증 상태', '패키지 ID'],
   editable: false,
   filters: [
+    {column:5,label:'패키지 ID',kind:'text'},
     {
       column: 0,
-      label: '패키지 ID',
+      label: '작업 ID',
       kind: 'text',
       primary: true
     },

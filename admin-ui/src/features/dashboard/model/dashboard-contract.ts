@@ -1,3 +1,4 @@
+import {observationSteps} from '../../../shared/api/contracts/dashboard';
 
 import {type WindowMinutes, type DashboardTrend, type DashboardStatus} from '../../../shared/api/contracts/dashboard';
 export {type WindowMinutes, type Series, type DashboardTrend, type DashboardStatus, type StatusView} from '../../../shared/api/contracts/dashboard';
@@ -7,9 +8,12 @@ export function validDashboardTrend(
   value: unknown,
   environment: string,
   window: WindowMinutes,
-  ids: readonly string[]
+  ids: readonly string[],
+  sources: readonly string[],
+  period?: {start:number;end:number;count:number}
 ): value is DashboardTrend {
   const v = value as DashboardTrend;
+  const step = observationSteps[window];
   if (
     !v ||
     v.environment !== environment ||
@@ -20,20 +24,21 @@ export function validDashboardTrend(
     !nat(v.observedNodes) ||
     v.observedNodes > v.expectedNodes ||
     !Array.isArray(v.points) ||
-    v.points.length !== window * 12 ||
+    v.points.length !== (period?.count ?? window * 60 / step) ||
+    !Array.isArray(v.sources) ||
     !Array.isArray(v.targets) ||
     !Array.isArray(v.nodes) ||
-    v.targets.length > 6 ||
     v.nodes.length > 6
   )
     return false;
   const end = Date.parse(v.observedAt);
+  if (end % (step*1000) !== 0 || Date.parse(v.points[v.points.length-1]) !== end || (period && end !== period.end)) return false;
   if (
     v.points.some(
       (p, i) =>
         !Number.isFinite(Date.parse(p)) ||
         Date.parse(p) > end ||
-        (i > 0 && Date.parse(p) - Date.parse(v.points[i - 1]) !== 5000)
+        (i > 0 && Date.parse(p) - Date.parse(v.points[i - 1]) !== step * 1000)
     )
   )
     return false;
@@ -41,12 +46,18 @@ export function validDashboardTrend(
     Array.isArray(a) &&
     a.length === v.points.length &&
     a.every(n => n === null || (typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= max));
+  const incoming = new Set(sources), outgoing = new Set(ids);
   return (
+    v.sources.length === sources.length &&
+    new Set(v.sources.map(s => s.id)).size === sources.length &&
+    v.sources.every(s => incoming.has(s.id) && typeof s.name === 'string' &&
+      vals(s.tps) && vals(s.received) && s.received.every((count: number | null, i: number) =>
+        count === null ? s.tps[i] === null : Number.isSafeInteger(count) && s.tps[i] === count / step)) &&
     new Set(v.targets.map(t => t.id)).size === v.targets.length &&
     v.targets.length === ids.length &&
     v.targets.every(
       t =>
-        ids.includes(t.id) &&
+        outgoing.has(t.id) &&
         typeof t.name === 'string' &&
         vals(t.tps) &&
         vals(t.completed) &&

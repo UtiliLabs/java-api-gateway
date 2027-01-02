@@ -11,18 +11,37 @@ export interface DashboardProps {
   preferences?: TablePreferenceContextValue;
   port: UiPort;
   environment: string;
+  initialWindow: WindowMinutes;
+  maximum: number;
+  historyMaximum: number;
+  legendCount: number;
+  selection?: import('../../../shared/api/contracts/dashboard').DashboardSelection;
+  remember: (value: DashboardProps['selection']) => void;
+  autoChart: boolean;
+  autoStatus: boolean;
+  display:import('../../../shared/api/contracts/dashboard-policy').DashboardPolicy;
+  refreshSeconds: number;
+  statusSeconds: number;
+  months: number;
+  exportAllowed: boolean;
   allowed: readonly string[];
   /** 화면 이동. openId를 주면 이동한 목록에서 그 상세를 바로 연다(장애 설정 → Adapter 상세, 의견서 UI-14). */
   route: (id: string, conditions?: readonly {label: string; value: string}[], openId?: string) => void;
 }
 /** 관측 시점과 팝업 선택 범위를 대시보드 안에서만 유지한다. */
 export interface DashboardState {
+  /** 수신과 송신은 다른 기준으로 선택하며 한 번에 같은 시각을 조회한다. */
+  inspectable: ReadonlySet<string>;
+  sources: readonly Row[];
+  defaultSources: string[];
+  defaultTargets: string[];
+  incoming: string[];
   targets: readonly Row[];
   selected: string[];
   draft: string[];
   query: string;
-  group: number;
   window: WindowMinutes;
+  range?: import('../../../shared/api/contracts/dashboard').DashboardRange;
   trend: DashboardTrend | null;
   status: DashboardStatus | null;
   chartBusy: boolean;

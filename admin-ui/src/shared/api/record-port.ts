@@ -30,7 +30,7 @@ export interface RecordPort {
   /**
    * 저장. 승인 대상 메뉴는 변경 후보 저장이며, followUp을 주면 같은 요청 안에서 이어서 처리한다(04 U54).
    * - 'request': 저장 후 바로 승인 신청(관리 메뉴는 서버가 시스템 승인 기록 후 바로 반영, 04 U102).
-   * - 'instant': 저장 후 즉시 승인. 시스템 관리자 자격 + 대상 메뉴 승인 권한이 있을 때만 허용하며 이력은 '즉시 승인'으로 남는다.
+   * - 'instant': 저장 후 즉시 승인. 대상 메뉴의 저장·신청·승인 권한이 있을 때만 허용하며 이력은 '즉시 승인'으로 남는다.
    * 운영 반영은 어느 경우든 별도 [동기화]다.
    */
   save(screen: string, previous: string | null, values: Values, revision: number, followUp?: SaveFollowUp, copyFrom?: string): Promise<RecordResult>;

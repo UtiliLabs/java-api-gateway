@@ -1,5 +1,8 @@
 package io.utililabs.jag.admin.rbac;
 
+import io.utililabs.jag.shared.excel.ListReport;
+import io.utililabs.jag.shared.excel.ExcelTable;
+import static io.utililabs.jag.shared.excel.ListReport.column;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -24,7 +27,7 @@ import io.utililabs.jag.shared.SafeFailure;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** 권한 그룹과 그룹별 허용·거부 권한을 읽는다. 삭제한 그룹은 나오지 않으며 계정 수는 사용 중인 계정만 센다. */
-public final class RoleGroupQuery {
+public final class RoleGroupQuery implements ListReport<RoleGroupQuery.Row> {
     /** 항상 전체 권한을 갖고 바꿀 수 없는 그룹이다. 여기가 줄어들면 아무도 권한을 되돌릴 수 없다. */
     static final String ADMINISTRATORS = "ADMIN";
     static final String ACCOUNTS = "(SELECT count(DISTINCT ur.user_id) FROM admin_user_role ur JOIN admin_user u ON u.user_id = ur.user_id"
@@ -57,10 +60,42 @@ public final class RoleGroupQuery {
 
     /** 조건에 맞는 그룹 한 페이지를 읽는다. */
     public PageResult<Row> list(Map<String, List<String>> request) {
+        return select(request,null);
+    }
+
+    /** 등록된 서버 목록과 동일한 권한 키를 쓴다. */
+    @Override public String menu() { return "role-groups"; }
+
+    /** 한글 메뉴명을 보고서에 함께 표시한다. */
+    @Override public String title() { return "권한 그룹 관리"; }
+
+    /** 화면의 다운로드 사유 정책을 서버에서도 강제한다. */
+    @Override public boolean reasonRequired() { return false; }
+
+    /** 보고용 목록의 공개 열만 허용한다. */
+    @Override public List<ExcelTable.Column<Row>> columns(java.util.function.BiFunction<String,String,String> label) {
+        return List.of(
+                column("그룹 ID",24,Row::id),
+                column("그룹 이름",34,Row::name),
+                column("계정 수",14,Row::accounts),
+                column("사용 여부",16,r -> r.enabled() ? "사용" : "미사용"),
+                column("적용 상태",20,r -> label.apply("APPLY_STATE",r.application())),
+                column("등록자",24,Row::createdBy),
+                column("등록일시",24,r -> ListReport.time(r.createdAt())),
+                column("수정자",24,Row::updatedBy),
+                column("수정일시",24,r -> ListReport.time(r.updatedAt())));
+    }
+
+    /** 마스킹과 검색 조건을 동일하게 유지하고 현재 페이지 제한만 제거한다. */
+    @Override public List<Row> exportRows(ManagementActor actor,Map<String,List<String>> request,int maximum) {
+        return select(request,maximum).items();
+    }
+
+    private PageResult<Row> select(Map<String,List<String>> request,Integer maximum) {
         var page = LIST.read(request).and("r.environment = :env", "env", environment).and("r.state = 'ACTIVE'")
                 .administrator("createdBy", "r.created_by", "r.created_at", directory)
                 .administrator("updatedBy", "r.updated_by", "r.updated_at", directory)
-                .page(db, DETAILS, "admin_role r", RoleGroupQuery::row);
+                .pageOrExport(db, DETAILS, "admin_role r", RoleGroupQuery::row,maximum);
         var names = names(page.items());
         return page.map(row -> row.named(names));
     }

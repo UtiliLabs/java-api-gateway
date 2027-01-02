@@ -1,5 +1,8 @@
 package io.utililabs.jag.audit.admin;
 
+import io.utililabs.jag.shared.excel.ListReport;
+import io.utililabs.jag.shared.excel.ExcelTable;
+import static io.utililabs.jag.shared.excel.ListReport.column;
 import io.utililabs.jag.shared.AdministratorDirectory;
 import io.utililabs.jag.shared.ListField;
 import io.utililabs.jag.shared.ListSchema;
@@ -22,7 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
  * 관리자 작업 이력을 읽는다. 조회 기간은 필수이고 24시간을 넘을 수 없다.
  * 개인정보와 비밀은 기록할 때부터 들어 있지 않다. 삭제된 계정도 당시 행위자로 찾고 표시한다.
  */
-public final class AdminAuditQuery {
+public final class AdminAuditQuery implements ListReport<AdminAuditQuery.Row> {
     private static final String TARGET = "(e.safe_diff ->> 'target')";
     private static final ListSchema LIST = new ListSchema("-occurredAt", "e.audit_id",
             ListField.period("occurredAt", "e.occurred_at"),
@@ -55,9 +58,39 @@ public final class AdminAuditQuery {
 
     /** 현재 환경의 기록을 기간과 조건으로 찾는다. 행위자는 로그인 ID·이름·내부 식별자와 정확히 일치해야 한다. */
     public PageResult<Row> list(ManagementActor actor, Map<String, List<String>> request) {
+        return select(actor,request,null);
+    }
+
+    /** 등록된 서버 목록과 동일한 권한 키를 쓴다. */
+    @Override public String menu() { return "admin-audit"; }
+
+    /** 한글 메뉴명을 보고서에 함께 표시한다. */
+    @Override public String title() { return "관리자 작업 이력"; }
+
+    /** 화면의 다운로드 사유 정책을 서버에서도 강제한다. */
+    @Override public boolean reasonRequired() { return true; }
+
+    /** 보고용 목록의 공개 열만 허용한다. */
+    @Override public List<ExcelTable.Column<Row>> columns(java.util.function.BiFunction<String,String,String> label) {
+        return List.of(
+                column("감사 ID",42,Row::id),
+                column("발생일시",24,r -> ListReport.time(r.occurredAt())),
+                column("행위자",25,r -> r.actor()==null ? "시스템" : r.actor()),
+                column("행위",20,r -> label.apply("AUDIT_ACTION",r.action())),
+                column("대상 ID",40,Row::target),
+                column("결과",20,r -> label.apply("AUDIT_RESULT",r.outcome())),
+                column("등록일시",24,r -> ListReport.time(r.storedAt())));
+    }
+
+    /** 마스킹과 검색 조건을 동일하게 유지하고 현재 페이지 제한만 제거한다. */
+    @Override public List<Row> exportRows(ManagementActor actor,Map<String,List<String>> request,int maximum) {
+        return select(actor,request,maximum).items();
+    }
+
+    private PageResult<Row> select(ManagementActor actor,Map<String,List<String>> request,Integer maximum) {
         var query = LIST.read(request).and("e.environment = :env", "env", actor.environment())
                 .administrator("actor", "e.actor_id", "e.occurred_at", directory);
-        var page = query.page(db, COLUMNS, "audit_event e", AdminAuditQuery::row);
+        var page = query.pageOrExport(db, COLUMNS, "audit_event e", AdminAuditQuery::row,maximum);
         var names = directory.labels(page.items().stream().map(Row::actorId).filter(Objects::nonNull)
                 .collect(Collectors.toSet()));
         return page.map(row -> row.named(names));

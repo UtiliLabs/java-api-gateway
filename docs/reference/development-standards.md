@@ -423,7 +423,7 @@ P11/D12 필수 실물 증거: 단일/VIP/multi-host 각각의 TLS·잘못된 clu
 | 요구·범위·ADR | 요구 ID→소유 모듈→DB→거래→UI→시험→문서; 주요 설계 선택·대안·변경 영향·근거. 승인 없는 범위 확장 차단. |
 | 의존성/구조 | Java package/TS import 방향·순환·중복 책임·운영 mock 참조·실제 classpath 검사. 공개 interface와 내부 구현 분리. |
 | 거래 계약 | version/호환, HTTP status/안전 오류 code, 입력 schema, idempotency/revision, pagination/search, 취소/결과 불명. OAuth/중계 원본 계약 유지. |
-| DB 모델 | 실제 FK/UQ/CHECK/인덱스/트랜잭션, 시간·단위·보호·migration·재실행, 03 §6.3의 물리 원천 59개(기본 48 + 통계 4 + 저널 누락 1 + 실행·회차 6)별 화면·기능 연결 및 단일 쓰기 책임. SQL injection/동적 명령 금지. |
+| DB 모델 | 실제 FK/UQ/CHECK/인덱스/트랜잭션, 시간·단위·보호·migration·재실행, 03 §6.3의 물리 원천 60개(기본 48 + 통계 4 + 저널 누락 1 + 실행·회차 6 + 관측 이력 1)별 화면·기능 연결 및 단일 쓰기 책임. SQL injection/동적 명령 금지. |
 | 보안 | OWASP ASVS 기준에서 인증/인가/입력/세션/암호/비밀/SSRF/로그·의존성 해당 요구를 추적. 외부 코드/템플릿 실행 금지, 권한 기본 거부, 보호 원문 0건. |
 | 관측/성능 | OpenTelemetry 의미 규칙 참조(신규 운영 의존성 강제 아님), trace/correlation/error code·낮은 cardinality, hot path SQL/compile·부하/장애/동기화 계측. |
 | UI/접근성 | 공통 디자인 토큰·업무 Feature·카탈로그 resolver·검색/권한/후보/상태/복귀·키보드·zoom·실제 브라우저 전체 흐름. 정본–React–HTML 동기화 및 화면별 원천 기대값. |

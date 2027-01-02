@@ -55,6 +55,8 @@ interface Reply {
 }
 /** 변경 요청의 부가 조건. */
 export interface ChangeOptions {
+  /** 저장 결과를 별도 화면에서 확인할 때 UI가 요청 전에 발급한 UUID를 공유한다. */
+  readonly requestId?: string;
   /** 읽을 때 받은 변경 번호. 그사이 다른 사람이 바꿨으면 서버가 409로 거절한다. */
   readonly revision?: number;
   /** 작업 이력에 남지 않아 결과를 다시 확인할 수 없는 변경(표 설정·로그인 단계)이면 거짓이다. */
@@ -99,6 +101,28 @@ export class AdminHttp {
     return body;
   }
 
+  /** 파일 요청은 변경 원장의 성공 기록만으로 재구성할 수 없으므로 응답 유실 시 재시도하지 않는다. */
+  async workbook(path: string, query: URLSearchParams, body: unknown, fileName: string, signal?: AbortSignal) {
+    const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const headers = {Accept: mime + ', application/json', 'Content-Type': 'application/json',
+      'Idempotency-Key': crypto.randomUUID(), 'X-JAG-CSRF': csrfToken()};
+    const expected = this.binding;
+    const reply = await this.request('POST', path, CHANGE_LIMIT, {query, body, headers, signal, mime});
+    const data = this.accept<{blob: Blob; count: number}>(path, reply);
+    this.checkSession(expected);
+    if (!data || signal?.aborted) throw this.failed(0, 'UI.SERVER_UNREACHABLE');
+    const url = URL.createObjectURL(data.blob);
+    try {
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      return {fileName, count: data.count};
+    } finally {
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+  }
+
   /**
    * 변경. 응답을 받지 못하면 저장 여부를 서버에 물어 확인한다.
    * @returns 응답 본문. 본문이 없는 응답이거나, 저장된 것은 확인했지만 본문을 받지 못했으면 undefined
@@ -106,7 +130,7 @@ export class AdminHttp {
    */
   async send<T = void>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, options: ChangeOptions = {}): Promise<T | undefined> {
     const expected = this.binding;
-    const key = crypto.randomUUID();
+    const key = options.requestId ?? crypto.randomUUID();
     const headers: Record<string, string> = {'Idempotency-Key': key, 'X-JAG-CSRF': csrfToken()};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (options.revision !== undefined) headers['If-Match'] = String(options.revision);
@@ -151,7 +175,7 @@ export class AdminHttp {
     method: string,
     path: string,
     limit: number,
-    {query, body, headers, signal}: {query?: URLSearchParams; body?: unknown; headers?: Record<string, string>; signal?: AbortSignal}
+    {query, body, headers, signal, mime}: {mime?: string; query?: URLSearchParams; body?: unknown; headers?: Record<string, string>; signal?: AbortSignal}
   ): Promise<Reply> {
     const protectedCall = !ENTRANCE.test(path);
     const session = this.binding;
@@ -178,6 +202,15 @@ export class AdminHttp {
       });
       const at = Date.parse(response.headers.get('Date') ?? '');
       if (Number.isFinite(at)) this.skew = at - Date.now();
+      if (mime && response.ok) {
+        const count = response.headers.get('X-JAG-Row-Count');
+        if (response.headers.get('Content-Type')?.split(';')[0] !== mime || !count || !/^\d+$/.test(count))
+          throw this.failed(0, 'UI.SERVER_UNREACHABLE');
+        const blob = await response.blob();
+        if (!blob.size) throw this.failed(0, 'UI.SERVER_UNREACHABLE');
+        this.checkSession(session);
+        return {status: response.status, body: {blob, count: Number(count)}};
+      }
       const text = await response.text();
       if (protectedCall) this.checkSession(session);
       const parsed = text ? parse(text) : undefined;

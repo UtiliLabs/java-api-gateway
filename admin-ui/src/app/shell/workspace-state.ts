@@ -81,6 +81,7 @@ export interface WorkspaceState {
   operationIntent?: 'create' | 'edit' | 'copy';
   messages: MessageMap;
   codes: CodeBook;
+  dashboardSelection?: import('../../shared/api/contracts/dashboard').DashboardSelection;
   session: Session | null;
   id: string;
   error: string;
@@ -101,6 +102,7 @@ export interface WorkspaceState {
 }
 /** 세션이 끝나거나 바뀔 때 비우는 화면 상태(입력 화면·상세 대상·업무 조치·이동 조건·저장 안내). */
 export const sessionScopedReset = {
+  dashboardSelection: undefined,
   linkConditions: undefined,
   notificationTab: undefined,
   openId: undefined,

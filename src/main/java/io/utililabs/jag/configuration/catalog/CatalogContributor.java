@@ -56,6 +56,7 @@ public final class CatalogContributor implements SnapshotContributor<CodeBook> {
                     .map(code -> new CodeBook.Code(code.code(), code.name(), code.enabled())).toList()));
         }
         checkPaging(draft, groups);
+        DisplayPolicyRules.validate(draft,groups);
         for (var usage : draft.usages(ConfigurationKind.COMMON_CODE)) {
             var group = groups.get(usage.link().code());
             if (usage.link().detail() != null && group != null && !group.active().contains(usage.link().detail())) {
@@ -89,8 +90,13 @@ public final class CatalogContributor implements SnapshotContributor<CodeBook> {
                 .map(CodeBook.Code::name).collect(Collectors.toSet());
         draft.find(CODES, PAGE_SIZES).filter(item -> choices.isEmpty() || !choices.stream().allMatch(CatalogContributor::size))
                 .ifPresent(item -> draft.reject(item, "사용하는 선택지의 표시 이름은 5~100의 숫자여야 합니다."));
-        draft.find(CODES, PAGE_DEFAULTS).filter(item -> !item.document().codes().stream().allMatch(code -> choices.contains(code.name())))
-                .ifPresent(item -> draft.reject(item, "기본 건수는 사용 중인 페이지당 건수 선택지 중 하나여야 합니다."));
+        draft.find(CODES, PAGE_DEFAULTS).filter(item -> !groups.containsKey(PAGE_DEFAULTS)
+                || !groups.get(PAGE_DEFAULTS).active().containsAll(Set.of("DEFAULT","CHART"))
+                || (groups.containsKey("LIST_PAGE_POLICY") && !groups.get(PAGE_DEFAULTS).active().contains("TRADE"))
+                || !item.document().codes().stream().allMatch(code ->
+                choices.contains(code.name()) || ("TRADE".equals(code.code()) && groups.containsKey("LIST_PAGE_POLICY")
+                        && code.name().equals(groups.get("LIST_PAGE_POLICY").names().get("TRADE_EXTRA")))))
+                .ifPresent(item -> draft.reject(item, "기본 건수는 활성 선택지에서 고르세요. 거래별 통계는 추가 선택지도 가능합니다."));
     }
 
     private static boolean size(String name) {

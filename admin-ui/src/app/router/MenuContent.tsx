@@ -1,9 +1,12 @@
+import {dashboardPolicy} from '../../shared/api/contracts/dashboard-policy';
 import type {TablePreferenceContextValue} from '../../shared/ui/tables/table-preferences';
 import {CatalogPage} from '../../features/catalog-management/pages/CatalogPage';
 import {NotificationPage} from './NotificationPage';
 import * as React from 'react';
 import {Feedback} from '../../shared/ui/feedback/Feedback';
 import {navOwner, screen, standaloneTabs, tabParent, approvalTarget} from './catalog';
+import {CodeBookContext} from '../../shared/codes/code-book';
+import {observationSteps, type WindowMinutes} from '../../shared/api/contracts/dashboard';
 import {DashboardPage} from '../../features/dashboard/pages/DashboardPage';
 import {AccountPage} from '../../features/my-account/pages/AccountPage';
 import {ScreenPage} from './ScreenPage';
@@ -35,6 +38,18 @@ interface Props {
 export function MenuContent({context, current, account, permissions: perms, preferences, bindings, protection}: Props) {
   const {state, session, port, reviewDesign, navigation, guard, requestLeave, expire, logout, reloadMenu, reloadMessages,
     onProfile, openAccount, featureOn} = context;
+  const policy = React.useContext(CodeBookContext).DASHBOARD_POLICY;
+  const setting = (name: string) => Number(policy?.find(c => c.code === name)?.name);
+  const initial = setting('DEFAULT_MINUTES');
+  const within = (key: string, min: number, max: number) => {
+    const n = setting(key);
+    return Number.isInteger(n) && n >= min && n <= max;
+  };
+  const display = dashboardPolicy(setting);
+  const safeSchedule = display.valid && within('REFRESH_SECONDS',5,3600) && within('STATUS_SECONDS',5,3600) && within('AUTO_CHART',0,1) && within('AUTO_STATUS',0,1) && within('RETENTION_MONTHS',0,99)
+    && within('LEGEND_COUNT',1,6) && within('MAX_MINUTES',5,60)
+    && within('HISTORY_MINUTES',setting('MAX_MINUTES'),1440);
+  const maximum = Number(policy?.find(c => c.code === 'MAX_MINUTES')?.name);
   const {changeOf, specHooks} = bindings;
   const hooks = account ? {} : specHooks(current.id, perms, session.name);
   const design = port.review ? reviewDesign : undefined;
@@ -82,8 +97,13 @@ export function MenuContent({context, current, account, permissions: perms, pref
           requestLeave={requestLeave}
           onApplied={() => void reloadMessages()}
         />
+      ) : current.id === 'dashboard' && (!safeSchedule || !(initial in observationSteps) || !(maximum in observationSteps) || initial > maximum) ? (
+        <Feedback kind="error">대시보드 관측 정책을 확인하세요.</Feedback>
       ) : current.id === 'dashboard' ? (
-        <DashboardPage
+        <DashboardPage display={display} key={JSON.stringify(policy)} legendCount={setting('LEGEND_COUNT')} selection={state.dashboardSelection} remember={context.rememberChannels}
+          autoChart={setting('AUTO_CHART')===1} autoStatus={setting('AUTO_STATUS')===1}
+          statusSeconds={setting('STATUS_SECONDS')} refreshSeconds={setting('REFRESH_SECONDS')} months={setting('RETENTION_MONTHS')} initialWindow={initial as WindowMinutes} maximum={maximum} historyMaximum={setting('HISTORY_MINUTES')}
+          exportAllowed={perms.can('statistics','view') && perms.can('statistics','export')}
           screen={screen}
           transactionLogs={() => (
             <ScreenPage

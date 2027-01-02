@@ -10,6 +10,9 @@ public interface ManagementGuard {
     /** 설정 목록·상세를 조회한다. 권한이 회수되면 결과를 돌려주지 않는다. */
     <T> T read(String permission, Function<ManagementActor, T> query);
 
+    /** 여러 메뉴를 함께 조회할 때 사용자와 전체 객체 범위를 조회 전후에 다시 확인한다. */
+    <T> T readScoped(String permission, Function<ManagementActor, T> query);
+
     /** 등록 대상별 조회 범위를 목록 쿼리에 전달한다. 집계보다 먼저 범위를 적용해야 한다. */
     <T> T readObjects(String permission, Function<ObjectActions, T> query);
 
@@ -18,6 +21,9 @@ public interface ManagementGuard {
      * 조회 함수는 허용된 행만 읽어 완성본을 반환한다. 함수 안에서 응답 스트림에 쓰지 않는다.
      */
     <T> T download(String menu, boolean editable, boolean sensitive, Function<ObjectActions, T> query);
+
+    /** 로그인 주체와 객체 범위가 필요한 보고서는 조회 전후 두 정보를 모두 대조한다. */
+    <T> T report(String menu, Function<ManagementActor,T> query);
 
     /** 특정 대상의 변경이다. 호출자는 같은 트랜잭션에서 권위 ID를 조회하고 requireObject로 대조한다. */
     <T> T changeObject(String permission, Function<ManagementActor, T> command);

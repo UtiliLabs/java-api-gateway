@@ -1,5 +1,6 @@
 import * as React from 'react';
-import {WORK_POLL_MS, WorkInbox, WorkItem, WorkKind, WorkPort, workKinds} from '../../shared/api/work-port';
+import {CodeBookContext} from '../../shared/codes/code-book';
+import {WorkInbox, WorkItem, WorkKind, WorkPort, workKinds} from '../../shared/api/work-port';
 
 /**
  * 상단 바 알림(종, 04 U61). 처리할 일 건수를 배지로 보이고, 누르면 종류별 목록과 [검토하기]·[사유 확인]·[결과 확인]으로
@@ -19,7 +20,14 @@ interface State {
 }
 const order: readonly WorkKind[] = ['approve', 'rejected', 'apply'];
 
-export class WorkBell extends React.Component<Props, State> {
+export function WorkBell(props: Props) {
+  const seconds = Number(React.useContext(CodeBookContext).LIST_PAGE_POLICY?.find(c => c.code === 'BELL_SECONDS')?.name);
+  // 코드 로딩 중이거나 설정이 잘못되면 수동 조회만 허용한다.
+  const interval = Number.isInteger(seconds) && seconds >= 10 && seconds <= 3600 ? seconds * 1000 : 0;
+  return <WorkBellPanel {...props} interval={interval} />;
+}
+
+class WorkBellPanel extends React.Component<Props & {interval: number}, State> {
   state: State = {inbox: null, error: '', expanded: false};
   private timer = 0;
   private alive = false;
@@ -30,13 +38,19 @@ export class WorkBell extends React.Component<Props, State> {
   componentDidMount() {
     this.alive = true;
     void this.load();
+    this.schedule();
+    document.addEventListener('mousedown', this.outside);
+  }
+  private schedule() {
+    window.clearInterval(this.timer);
+    if (!this.props.interval) return;
     this.timer = window.setInterval(() => {
       // 탭이 가려져 있으면 읽지 않는다(서버 부하·불필요한 요청 방지). 돌아오면 다음 주기에 읽는다.
       if (document.visibilityState === 'visible') void this.load();
-    }, WORK_POLL_MS);
-    document.addEventListener('mousedown', this.outside);
+    }, this.props.interval);
   }
-  componentDidUpdate(prev: Props) {
+  componentDidUpdate(prev: Readonly<Props & {interval: number}>) {
+    if (prev.interval !== this.props.interval) this.schedule();
     if (prev.pulse !== this.props.pulse) void this.load();
   }
   componentWillUnmount() {

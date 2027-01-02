@@ -16,7 +16,7 @@ interface Row extends RecordAuditMetadata {
 interface Receipt {changed: boolean; deployment: string | null}
 
 const path = (kind: CatalogKind) => kind === 'code' ? 'common-codes' : 'common-messages';
-const fields = {
+export const catalogFields = {
   '식별 코드': {key: 'id'}, '그룹': {key: 'group'}, '이름': {key: 'name'}, '표시 내용': {key: 'text', sortable: false},
   '사용 여부': {key: 'enabled', value: flagOf('사용')}, '적용 상태': {key: 'applied', value: flagOf('적용 완료')},
   '참조 수': {key: 'references'}, ...auditFields
@@ -80,13 +80,15 @@ export function catalogApi(http: AdminHttp, allowed: (key: string) => boolean): 
     });
   };
   return {
-    ability: listAbility(fields),
+    ability: listAbility(catalogFields),
+    exportList: (kind, query, columns, signal) => http.workbook(path(kind) + '/export',
+      listParams(catalogFields, query), columns, kind === 'code' ? '공통 코드 목록.xlsx' : '공통 메시지 목록.xlsx', signal),
     activeCodes: async () => (await active()).codes,
     activeMessages: async () => (await active()).messages,
     async read(kind, query, signal) {
       if (!query) throw new CatalogError('VALIDATION');
       const url = path(kind);
-      const page = await http.get<{items: Row[]; total: number; canCreate: boolean}>(url, listParams(fields, query), signal);
+      const page = await http.get<{items: Row[]; total: number; canCreate: boolean}>(url, listParams(catalogFields, query), signal);
       return {
         items: page.items.map(itemOf), total: page.total, canCreate: page.canCreate, canWrite: allowed(url + ':edit'),
         canExport: allowed(url + ':export'), canImport: allowed(url + ':import'),

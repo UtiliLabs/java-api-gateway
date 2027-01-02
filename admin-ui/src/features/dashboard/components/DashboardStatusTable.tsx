@@ -6,8 +6,9 @@ import type {DashboardProps as Props, DashboardState as State} from '../model/da
 import {time} from '../model/observation-time';
 
 interface StatusProps {
+  refreshSeconds:number;
   s: Readonly<State>;
-  can: (id: string) => boolean;
+  can: (id: string,ref?:string) => boolean;
   open: (id: string, row?: Row) => void;
   adapter: (id: string) => void;
   update: React.Component<Props, State>['setState'];
@@ -18,7 +19,7 @@ interface StatusProps {
 }
 
 /** 수집 시점의 상태를 표시하고 접근 가능한 관련 화면만 연결한다. */
-export function DashboardStatusTable({s, can, open, adapter, update, route, loadStatus, rows, statusCols}: StatusProps) {
+export function DashboardStatusTable({refreshSeconds,s, can, open, adapter, update, route, loadStatus, rows, statusCols}: StatusProps) {
   const v = s.status;
   return (
     <section className="panel mon-status">
@@ -40,9 +41,9 @@ export function DashboardStatusTable({s, can, open, adapter, update, route, load
           <input
             type="checkbox"
             checked={s.autoStatus}
-            onChange={e => update({autoStatus: e.target.checked})}
+            onChange={e => {update({autoStatus:e.target.checked}); if (e.target.checked) void loadStatus();}}
           />
-          자동 갱신
+          자동 갱신 ({refreshSeconds}초)
         </label>
         <button disabled={s.statusBusy} onClick={() => void loadStatus()}>
           새로고침
@@ -78,7 +79,7 @@ export function DashboardStatusTable({s, can, open, adapter, update, route, load
               <tr key={r[0]}>
                 {r.map((c, i) => (
                   <td key={i} className={tableAlign(statusCols, rows)[i]}>
-                    {i === 0 && !can('adapters') ? (
+                    {i === 0 && !can('adapters',r[0]) ? (
                       // Adapter 관리 조회 권한이 없으면 상태 팝업 링크 없이 ID만 보인다(04 U88).
                       <span title={c}>{channelDisplayId(c)}</span>
                     ) : i === 0 ? (

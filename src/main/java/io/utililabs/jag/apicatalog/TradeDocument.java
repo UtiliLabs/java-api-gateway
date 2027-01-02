@@ -36,7 +36,8 @@ public record TradeDocument(String name, boolean enabled, List<ChannelRef> sourc
     public TradeDocument {
         sources = List.copyOf(sources);
         methods = Set.copyOf(methods);
-        if (name.isBlank() || sources.isEmpty() || sources.size() != Set.copyOf(sources).size()
+        if (name.isBlank() || name.length()>200 || sources.size()>256 || inboundPath.length()>2048
+                || methods.size()>16 || targetPath!=null && targetPath.length()>2048 || sources.isEmpty() || sources.size() != Set.copyOf(sources).size()
                 || target == null || sources.contains(target) || methods.isEmpty() || inboundPath.isBlank()
                 || transfer == null || requestBytes < 0 || responseBytes < 0 || timeoutMillis < 1) {
             throw new IllegalArgumentException("거래 수신·송신 대상과 메서드·크기·시간을 확인하세요.");

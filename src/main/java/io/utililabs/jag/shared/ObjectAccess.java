@@ -15,6 +15,15 @@ public record ObjectAccess(boolean all, Set<UUID> exceptions) {
         return object == null ? all && exceptions.isEmpty() : all != exceptions.contains(object);
     }
 
+    /** 두 권한의 예외가 허용 목록인지 제외 목록인지 각각 반영한다. */
+    public ObjectAccess intersect(ObjectAccess other) {
+        var ids = new java.util.HashSet<>(exceptions);
+        ids.addAll(other.exceptions);
+        boolean defaultAccess = all && other.all;
+        ids.removeIf(id -> (allows(id) && other.allows(id)) == defaultAccess);
+        return new ObjectAccess(defaultAccess, ids);
+    }
+
     /** 하나라도 조회 가능한 범위가 있는지 판정한다. */
     public boolean present() {
         return all || !exceptions.isEmpty();

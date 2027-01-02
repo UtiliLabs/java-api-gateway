@@ -6014,7 +6014,7 @@
     "C259": {
       "approval": "사용자 직접 승인 — API 가상 응답 및 운영 모드 보호",
       "contract": "docs/reference/virtual-response-contract.md",
-      "contract_sha256": "53e0ab0f83b03b6ca2621054b0ad087be603265f16fb9b79f1fcece67782255d",
+      "contract_sha256": "8045ccf3bbcf01d65d09f80168d6c86ab848d235e3a97fe901f47cf1339deabf",
       "units": [
         {
           "id": "VR-01",
@@ -6513,7 +6513,7 @@
     "C261": {
       "approval": "사용자 직접 요구: 단일 컨테이너 안정성 및 장애 전파 방지 강화 9절 및 장애 보호 엔진 성능 최적화 및 필수 검수 강화 9절",
       "contract": "docs/reference/adapter-capacity-contract.md",
-      "contract_sha256": "dd41670c07eb84b00905f1364319f05694b21d64bfc413b57c86a253f1f6aee8",
+      "contract_sha256": "6782818fecabf511c0d5840f17f56e558b927ba9d098673588399d92535605d8",
       "existing_units": [
         "MTR-003",
         "MTR-004",

@@ -10,8 +10,8 @@ import io.utililabs.jag.configuration.ConfigurationKind;
  * @param cause 적용하게 된 계기
  * @param reason 요청자가 적은 사유. 필요 없는 작업이면 null이다
  * @param changes 이번에 바뀌는 설정
- * @param base 기준이 된 운영 구성. 대기 중이면 null이다
- * @param from 기준 세대. 대기 중이면 null이다
+ * @param base 기준이 된 운영 구성. 승인 적용은 대기 중에도 고정한다
+ * @param from 기준 세대. 승인 적용은 대기 중에도 고정한다
  * @param release 새로 만든 구성. 대기 중이면 null이다
  */
 public record DeploymentPlan(Cause cause, String reason, List<Change> changes, UUID base, Long from, UUID release) {

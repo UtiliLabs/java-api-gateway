@@ -67,6 +67,7 @@ export class ScreenPage extends React.Component<Props, State> {
   componentWillUnmount() {
     this.alive = false;
     this.generation++;
+    this.exportController?.abort();
     this.remote?.cancel();
   }
   /** 목록을 다시 읽고, 열린 상세는 최신 행으로 교체한다. 행이 사라졌으면(삭제) 목록으로 돌아간다. */
@@ -93,7 +94,11 @@ export class ScreenPage extends React.Component<Props, State> {
    */
   private loadDetail = (id: string) => {
     const seq = ++this.detailSeq;
-    if (!id || !this.props.port.readDetail) {
+    if (!id || !this.props.port.readDetail || (this.props.screen.id === 'deployment-history' && this.props.port.deployments)
+        || (this.props.screen.id === 'adapters' && this.props.port.adapters)
+        || (this.props.screen.id === 'config-transfer' && this.props.port.transfer)
+        || (this.props.screen.id === 'apis' && this.props.port.trades)
+        || (['api-requests', 'approvals'].includes(this.props.screen.id) && this.props.port.approvals)) {
       this.setState({detailStatus: 'idle', detailError: ''});
       return;
     }
@@ -217,23 +222,29 @@ export class ScreenPage extends React.Component<Props, State> {
       }
     );
   /** 마지막으로 누른 내려받기의 목록 열·표시 행(파일 열 = 목록 열, 파일 행 = 검색 결과 전체). */
+  private exportQuery?: ListQuery;
+  private exportController?: AbortController;
   private exportTable?: {columns: readonly string[]; values: readonly (readonly string[])[]};
   /** 엑셀 다운로드(02 UI-48): 사유가 필요한 메뉴는 사유를 먼저 받는다. 서버가 식별자로 다시 조회해 파일을 만든다. */
   private exportIds = (ids: readonly string[], table?: {columns: readonly string[]; values: readonly (readonly string[])[]}) => {
+    this.exportQuery = this.remote?.appliedQuery;
     this.exportTable = table;
     if (excelNeedsReason(this.props.screen.id)) this.setState({exportAsk: ids, exportReason: '', exportError: ''});
     else void this.runExport(ids, '');
   };
   private runExport = async (ids: readonly string[], reason: string) => {
     const excel = this.props.port.excel;
-    if (!excel?.available) return;
+    if (!excel?.available || this.state.exportBusy || excel.supports?.(this.props.screen.id) === false) return;
+    this.exportController = new AbortController();
     this.setState({exportBusy: true, exportError: ''});
     try {
       const t = this.exportTable;
-      const r = await excel.exportList(this.props.screen.id, t?.columns || this.props.screen.columns, ids, reason, t?.values);
+      const r = await excel.exportList(this.props.screen.id, t?.columns || this.props.screen.columns, ids, reason, t?.values, this.exportQuery, this.exportController.signal);
+      if (!this.alive) return;
       this.setState({exportBusy: false, exportAsk: undefined, message: `${r.fileName} (${r.count}건)을 내려받았습니다.`});
     } catch (e) {
       const text = e instanceof Error ? e.message : '내려받기에 실패했습니다.';
+      if (!this.alive) return;
       if (this.state.exportAsk) this.setState({exportBusy: false, exportError: text});
       else this.setState({exportBusy: false, error: text});
     }
@@ -311,6 +322,9 @@ export class ScreenPage extends React.Component<Props, State> {
             environment={this.props.environment || ''}
             ids={this.state.workbookIds || []}
             port={workbook}
+            query={this.remote?.appliedQuery}
+            canCreate={this.props.permissions?.can(screen.id,'edit')}
+            appliesOnSave={!!this.remote && screen.id==='adapters'}
             initialFile={this.state.excelFile}
             initialDownload={this.state.workbookKind}
             canEdit={this.can('edit')}

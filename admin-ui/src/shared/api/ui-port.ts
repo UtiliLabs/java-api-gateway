@@ -3,7 +3,7 @@ import {unavailableSettingsWorkbook, type SettingsWorkbookPort} from './settings
 import type {TablePreferencePort} from '../ui/tables/table-preferences';
 import type {DeploymentEvidence} from './contracts/deployment-display';
 import type {RecordAuditMetadata} from '../ui/tables/audit-columns';
-import type {DashboardTrend, DashboardStatus, WindowMinutes} from './contracts/dashboard';
+import type {DashboardTrend, DashboardStatus, WindowMinutes, DashboardRange, TrendCursor} from './contracts/dashboard';
 import type {ProtectionSnapshot} from './contracts/protection-observation';
 import {CatalogPort, unavailableCatalog} from './contracts/catalog';
 import {DbExceptionPort, unavailableDbException} from './contracts/db-exception';
@@ -11,6 +11,9 @@ import {DbLogPort, unavailableDbLog} from './contracts/db-policy';
 import {HistoryContext} from './contracts/history-query';
 import {MenuPort, unavailableMenu} from './contracts/menu';
 import type {DetailView} from '../ui/pages/detail-view';
+import type {AdapterPort} from './contracts/adapter-management';
+import type {TransferPort} from './contracts/config-transfer';
+import type {TradePort} from './contracts/trade-candidate';
 import {ApprovalPort} from './contracts/approval-request';
 import {AdminAccountPort, unavailableAdminAccounts} from './contracts/admin-account';
 import {unavailableAccount, type AccountPort} from './account-contract';
@@ -51,6 +54,7 @@ export interface ApiReference {
 }
 /** 관리 화면이 의존하는 업무별 포트의 조립 계약이다. 구현과 검토용 대역은 외부에서 주입한다. */
 export interface UiPort {
+  readonly deployments?: import('./contracts/deployment-history').DeploymentHistoryPort;
   readonly review: boolean;
   /** 제품 용도 표시값(서버 yml `jag.instance.purpose` / 환경 변수 `JAG_INSTANCE_PURPOSE`). 표시 전용이며 미제공 시 빌드값·기본값 Gateway. */
   readonly purpose?: string;
@@ -66,6 +70,9 @@ export interface UiPort {
   readonly dbLog: DbLogPort;
   readonly dbException: DbExceptionPort;
   /** 거래 신청 승인 판단 정보·처리. 미제공 시 상세는 기본 필드만 표시한다. */
+  readonly adapters?: AdapterPort;
+  readonly transfer?: TransferPort;
+  readonly trades?: TradePort;
   readonly approvals?: ApprovalPort;
   /** 관리자 계정 등록·수정·계정 조치(잠금 해제·비밀번호/MFA 초기화·세션 종료·사용 중지·삭제·개인정보 조회). */
   readonly adminAccounts?: AdminAccountPort;
@@ -89,9 +96,12 @@ export interface UiPort {
   readonly pages?: PagePort;
   listApiReferences(): Promise<readonly ApiReference[]>;
   historyContext(screen: string): Promise<HistoryContext | null>;
-  /** 대시보드를 처음 열 때 볼 송신 통신 설정 참조('Adapter ID · 설정명', 최근 호출량이 많은 순, 최대 6개). 없으면 화면이 ID 순으로 3개를 고른다. */
-  readDashboardDefaults?(): Promise<readonly string[]>;
-  readDashboardTrend?(window: WindowMinutes, ids: readonly string[]): Promise<DashboardTrend>;
+  /** 같은 운영 세대에서 읽은 사용 가능한 통신 설정과 관리자의 첫 화면 선택이다. */
+  readDashboardChannels?(): Promise<readonly {id:string;key:string;name:string;protocol:string;role:string;receiving:boolean;preferred:boolean;inspect:boolean}[]>;
+  /** 선택한 수신·송신 전체를 한 시점의 자료를 요청한다. */
+  readDashboardTrend?(window: WindowMinutes, ids: readonly string[], sources: readonly string[], range?: DashboardRange, cursor?: TrendCursor): Promise<DashboardTrend>;
+  /** 내보내기는 서버가 선택 대상과 권한을 다시 확인한 뒤 같은 관측창을 조회한다. */
+  exportDashboard?(window: WindowMinutes, targets: readonly string[], sources: readonly string[], range: DashboardRange): Promise<void>;
   readDashboardStatus?(): Promise<DashboardStatus>;
   readProtection?(): Promise<ProtectionSnapshot>;
   /** 목록과 감사 정보를 같은 시점에 조회한다. storedAt은 로그가 저장된 시각이다. */

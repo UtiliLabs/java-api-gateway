@@ -1,6 +1,8 @@
 package io.utililabs.jag.configuration.catalog.web;
 
 import java.util.LinkedHashMap;
+import io.utililabs.jag.configuration.catalog.CatalogExport;
+import org.springframework.http.ResponseEntity;
 import java.util.List;
 import java.util.Map;
 import io.utililabs.jag.configuration.ActiveConfiguration;
@@ -27,6 +29,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 /** 공통 코드·메시지 관리 경로와, 로그인한 모두가 화면 표시에 쓰는 적용된 값의 경로다. */
 @ManagementApi
 public class CommonCatalogController {
+    private static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    private final CatalogExport exports;
     private final ManagementGuard guard;
     private final CommonCodeQuery codes;
     private final CommonMessageQuery messages;
@@ -34,7 +38,8 @@ public class CommonCatalogController {
     private final ActiveConfiguration active;
 
     CommonCatalogController(ManagementGuard guard, CommonCodeQuery codes, CommonMessageQuery messages,
-                            CommonCatalogService service, ActiveConfiguration active) {
+                            CommonCatalogService service, ActiveConfiguration active, CatalogExport exports) {
+        this.exports = exports;
         this.guard = guard;
         this.codes = codes;
         this.messages = messages;
@@ -52,6 +57,26 @@ public class CommonCatalogController {
                     .filter(CodeBook.Code::enabled).map(code -> new Choice(code.code(), code.name())).toList()));
             return new ActiveCatalog(snapshot.generation(), choices, snapshot.part(MessageBook.class).texts());
         });
+    }
+
+    /** 조회 조건은 목록과 같은 형식이다. 본문에는 표시 열 이름만 허용한다. */
+    @PostMapping(path="/common-codes/export", produces=XLSX)
+    ResponseEntity<byte[]> exportCodes(@RequestParam MultiValueMap<String, String> request, @RequestBody List<String> columns) {
+        return file(true, request, columns);
+    }
+
+    /** 메시지의 전체 검색 결과를 읽기 전용 파일로 반환한다. */
+    @PostMapping(path="/common-messages/export", produces=XLSX)
+    ResponseEntity<byte[]> exportMessages(@RequestParam MultiValueMap<String, String> request, @RequestBody List<String> columns) {
+        return file(false, request, columns);
+    }
+
+    private ResponseEntity<byte[]> file(boolean code, Map<String, List<String>> request, List<String> columns) {
+        var result = exports.create(code, request, columns);
+        return ResponseEntity.ok().header("Cache-Control", "no-store")
+                .header("Content-Disposition", "attachment; filename=" + (code ? "codes.xlsx" : "messages.xlsx"))
+                .header("X-JAG-Row-Count", Integer.toString(result.count()))
+                .header("Content-Type", XLSX).body(result.data());
     }
 
     /** 조건에 맞는 코드 한 페이지를 돌려준다. */

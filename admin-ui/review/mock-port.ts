@@ -1,3 +1,7 @@
+import {sampleNodeCount} from './dashboard-fixture';
+import {dashboardPolicy,exportReason} from '../src/shared/api/contracts/dashboard-policy';
+import {channelRef,familyChannels,functionLabel,functionDirection} from '../src/shared/config/adapter-channels';
+import {isProtocol} from './messaging-model';
 import {auditFor} from './audit-fixture';
 import {createTablePreferenceStore} from './table-preference-store';
 import {deploymentExamples, deploymentMeta} from './deployment-fixture';
@@ -6,7 +10,8 @@ import type {DeploymentEvidence} from '../src/features/deployment-history/model/
 import {allModules} from '../src/shared/config/feature-modules';
 import {screen as screenOf} from '../src/app/router/catalog';
 import {reviewEvents} from './review-events';
-import {dashboardTrend, dashboardStatus} from './dashboard-fixture';
+import {observationSeconds,observationSteps,observationRange} from '../src/shared/api/contracts/dashboard';
+import {dashboardTrend, dashboardStatus, downloadSampleTrend} from './dashboard-fixture';
 import {protectionFixture} from './protection-fixture';
 import {createCatalogStore} from './catalog-store';
 import {DraftError} from '../src/shared/messages/catalog';
@@ -248,7 +253,7 @@ export function createReviewPort(): UiPort {
     ),
     adminAccounts: accounts,
     records,
-    excel: createExcelStore(() => ({...rows, 'notification-recipients': recipientRows}), who),
+    excel: createExcelStore(() => ({...rows, 'notification-recipients': recipientRows}), who, has, () => catalog.activeCodes()),
     workbook: createSettingsWorkbookStore({rows: () => rows, user: who, can: has, records, catalog, dbException, codes: () => catalog.activeCodes()}),
     approvals: createApprovalStore(() => rows, who, has),
     work: createWorkStore(() => rows, who, has, () => keys().some(k => k.endsWith(':sync')), () => allEvidence()),
@@ -270,20 +275,45 @@ export function createReviewPort(): UiPort {
           policies: policies.get(r[0])!
         }));
     },
-    async readDashboardDefaults() {
+    async readDashboardChannels() {
       assertSession();
-      return ['ADH-0010 · 운영 서버군', 'ADH-0011 · 운영 서버군', 'ADH-0012 · 운영 서버군'];
+      if (!has('dashboard:view')) throw Error('조회 권한을 확인하세요.');
+      // 검토 화면도 적용된 설정만 사용한다. 수정 중인 후보·미사용 설정은 기본 선택에 반영하지 않는다.
+      return Object.values(reviewEvents.workbookItems?.() ?? {}).flatMap(item => {
+        const a = item.adapter;
+        if (!a || !item.rev || !item.enabled || item.retired || !isProtocol(a.protocol)) return [];
+        const protocol = familyChannels[a.protocol].label;
+        return a.channels.filter(c => c.enabled).map(c => ({key:JSON.stringify([item.id,c.key]),id:channelRef(item.id,c.name),name:item.name,
+          protocol,role:functionLabel(c.fn),receiving:functionDirection(c.fn)==='IN',preferred:c.dashboardDefault !== false,inspect:has('adapters:view')}));
+      });
     },
-    async readDashboardTrend(window, ids) {
+    async readDashboardTrend(window, ids, sources, range, cursor) {
       assertSession();
+      if (!has('dashboard:view')) throw Error('조회 권한을 확인하세요.');
+      const policy = (await catalog.activeCodes()).DASHBOARD_POLICY;
+      const value = (code: string) => Number(policy.find(c => c.code === code)?.name);
+      const channels = await this.readDashboardChannels!();
       if (
-        ![1, 3, 5].includes(window) ||
-        ids.length > 6 ||
+        !(window in observationSteps) || (!range && window > value('MAX_MINUTES')) ||
+        new Set(sources).size !== sources.length ||
+        sources.some(id => !channels.some(r => r.id === id && r.receiving)) ||
         new Set(ids).size !== ids.length ||
-        ids.some(id => !(fixtures['adapter-channels'] || []).some(r => r[0] === id && r[5] === '송신'))
+        ids.some(id => !channels.some(r => r.id === id && !r.receiving))
       )
         throw Error('조회 범위 오류');
-      return dashboardTrend(window, ids);
+      const period = range ? observationRange(range,value('HISTORY_MINUTES'),value('RETENTION_MONTHS')) : undefined;
+      return dashboardTrend(window, ids, sources, period, cursor);
+    },
+    async exportDashboard(window,ids,sources,range) {
+      assertSession();
+      if (!has('statistics:view') || !has('statistics:export') || !has('dashboard:view') || !range) throw Error('조회 범위 오류');
+      const entries = (await catalog.activeCodes()).DASHBOARD_POLICY;
+      const policy = dashboardPolicy(key => Number(entries.find(c => c.code===key)?.name));
+      const reason = exportReason(policy,range,[...ids,...sources],sampleNodeCount);
+      if (reason) throw Error(reason);
+      const trend = await this.readDashboardTrend!(window,ids,sources,range);
+      const step = policy.tiers.find(t => t.minutes*60 >= trend.points.length*observationSeconds)!.step;
+      downloadSampleTrend(trend,range,step);
     },
     async readDashboardStatus() {
       assertSession();

@@ -864,9 +864,9 @@ export class DesignWorkspace extends React.Component<Props, State> {
     this.props.permissions ? this.props.permissions.why(route, a) : '';
   /** 행위 권한이 있는가. 없으면 그 버튼은 보이지 않는다(04 U88). */
   private can = (a: PermAction, route: string = this.props.id) => !this.deny(a, route);
-  /** 승인 불가 이유: 승인 권한 + 본인 신청 제외(업무 분리). 화면은 승인 권한이 있을 때만 버튼을 그리고 상태 사유(approveBlocked)를 보인다. */
+  /** 승인 불가 이유: 승인 권한과 처리할 변경 확인. 화면은 승인 권한이 있을 때만 버튼을 그리고 상태 사유(approveBlocked)를 보인다. */
   private approveDeny = (i: Item) => this.deny('approve', i.route) || this.approveBlocked(i);
-  /** 승인 권한은 있으나 지금 승인할 수 없는 이유(빈 후보·본인 신청). 빈 문자열이면 승인할 수 있다. */
+  /** 승인 권한은 있으나 지금 승인할 수 없는 이유(빈 후보). 빈 문자열이면 승인할 수 있다. */
   private approveBlocked = (i: Item) =>
     // 바뀌는 값이 전혀 없는 수정 후보는 승인하지 않는다(무엇을 승인하는지 알 수 없음, 의견서 UI-13). 신청자가 다시 확인한다.
     (i.rev && i.candidate && !i.candidate.retire && i.candidate.target === i.enabled && i.candidate.changes && !i.candidate.changes.length
@@ -2566,7 +2566,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
   };
   /**
    * 승인 관리 [설정 변경 승인](04 U85): 메뉴마다 흩어진 설정 변경 중 승인 대기를 한곳에서 보고 승인·반려한다.
-   * 승인 권한은 대상 메뉴의 승인 권한으로 건마다 판정한다(본인 신청은 시스템 관리자만).
+   * 승인 권한은 대상 메뉴의 승인 권한으로 건마다 판정한다(본인 변경 포함).
    */
   private changeApprovalView = () => {
     const s = this.state;

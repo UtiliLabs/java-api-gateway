@@ -33,7 +33,7 @@ class ConfigurationAuthorityTest {
             pg.install(false, false, () -> {});
             var db = pg.owner();
             var actor = new ManagementActor(db.sql("SELECT user_id FROM admin_user").query(UUID.class).single(),
-                    "admin", UUID.randomUUID(), "TEST", Set.of("common-messages:edit"), UUID.randomUUID().toString());
+                    "admin", UUID.randomUUID(), "TEST", Set.of("common-messages:view","common-messages:edit"), UUID.randomUUID().toString());
             var codec = new DocumentCodec(List.of(CatalogContributor.CODES, MESSAGES));
             var reader = new ReleaseReader(db, codec);
             var releases = new ReleaseStore(db);
@@ -45,12 +45,28 @@ class ConfigurationAuthorityTest {
             var first = ConfigurationChange.create(MESSAGES, key, message("점검 중입니다."));
             assertThrows(IllegalStateException.class, () -> authority.apply(actor, null, List.of(first)));
             assertThrows(SafeFailure.class, () -> pg.runtime(sql -> authority.apply(actor, null, List.of(first, first))));
+            pg.runtime(sql -> {
+                var preview = authority.validate(actor, first);
+                assertTrue(reader.latest("TEST", MESSAGES, key).isEmpty());
+                assertEquals(active.generation(),preview.generation());
+                authority.requireValidated(actor,first,preview);
+                var modified = ConfigurationChange.create(MESSAGES,key,message("다른 내용"));
+                assertThrows(SafeFailure.class, () -> authority.requireValidated(actor,modified,preview));
+                var stale = new ConfigurationAuthority.Validation(preview.digest(),preview.generation()+1);
+                assertThrows(SafeFailure.class, () -> authority.requireValidated(actor,first,stale));
+            });
             var invalid = ConfigurationChange.create(MESSAGES, "CUSTOM.INVALID", message("<html>"));
             assertThrows(SafeFailure.class, () -> pg.runtime(sql -> authority.apply(actor, null, List.of(first, invalid))));
             assertTrue(reader.latest("TEST", MESSAGES, key).isEmpty());
             pg.runtime(sql -> {
                 var receipt = authority.apply(actor, null, List.of(first));
                 assertTrue(receipt.changed());
+                // 적용 노드가 없어도 저장 시 자동 결정한 사실과 배포 작업 번호는 남아야 한다.
+                assertEquals(1, sql.sql("""
+                        SELECT count(*) FROM approval_request WHERE environment='TEST' AND kind='CONFIG'
+                           AND approver IS NULL AND status='APPROVED' AND requested_payload->>'decisionBy'='SYSTEM'
+                           AND requested_payload->>'deploymentId'=:job AND target_ref=:code
+                        """).param("job", receipt.deployment().toString()).param("code", key).query(Integer.class).single());
                 assertEquals("FAILED", sql.sql("SELECT state FROM operation_job WHERE job_id = :id")
                         .param("id", receipt.deployment()).query(String.class).single());
             });

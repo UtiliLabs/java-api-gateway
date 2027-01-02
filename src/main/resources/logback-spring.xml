@@ -11,6 +11,8 @@
             <pattern>%date{yyyy-MM-dd'T'HH:mm:ss.SSS'Z',UTC} %level %jagTrace %logger{40} %msg%n</pattern>
         </encoder>
     </appender>
+    <!-- 엑셀 처리 라이브러리는 운영 환경에서 WARN 이상만 남긴다. 파일 내부값을 진단 로그에 노출하지 않는다. -->
+    <logger name="org.apache.poi" level="WARN"/>
     <!-- 기본 INFO는 정상 운영용이다. 장애 조사 시 필요한 로거만 콘솔에서 한시적으로 DEBUG로 전환한다. -->
     <root level="INFO">
         <appender-ref ref="CONSOLE"/>

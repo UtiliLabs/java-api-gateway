@@ -1,0 +1,35 @@
+import type {DeploymentEvidence} from './deployment-display';
+
+/** 목록과 상세가 함께 쓰는 서버 판정이다. 목표 세대와 실제 운영 세대를 구분한다. */
+export interface DeploymentRecord {
+  id:string;
+  version:number|null;
+  state:string;
+  requested:string;
+  owner:string;
+  changes:string;
+  total:number;
+  done:number;
+  failed:number;
+  pending:number;
+  unknown:number;
+  reason?:string;
+}
+
+/** 사용자가 확인한 세대와 실제 복구 대상을 명시하며 조회 권한이 없는 항목은 개수만 받는다. */
+export interface RollbackImpact {
+  source:string;
+  current:number;
+  target:number;
+  changes:readonly {menu:string;code:string;removed:boolean}[];
+  hidden:number;
+  affectedTrades:number;
+}
+
+/** 비밀번호는 실행 요청에만 사용한다. 통신이 끊기면 요청 ID로 결과만 조회한다. */
+export interface DeploymentHistoryPort {
+  read(id:string):Promise<{record:DeploymentRecord;current:number;evidence:DeploymentEvidence}>;
+  impact(id:string):Promise<RollbackImpact>;
+  restore(impact:RollbackImpact,reason:string,password:string,requestId:string):Promise<string>;
+  result(requestId:string):Promise<boolean>;
+}

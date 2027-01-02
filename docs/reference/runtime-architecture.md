@@ -84,7 +84,7 @@
 | JSON·XML 전문 | 공통(0) | `tools.jackson.core:jackson-databind`(Jackson 3), JDK StAX | Boot BOM | streaming, `JsonPointer`, 외부 엔티티 비활성 | 값 추출·삽입 규칙(G5) | Gson(같은 목적) |
 | 조건식·정규식 | 공통(1) | `dev.cel:cel`, `com.google.re2j:re2j` | 0.x / 1.x 계열 고정 | 컴파일 캐시, 비용 상한, 선형 시간 정규식 | 명령코드별 검증 맵(U67) | 스크립트 엔진·`java.util.regex` 사용자 입력 |
 | 거래 ID·문맥 | 공통(0) | JDK `AtomicLong`, `io.micrometer:context-propagation`, `org.slf4j:slf4j-api` MDC | JDK / Boot BOM | `TaskDecorator`, `ContextSnapshot` | 생성기 수십 줄(형식 고정, U70) | UUIDv7·Snowflake 라이브러리 |
-| 파일 로그 | 공통(0) | `ch.qos.logback:logback-classic` | Boot BOM | `SiftingAppender`, `AsyncAppender(neverBlock)`, `SizeAndTimeBasedRollingPolicy`, `LoggingSystem.setLogLevel` | 수준 자동 복귀 타이머·민감 값 마스킹 인코더 | Log4j2(백엔드 이중화) |
+| 파일 로그 | 공통(0) | `ch.qos.logback:logback-classic` | 1.6.10 (core 동일) | `SiftingAppender`, `AsyncAppender(neverBlock)`, `SizeAndTimeBasedRollingPolicy`, `LoggingSystem.setLogLevel` | 수준 자동 복귀 타이머·민감 값 마스킹 인코더 | Log4j2(백엔드 이중화) |
 | 지표 | 공통(0) | `io.micrometer:micrometer-core`, `org.hdrhistogram:HdrHistogram` | Boot BOM | `MeterRegistry`, 백분위 | 상태 보고·명령 ACK(U57) | 자체 지표 저장 |
 | 관리자 암호 | 공통(0) | Spring Security Crypto·`org.bouncycastle:bcprov-jdk18on` | Boot BOM·1.86 | `Argon2PasswordEncoder` | 암호 변경 정책과 세션 폐기 | 자체 해시·임의 하향 |
 | 보호 저장·MFA | 공통(0) | [UtiliLabs java-crypto-kit 공식 기본 JAR](https://github.com/UtiliLabs/java-crypto-kit/releases/tag/v0.2.1) | 0.2.1 | `keymaterial`을 통한 AEAD·HMAC·OTP | 사용 목적·키 참조·필드별 문맥 | 로컬 재빌드 JAR·별도 암호 구현 |
@@ -95,7 +95,7 @@
 | 노드 호출량 | GATEWAY(1) | `com.bucket4j:bucket4j_jdk17-core` | 8.x 계열 고정 | 로컬 `Bucket`, 복수 bandwidth | 전역 엄격 한도(PostgreSQL, G3) | Guava RateLimiter(같은 목적) |
 | OAuth·JWT | GATEWAY(1) | `spring-boot-starter-oauth2-authorization-server`·`-oauth2-resource-server`·`-oauth2-client` | Boot BOM | `RegisteredClientRepository`, `JwtDecoder`, `OAuth2AuthorizedClientManager` | 업무 Client·grant 도메인 | 자체 JWT 서명·검증 |
 | 거래 기록 저널 | GATEWAY(1) | `spring-boot-starter-artemis`, `org.apache.activemq:artemis-jakarta-server` | Boot BOM | in-VM embedded, NIO 저널 fsync(§5.4) | 기록 형식·적재 transaction | Chronicle Queue·외부 broker |
-| 엑셀·CSV | GATEWAY(1) | `org.apache.poi:poi-ooxml`(SXSSF), `org.apache.commons:commons-csv` | 5.x / 1.x 계열 고정 | 스트리밍 쓰기·읽기 상한 | 공통 엑셀 엔진(명세 등록형) | EasyExcel 등(같은 목적) |
+| 엑셀·CSV | GATEWAY(1) | `org.apache.poi:poi-ooxml`(SXSSF), `org.apache.commons:commons-csv` | 6.0.1 / 1.x 계열 고정 | 스트리밍 쓰기·읽기 상한 | 공통 엑셀 엔진(명세 등록형) | EasyExcel 등(같은 목적) |
 | TCP 중계·Polling·Health | TCP(2) | `org.apache.camel.springboot:camel-netty-starter`(하부 `io.netty` 4.2) | Camel SB BOM | `netty:tcp://`, `sync`, `correlationManager`, `ChannelHandlerFactories`, `sslContextParameters`, `producerPoolMaxTotal` | 전문 코드 식별·응답 매핑 규칙·연결 세대 fence(§3.6) | 원시 Netty 직접 구성(P13 반증 시만), Spring Integration IP |
 | Kafka | KAFKA(2) | `org.apache.camel.springboot:camel-kafka-starter` | Camel SB BOM | `allowManualCommit`·`KafkaManualCommit`, `breakOnFirstError`, `maxPollRecords`, `pausable` | 원천 완료 시점 규칙 | spring-kafka(같은 목적), 원시 poll 루프 |
 | RabbitMQ | RABBITMQ(2) | `org.apache.camel.springboot:camel-spring-rabbitmq-starter`(하부 Spring AMQP) | Camel SB BOM | `acknowledgeMode`, `prefetchCount`, publisher confirms | 원천 완료 시점 규칙 | 원시 channel 루프, camel-rabbitmq(구 Component) |
@@ -129,7 +129,7 @@
 | HTTP가 아닌 송수신 | Camel Component(netty·kafka·spring-rabbitmq·file·sftp) | 원시 Netty Bootstrap, spring-kafka 리스너, MINA SSHD·JSch 직접 사용, Spring Integration |
 | 중복 수집·처리 방지 | JAG PostgreSQL 고유 키(Camel에는 `IdempotentRepository` 구현으로 연결) | Camel 전용 Idempotent 표, 메모리 Idempotent 저장소 |
 | 배치·청크 실행 | JAG 실행 엔진(A14) + Spring JDBC | Spring Batch, Spring Integration 흐름, camel-sql Consumer |
-| 로깅 | SLF4J + Logback | Log4j2, JUL 직접 사용 |
+| 로깅 | SLF4J + Logback. POI의 로그 전달용 `log4j-api`와 `log4j-to-slf4j`만 동일 버전으로 허용 | Log4j Core·1.x, 다른 로그 구현체, 업무 코드의 Log4j·JUL 직접 사용 |
 | JSON | Jackson 3 | Gson, org.json |
 | 메시지 저장 | Artemis 저널(기록) · PostgreSQL(권위) | 외부 MQ·Redis·Kafka를 내부 저장소로 |
 | DB 접근 | Spring JDBC | JPA, jOOQ, MyBatis |
