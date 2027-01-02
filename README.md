@@ -55,6 +55,22 @@ JAG는 모든 연계를 한곳으로 모아 **중계하고, 지키고, 처음부
 
 <br>
 
+### 애플리케이션 아키텍처
+
+프로토콜마다 검증된 엔진이 연결과 송수신을 맡고, 업무 판단은 **공통 실행기** 한 곳에서 합니다.
+
+- **HTTP/HTTPS** — Spring Cloud Gateway Server Web MVC로 받고 Apache HttpClient 5로 보냅니다.
+- **TCP · Kafka · RabbitMQ · SFTP · 로컬 파일** — Apache Camel이 받고 보냅니다.
+- **스케줄 · DB** — JAG 실행 엔진이 때맞춰 실행하고 Spring JDBC로 읽고 씁니다.
+
+<br>
+
+![애플리케이션 아키텍처: HTTP는 Spring Cloud Gateway와 HttpClient 5, TCP·Kafka·RabbitMQ·SFTP·로컬 파일은 Apache Camel, 스케줄과 DB는 JAG 실행 엔진과 Spring JDBC가 맡고, 모든 거래가 공통 실행기를 지난다](.github/readme/app-architecture.svg)
+
+어떤 프로토콜로 들어와도 인증, 호출량 제어, 장애 격리, 거래 기록에 같은 규칙이 적용됩니다.
+
+<br>
+
 ### 거래 한 건이 지나가는 길
 
 HTTP, TCP, Kafka, RabbitMQ 어디로 들어와도 같은 열 단계를 거칩니다. 어느 단계에서 왜 멈췄는지가 거래 로그에 그대로 남습니다.

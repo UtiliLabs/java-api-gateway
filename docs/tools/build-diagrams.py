@@ -90,6 +90,67 @@ def overview():
     return s
 
 
+def app_architecture():
+    # 프로토콜 갈래를 구분하려고 이 그림만 HTTP 파랑 · Camel 초록 · 실행 엔진 보라 세 색을 쓴다.
+    B,G,V='#2f5fe3','#0d9488','#7c5ce0'
+    TB,TG,TV='#eef3ff','#e9f8f5','#f3effe'
+    s=Svg(1200,850,'애플리케이션 아키텍처','프로토콜마다 검증된 엔진이 받고 보내며, 업무 판단은 공통 실행기 한 곳에서 한다')
+    for c,n in((B,'b1'),(G,'g1'),(V,'v1')):
+        s.add(f'<defs><marker id="{n}" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M0 0.8 L9 5 L0 9.2 Z" fill="{c}"/></marker></defs>')
+    def ar(x1,x2,y,c):
+        n={B:'b1',G:'g1',V:'v1'}[c]
+        s.add(f'<path d="M{x1} {y} L{x2} {y}" stroke="{c}" stroke-width="2.2" marker-end="url(#{n})"/>')
+    def pill(x,y,w,t,c,fill='#fff',h=30,size=13.5,tc=INK):
+        s.rect(x,y,w,h,fill,c,h/2,sw=1.3); s.text(x+w/2,y+h/2+4.8,t,size,tc,600,'middle')
+    # WAR 컨테이너
+    s.rect(206,98,788,606,'#f8fafd','#c9d5ea',18,sw=1.5)
+    s.text(228,130,'JAG · WAR 하나',16.5,INK,700)
+    x=974
+    for t,w in(('Spring Boot 4.1',126),('Java 25 가상 스레드',158),('Tomcat 11',94)):
+        x-=w; pill(x,110,w,t,'#c4d4fb','#fff',29,13,'#33476e'); x-=8
+    s.text(105,140,'수신 시스템 (SRC)',13.5,SUB,650,'middle'); s.text(1095,140,'대상 시스템 (TGT)',13.5,SUB,650,'middle')
+    lanes=[(156,100,B,TB,['HTTP / HTTPS']),(270,184,G,TG,['TCP','Kafka','RabbitMQ','SFTP','로컬 파일']),(468,104,V,TV,None)]
+    for i,(y,h,c,t,ps) in enumerate(lanes):
+        for side,px in(('in',34),('out',1024)):
+            p=ps or (['스케줄','DB'] if side=='in' else ['DB'])
+            H=len(p)*30+(len(p)-1)*7; y0=y+(h-H)/2
+            for k,q in enumerate(p): pill(px,y0+k*37,142,q,c)
+        for bx in(228,752): s.rect(bx,y,220,h,t,c,14,sw=1.5)
+        m=y+h/2
+        ar(182,224,m,c); ar(452,484,m,c); ar(716,748,m,c); ar(976,1020,m,c)
+    def eng(x,y,t,ls,c):
+        s.text(x+18,y,t,16.5,c,750)
+        for k,l in enumerate(ls): s.text(x+18,y+23+k*20,l,13.2,'#42526f',500)
+    eng(228,186,'Spring Cloud Gateway',['Server Web MVC','라우팅 · 헤더 · 경로 재작성'],B)
+    eng(752,186,'Apache HttpClient 5',['연결 풀 · TLS / mTLS','대상 서버별 분배'],B)
+    for bx,sub in((228,'연결 · 수신 · 소비'),(752,'연결 · 송신 · 전송 확인')):
+        eng(bx,300,'Apache Camel',[sub],G)
+        for k,(a,w) in enumerate((('netty',86),('kafka',90),('rabbitmq',86),('sftp',90),('file',86))):
+            pill(bx+18+(k%2)*94,338+(k//2)*36,w,a,'#8fd3c8','#fff',29,13,'#0b5f57')
+    eng(228,498,'JAG 실행 엔진',['CronExpression · 근무일','DB 작업 큐 · 중복 실행 방지'],V)
+    eng(752,498,'Spring JDBC',['HikariCP · 청크 처리','EDI 변환 StAEDI'],V)
+    # 공통 실행기
+    s.rect(488,156,224,416,NAVY,NAVY,16)
+    s.text(600,188,'공통 실행기',18,'#fff',750,'middle'); s.text(600,210,'모든 거래가 같은 단계로',13,'#b9c6e4',500,'middle')
+    for k,(a,b) in enumerate((('인증 · 인가','Spring Security OAuth2'),('호출량 제어','Bucket4j'),('전문 처리 · 정책','Jackson · CEL · RE2/J'),('장애 격리 · 재시도','Resilience4j'),('거래 기록 보존','Artemis 저널'))):
+        y=224+k*67; s.rect(502,y,196,59,'#1a2d52','#31487a',10)
+        s.text(600,y+25,a,14.5,'#fff',650,'middle'); s.text(600,y+45,b,13,'#9dbbff',600,'middle')
+    # 설정·기록 줄
+    for bx,w,a,b in((228,220,'관리 API','Spring MVC · 관리 전용 포트'),(488,224,'설정 스냅샷','메모리 보관 · 한 번에 교체'),(752,220,'기록 적재기','저널 → DB 묶음 적재')):
+        s.rect(bx,616,w,68,'#fff','#c4d4fb',12); s.text(bx+w/2,645,a,15,INK,700,'middle'); s.text(bx+w/2,667,b,13,SUB,500,'middle')
+    s.rect(34,606,142,88,'#fff','#c4d4fb',12); s.text(105,633,'운영 콘솔',15,INK,700,'middle'); s.text(105,655,'React 19',13,SUB,500,'middle'); s.text(105,674,'Ant Design 6',13,SUB,500,'middle')
+    ar(180,224,650,B)
+    s.arrow([(570,612),(570,576)],BRAND); s.text(560,599,'설정 읽기',12.5,SUB,500,'end')
+    s.arrow([(660,574),(660,594),(862,594),(862,612)],SUB)
+    # 저장소
+    s.rect(228,758,744,64,T3,'#b9c7de',14,sw=1.5)
+    s.text(600,786,'PostgreSQL 17',16.5,INK,750,'middle'); s.text(600,808,'설정 · 권한 · 감사 · 거래 기록 · 통계 · 작업 큐',13,SUB,500,'middle')
+    s.arrow([(338,688),(338,754)],SUB); s.text(350,732,'저장',12.5,SUB)
+    s.arrow([(600,754),(600,688)],BRAND); s.text(612,732,'LISTEN / NOTIFY',12.5,SUB)
+    s.arrow([(862,688),(862,754)],SUB); s.text(874,732,'JDBC 일괄 저장',12.5,SUB)
+    return s
+
+
 def request_flow():
     s = Svg(1200, 470, '거래 한 건이 지나가는 길', '모든 프로토콜이 같은 단계를 거친다. 어느 단계에서 멈춰도 이유가 기록되고 응답은 한 번만 나간다')
     st = [('수신·식별', ['거래 UID 발급', '제한 시간 시작']), ('거래 찾기', ['수신 경로(URI·전문 코드)', '메모리 색인 조회']), ('인증·인가', ['Client · 허용 IP', 'Scope · 사용 권한']),
@@ -319,8 +380,9 @@ def isolation():
     return s
 
 
-ALL = {'overview': overview, 'request-flow': request_flow, 'config-sync': config_sync, 'journal': journal, 'node-roles': roles,
+ALL = {'overview': overview, 'app-architecture': app_architecture, 'request-flow': request_flow, 'config-sync': config_sync, 'journal': journal, 'node-roles': roles,
        'isolation': isolation, 'hero': Hero, 'modules': modules, 'data-model': data_model, 'roadmap': roadmap}
+README_ONLY = ('app-architecture',)   # 리드미에서만 쓰는 그림
 PUBLIC = ('hero', 'overview', 'request-flow', 'isolation', 'config-sync', 'journal', 'node-roles')
 
 if __name__ == '__main__':
@@ -328,6 +390,6 @@ if __name__ == '__main__':
     os.makedirs(inner, exist_ok=True); os.makedirs(pub, exist_ok=True)
     for name, fn in ALL.items():
         svg = fn().out()
-        for d in (inner, pub) if name in PUBLIC else (inner,):
+        for d in (pub,) if name in README_ONLY else (inner, pub) if name in PUBLIC else (inner,):
             with open(os.path.join(d, name + '.svg'), 'w', encoding='utf-8', newline='\n') as f: f.write(svg)
-    print(f'그림 {len(ALL)}장 → docs/images, 공개용 {len(PUBLIC)}장 → .github/readme')
+    print(f'그림 {len(ALL) - len(README_ONLY)}장 → docs/images, 공개용 {len(PUBLIC) + len(README_ONLY)}장 → .github/readme')
