@@ -315,7 +315,7 @@ export class DbLogPolicy extends React.Component<Props, State> {
           if (!busy && !uncertain && !equal(v, s.candidate || s.active)) void this.ask();
         }}
       >
-        <RequiredNote text={s.candidate ? '진행 중인 변경을 이어서 고칩니다.' : '저장하면 모든 인스턴스에 바로 반영됩니다.'} />
+        <RequiredNote text={s.candidate ? '진행 중인 변경을 이어서 고칩니다.' : '저장 후 적용 상태를 확인하세요.'} />
         <fieldset disabled={busy || confirm || uncertain}>
           <FormSection
             title="기본 정보"
@@ -445,7 +445,7 @@ export class DbLogPolicy extends React.Component<Props, State> {
                 confirmMessage={
                   this.state.impact
                     ? '보존 기간이 짧아집니다. 적용되면 아래 기간의 기록이 정리 시간에 지워집니다.'
-                    : '저장하면 모든 인스턴스에 바로 반영됩니다. 지난 기록은 바뀌지 않습니다.'
+                    : '저장 후 적용 상태를 확인하세요. 지난 기록은 바뀌지 않습니다.'
                 }
                 confirmDetails={this.state.impact ? this.impactView(this.state.impact) : undefined}
                 confirmBlocked={!!this.state.impact && !this.state.ack}

@@ -13,7 +13,7 @@ const path='value-assignments';
 export const assignmentList:ListSource<Row>={
   path,identity:'ruleCode',fields:{
     '정책 ID':{key:'code'},'정책 이름':{key:'name'},'방향':{key:'direction',code:'VALUE_DIRECTION'},
-    '대상 위치':{key:'target',code:'ASSIGN_TARGET'},'규칙 수':{key:'conditions'},
+    '대상 위치':{key:'target',code:'ASSIGN_TARGET',sortable:false},'규칙 수':{key:'conditions'},
     '사용 여부':{key:'enabled',code:'USE_YN'},'적용 상태':{key:'state',code:'APPLY_STATE'}
   },
   item:r=>({row:Object.assign([r.code,r.name,codeName('VALUE_DIRECTION',r.direction),

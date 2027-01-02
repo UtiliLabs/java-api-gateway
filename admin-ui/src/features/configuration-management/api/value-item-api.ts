@@ -4,7 +4,7 @@ import type {ListSource} from '../../../shared/api/http/list-http';
 import {codeName} from '../../../shared/codes/built-in-codes';
 
 interface ValueRow {objectId:string;code:string;name:string;direction:string;locations:number;enabled:string}
-interface Receipt {pendingApproval:boolean;approval:string;deployment?:string}
+interface Receipt {pendingApproval:boolean;approval?:string;deployment?:string;saved?:unknown[]}
 const path='value-extraction-items';
 
 /** 화면·보고서·편집 양식의 검색 필드와 코드 표시를 일치시킨다. */
@@ -47,9 +47,10 @@ export function commands(http:AdminHttp,endpoint:string) {
     },
     async save(input:Input,evidence:ValueEvidence,reason:string,immediate:boolean,requestId:string) {
       const result=await http.send<Receipt>('POST',endpoint,{...input,evidence,reason,immediate},{revision:input.revision,requestId});
-      if (!result?.approval) throw Error('저장 결과를 확인하세요.');
+      if (!result || (!result.approval && (!result.saved?.length || result.pendingApproval)))
+        throw Error('저장 결과를 확인하세요.');
       return {message:result.pendingApproval?'승인을 신청했습니다. 신청 ID '+result.approval:
-        result.deployment?'동기화를 요청했습니다. 적용 ID '+result.deployment:'승인되었습니다. 설정 적용 대기를 확인하세요.'};
+        result.deployment?'동기화를 요청했습니다. 적용 ID '+result.deployment:'저장했습니다. 설정 적용 대기를 확인하세요.'};
     },
     async result(requestId:string) {return (await http.get<{done:boolean}>(route`changes/${requestId}`)).done;}
   };

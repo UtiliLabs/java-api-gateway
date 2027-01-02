@@ -53,7 +53,7 @@ public final class TradeApprovalService implements io.utililabs.jag.configuratio
     }
 
     private ActionApproval policy(ManagementActor actor, Candidate item) {
-        return ActionApproval.candidate(db,item,candidates.requiresRequest(item.menu()),key -> ActionApproval.resolve(db,actor,key,item.object()));
+        return ActionApproval.candidate(db,item,candidates.separateStatus(item.menu()),key -> ActionApproval.resolve(db,actor,key,item.object()));
     }
 
     private boolean approvable(ManagementActor actor,List<Candidate> members) {

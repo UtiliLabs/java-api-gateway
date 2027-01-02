@@ -12,7 +12,7 @@ const path='response-policies';
 /** 같은 업무 ID라도 저장 유형이 다르면 상세와 수정 요청을 분리한다. */
 export const responsePolicyList:ListSource<Row>={
   path,identity:'policyCode',fields:{
-    '정책 ID':{key:'code'},'정책 이름':{key:'name'},'원본 코드':{key:'original'},'최종 코드':{key:'status'},
+    '정책 ID':{key:'code'},'정책 이름':{key:'name'},'원본 코드':{key:'original',sortable:false},'최종 코드':{key:'status',sortable:false},
     '메시지':{key:'message'},'사용 여부':{key:'enabled',code:'USE_YN'}
   },
   item:r=>({row:Object.assign([r.code,r.name,r.original,r.status,r.message,codeName('USE_YN',r.enabled)],

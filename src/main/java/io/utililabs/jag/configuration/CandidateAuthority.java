@@ -44,6 +44,11 @@ public final class CandidateAuthority {
         return types.stream().anyMatch(type->type.approval());
     }
 
+    /** 상태 변경 결재를 지원하는지와 신청 권한을 항상 요구하는지는 독립이다. */
+    public boolean separateStatus(String menu) {
+        return codec.types().stream().anyMatch(type->type.menu().equals(menu) && type.separateStatus());
+    }
+
     /** 업무 모듈이 보관할 후보의 식별 정보다. 문서와 보호 값은 승인 응답으로 노출하지 않는다. */
     public record Candidate(UUID object, UUID version, long revision, String code, String menu,
                             String digest, List<UUID> dependencies) {
@@ -173,7 +178,7 @@ public final class CandidateAuthority {
         else if (decision == Decision.SYSTEM) {
             actor.requireObject(type.menu() + ":request", head.object());
             owner(actor, head.version());
-            if (ActionApproval.candidate(db,expected,requiresRequest(expected.menu()),key -> ActionApproval.resolve(db,actor,key,head.object())).required())
+            if (ActionApproval.candidate(db,expected,separateStatus(expected.menu()),key -> ActionApproval.resolve(db,actor,key,head.object())).required())
                 throw SafeFailure.forbidden();
         } else actor.requireObject(type.menu() + ":approve", head.object());
         if (decision == Decision.APPROVE || decision == Decision.SYSTEM) checked(actor, type, expected, base);
@@ -322,7 +327,7 @@ public final class CandidateAuthority {
                 if (head.version().equals(head.active())) throw stale();
                 if (decision==Decision.WITHDRAW || decision==Decision.SYSTEM) owner(actor,member.version());
                 if (decision==Decision.SYSTEM && approval
-                        && ActionApproval.candidate(db,member,requiresRequest(member.menu()),key -> ActionApproval.resolve(db,actor,key,member.object())).required())
+                        && ActionApproval.candidate(db,member,separateStatus(member.menu()),key -> ActionApproval.resolve(db,actor,key,member.object())).required())
                     throw SafeFailure.forbidden();
             }
             var item = reader.latest(actor.environment(),type,member.code()).orElseThrow(SafeFailure::missing);

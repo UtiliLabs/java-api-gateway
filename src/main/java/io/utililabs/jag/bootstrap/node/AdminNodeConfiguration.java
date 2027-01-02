@@ -18,6 +18,8 @@ import io.utililabs.jag.configuration.ConfigurationAdminConfiguration;
 import io.utililabs.jag.configuration.DeploymentEnvironment;
 import org.springframework.context.annotation.Bean;
 import io.utililabs.jag.policy.response.ResponseSetting;
+import io.utililabs.jag.traffic.TrafficDocument;
+import io.utililabs.jag.traffic.management.TrafficImportRule;
 import io.utililabs.jag.policy.response.management.ResponseImportRule;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
@@ -46,6 +48,11 @@ import org.springframework.core.env.Environment;
         io.utililabs.jag.policy.validation.management.ValidationWorkbookTemplate.class,
         io.utililabs.jag.policy.assignment.management.AssignmentWorkbookTemplate.class,
         io.utililabs.jag.policy.validation.management.ValidationImportRule.class,
+        io.utililabs.jag.policy.communication.management.CommunicationManagementConfiguration.class,
+        io.utililabs.jag.traffic.management.TrafficQuery.class,
+        io.utililabs.jag.traffic.management.TrafficManagement.class,
+        io.utililabs.jag.traffic.management.web.TrafficController.class,
+        io.utililabs.jag.traffic.management.TrafficWorkbookTemplate.class,
         io.utililabs.jag.policy.response.management.ResponseQuery.class,
         io.utililabs.jag.policy.response.management.ResponseManagement.class,
         io.utililabs.jag.policy.response.management.web.ResponseController.class,
@@ -54,6 +61,12 @@ import org.springframework.core.env.Environment;
         io.utililabs.jag.operations.OperationsManagementConfiguration.class})
 class AdminNodeConfiguration {
     /** 환경 코드는 설치할 때 정한 값과 같아야 한다. 생략하거나 잘못 적으면 기동을 멈춘다. */
+    @Bean
+    TrafficImportRule trafficPolicyInput() { return new TrafficImportRule(TrafficDocument.POLICY); }
+
+    @Bean
+    TrafficImportRule capacityGroupInput() { return new TrafficImportRule(TrafficDocument.GROUP); }
+
     @Bean
     ResponseImportRule responseCodeInput() { return new ResponseImportRule(ResponseSetting.CODE); }
 

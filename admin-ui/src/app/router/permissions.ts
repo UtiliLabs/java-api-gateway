@@ -44,6 +44,9 @@ const extraActions: Readonly<Record<string, readonly PermAction[]>> = {
   'transaction-logs': ['recovery', 'request', 'approve'],
   // 04 U79: Adapter 상세 [통신 설정 운영]의 재접속·재구동은 설정 변경이 아니라 운영 명령이다.
   adapters: ['operate', 'request', 'approve'],
+  'traffic-control': ['request', 'approve'],
+  'communication-policies': ['request', 'approve'],
+  'log-settings': ['request', 'approve'],
   calendars: ['sync']
 };
 /** 작업 장소 메뉴: 행위 권한은 건마다 대상 메뉴의 권한으로 판단하므로 자체 행위는 조회뿐이다. */
@@ -95,7 +98,7 @@ export function menuActions(screenId: string): readonly PermAction[] {
     if (parent === screenId) for (const a of recordSpecs[child]?.actions ?? []) set.add(actionPermission(child, a));
   if (lifecycleMenus.has(screenId)) {
     (['edit', 'status', 'delete', 'sync'] as const).forEach(x => set.add(x));
-    // 관리 메뉴는 저장하면 바로 반영되어 승인 행위가 없다. 권한 표에도 칸을 두지 않는다(04 U102).
+    // 결재가 기본인 업무와 선택 가능한 관리 메뉴(extraActions)의 행위를 합친다.
     if (approvalTarget(screenId)) (['request', 'approve'] as const).forEach(x => set.add(x));
   }
   for (const x of extraActions[screenId] ?? []) set.add(x);

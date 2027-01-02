@@ -2,6 +2,8 @@ package io.utililabs.jag.bootstrap.node;
 
 import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.adapter.AdapterDocument;
+import io.utililabs.jag.traffic.TrafficDocument;
+import io.utililabs.jag.traffic.TrafficLimits;
 import io.utililabs.jag.policy.ValueItemDocument;
 import io.utililabs.jag.policy.response.ResponseDocument;
 import io.utililabs.jag.policy.response.ResponseSetting;
@@ -22,8 +24,29 @@ import org.springframework.context.annotation.Configuration;
 
 /** 관리 전용 인스턴스에서도 거래 저장 전에 같은 문서를 검증한다. 소켓·풀·처리 스레드는 만들지 않는다. */
 @Configuration(proxyBeanMethods = false)
-@org.springframework.context.annotation.Import(io.utililabs.jag.oauth.PolicyConfiguration.class)
+@org.springframework.context.annotation.Import({io.utililabs.jag.oauth.PolicyConfiguration.class,
+        io.utililabs.jag.policy.communication.CommunicationConfiguration.class})
 class HttpPlanConfiguration {
+    @Bean
+    ConfigurationType<@NonNull TrafficDocument> trafficPolicyType() { return TrafficDocument.POLICY; }
+
+    @Bean
+    ConfigurationType<@NonNull TrafficDocument> capacityGroupType() { return TrafficDocument.GROUP; }
+
+    @Bean
+    io.utililabs.jag.traffic.TrafficPlans trafficPlans() { return new io.utililabs.jag.traffic.TrafficPlans(); }
+
+    @Bean
+    CodeGroupBinding trafficPeriod() {
+        return new CodeGroupBinding("TRAFFIC_PERIOD",java.util.Set.of("SECOND","MINUTE"));
+    }
+
+    @Bean
+    CodeGroupBinding trafficScopes() { return CodeGroupBinding.of("TRAFFIC_SCOPE",TrafficDocument.Scope.class); }
+
+    @Bean
+    CodeGroupBinding trafficOverflow() { return CodeGroupBinding.of("OVERFLOW_ACTION",TrafficLimits.Overflow.class); }
+
     @Bean
     ConfigurationType<@NonNull ResponseSetting> responsePolicyType() {
         return ResponseSetting.CODE;

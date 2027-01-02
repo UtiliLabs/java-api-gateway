@@ -267,7 +267,7 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
 
     private ActionApproval policy(ApprovalScopeRules rules,String menu,UUID id,boolean state,boolean content) {
         var edit = rules.resolve(menu+":edit",id);
-        if (!state || types.stream().noneMatch(type -> type.menu().equals(menu) && type.approval())) return edit;
+        if (!state || types.stream().noneMatch(type -> type.menu().equals(menu) && type.separateStatus())) return edit;
         return ActionApproval.combine(edit,rules.resolve(menu+":status",id),true,content);
     }
 

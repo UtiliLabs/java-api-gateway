@@ -163,7 +163,7 @@ export class SpecForm extends React.Component<Props, State> {
     const policy = this.props.approval;
     const gidance = !policy ? '현재 결재 조건을 확인하세요.' : policy.required
       ? '승인 후 적용해야 운영에 반영됩니다.' : policy.separateApply
-        ? '저장 후 동기화 권한에 따라 반영을 요청합니다.' : '저장하면 모든 인스턴스에 바로 반영됩니다.';
+        ? '저장 후 동기화 권한에 따라 반영을 요청합니다.' : '저장 후 적용 상태를 확인하세요.';
     const saveLabel = spec.approval ? '저장' : variant?.label || '저장';
     const follow = spec.approval ? this.props.followUp : undefined;
     const confirmLabel = this.state.follow && follow ? follow.label : saveLabel;

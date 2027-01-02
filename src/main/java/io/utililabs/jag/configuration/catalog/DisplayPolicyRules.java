@@ -38,6 +38,12 @@ final class DisplayPolicyRules {
                     && valid(g,"REFRESH_SECONDS",5,3600) && valid(g,"STATUS_SECONDS",5,3600) && valid(g,"LEGEND_COUNT",1,6)
                     && valid(g,"NEW_CHANNEL",0,1) && valid(g,"RETENTION_MONTHS",0,99);
         });
+        check(draft,groups,"ASYNC_DEFAULTS",g -> valid(g,"JOB_TTL_MS",1000,86_400_000)
+                && valid(g,"RESULT_TTL_MS",60_000,2_592_000_000L)
+                && valid(g,"RETRIES",0,5) && valid(g,"BACKOFF_MS",100,60_000)
+                && (number(g,"RETRIES")==0 || number(g,"BACKOFF_MS")<number(g,"JOB_TTL_MS")));
+        check(draft,groups,"TRAFFIC_POLICY",g -> valid(g,"DEFAULT_COST",1,Integer.MAX_VALUE)
+                && valid(g,"SAMPLE_CALLS",1,Integer.MAX_VALUE));
         check(draft,groups,"VALIDATION_POLICY",g -> valid(g,"DEFAULT_COST",1,10_000));
         check(draft,groups,"DEPLOYMENT_POLICY",g -> valid(g,"PREPARE_SECONDS",10,600)
                 && valid(g,"CONFIRM_SECONDS",15,300)
@@ -79,8 +85,10 @@ final class DisplayPolicyRules {
         return Integer.parseInt(group.names().get(key));
     }
 
-    private static boolean valid(Group group,String key,int min,int max) {
-        return group.active().contains(key) && group.names().get(key).matches("0|[1-9][0-9]{0,5}")
-                && number(group,key)>=min && number(group,key)<=max;
+    private static boolean valid(Group group,String key,int min,long max) {
+        // 결과 보존 30일은 정수 밀리초로 32비트를 넘는다. 개별 항목의 상한은 호출자가 정한다.
+        if (!group.active().contains(key) || !group.names().get(key).matches("0|[1-9][0-9]{0,9}")) return false;
+        long value=Long.parseLong(group.names().get(key));
+        return value>=min && value<=max;
     }
 }

@@ -141,7 +141,7 @@ public final class ConfigurationBatch {
 
     private Input form(ConfigurationChange<?> change) {
         var type=change.type();
-        if (!type.approval() || change.secret()!=null || !type.document().isInstance(change.document()))
+        if ((!type.approval() && !type.separateStatus()) || change.secret()!=null || !type.document().isInstance(change.document()))
             throw SafeFailure.forbidden();
         ConfigurationCode.require(change.code());
         return new Input(type.kind(),change.code(),type.schema(),codec.write(change.requiredDocument()),change.revision()==null);
@@ -165,6 +165,8 @@ public final class ConfigurationBatch {
     /** 화면에서 본 변경 번호와 검증 자료를 모두 비교하고 저장 트랜잭션에서 객체 권한을 다시 검사한다. */
     public Result saveForm(ManagementActor actor,ConfigurationChange<?> change,Evidence expected,String reason,
                            Submission submission,boolean immediate) {
+        if (reason==null || reason.isBlank() || reason.length()>500 || reason.codePoints().anyMatch(Character::isISOControl))
+            throw SafeFailure.invalid("reason","변경 사유를 한 줄로 1~500자 입력하세요.");
         if (expected==null || expected.checks()==null || expected.checks().size()!=1 || expected.checks().getFirst()==null
                 || !java.util.Objects.equals(change.revision(),expected.checks().getFirst().revision())) throw SafeFailure.conflict();
         return save(actor,List.of(form(change)),expected,change.revision()!=null,reason,submission,immediate,Origin.FORM);
@@ -308,7 +310,8 @@ public final class ConfigurationBatch {
                                       ConfigurationItem<?> active,ConfigurationItem<?> latest) {
         if (latest==null) return;
         if (input.kind()!=ConfigurationKind.CLIENT && input.kind()!=ConfigurationKind.CEL
-                    && input.kind()!=ConfigurationKind.FORWARD && input.kind()!=ConfigurationKind.RESPONSE) {
+                    && input.kind()!=ConfigurationKind.FORWARD && input.kind()!=ConfigurationKind.RESPONSE
+                    && input.kind()!=ConfigurationKind.TRAFFIC && input.kind()!=ConfigurationKind.ASYNC) {
             ReferenceAccess.requireAccess(actor,base,latest.document());
             return;
         }
@@ -343,9 +346,11 @@ public final class ConfigurationBatch {
         // 한 번 읽은 운영본과 대상 권한을 사용한다. 혼합 이관은 신청 대상 외의 변경도 같은 묶음으로 결정한다.
         var menu=type.menu();
         boolean governed=policies.contains(menu);
+        // 편집과 상태 정책을 분리한 관리 설정은 결재 카탈로그가 누락되면 직접 적용하지 않는다.
+        if (type.separateStatus() && !type.approval() && !governed) throw SafeFailure.forbidden();
         var policy=changed && governed ? ActionApproval.resolve(db,actor,menu+":edit",object)
                 : new ActionApproval(false,false);
-        if (changed && governed && type.approval() && active!=null && active.document().enabled()!=next.enabled()) {
+        if (changed && governed && type.separateStatus() && active!=null && active.document().enabled()!=next.enabled()) {
             var json=tools.jackson.databind.json.JsonMapper.shared();
             var before=json.readTree(codec.write(active.document()));
             var after=json.readTree(codec.write(next));
@@ -360,7 +365,11 @@ public final class ConfigurationBatch {
         boolean instant=changed && actor.scope(menu+":view").allows(object)
                 && (!governed || actor.scope(menu+":approve").allows(object) && (!policy.required() || policy.instant()));
         if (changed) {
-            if (latest!=null && latest.document().enabled()!=next.enabled()) actor.requireObject(type.menu()+":status",object);
+            // 반려·회수된 최신본과 상태가 같아도 운영본을 켜거나 끄는 권한은 필요하다.
+            if ((active!=null && active.document().enabled()!=next.enabled())
+                    || (latest!=null && latest.document().enabled()!=next.enabled())) {
+                actor.requireObject(menu+":status",object);
+            }
             if (approval) actor.requireObject(type.menu()+":request",object);
             var id = object==null ? UUID.randomUUID() : object;
             items.put(id,new ConfigurationItem<>(id,UUID.randomUUID(),revision==null ? 1 : revision+1,type,input.code(),next,null,digest));

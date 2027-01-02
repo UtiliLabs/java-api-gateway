@@ -646,7 +646,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
     });
   };
   /** 확인창의 '언제 반영되나' 문구: 승인 대상 메뉴는 승인·적용 뒤, 관리 메뉴는 바로(04 U102). */
-  private whenText = (route: string) => (this.approvalRequired(route) ? '승인·적용한 뒤' : '모든 인스턴스에 바로 반영되어');
+  private whenText = (route: string) => (this.approvalRequired(route) ? '승인·적용한 뒤' : '동기화가 끝난 뒤');
   private statusReason = '';
   private confirmStage = (i: Item) => {
     this.statusReason = '';
@@ -799,7 +799,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
    */
   private instantDeny = (route: string) => reviewEvents.approvalFor?.(navOwner(route))?.instant === false
     ? '이 그룹은 즉시 승인을 사용할 수 없습니다.' : this.deny('approve', route);
-  /** 승인 대상 메뉴인가(04 U102). 관리 메뉴는 승인 없이 저장하면 바로 반영된다. */
+  /** 그룹의 결재 설정이 없을 때만 메뉴 초기값을 사용한다. */
   private approvalRequired = (route: string) => reviewEvents.approvalFor?.(navOwner(route))?.required ?? approvalTarget(route);
   /** 지금 연 입력 화면에서 값을 고쳤는가. 모든 입력이 화면 상태를 함께 바꾸므로 따로 다시 그리지 않는다. */
   private edited = false;

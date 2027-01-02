@@ -247,7 +247,9 @@ export function createRecordStore(
       r[4] = v.enabled;
     }
     if (screen === 'communication-policies') {
-      r[3] = v.type === '타임아웃' ? `${v.timeout}초` : v.type === 'Health' ? `주기 ${v.interval}초` : `대기 ${v.queue}건 · 동시 ${v.concurrency}`;
+      r[3] = v.type === '타임아웃' ? `${v.timeout}초` : v.type === 'Health' ? `주기 ${v.interval}초` :
+        v.type === '자동 차단' ? `실패 ${v.failurePercent}% · 차단 ${v.openMs}ms` :
+        v.type === '재시도' ? `최대 ${v.retry}회 · 기한 ${v.timeout}초` : `대기 ${v.queue}건 · 동시 ${v.concurrency}`;
       r[4] = v.enabled;
     }
     if (screen === 'notifications') r[4] = v.enabled;

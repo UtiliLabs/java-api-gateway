@@ -31,6 +31,8 @@ export type Row = readonly string[] & {
   /** 표시 ID를 여러 서버에서 공유하는 화면은 행과 함께 불변 상세 키를 보존한다. */
   readonly objectId?: string;
   /** 응답 정책과 오류 메시지는 각각 독립된 설정이다. */
+  readonly processingKind?: import('./contracts/communication').ProcessingKind;
+  readonly trafficKind?: 'POLICY'|'GROUP';
   readonly responseKind?: 'CODE'|'MESSAGE';
 };
 export interface Session {
@@ -85,6 +87,8 @@ export interface UiPort {
   readonly clients?: ClientPort;
   readonly gidOrder?: import('./contracts/value-item').GidPort;
   readonly validations?: import('./contracts/validation').ValidationPort;
+  readonly processing?: import('./contracts/communication').ProcessingPort;
+  readonly traffic?: import('./contracts/traffic').TrafficPort;
   readonly responses?: import('./contracts/response-policy').ResponsePort;
   readonly assignments?: import('./contracts/assignment').AssignmentPort;
   readonly valueItems?: import('./contracts/value-item').ValueItemPort;

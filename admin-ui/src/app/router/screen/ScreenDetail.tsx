@@ -8,6 +8,8 @@ import {transactionColumns, transactionDisplay} from '../../../features/history-
 import {DeploymentEvidence} from '../../../features/deployment-history/model/deployment-display';
 import {GidOrderPage} from '../../../features/configuration-management/components/GidOrderPage';
 import {ValidationPage} from '../../../features/configuration-management/components/validation/ValidationPage';
+import {ProcessingPage} from '../../../features/configuration-management/components/communication/ProcessingPage';
+import {TrafficPage} from '../../../features/traffic-control/components/traffic/TrafficPage';
 import {ResponsePage} from '../../../features/configuration-management/components/response/ResponsePage';
 import {AssignmentPage} from '../../../features/configuration-management/components/assignment/AssignmentPage';
 import {ValueItemPage} from '../../../features/configuration-management/components/ValueItemPage';
@@ -102,6 +104,18 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   const defaultPolicy = isDb && d?.mode === 'detail' && d.row?.[0] === 'LOG-DEFAULT';
   if (d?.gidOrder && screen.id==='value-extraction' && port.gidOrder) {
     return <GidOrderPage port={port.gidOrder} syncItem={syncItem} guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
+  if (d && screen.id==='communication-policies' && port.processing) {
+    if (d.row && !d.row.processingKind) return <p role="alert">정책 유형을 확인할 수 없습니다. 목록에서 다시 선택하세요.</p>;
+    return <ProcessingPage key={d.row?.objectId??'create'} id={d.row?.[0]} type={d.row?.processingKind} port={port.processing}
+      syncItem={syncItem} guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
+  if (d && screen.id==='traffic-control' && port.traffic) {
+    if (d.row && !d.row.trafficKind) return <p role="alert">정책 유형을 확인할 수 없습니다. 목록에서 다시 선택하세요.</p>;
+    return <TrafficPage key={d.row?.objectId??'create'} id={d.row?.[0]} type={d.row?.trafficKind} port={port.traffic}
+      syncItem={syncItem} guard={props.onGuard} leave={props.requestLeave}
       close={message=>{close();if(message) update({message});void load();}}/>;
   }
   if (d && screen.id==='response-mapping' && port.responses) {

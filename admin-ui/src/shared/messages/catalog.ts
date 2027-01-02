@@ -28,7 +28,7 @@ export const defaults = {
   'UI.CATALOG_FORBIDDEN': '설정 관리 권한이 없습니다.',
   'UI.CATALOG_UNKNOWN': '처리 결과를 확인하지 못했습니다. 다시 조회한 뒤 결과를 확인하세요.',
   'UI.CATALOG_PREVIEW': '{name}의 변경 내용을 확인하세요.',
-  'UI.SYNC_CONFIRM': '저장하면 모든 인스턴스에 바로 적용됩니다. 저장할까요?',
+  'UI.SYNC_CONFIRM': '변경 내용을 저장할까요? 저장 후 적용 상태를 확인하세요.',
   'UI.SYNC_APPLIED': '저장했습니다. 모든 인스턴스에 적용했습니다.',
   'UI.SYNC_PENDING': '저장했습니다. 아직 모든 인스턴스에 적용되지 않았습니다. [설정 적용 관리]에서 확인하세요.',
   'GW.ROUTE_UNAVAILABLE': '사용 가능한 연계 경로가 없습니다.',

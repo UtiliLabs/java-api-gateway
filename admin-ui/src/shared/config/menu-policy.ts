@@ -7,11 +7,7 @@
 export const userMenus: ReadonlySet<string> = new Set([
   'dashboard', 'transaction-logs', 'statistics', 'apis', 'api-requests', 'value-extraction', 'value-validation', 'value-assignment', 'response-mapping', 'executions'
 ]);
-/**
- * 승인 대상 메뉴(04 U102): 일반 개발자가 올리는 거래와 거래에 딸린 값 설정. 이 메뉴에서 그 메뉴의 '승인' 권한이 없는 사람이 저장하면
- * 반드시 승인을 신청하고, 승인 권한이 있는 사람(관리자·운영자)은 [저장 후 즉시 승인]으로 바로 승인한다.
- * 그 밖의 관리 메뉴는 승인이 없고 저장하면 바로 반영된다. 처리 단계 거래(jobs)는 거래 등록 관리와 같은 규칙이다.
- */
+/** 검토 환경의 초기 결재 필수 메뉴다. 저장 때에는 행위별 그룹 설정과 대상 권한을 다시 확인한다. */
 const approvalMenus: ReadonlySet<string> = new Set(['apis', 'jobs', 'value-extraction', 'value-validation', 'value-assignment', 'response-mapping']);
 export const approvalTarget = (route: string): boolean => approvalMenus.has(route.split(':')[0]);
 /** 메뉴 사용 대상 이름(메뉴 관리·권한 그룹 화면 표시용). 탭 하위 화면은 상위 메뉴를 따른다. */

@@ -26,7 +26,8 @@ export const builtInCodes: Readonly<Record<CodeGroupId, readonly (readonly [code
   PROTOCOL: [['HTTP', 'HTTP'], ['HTTPS', 'HTTPS'], ['KAFKA', 'Kafka'], ['RABBITMQ', 'RabbitMQ'], ['TCP', 'TCP'], ['JDBC', 'JDBC'], ['SFTP', 'SFTP'], ['LOCAL_FILE', '로컬 디렉터리']],
   VIRTUAL_STATE: [['ON', '사용'], ['OFF', '미사용'], ['CANDIDATE', '변경 후 사용']],
   AUTH_POLICY_TYPE: [['AUTH_SERVER', '인증 서버'], ['TOKEN', '토큰 정책'], ['BUSINESS_IDP', '업무 IdP']],
-  COMM_POLICY_TYPE: [['TIMEOUT', '타임아웃'], ['HEALTH', 'Health'], ['ASYNC', '비동기']],
+  ASYNC_DEFAULTS: [['JOB_TTL_MS','900000'],['RESULT_TTL_MS','86400000'],['RETRIES','0'],['BACKOFF_MS','1000']],
+  COMM_POLICY_TYPE: [['TIMEOUT', '타임아웃'], ['HEALTH', 'Health'], ['ASYNC', '비동기'], ['CB','자동 차단'], ['RETRY','재시도']],
   // 받는 쪽(서버 인증서·호출자 신뢰 CA·호출자 인증서)과 보내는 쪽(대상 신뢰 CA·Client 인증서)을 섞지 않는다(C260).
   KEY_USAGE: [
     ['JWT_SIGN', 'JWT 서명'], ['TLS_SERVER', 'TLS 서버'], ['TLS_CLIENT', 'TLS Client'],
@@ -58,6 +59,9 @@ export const builtInCodes: Readonly<Record<CodeGroupId, readonly (readonly [code
   VALUE_DIRECTION: [['REQUEST', '요청'], ['RESPONSE', '응답']],
   VALIDATION_STATE: [['PENDING', '검증 대기'], ['VERIFIED', '검증됨'], ['FAILED', '검증 실패']],
   ASSIGN_TARGET: [['HEADER', 'HTTP Header'], ['JSON_BODY', 'JSON Body']],
+  TRAFFIC_PERIOD: [['SECOND','1초'],['MINUTE','1분']],
+  TRAFFIC_SCOPE: [['GLOBAL', '전체'], ['SOURCE', '수신 Adapter'], ['CLIENT', 'Client'], ['SUBJECT', '사용자'], ['API', '거래'], ['ADAPTER', 'Adapter'], ['CAPACITY_GROUP', '용량 그룹']],
+  TRAFFIC_POLICY: [['DEFAULT_COST','1'],['SAMPLE_CALLS','1000']],
   OVERFLOW_ACTION: [['REJECT', '제한 응답'], ['WAIT', '대기']],
   LOG_SCOPE: [['ENV', '환경 공통'], ['NODE', '인스턴스'], ['ADAPTER', 'Adapter'], ['API', '거래']],
   TRACE_STORAGE: [['OFF', '미수집'], ['MASKED', '마스킹 저장'], ['PLAIN', '원문 저장']],
@@ -256,6 +260,8 @@ export const codeGuides: Partial<Record<CodeGroupId, string>> = {
   TRANSFER_POLICY: 'MAX_ITEMS 참조 포함 설정 수 · MAX_MIB 파일 크기(MiB) · RETENTION_HOURS 보존 시간 · PARALLEL 관리 노드별 동시 작업',
   STAT_POLICY: 'HOUR·DAY·MONTH·YEAR 기본 빠른 기간 코드와 단위별 조회 상한, HOURLY_RETENTION 보존 일수',
   STAT_PRESET: 'H 시간별 · D 일별 · M 월별 · Y 연별 빠른 기간',
+  ASYNC_DEFAULTS: '작업 기한과 결과 보존 및 최초 대기는 밀리초, 재시도는 미송신 확인 시에만 0~5회',
+  TRAFFIC_POLICY: 'DEFAULT_COST 신규 정책에 적용할 요청 비용(양의 정수) · SAMPLE_CALLS 모의 시험 동시 요청 수 상한(건)',
   VALIDATION_POLICY: 'DEFAULT_COST 신규 값 검증 규칙의 기본 비용 한도 (1~10000)',
   LIST_PAGE_POLICY: 'SEARCH_LIMIT 검색 조건 수 · BELL_SECONDS 상단 알림 갱신 초 · BLOCK 페이지 번호 묶음 · TRADE_EXTRA 거래별 추가 선택지',
   OAUTH_POLICY_DEFAULT: '인증 서버 실패 집계·횟수·잠금, 토큰 유효 시간과 시계 오차의 신규 등록 기본값 · 횟수 외 단위는 초',

@@ -40,9 +40,9 @@ public abstract class PolicyManagement<T extends ConfigurationDocument> {
             var current=authority.operating(actor);
             var active=current.find(type,code);
             return new Detail<>(code,item.revision(),active.map(row->row.revision()).orElse(null),item.document(),
-                    actor.scope(menu+":edit").allows(item.id()) && actor.scope(menu+":request").allows(item.id()),
+                    actor.scope(menu+":edit").allows(item.id()) && (!type.approval() || actor.scope(menu+":request").allows(item.id())),
                     actor.scope(menu+":status").allows(item.id()),
-                    ObjectActions.of(actor,menu).create() && actor.scope(menu+":request").allows(null),
+                    ObjectActions.of(actor,menu).create() && (!type.approval() || actor.scope(menu+":request").allows(null)),
                     actor.scope(menu+":sync").allows(item.id()),actor.scope(menu+":delete").allows(item.id()),
                     referenced(current,code),authority.impact(actor,item,null));
         });

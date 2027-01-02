@@ -97,6 +97,8 @@ export class ScreenPage extends React.Component<Props, State> {
     if (!id || !this.props.port.readDetail || (this.props.screen.id === 'deployment-history' && this.props.port.deployments)
         || (this.props.screen.id === 'clients' && this.props.port.clients)
         || (this.props.screen.id === 'value-validation' && this.props.port.validations)
+        || (this.props.screen.id === 'communication-policies' && this.props.port.processing)
+        || (this.props.screen.id === 'traffic-control' && this.props.port.traffic)
         || (this.props.screen.id === 'response-mapping' && this.props.port.responses)
         || (this.props.screen.id === 'value-assignment' && this.props.port.assignments)
         || (this.props.screen.id === 'value-extraction' && this.props.port.valueItems)

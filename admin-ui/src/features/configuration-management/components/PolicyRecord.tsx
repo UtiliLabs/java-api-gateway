@@ -28,13 +28,13 @@ export interface PolicyProps<P> {
 interface Props<D> extends PolicyProps<Port<D>> {
   initial:D;title:string;subject:string;kind:string|((doc:D)=>string);hideDescription?:boolean;readTrial?:(doc:D)=>boolean;fields:Render<D>;sections:Render<D>;
   invalid?:(doc:D)=>string|undefined;
-  copyFields?:(doc:D)=>D;restore?:(doc:D)=>D;
-  trial:(input:Input<D>,disabled:boolean,failure:(e:unknown)=>void)=>React.ReactNode;
+  fixedStatus?:(doc:D)=>boolean;copyFields?:(doc:D)=>D;restore?:(doc:D)=>D;
+  trial?:(input:Input<D>,disabled:boolean,failure:(e:unknown)=>void)=>React.ReactNode;
 }
 
 /** 정책별 편집 필드와 별개로 상세·권한·변경 검증·신청·동기화·삭제의 흐름을 일치시킨다. */
 export function PolicyRecord<D extends Base>({port,id,guard,leave,close,syncItem,initial,title,subject,kind,
-  fields,sections,trial,invalid,hideDescription,readTrial,copyFields,restore}:Props<D>) {
+  fields,sections,trial,invalid,fixedStatus,hideDescription,readTrial,copyFields,restore}:Props<D>) {
   const [original,load]=useState<Detail<D>>();
   const [code,identify]=useState(id??'');
   const [doc,set]=useState(initial);
@@ -94,7 +94,7 @@ export function PolicyRecord<D extends Base>({port,id,guard,leave,close,syncItem
           <label>{subject} 이름<input required aria-required="true" value={doc.name} onChange={e=>update({name:e.target.value})}/></label>
           {doc.direction!==undefined && <label>방향<select required aria-required="true" value={doc.direction} onChange={e=>update({direction:e.target.value})}>
             <option value="">선택하세요</option><CodeOptions group="VALUE_DIRECTION"/></select></label>}
-          <label>사용 여부<select value={doc.enabled?'Y':'N'} disabled={!!original && !copy && !original.status}
+          <label>사용 여부<select value={doc.enabled?'Y':'N'} disabled={!!original && !copy && (!original.status || fixedStatus?.(doc))}
             onChange={e=>update({enabled:e.target.value==='Y'})}><CodeOptions group="USE_YN"/></select></label>
           {fields(doc,update,editing,disabled,next=>{set(next);changed();})}
           {!hideDescription && <label>설명<input value={doc.description??''} onChange={e=>update({description:e.target.value})}/></label>}
@@ -102,7 +102,7 @@ export function PolicyRecord<D extends Base>({port,id,guard,leave,close,syncItem
       </Section>
       {sections(doc,update,editing,disabled,next=>{set(next);changed();})}
     </form>}
-    {(editing || original?.edit || original && readTrial?.(doc)) && trial(input,disabled,failure)}
+    {(editing || original?.edit || original && readTrial?.(doc)) && trial?.(input,disabled,failure)}
     {!editing && original && <Section title="변경·적용 처리">
       <DetailFields fields={[[ '영향 거래',(original.impact.trades.join(', ')||'없음')+(original.impact.more?' 외 추가 대상':'') ]]}/>
       {original.sync && syncItem?.(typeof kind==='string'?kind:kind(doc),original.code,original.revision)}

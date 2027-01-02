@@ -217,7 +217,7 @@ export class DbLogException extends React.Component<Props, State> {
           if (!busy && !uncertain && canSave) this.setState({confirm: true, error: ''});
         }}
       >
-        <RequiredNote text="저장하면 모든 인스턴스에 바로 반영됩니다." />
+        <RequiredNote text="저장 후 적용 상태를 확인하세요." />
         <fieldset disabled={busy || confirm || uncertain}>
           <FormSection title="기본 정보">
             <label>
@@ -336,7 +336,7 @@ export class DbLogException extends React.Component<Props, State> {
                 validateLabel="검증"
                 saveLabel="저장"
                 confirmTitle={`${title.split(' · ')[0]} 확인`}
-                confirmMessage="저장하면 모든 인스턴스에 바로 반영됩니다. 지난 로그는 바뀌지 않습니다."
+                confirmMessage="저장 후 적용 상태를 확인하세요. 지난 로그는 바뀌지 않습니다."
                 confirmLabel="저장"
                 recovery={
                   <button type="button" onClick={this.cancel}>
