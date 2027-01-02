@@ -14,6 +14,10 @@ public record SetupOptions(Command command, Map<String, String> values) {
     static final String BACKUP = "--backup-ref";
     static final String DRAIN = "--drain-ref";
     static final String INSTANCE = "--instance";
+    static final String BOOT = "--boot";
+    static final String FIRST = "--from-seq";
+    static final String LAST = "--to-seq";
+    static final String LOSS = "--loss";
     static final String REASON = "--reason";
     static final String OPERATOR = "--operator";
     static final String TOMCAT = "--tomcat";
@@ -31,6 +35,7 @@ public record SetupOptions(Command command, Map<String, String> values) {
         if ("journal".equals(args[0])) {
             command = switch (args[1]) {
                 case "recover" -> Command.JOURNAL_RECOVER;
+                case "confirm-gap" -> Command.JOURNAL_GAP;
                 case "import" -> Command.JOURNAL_IMPORT;
                 case "replay-held" -> Command.JOURNAL_REPLAY;
                 default -> throw new IllegalArgumentException("저널 명령을 확인하십시오.");
@@ -57,6 +62,15 @@ public record SetupOptions(Command command, Map<String, String> values) {
         if (!Set.of("required", "optional").contains(values.getOrDefault(MFA, "required"))
                 || !Set.of("email", "handover").contains(values.getOrDefault(SETUP_LINK, "email"))) {
             throw new IllegalArgumentException("--mfa required|optional, --setup-link email|handover 중에서 선택하십시오.");
+        }
+        if (command == Command.JOURNAL_GAP) {
+            var boot = java.util.UUID.fromString(values.get(BOOT));
+            long first = Long.parseLong(values.get(FIRST));
+            long last = Long.parseLong(values.get(LAST));
+            if (!boot.toString().equalsIgnoreCase(values.get(BOOT)) || first < 1 || last < first
+                    || !Set.of("CORRUPTED", "STORAGE_LOST").contains(values.get(LOSS))) {
+                throw new IllegalArgumentException("기동 회차와 유실 구간을 확인하십시오.");
+            }
         }
         if (values.containsKey(HOST)) {
             values.put(HOST, verifiedHost(values.get(HOST)));
@@ -121,6 +135,8 @@ public record SetupOptions(Command command, Map<String, String> values) {
         VERIFY(false, Set.of(HOST, CA), Set.of()),
         INIT(true, Set.of(PROFILE, TOMCAT, MFA, SETUP_LINK), Set.of()),
         UPGRADE(true, Set.of(BACKUP, DRAIN), Set.of(BACKUP, DRAIN)),
+        JOURNAL_GAP(true, Set.of(INSTANCE, REASON, OPERATOR, BOOT, FIRST, LAST, LOSS),
+                Set.of(INSTANCE, REASON, OPERATOR, BOOT, FIRST, LAST, LOSS)),
         JOURNAL_RECOVER(true, Set.of(PATH, INSTANCE, REASON, OPERATOR), Set.of(PATH, INSTANCE, REASON, OPERATOR)),
         JOURNAL_IMPORT(true, Set.of(PATH, INSTANCE, REASON, OPERATOR), Set.of(PATH, INSTANCE, REASON, OPERATOR)),
         JOURNAL_REPLAY(true, Set.of(PATH, INSTANCE, REASON, OPERATOR), Set.of(PATH, INSTANCE, REASON, OPERATOR)),
@@ -142,10 +158,11 @@ public record SetupOptions(Command command, Map<String, String> values) {
         }
 
         boolean journal() {
-            return this == JOURNAL_RECOVER || this == JOURNAL_REPLAY || this == JOURNAL_IMPORT;
+            return this == JOURNAL_GAP || this == JOURNAL_RECOVER || this == JOURNAL_REPLAY || this == JOURNAL_IMPORT;
         }
 
         String code() {
+            if (this == JOURNAL_GAP) return "journal-confirm-gap";
             if (this == JOURNAL_RECOVER) return "journal-recover";
             if (this == JOURNAL_IMPORT) return "journal-import";
             if (this == JOURNAL_REPLAY) return "journal-replay-held";

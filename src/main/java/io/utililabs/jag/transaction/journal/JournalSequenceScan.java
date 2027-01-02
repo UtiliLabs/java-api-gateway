@@ -9,7 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 
 /**
- * 적재 스레드에서만 쓰는 이전 기동의 순번 대조 커서다. 같은 노드의 세 색인을 한 쪽씩 읽는다.
+ * 적재 스레드에서만 쓰는 이전 기동의 순번 대조 커서다. 같은 노드의 적재 순번과 확정 구간 색인을 한 쪽씩 읽는다.
  * 관찰되지 않은 꼬리 구간이나 원인을 추정하지 않고 미확인 구간만 보고한다.
  */
 final class JournalSequenceScan {
@@ -17,21 +17,25 @@ final class JournalSequenceScan {
     private static final int PAGE = 2048;
     private static final String PAGE_QUERY = """
             WITH seqs AS (
-                (SELECT boot_id, record_seq AS seq FROM transaction_attempt
+                (SELECT boot_id, record_seq AS seq, record_seq AS last_seq FROM transaction_attempt
                   WHERE node_id=:node AND boot_id<>:current AND (boot_id,record_seq) > (:boot,:seq)
                   ORDER BY boot_id,record_seq LIMIT :limit)
                 UNION ALL
-                (SELECT boot_id, result_record_seq AS seq FROM transaction_trace
+                (SELECT boot_id, result_record_seq AS seq, result_record_seq AS last_seq FROM transaction_trace
                   WHERE node_id=:node AND boot_id<>:current AND result_record_seq IS NOT NULL
                     AND (boot_id,result_record_seq) > (:boot,:seq)
                   ORDER BY boot_id,result_record_seq LIMIT :limit)
                 UNION ALL
-                (SELECT boot_id, response_record_seq AS seq FROM transaction_trace
+                (SELECT boot_id, response_record_seq AS seq, response_record_seq AS last_seq FROM transaction_trace
                   WHERE node_id=:node AND boot_id<>:current AND response_record_seq IS NOT NULL
                     AND (boot_id,response_record_seq) > (:boot,:seq)
                   ORDER BY boot_id,response_record_seq LIMIT :limit)
+                UNION ALL
+                (SELECT boot_id, from_seq AS seq, to_seq AS last_seq FROM journal_gap
+                  WHERE node_id=:node AND boot_id<>:current AND (boot_id,from_seq) > (:boot,:seq)
+                  ORDER BY boot_id,from_seq LIMIT :limit)
             )
-            SELECT boot_id, seq FROM seqs ORDER BY boot_id, seq LIMIT :limit
+            SELECT boot_id, seq, last_seq FROM seqs ORDER BY boot_id, seq, last_seq DESC LIMIT :limit
             """;
     private final NamedParameterJdbcTemplate db;
     private Position cursor = new Position(new UUID(0, 0), 0);
@@ -44,8 +48,8 @@ final class JournalSequenceScan {
     Page read(NodeIdentity owner) {
         var params = Map.of("node", owner.id(), "current", owner.boot(),
                 "boot", cursor.boot(), "seq", cursor.sequence(), "limit", PAGE);
-        List<Position> rows = db.query(PAGE_QUERY, params,
-                (rs, i) -> new Position(rs.getObject(1, UUID.class), rs.getLong(2)));
+        List<Span> rows = db.query(PAGE_QUERY, params,
+                (rs, i) -> new Span(rs.getObject(1, UUID.class), rs.getLong(2), rs.getLong(3)));
         Position previous = cursor;
         int missing = 0;
         for (var row : rows) {
@@ -56,7 +60,8 @@ final class JournalSequenceScan {
                             owner.id(), row.boot(), before + 1, row.sequence() - 1);
                 }
             }
-            previous = row;
+            // 이미 확인한 긴 구간 안에 늦은 복원본이 있어도 커서를 되돌리지 않는다.
+            previous = new Position(row.boot(), Math.max(before, row.last()));
         }
         if (missing > 8) LOG.warn("저널 순번 대조 필요 node={} 구간 수={}", owner.id(), missing);
         return new Page(previous, missing, rows.size() < PAGE);
@@ -68,5 +73,6 @@ final class JournalSequenceScan {
     }
 
     record Page(Position last, int missing, boolean done) {}
+    private record Span(UUID boot, long sequence, long last) {}
     record Position(UUID boot, long sequence) {}
 }

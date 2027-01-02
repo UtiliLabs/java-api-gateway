@@ -7,6 +7,8 @@ import io.utililabs.jag.configuration.CodeGroupBinding;
 import io.utililabs.jag.configuration.ConfigurationType;
 import io.utililabs.jag.configuration.NodeSettings;
 import io.utililabs.jag.gateway.HttpRoutePlans;
+import io.utililabs.jag.keymaterial.CertificateDocument;
+import io.utililabs.jag.oauth.ClientDocument;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -21,6 +23,16 @@ class HttpPlanConfiguration {
     @Bean
     ConfigurationType<TradeDocument> tradeDocumentType() {
         return TradeDocument.TYPE;
+    }
+
+    @Bean
+    ConfigurationType<ClientDocument> clientDocumentType() {
+        return ClientDocument.TYPE;
+    }
+
+    @Bean
+    ConfigurationType<CertificateDocument> certificateDocumentType() {
+        return CertificateDocument.TYPE;
     }
 
     @Bean

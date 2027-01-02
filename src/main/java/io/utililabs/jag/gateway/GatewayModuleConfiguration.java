@@ -6,6 +6,10 @@ import io.utililabs.jag.configuration.ActiveConfiguration;
 import io.utililabs.jag.configuration.LocalNode;
 import io.utililabs.jag.configuration.NodeSettings;
 import io.utililabs.jag.gateway.core.BodyBudget;
+import io.utililabs.jag.gateway.authorization.CertificateTradeAccess;
+import io.utililabs.jag.configuration.NodeReadiness;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
 import io.utililabs.jag.gateway.core.DefaultExchangeEngine;
 import io.utililabs.jag.gateway.http.ExchangeCleanupFilter;
 import io.utililabs.jag.gateway.http.ExchangeFilter;
@@ -26,6 +30,12 @@ import org.springframework.context.annotation.Configuration;
 /** 업무 역할에서만 SCG 수신·표준 헤더 정리·전송과 거래 마감을 조립한다. 정적 외부 경로는 등록하지 않는다. */
 @Configuration(proxyBeanMethods = false)
 public class GatewayModuleConfiguration {
+    @Bean
+    CertificateTradeAccess certificateTradeAccess(ActiveConfiguration active, NodeReadiness readiness,
+                                                   JdbcClient db, TransactionTemplate transaction) {
+        return new CertificateTradeAccess(active, readiness, db, transaction);
+    }
+
     @Bean
     DefaultExchangeEngine exchangeEngine(LocalNode node, NodeSettings settings, DispatchLedger ledger, HttpChannels channels) {
         // 세대 전환 중에도 하나의 노드 예산을 쓴다. 모음 본문은 최대 힙의 1/8까지 점유한다.

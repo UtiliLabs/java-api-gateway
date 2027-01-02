@@ -85,7 +85,7 @@ public final class SetupProcedure {
             case VERIFY -> verify(database, environment, state);
             case INIT -> init(database, environment, state, examined.target());
             case UPGRADE -> upgrade(database, environment, state, examined.target());
-            case JOURNAL_RECOVER, JOURNAL_REPLAY, JOURNAL_IMPORT -> journal(database, environment, state, examined.target());
+            case JOURNAL_GAP, JOURNAL_RECOVER, JOURNAL_REPLAY, JOURNAL_IMPORT -> journal(database, environment, state, examined.target());
             case TAKEOVER, RECOVER -> restore(database, environment, state, examined.target());
         };
     }
@@ -226,6 +226,24 @@ public final class SetupProcedure {
     private int journal(DatabaseTarget database, DeploymentEnvironment environment, State state, String target) {
         if (state != State.INSTALLED) return report.finish(3, state.name(), next(state));
         String instance = options.value(SetupOptions.INSTANCE);
+        if (options.command() == Command.JOURNAL_GAP) {
+            var gap = new io.utililabs.jag.transaction.JournalGapConfirmation.Range(
+                    java.util.UUID.fromString(options.value(SetupOptions.BOOT)),
+                    Long.parseLong(options.value(SetupOptions.FIRST)), Long.parseLong(options.value(SetupOptions.LAST)),
+                    options.value(SetupOptions.LOSS));
+            String scope = target + "/" + instance + "/" + gap.scope();
+            report.say("회수 불가 구간 확정 " + scope);
+            if (!options.confirmed(scope)) return unconfirmed(scope);
+            applying = true;
+            try {
+                new io.utililabs.jag.transaction.JournalGapConfirmation(database.runtimeDataSource())
+                        .confirm(environment.name(), instance, gap, options.value(SetupOptions.OPERATOR),
+                                options.value(SetupOptions.REASON));
+                return report.finish(0, "GAP_RECORDED", "거래 상대 원장과 영향 범위 확인");
+            } catch (RuntimeException conflict) {
+                return report.finish(5, "GAP_UNCONFIRMED", "노드 중지·회차·적재 순번·기존 구간·감사를 확인하십시오.");
+            }
+        }
         boolean replay = options.command() == Command.JOURNAL_REPLAY;
         report.say("저널 작업 대상 " + target + " · " + instance);
         String identity = target + "/" + instance;

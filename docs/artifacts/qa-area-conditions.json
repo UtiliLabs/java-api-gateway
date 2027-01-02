@@ -1,7 +1,7 @@
 {
   "source_sha256": {
-    "JAG-02-Admin-UI-Contract.md": "746bb0b299ddb2654a45743abf873ea268f6bf103ca9f3302ed7d07e9cde7eb7",
-    "docs/reference/development-standards.md": "bae81dc5949866f93fcdda992908ba7ccd6be7ec1a8fe3bb9ad96774407bcb9e"
+    "JAG-02-Admin-UI-Contract.md": "d09e30f452e94278da472370443928d1aace849e020ed4b53c4ce4a5a20c4fd9",
+    "docs/reference/development-standards.md": "4aa44042b1045144c05465e874b3d91097ac4ea7b5494e14bd3bce1ebc319c8a"
   },
   "legacy_actions": 437,
   "additional_qa_count": 38,

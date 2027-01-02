@@ -32,6 +32,7 @@ const source = [
   ['OBJECT_KIND', 'RBAC', '역할 권한', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'SCHEDULE', '스케줄', '설정 대상 유형 · 표준 코드'],
   ['OBJECT_KIND', 'CALENDAR', '캘린더', '설정 대상 유형 · 표준 코드'],
+  ['OBJECT_KIND', 'CLIENT', 'Client', '설정 대상 유형 · 표준 코드'],
   ['ADAPTER_KIND', 'SRC', '수신', 'Adapter 구분 · 표준 코드'],
   ['ADAPTER_KIND', 'TGT', '송신', 'Adapter 구분 · 표준 코드'],
   ['PROTOCOL', 'HTTP', 'HTTP', '프로토콜 · 표준 코드'],

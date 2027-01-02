@@ -16,8 +16,14 @@ public final class NodeReadiness {
     public static final String MEMBERSHIP = "MEMBERSHIP";
     /** 업무 유입만 중지하고 관리 화면과 이미 수신한 업무는 유지한다. */
     public static final String DRAINING = "DRAINING";
-    private volatile boolean authorityAvailable = true;
     private final Map<String, String> causes = new ConcurrentHashMap<>();
+    private volatile boolean authorityAvailable = true;
+    private final java.util.concurrent.atomic.AtomicLong authorityLoss = new java.util.concurrent.atomic.AtomicLong();
+
+    /** DB가 재연결된 뒤에도 단절 전에 얻은 거래 허용을 구별한다. */
+    public long authorityLoss() {
+        return authorityLoss.get();
+    }
 
     /** 설정을 적재하기 전에는 준비되지 않은 상태로 시작한다. */
     public NodeReadiness() {
@@ -42,6 +48,7 @@ public final class NodeReadiness {
     /** 관리 DB 접속 상태다. 일시 장애가 발생해도 이미 적용한 거래 설정은 유지한다. */
     public void authorityAvailable(boolean available) {
         authorityAvailable = available;
+        if (!available) authorityLoss.incrementAndGet();
     }
 
     /** 관리 기능은 권위 DB·기동 소유권·설정 적재가 필요하다. 업무 유입 중지는 관리 기능에 영향을 주지 않는다. */

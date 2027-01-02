@@ -8,4 +8,8 @@ package io.utililabs.jag.configuration;
 public interface SecurityAuthorityObserver {
     /** 대조 스레드에서 현재 기동에 대해서만 기록한다. 실패하면 다음 대조 때 재확인한다. */
     void observe(NodeIdentity node);
+
+    /** 알림 연결이 끊기면 거래용 판정을 즉시 무효화한다. 요청별 DB 확인 방식에는 남은 상태가 없다. */
+    default void disconnected() {}
+
 }

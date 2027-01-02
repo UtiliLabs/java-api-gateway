@@ -135,7 +135,7 @@ public final class NodeReconciler implements SmartLifecycle {
                         try {
                             observer.observe(node.identity());
                         } catch (RuntimeException failed) {
-                            LOG.warn("관리 권한 확인 기록을 남기지 못했습니다. 다음 대조에서 다시 확인합니다.");
+                            LOG.warn("보안 권위 대조에 실패했습니다. 다음 대조에서 다시 확인합니다.");
                         }
                     }
                 }
@@ -143,6 +143,7 @@ public final class NodeReconciler implements SmartLifecycle {
                 signals.getNotifications(TICK_MILLIS);
             }
         } finally {
+            observers.forEach(SecurityAuthorityObserver::disconnected);
             // 대조 실패로 연결을 반환할 때도 풀에 이전 LISTEN이 남지 않아야 한다.
             try (var statement = connection.createStatement()) {
                 statement.execute("UNLISTEN " + ActivationCoordinator.CHANNEL);

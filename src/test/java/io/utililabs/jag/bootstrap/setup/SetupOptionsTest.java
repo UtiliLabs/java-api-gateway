@@ -7,6 +7,23 @@ import static org.junit.jupiter.api.Assertions.*;
 /** 설치와 저널 복구의 명령·대상·확인 범위를 구분한다. */
 class SetupOptionsTest {
     @Test
+    void missingRangeRequiresSeparateConfirmation() {
+        var boot = java.util.UUID.randomUUID().toString();
+        var target = "TEST/db/jag/GW-01/" + boot + "/30-35/CORRUPTED";
+        var args = new String[]{"journal", "confirm-gap", "--instance", "GW-01", "--operator", "담당자",
+                "--reason", "격리 복원 대조", "--boot", boot, "--from-seq", "30", "--to-seq", "35",
+                "--loss", "CORRUPTED", "--target", target, "--approve", "journal-confirm-gap", "--json"};
+        var options = SetupOptions.parse(args);
+        assertTrue(options.confirmed(target));
+        assertFalse(options.confirmed(target.replace("30-35", "30-36")));
+        args[13] = "29";
+        assertThrows(IllegalArgumentException.class, () -> SetupOptions.parse(args));
+        args[13] = "35";
+        args[15] = "DELAYED";
+        assertThrows(IllegalArgumentException.class, () -> SetupOptions.parse(args));
+    }
+
+    @Test
     void journalApprovalBindsOperationAndNode() {
         var args = new String[]{"journal", "recover", "--path", "/opt/jag", "--instance", "GW-01",
                 "--operator", "operator", "--reason", "디스크 복구", "--target", "TEST/db/jag/GW-01",

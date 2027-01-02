@@ -126,8 +126,27 @@ class JournalStoreTest {
                      WHERE t.tx_id=:id AND t.result_record_seq=6 AND t.state='SUCCESS' AND a.outcome='SUCCESS'
                        AND t.result_loaded_at IS NOT NULL AND t.response_completed_at IS NULL
                     """).param("id", interrupted.txId()).query(Integer.class).single());
+            verifyConfirmedGap(pg, node, boot, owner, scan);
             assertEquals("SUCCESS", db.sql("SELECT state FROM transaction_trace WHERE tx_id=:id")
                     .param("id", receipt.txId()).query(String.class).single());
         }
+    }
+
+    private static void verifyConfirmedGap(PostgresInstallation pg, UUID node, UUID boot,
+                                           NodeIdentity owner, JournalSequenceScan scan) {
+        var confirmation = new io.utililabs.jag.transaction.JournalGapConfirmation(pg.installationSource());
+        var gap = new io.utililabs.jag.transaction.JournalGapConfirmation.Range(boot, 7, 10, "CORRUPTED");
+        assertThrows(RuntimeException.class, () -> pg.runtime(ignore ->
+                confirmation.confirm("TEST", "test1", gap, "담당자", "임대 중인 노드")));
+        pg.owner().sql("UPDATE node_instance SET lease_until=NULL, heartbeat_at=NULL WHERE node_id=:node")
+                .param("node", node).update();
+        var conflict = new io.utililabs.jag.transaction.JournalGapConfirmation.Range(boot, 6, 8, "STORAGE_LOST");
+        assertThrows(RuntimeException.class, () -> pg.runtime(ignore ->
+                confirmation.confirm("TEST", "test1", conflict, "담당자", "원본 결과가 있는 구간")));
+        pg.runtime(ignore -> confirmation.confirm("TEST", "test1", gap, "담당자", "격리 복원 완료"));
+        assertThrows(RuntimeException.class, () -> pg.runtime(ignore ->
+                confirmation.confirm("TEST", "test1", gap, "담당자", "중복 구간")));
+        pg.runtime(ignore -> assertEquals(0, scan.read(owner).missing()));
+        assertEquals(1, pg.owner().sql("SELECT count(*) FROM journal_gap").query(Integer.class).single());
     }
 }
