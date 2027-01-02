@@ -1,3 +1,19 @@
+// 운영·시험과 별도로 빌드 플러그인의 실제 해석 결과도 잠근다. 갱신 시 두 잠금 파일을 함께 검토한다.
+buildscript {
+    configurations.classpath.resolutionStrategy.activateDependencyLocking()
+    dependencies {
+        constraints {
+            // 플러그인 전이 의존성만 조정한다. 운영 WAR의 의존성으로 추가하지 않는다.
+            classpath("com.google.guava:guava:${libs.versions.buildGuava.get()}") {
+                because 'CVE-2026-102554 역직렬화 메모리 상한 보호'
+            }
+            classpath("org.apache.commons:commons-lang3:${libs.versions.buildCommonsLang.get()}") {
+                because 'CVE-2025-48924 클래스 이름 재귀 처리 보호'
+            }
+        }
+    }
+}
+
 plugins {
     id 'war'
     alias(libs.plugins.boot)
@@ -19,6 +35,12 @@ dependencies {
     implementation libs.httpclient
     implementation libs.journal.starter
     implementation libs.journal.server
+    constraints {
+        // Artemis에서 사용하는 경우에만 적용한다. 라이브러리 자체를 새로 추가하지 않는다.
+        implementation("org.apache.commons:commons-configuration2:${libs.versions.commonsConfiguration.get()}") {
+            because 'CVE-2026-45205 순환 YAML 처리 보호'
+        }
+    }
     implementation libs.validation
     implementation libs.jdbc
     implementation libs.security

@@ -1,0 +1,41 @@
+name: JAG dependency security
+# 제품 시험과 분리한다. 의존성 변경 때와 매주 월요일 한국 시각 오전 7시 17분에 새 공지를 확인한다.
+on:
+  workflow_call:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 22 * * 0'
+  push:
+    branches: [main]
+    paths:
+      - 'gradle.lockfile'
+      - 'buildscript-gradle.lockfile'
+      - 'admin-ui/package-lock.json'
+      - '.github/workflows/dependency-security.yml'
+
+# 공개 패키지 좌표만 조회하고 저장소 쓰기 권한은 부여하지 않는다.
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Scan Java and UI dependencies
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 -o "$RUNNER_TEMP/osv-scanner"
+          echo "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod 700 "$RUNNER_TEMP/osv-scanner"
+          # 빌드 플러그인도 실제 해석된 잠금을 검사한다. 스캐너가 형식을 식별하는 표준 파일명을 쓴다.
+          grep -q '=classpath' buildscript-gradle.lockfile
+          grep -q 'runtimeClasspath' gradle.lockfile
+          grep -q 'node_modules/' admin-ui/package-lock.json
+          mkdir -p "$RUNNER_TEMP/jag-buildscript"
+          cp buildscript-gradle.lockfile "$RUNNER_TEMP/jag-buildscript/gradle.lockfile"
+          "$RUNNER_TEMP/osv-scanner" scan source --lockfile gradle.lockfile \
+            --lockfile "$RUNNER_TEMP/jag-buildscript/gradle.lockfile" --lockfile admin-ui/package-lock.json
