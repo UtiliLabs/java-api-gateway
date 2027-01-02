@@ -3,8 +3,8 @@ import type {DeploymentEvidence} from '../src/shared/api/contracts/deployment-di
 import {ApiFailure} from '../src/shared/api/http/admin-http';
 import {RecordPortError,type RecordPort} from '../src/shared/api/record-port';
 import type {Row} from '../src/shared/api/ui-port';
-import {latestAppliedVersion,retryBlocked} from '../src/features/deployment-history/model/deployment-display';
-import {unappliedNodes} from './deployment-fixture';
+import {latestAppliedVersion,retryBlocked,rollbackBlocked} from '../src/features/deployment-history/model/deployment-display';
+import {incompleteRelease,unappliedNodes} from './deployment-fixture';
 
 const menu='deployment-history';
 const states:Record<string,string>={
@@ -46,7 +46,8 @@ export function reviewDeploymentHistory(records:RecordPort,history:()=>readonly 
       const {row,item,current}=lookup(id);
       const count=(state:string)=>item.results.filter(n=>n.state===state).length;
       const retryAllowed=can(menu+':sync') && item.targets.some(t=>visible(t.id));
-      return {current,retryAllowed,retryable:retryAllowed && !retryBlocked(row,history()) && unappliedNodes(row,history()).some(visible),
+      return {current,retryAllowed,restorable:!rollbackBlocked(row,history()) && !incompleteRelease(row,history()),
+        retryable:retryAllowed && !retryBlocked(row,history()) && unappliedNodes(row,history()).some(visible),
         evidence:{...item,targets:item.targets.map(t=>({...t,canViewInstance:visible(t.id)}))},
         record:{id,version:Number(item.version),owner:item.requestedBy,requested:item.requestedAt,scheduled:item.scheduledAt,
           state:states[row[5]]??'UNKNOWN',changes:item.changes,total:item.targets.length,done:count('APPLIED'),
@@ -62,6 +63,7 @@ export function reviewDeploymentHistory(records:RecordPort,history:()=>readonly 
     async cancel(id,reason){await act(id,'cancel',{},reason);},
     async impact(id){
       const {current,item}=lookup(id);
+      if (incompleteRelease(lookup(id).row,history())) throw new ApiFailure(409,'UI.STALE','모든 서버의 적용을 확인하세요.');
       const changes=evidence().filter(e=>!e.scheduledAt && !e.retryOf && Number(e.version)>Number(item.version) && Number(e.version)<=current)
         .map(e=>({menu,code:e.id+' · '+e.changes,removed:false}));
       return {source:id,current,target:Number(item.version),changes,hidden:0,

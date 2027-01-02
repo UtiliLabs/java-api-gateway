@@ -100,7 +100,8 @@ export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
   const accessible=detail?.evidence.targets.filter(n=>n.canViewInstance===true)??[];
   const resync=detail?.evidence.kind==='NODE_RESYNC';
   const blocked= !r || !['APPLIED','ROLLED_BACK'].includes(r.state)?'전체 적용을 확인한 이력만 선택하세요.':
-    !r.version || r.version>=detail!.current?'현재 운영 버전보다 앞선 버전만 복구할 수 있습니다.':'';
+    !r.version || r.version>=detail!.current?'현재 운영 버전보다 앞선 버전만 복구할 수 있습니다.':
+    !detail?.restorable?'이 버전의 전체 서버 적용이 확인되지 않았습니다.':'';
   const retryBlock=detail?.retryable?'':r?.state==='FAILED'?'준비에 실패했습니다. 적용 대기에서 다시 적용하세요.':
     '현재 운영 버전의 최신 실패·미확인 인스턴스만 재적용할 수 있습니다.';
   return <RecordFrame label="설정 적용 이력" title={'설정 적용 이력 · '+id} recordId={id}
@@ -156,8 +157,8 @@ export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
         <div className="form-grid">
           <label className="wide">사유<input aria-required="true" value={reason} disabled={busy} maxLength={500} onChange={e=>setReason(e.target.value)}/></label>
           <label className="wide">현재 비밀번호<input aria-required="true" type="password" autoComplete="current-password" disabled={busy} value={password} onChange={e=>setPassword(e.target.value)}/></label>
-          <label className="wide"><input type="checkbox" disabled={busy} checked={checked} onChange={e=>setChecked(e.target.checked)}/> 이후 변경도 함께 되돌아가는 범위를 확인했습니다.</label>
         </div>
+        <label className="inline-check"><input type="checkbox" disabled={busy} checked={checked} onChange={e=>setChecked(e.target.checked)}/> 이후 변경도 함께 되돌아가는 범위를 확인했습니다.</label>
       </>}/>}
   </RecordFrame>;
 }

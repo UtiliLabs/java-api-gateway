@@ -88,7 +88,7 @@ public final class ConfigurationBatch {
             if (!workbook || !ref.document().selectable(source,link))
                 actor.requireObject(ref.type().menu()+":view",ref.id());
         }
-        ScopeReference.requireAccess(actor,base,document);
+        ReferenceAccess.requireAccess(actor,base,document);
     }
 
     /** 한 종류의 양식에서 변경할 설정별로 조회 가능한 영향 거래만 추린다. 세대가 달라지면 저장 전 재검증한다. */
@@ -299,7 +299,7 @@ public final class ConfigurationBatch {
             }
         }
         var verified=authority.verified(base,items);
-        for (var change:changes) ScopeReference.requireAccess(actor,verified,change.requiredDocument());
+        for (var change:changes) ReferenceAccess.requireAccess(actor,verified,change.requiredDocument());
         return new Prepared(new Preview(pointer.generation(),List.copyOf(checks),needsDecision && canApprove),List.copyOf(changes));
     }
 
@@ -307,8 +307,8 @@ public final class ConfigurationBatch {
     private static void checkPrevious(ManagementActor actor,ConfigurationSnapshot base,Input input,
                                       ConfigurationItem<?> active,ConfigurationItem<?> latest) {
         if (latest==null) return;
-        if (input.kind()!=ConfigurationKind.CLIENT) {
-            ScopeReference.requireAccess(actor,base,latest.document());
+        if (input.kind()!=ConfigurationKind.CLIENT && input.kind()!=ConfigurationKind.CEL) {
+            ReferenceAccess.requireAccess(actor,base,latest.document());
             return;
         }
         requireReferences(actor,base,input.kind(),latest.document(),input.workbook());

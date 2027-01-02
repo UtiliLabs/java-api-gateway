@@ -52,4 +52,44 @@ class PendingDeploymentQueryTest {
             assertThrows(SafeFailure.class,()->query.resolve(actor,selection,null,null));
         }
     }
+
+    @Test
+    void retirementIsBoundToDisabledVersionAndCannotReappearAfterCancellation() throws SQLException {
+        try (var pg=new PostgresInstallation()) {
+            pg.install(false,false,()->{});
+            var db=pg.owner();
+            var user=db.sql("SELECT user_id FROM admin_user").query(UUID.class).single();
+            var store=new RevisionStore(db,new DocumentCodec(List.of(MESSAGES)));
+            var releases=new ReleaseStore(db);
+            var coordinator=new ActivationCoordinator(db,pg.transactions(),releases);
+            String code="CUSTOM.RETIRE";
+            var item=Objects.requireNonNull(pg.transactions().execute(_ -> {
+                var base=releases.lock("TEST");
+                var object=store.register("TEST",MESSAGES.kind(),code,user).orElseThrow();
+                var saved=store.append(MESSAGES,object,code,1,new MessageDocument("폐기","시험",false,false,List.of()),
+                        null,VersionState.APPROVED,user);
+                var changes=List.<ReleaseStore.Change>of(new ReleaseStore.Change(object,saved.version(),MESSAGES.menu()));
+                var opened=releases.open("TEST",base.release(),changes);
+                releases.activate("TEST",base,opened.release(),changes);
+                return saved;
+            }));
+            var change=new DeploymentPlan.Change(item.id(),null,MESSAGES.kind(),code,"폐기",MESSAGES.menu(),false,item.version());
+            var plan=DeploymentPlan.waiting(DeploymentPlan.Cause.SAVE,"사용 종료",List.<DeploymentPlan.Change>of(change));
+            pg.transactions().executeWithoutResult(_ -> {
+                releases.lock("TEST");
+                coordinator.defer("TEST",user,plan,List.of());
+            });
+            var query=new PendingDeploymentQuery(null,db,List.of(MESSAGES));
+            var permissions=Set.of("sync-management:view",MESSAGES.menu()+":view",MESSAGES.menu()+":sync");
+            var actor=new ManagementActor(user,"admin",UUID.randomUUID(),"TEST",permissions,"query");
+            var rows=query.resolve(actor,null,null,Map.of("code",List.of("RETIRE")));
+            assertEquals(1,rows.size());
+            assertNull(rows.getFirst().entries().getFirst().version());
+            assertThrows(SafeFailure.class,()->coordinator.defer("TEST",user,plan,List.of()));
+            db.sql("UPDATE config_object SET updated_at="+RowRevision.TOUCHED+" WHERE object_id=:object")
+                    .param("object",item.id()).update();
+            var selection=new PendingDeploymentQuery.Selection(rows.getFirst().id(),rows.getFirst().digest());
+            assertThrows(SafeFailure.class,()->query.resolve(actor,List.<PendingDeploymentQuery.Selection>of(selection),null,null));
+        }
+    }
 }

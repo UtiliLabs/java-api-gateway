@@ -35,6 +35,11 @@ import org.springframework.core.env.Environment;
         io.utililabs.jag.policy.extraction.management.web.ValueItemController.class,
         io.utililabs.jag.policy.extraction.management.ValueItemWorkbookTemplate.class,
         io.utililabs.jag.policy.extraction.management.ValueItemImportRule.class,
+        io.utililabs.jag.policy.validation.management.ValidationQuery.class,
+        io.utililabs.jag.policy.validation.management.ValidationManagement.class,
+        io.utililabs.jag.policy.validation.management.web.ValidationController.class,
+        io.utililabs.jag.policy.validation.management.ValidationWorkbookTemplate.class,
+        io.utililabs.jag.policy.validation.management.ValidationImportRule.class,
         io.utililabs.jag.operations.OperationsManagementConfiguration.class})
 class AdminNodeConfiguration {
     /** 환경 코드는 설치할 때 정한 값과 같아야 한다. 생략하거나 잘못 적으면 기동을 멈춘다. */

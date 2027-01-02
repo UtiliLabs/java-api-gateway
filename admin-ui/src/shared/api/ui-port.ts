@@ -82,6 +82,7 @@ export interface UiPort {
   readonly policies?: PolicyPort;
   readonly clients?: ClientPort;
   readonly gidOrder?: import('./contracts/value-item').GidPort;
+  readonly validations?: import('./contracts/validation').ValidationPort;
   readonly valueItems?: import('./contracts/value-item').ValueItemPort;
   readonly scopes?: ScopePort;
   readonly adapters?: AdapterPort;

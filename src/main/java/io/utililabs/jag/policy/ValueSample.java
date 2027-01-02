@@ -72,13 +72,13 @@ public record ValueSample(String headers,String body,String charset) {
         return new Result(digest,List.copyOf(rows),false);
     }
 
-    private static String preview(String value,boolean protectedValue) {
+    static String preview(String value,boolean protectedValue) {
         if (protectedValue) return "****";
         // 긴 샘플의 응답 크기만 제한하고 선택 판정에는 원래 길이를 사용한다.
         return value.codePointCount(0,value.length())<=100?value:value.substring(0,value.offsetByCodePoints(0,100))+"…";
     }
 
-    private Map<String,List<String>> parseHeaders() {
+    Map<String,List<String>> parseHeaders() {
         var fields=new TreeMap<String,List<String>>(String.CASE_INSENSITIVE_ORDER);
         if (headers==null || headers.isEmpty()) return fields;
         if (headers.length()>RequestTracePlan.MAX_BODY_BYTES)
@@ -93,7 +93,7 @@ public record ValueSample(String headers,String body,String charset) {
         return fields;
     }
 
-    private byte[] encode() {
+    byte[] encode() {
         if (body==null || body.isEmpty()) return null;
         try {
             if (body.length()<=RequestTracePlan.MAX_BODY_BYTES) {

@@ -361,6 +361,8 @@ class ActivationCoordinatorTest {
                         .param("node",target.id()).update();
                 coordinator.advance("TEST");
                 assertEquals(target.equals(second),RollingDeployment.unfinished(db,"TEST"));
+                assertEquals(target.equals(restarted),DeploymentConfirmation.settled(db,retry));
+                assertTrue(DeploymentConfirmation.restorable(db,"TEST",retry).isEmpty());
                 assertEquals(active.release(),nodes.read(target).release());
             }
             assertEquals(active, releases.active("TEST"));

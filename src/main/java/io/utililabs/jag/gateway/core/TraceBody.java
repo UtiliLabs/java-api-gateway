@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
-/** 길이가 확정된 일반 요청만 일시 보관한다. 동일 바이트를 송신한 직후 초기화하고 응답 처리 전에 예산을 반환한다. */
+/** 검증 본문과 추적 입력을 같은 한도에서 보관한다. 모든 경로에서 사용 후 원문을 지우고 예산을 반환한다. */
 final class TraceBody implements AutoCloseable {
     private final BodyBudget budget;
     private int blocks;
@@ -20,30 +20,60 @@ final class TraceBody implements AutoCloseable {
         this.blocks=blocks;
     }
 
-    static void capture(ExchangeContext context,Map<String,List<String>> headers,long length,BodyBudget budget)
+    static String capture(ExchangeContext context,Map<String,List<String>> headers,long length,BodyBudget budget)
             throws IOException {
         var plan=context.plan.tracePlan();
-        if (plan==RequestTracePlan.EMPTY) return;
-        // 파일·길이 미상·압축 본문은 추적을 위해 풀거나 소비하지 않는다.
-        if (plan.needsBody() && context.request!=null && context.plan.trade().transfer()==TradeDocument.Transfer.GENERAL
-                && !headers.containsKey("Content-Encoding") && length<=RequestTracePlan.MAX_BODY_BYTES) {
-            var blocks=budget.tryCapture(length);
-            if (blocks>0) {
-                context.traceBody=new TraceBody(budget,blocks);
-                context.traceBody.read(context.request,Math.toIntExact(length));
-            }
-        }
+        var validation=context.plan.requestCheck();
+        if (plan==RequestTracePlan.EMPTY && validation==null) return null;
+        boolean required=validation!=null && validation.inputs().needsBody();
+        if (required && encoded(headers)) return "VALIDATION_ENCODING";
+        if (required && length>0 && context.request==null) return "VALIDATION_BODY";
+        // 추적만 필요하면 미상 길이·압축·예산 부족일 때 본문을 소비하지 않는다.
+        if (context.request!=null && (required || plan.needsBody() && length>0 && length<=RequestTracePlan.MAX_BODY_BYTES
+                && context.plan.trade().transfer()==TradeDocument.Transfer.GENERAL && !encoded(headers)))
+            context.traceBody=read(context.request,length,budget,required);
         var identity=context.identity();
-        var captured=plan.capture(headers,context.traceBody==null?null:context.traceBody.data,context.receipt.flow(),
-                identity==null?null:identity.clientCode(),identity==null?Map.of():identity.claims());
-        context.receipt=context.receipt.withFlow(captured.gid(),captured.info());
+        var checked=plan.inspect(headers,context.traceBody==null?null:context.traceBody.data,context.receipt.flow(),
+                identity==null?null:identity.clientCode(),identity==null?Map.of():identity.claims(),validation);
+        context.receipt=context.receipt.withFlow(checked.captured().gid(),checked.captured().info());
+        return checked.error();
     }
 
-    private void read(BoundedBodyStream source,int length) throws IOException {
-        data=new byte[length];
-        if (source.readNBytes(data,0,length)!=length || source.read()!=-1)
-            throw new BodyFailure(BodyFailure.Reason.TRUNCATED);
+    static boolean encoded(Map<String,List<String>> headers) {
+        return headers.entrySet().stream().anyMatch(e->"Content-Encoding".equalsIgnoreCase(e.getKey())
+                && e.getValue().stream().anyMatch(v->!"identity".equalsIgnoreCase(v)));
     }
+
+    static TraceBody read(BoundedBodyStream source,long length,BodyBudget budget,boolean required) throws IOException {
+        if (length>RequestTracePlan.MAX_BODY_BYTES) throw new BodyFailure(BodyFailure.Reason.TOO_LARGE);
+        // 길이 미상일 때만 원본 상한과 마지막 크기 조정에 필요한 임시 공간까지 먼저 확보한다.
+        int limit=length<0?RequestTracePlan.MAX_BODY_BYTES:Math.toIntExact(length);
+        int blocks=budget.tryCapture(length<0?2L*limit:Math.max(1,limit));
+        if (blocks==0) {
+            if (required) throw new BodyFailure(BodyFailure.Reason.CAPACITY);
+            return null;
+        }
+        var body=new TraceBody(budget,blocks);
+        boolean complete=false;
+        try {
+            body.data=new byte[limit];
+            int count=source.readNBytes(body.data,0,limit);
+            if (source.read()!=-1) throw new BodyFailure(BodyFailure.Reason.TOO_LARGE);
+            if (count<limit) {
+                var bytes=Arrays.copyOf(body.data,count);
+                Arrays.fill(body.data,(byte)0);
+                body.data=bytes;
+            }
+            complete=true;
+            return body;
+        } finally {
+            if (!complete) body.close();
+        }
+    }
+
+    byte[] bytes() { return data; }
+
+    void writeTo(java.io.OutputStream output) throws IOException { output.write(data); }
 
     InputStream replay() { return new ByteArrayInputStream(data); }
 

@@ -84,5 +84,17 @@ public record DeploymentPlan(Cause cause, String reason, List<Change> changes, U
      * @param gateway 게이트웨이 인스턴스가 있어야 적용할 수 있는지
      */
     public record Change(UUID object, UUID version, ConfigurationKind kind, String code, String name, String menu,
-                         boolean gateway) {}
+                         boolean gateway,
+                         @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+                         UUID retiredVersion) {
+        /** 일반 변경과 롤백은 독립적인 폐기 요청 근거를 만들지 않는다. */
+        public Change(UUID object,UUID version,ConfigurationKind kind,String code,String name,String menu,boolean gateway) {
+            this(object,version,kind,code,name,menu,gateway,null);
+        }
+
+        /** 사용 중지한 실제 적용본을 지정한 논리 폐기와 다른 변경을 섞지 않는다. */
+        public Change {
+            if (version!=null && retiredVersion!=null) throw new IllegalArgumentException("폐기 버전과 적용 버전을 함께 지정할 수 없습니다.");
+        }
+    }
 }

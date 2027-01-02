@@ -20,6 +20,7 @@ export interface TradeApprovalDetail {
 
 const channel = (c: Channel) => c.adapter + '-' + c.channel;
 export const tradeFields = (t: Trade): Record<string, string> => ({
+  '요청 검증 ID':t.requestValidation||'미지정', '응답 검증 ID':t.responseValidation||'미지정',
   '인증 서버 · Scope': t.requiredScope ? t.requiredScope.server + ' · ' + t.requiredScope.scope : '미지정',
   '거래 이름': t.name, '사용 여부': t.enabled ? '사용' : '중지',
   'SRC 통신 설정': t.sources.map(channel).join(', '), 'TGT 통신 설정': channel(t.target),

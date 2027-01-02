@@ -34,7 +34,7 @@ public class ValueItemController {
     PageResult<ValueItemQuery.Row> list(@RequestParam MultiValueMap<String,String> params) { return query.list(params); }
 
     @GetMapping("/value-extraction-items/{code}")
-    ValueItemManagement.Detail detail(@PathVariable String code) { return service.detail(code); }
+    io.utililabs.jag.policy.PolicyManagement.Detail<@NonNull ValueItemDocument> detail(@PathVariable String code) { return service.detail(code); }
 
     @PostMapping("/value-extraction-items/validate")
     ConfigurationBatch.Evidence validate(@RequestBody Input input) { return service.validate(input.change()); }

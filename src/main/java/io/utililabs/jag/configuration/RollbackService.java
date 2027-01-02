@@ -2,6 +2,7 @@ package io.utililabs.jag.configuration;
 
 import io.utililabs.jag.audit.*;
 import io.utililabs.jag.configuration.deployment.ActivationCoordinator;
+import io.utililabs.jag.configuration.deployment.DeploymentConfirmation;
 import io.utililabs.jag.configuration.deployment.DeploymentPlan;
 import io.utililabs.jag.configuration.revision.ReleaseReader;
 import io.utililabs.jag.configuration.revision.RevisionStore;
@@ -46,7 +47,6 @@ public final class RollbackService {
         @Override public String toString() { return "설정 복구 확인"; }
     }
     private record Prepared(Impact impact,RollbackPlan.Difference difference) {}
-    private record Source(UUID release,long generation) {}
 
     /** 운영 중인 구성과 과거에 모든 대상이 확인한 구성의 차이를 읽는다. 저장·적용하지 않는다. */
     public Impact preview(UUID job) {
@@ -98,15 +98,9 @@ public final class RollbackService {
 
     private Prepared prepare(ManagementActor actor,UUID job,ReleaseStore.Active pointer,boolean lock) {
         actor.require("deployment-history:view");
-        var source = JdbcRows.existing(db.sql("""
-                SELECT r.snapshot_id,CAST(j.payload->>'from' AS bigint)+1 AS generation
-                  FROM operation_job j JOIN release_snapshot r ON r.snapshot_id=CAST(j.payload->>'release' AS uuid)
-                 WHERE j.kind='SYNC' AND j.payload->>'cause'<>'NODE_RESYNC' AND j.state='SUCCESS' AND j.scope=:env AND j.job_id=:job
-                   AND r.environment=:env AND r.state='RETIRED' AND r.manifest_hash=j.digest
-                """).param("job",job).param("env",actor.environment())
-                .query((row,_)->new Source(row.getObject(1,UUID.class),row.getLong(2)))
-                .optional());
-        if (source.generation()>=pointer.generation()) throw SafeFailure.conflict();
+        var source=JdbcRows.existing(DeploymentConfirmation.restorable(db,actor.environment(),job));
+        if (source.generation()>=pointer.generation())
+            throw SafeFailure.conflict("CONFIG.ROLLBACK_INCOMPLETE","모든 서버의 적용을 확인한 이전 버전을 선택하세요.");
         var active = authority.base(pointer);
         var previous = reader.items(source.release(),active.items());
         var difference = RollbackPlan.between(active.items(),previous);

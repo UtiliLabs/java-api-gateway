@@ -16,6 +16,7 @@ export function validateDisplayPolicy(rows: Entry[]) {
     if (!Number.isInteger(n) || String(n) !== raw || n < min || n > max) throw new CatalogError('VALIDATION');
     return n;
   }
+  number('VALIDATION_POLICY.DEFAULT_COST',1,10_000);
   number('LIST_PAGE_POLICY.SEARCH_LIMIT',1,5);
   number('LIST_PAGE_POLICY.BELL_SECONDS',10,3600);
   number('LIST_PAGE_POLICY.BLOCK',1,20);

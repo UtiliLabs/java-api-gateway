@@ -13,7 +13,24 @@ import java.util.UUID;
 public record ExecutionPlan(String code, UUID version, TradeDocument trade, TradeDocument.ChannelRef source,
                             UUID sourceVersion, HttpServerChannel receiver, SourceNetworks networks,
                             UUID targetVersion, HttpClientChannel sender,io.utililabs.jag.policy.RequestTracePlan tracePlan,
-                            boolean sourceEnabled,boolean targetEnabled) {
+                            boolean sourceEnabled,boolean targetEnabled,
+                            io.utililabs.jag.policy.ValidationPlans.Bound requestCheck,
+                            io.utililabs.jag.policy.ValidationPlans.Bound responseCheck) {
+    /** 검증 참조가 하나라도 빠진 계획으로는 서비스할 수 없다. */
+    public ExecutionPlan {
+        if ((trade.requestValidation()==null)!=(requestCheck==null) || (trade.responseValidation()==null)!=(responseCheck==null))
+            throw new IllegalArgumentException("거래의 요청·응답 검증 계획을 확인하세요.");
+    }
+
+    /** 검증 참조가 없는 기존 거래도 같은 완전성 검사를 거친다. */
+    public ExecutionPlan(String code,UUID version,TradeDocument trade,TradeDocument.ChannelRef source,
+                         UUID sourceVersion,HttpServerChannel receiver,SourceNetworks networks,
+                         UUID targetVersion,HttpClientChannel sender,io.utililabs.jag.policy.RequestTracePlan tracePlan,
+                         boolean sourceEnabled,boolean targetEnabled) {
+        this(code,version,trade,source,sourceVersion,receiver,networks,targetVersion,sender,tracePlan,
+                sourceEnabled,targetEnabled,null,null);
+    }
+
     /** 일반 수신 경로와 같은 실행 계약을 사용하는 매핑 없는 호출이다. */
     public ExecutionPlan(String code,UUID version,TradeDocument trade,TradeDocument.ChannelRef source,
                          UUID sourceVersion,HttpServerChannel receiver,SourceNetworks networks,

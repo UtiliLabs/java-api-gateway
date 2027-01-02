@@ -78,7 +78,7 @@ public final class CandidateAuthority {
         var type = change.type();
         if (change.document() == null || !type.approval()) throw SafeFailure.forbidden();
         var base = authority.base(releases.lock(actor.environment()));
-        ScopeReference.requireAccess(actor,base,change.requiredDocument());
+        ReferenceAccess.requireAccess(actor,base,change.requiredDocument());
         UUID object;
         long revision;
         if (change.revision() == null) {
@@ -91,7 +91,7 @@ public final class CandidateAuthority {
             object = head.object();
             actor.requireObject(type.menu() + ":edit", object);
             var latest = reader.latest(actor.environment(), type, change.code()).orElseThrow(SafeFailure::missing);
-            ScopeReference.requireAccess(actor,base,latest.document());
+            ReferenceAccess.requireAccess(actor,base,latest.document());
             if (change.requiredDocument().enabled() != latest.document().enabled()) {
                 actor.requireObject(type.menu() + ":status", object);
             }
@@ -124,7 +124,7 @@ public final class CandidateAuthority {
         if (!type.approval() || !List.of(VersionState.DRAFT, VersionState.VALIDATED).contains(head.stage())) throw stale();
         owner(actor, head.version());
         var item = reader.latest(actor.environment(), type, code).orElseThrow(SafeFailure::missing);
-        ScopeReference.requireAccess(actor,base,item.document());
+        ReferenceAccess.requireAccess(actor,base,item.document());
         // 철회한 신청의 참조 이력을 덮어쓰지 않는다.
         var previous = db.sql("""
                 SELECT EXISTS (SELECT 1 FROM approval_request WHERE target_version_id=:version)

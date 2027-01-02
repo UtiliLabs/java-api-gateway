@@ -9,7 +9,7 @@ import {recordSpecs, targetSource} from '../src/app/router/record-specs';
 import {idError, idTaken} from '../src/shared/config/id-standards';
 import {Lists, Values, applyDerived, optionsOf, reasonMessage, validateValues, visibleFields} from '../src/shared/ui/forms/record-spec';
 import {recipientRows} from './notification-recipients';
-import {deploymentMeta, unappliedNodes} from './deployment-fixture';
+import {deploymentMeta, incompleteRelease, unappliedNodes} from './deployment-fixture';
 import {latestAppliedVersion, retryBlocked, rollbackBlocked} from '../src/features/deployment-history/model/deployment-display';
 import {reviewEvents} from './review-events';
 import {applyVirtualGrant, stageVirtualGrant, virtualClientAllowed} from './virtual-response-model';
@@ -762,6 +762,7 @@ export function createRecordStore(
           };
         }
         case 'deployment-history:rollback': {
+          if (incompleteRelease(r,table(screen))) throw new RecordPortError(409,'모든 서버의 적용을 확인하세요.');
           const blocked = rollbackBlocked(r, table(screen));
           if (blocked) throw new RecordPortError(409, blocked);
           const latest = latestAppliedVersion(table(screen));

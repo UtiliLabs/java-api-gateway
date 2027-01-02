@@ -13,8 +13,14 @@ public final class RequestTracePlan {
     private record Step(TraceBinding binding,ValueItemDocument item,ValueItemDocument.Selector selector,boolean metadataOnly,RequestValueReader.Reader reader) {}
     private final List<Step> steps;
     private final boolean body;
+    private final XmlValuePlan sharedXml;
 
     private RequestTracePlan(List<Step> steps) {
+        this(steps,null);
+    }
+
+    private RequestTracePlan(List<Step> steps,XmlValuePlan sharedXml) {
+        this.sharedXml=sharedXml;
         this.steps=List.copyOf(steps);
         this.body=steps.stream().anyMatch(step->!step.metadataOnly());
     }
@@ -43,6 +49,15 @@ public final class RequestTracePlan {
         return steps.isEmpty()?EMPTY:new RequestTracePlan(steps);
     }
 
+    /** 추적과 업무 검증에서 같은 XML 문서를 두 번 해석하지 않도록 적용 시점에 경로를 병합한다. */
+    public RequestTracePlan combined(ValidationPlans.Bound request) {
+        if (request==null || !body || !request.inputs().needsBody()) return this;
+        var xml=new XmlValuePlan();
+        for (var step:steps) if (step.selector().format()==ValueItemDocument.Format.XML) xml.register(step.selector());
+        request.inputs().registerXml(xml);
+        return new RequestTracePlan(steps,xml);
+    }
+
     /** 본문 항목이 없으면 원본 스트림을 모으지 않는다. */
     public boolean needsBody() { return body; }
 
@@ -56,7 +71,21 @@ public final class RequestTracePlan {
 
     /** 인증 정보는 인가 결과에서만 전달한다. 인증 전 또는 클레임이 없는 흐름에서는 빈 맵을 사용한다. */
     public Captured capture(Map<String,List<String>> headers,byte[] bytes,FlowId fallback,String client,Map<String,String> verified) {
+        return capture(new RequestValueReader(headers,bytes,client,verified),fallback);
+    }
+
+    /** 검증 실패도 추적 ID가 유지되어야 하므로 저널용 결과를 함께 반환한다. */
+    public record Checked(Captured captured,String error) {}
+
+    /** 같은 거래의 헤더·디코딩·JSON·XML을 공유한다. */
+    public Checked inspect(Map<String,List<String>> headers,byte[] bytes,FlowId fallback,String client,
+                           Map<String,String> verified,ValidationPlans.Bound validation) {
         var input=new RequestValueReader(headers,bytes,client,verified);
+        input.useXml(sharedXml);
+        return new Checked(capture(input,fallback),validation==null?null:validation.failure(input));
+    }
+
+    private Captured capture(RequestValueReader input,FlowId fallback) {
         var fields=new EnumMap<TraceBinding.@org.jspecify.annotations.NonNull Field,String>(TraceBinding.Field.class);
         var gid=fallback;
         TraceBinding stopped=null;

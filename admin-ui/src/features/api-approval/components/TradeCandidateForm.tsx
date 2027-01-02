@@ -2,6 +2,7 @@ import * as React from 'react';
 import {CodeOptions} from '../../../shared/codes/CodeOptions';
 import {idStandards, idAdvice} from '../../../shared/config/id-standards';
 import type {Trade, TradePort, ChannelRef, ChannelChoice} from '../../../shared/api/contracts/trade-candidate';
+import {PolicyPicker} from '../../../shared/ui/forms/PolicyPicker';
 import {TradeScopePicker} from './TradeScopePicker';
 import {Section} from '../../../shared/ui/pages/Section';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
@@ -68,12 +69,16 @@ export function TradeCandidateForm({port, code, locked, canStatus, trade: t, set
         <label>거래 이름<input required aria-required maxLength={200} value={t.name} onChange={e => change({name: e.target.value})}/></label>
         <label>전송 유형<select required aria-required value={t.transfer} onChange={e => change({transfer: e.target.value})}>
           <CodeOptions group="API_TRANSFER"/></select></label>
-        {canStatus && <label><input type="checkbox" checked={t.enabled} onChange={e => change({enabled: e.target.checked})}/> 적용 후 사용</label>}
+        {canStatus && <label className="check-field">적용 후 사용<input type="checkbox" checked={t.enabled} onChange={e => change({enabled: e.target.checked})}/></label>}
       </div>
     </Section>
     <Section title="호출 경로">
       <div className="form-grid">
         <TradeScopePicker port={port} selected={t.requiredScope} change={requiredScope => change({requiredScope})}/>
+        <PolicyPicker label="요청 검증 ID" direction="REQUEST" search={port.validations}
+          value={t.requestValidation} change={code=>change({requestValidation:code||null})}/>
+        <PolicyPicker label="응답 검증 ID" direction="RESPONSE" search={port.validations}
+          value={t.responseValidation} change={code=>change({responseValidation:code||null})}/>
         <ChannelPicker port={port} trade={t} change={change}/>
         <label>HTTP Method<select multiple required aria-required value={t.methods}
           onChange={e => change({methods: Array.from(e.target.selectedOptions, o => o.value)})}><CodeOptions group="HTTP_METHOD"/></select></label>

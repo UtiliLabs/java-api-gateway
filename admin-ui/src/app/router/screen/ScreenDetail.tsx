@@ -7,6 +7,7 @@ import {eventDisplay} from '../../../features/history-query/model/history-query'
 import {transactionColumns, transactionDisplay} from '../../../features/history-query/model/transaction-display';
 import {DeploymentEvidence} from '../../../features/deployment-history/model/deployment-display';
 import {GidOrderPage} from '../../../features/configuration-management/components/GidOrderPage';
+import {ValidationPage} from '../../../features/configuration-management/components/validation/ValidationPage';
 import {ValueItemPage} from '../../../features/configuration-management/components/ValueItemPage';
 import {OAuthPolicyPage,ScopePage,ClientPage} from '../../../features/configuration-management';
 import {codeOf} from '../../../shared/codes/built-in-codes';
@@ -99,6 +100,11 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
   const defaultPolicy = isDb && d?.mode === 'detail' && d.row?.[0] === 'LOG-DEFAULT';
   if (d?.gidOrder && screen.id==='value-extraction' && port.gidOrder) {
     return <GidOrderPage port={port.gidOrder} syncItem={syncItem} guard={props.onGuard} leave={props.requestLeave}
+      close={message=>{close();if(message) update({message});void load();}}/>;
+  }
+  if (d && screen.id==='value-validation' && port.validations) {
+    return <ValidationPage key={d.row?.[0]??'create'} id={d.row?.[0]} port={port.validations} syncItem={syncItem}
+      guard={props.onGuard} leave={props.requestLeave}
       close={message=>{close();if(message) update({message});void load();}}/>;
   }
   if (d && screen.id==='value-extraction' && port.valueItems) {

@@ -80,7 +80,8 @@ public final class PendingConfiguration {
         for (var e : expected) {
             var type=codec.type(e.kind()).orElseThrow(SafeFailure::missing);
             actor.requireObject(type.menu()+":sync",e.object());
-            if (!ids.add(e.object()) || type.approval() && e.approved()==null) throw SafeFailure.conflict();
+            actor.requireObject(type.menu()+":view",e.object());
+            if (!ids.add(e.object()) || type.approval() && e.version()!=null && e.approved()==null) throw SafeFailure.conflict();
             if (lock) {
                 var h=revisions.lock(actor.environment(),e.kind(),e.code()).orElseThrow(SafeFailure::conflict);
                 if (!h.object().equals(e.object()) || h.revision()!=e.revision() || h.stage()!=VersionState.APPROVED
@@ -92,7 +93,10 @@ public final class PendingConfiguration {
             var item=reader.latest(actor.environment(),type,e.code()).orElseThrow(SafeFailure::conflict);
             if (!item.id().equals(e.object()) || item.revision()!=e.revision()) throw SafeFailure.conflict();
             if (e.version()==null) {
-                if (type.approval() || item.document().enabled() || items.remove(item.id())==null) throw SafeFailure.conflict();
+                var current=items.remove(item.id());
+                if (item.document().enabled() || current==null || !item.version().equals(current.version())
+                        || items.values().stream().anyMatch(owner->owner.document().links().stream()
+                            .anyMatch(link->link.kind()==e.kind() && link.code().equals(e.code())))) throw SafeFailure.conflict();
             } else {
                 if (!item.version().equals(e.version()) || e.approved()!=null &&
                         !CandidateAuthority.describe(item,e.approved().dependencies()).equals(e.approved()))
@@ -102,7 +106,7 @@ public final class PendingConfiguration {
             var problem=rollingBlocker(e.kind(),e.version()==null || !item.document().enabled());
             if (problem!=null) blockers.add(e.code()+" · "+problem);
             changes.add(new DeploymentPlan.Change(item.id(),e.version(),e.kind(),item.code(),item.document().name(),
-                    type.menu(),type.gateway()));
+                    type.menu(),type.gateway(),e.version()==null?item.version():null));
         }
         if (cancel) return new Prepared(List.of(),List.of(),0,List.of());
         var combined=authority.verified(base,items);

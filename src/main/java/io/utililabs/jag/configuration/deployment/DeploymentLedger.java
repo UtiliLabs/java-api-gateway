@@ -31,6 +31,25 @@ final class DeploymentLedger {
         // 다른 저장이 미전환 노드를 건너뛰지 않게 한다. 복구와 미확인 재적용은 별도 경로로 허용한다.
         if (plan.cause()!=DeploymentPlan.Cause.ROLLBACK && RollingDeployment.unfinished(db,environment))
             throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.ROLLING_INCOMPLETE","순차 적용을 마치거나 이전 정상 구성으로 복구하세요.");
+        // 같은 적용본의 폐기 요청은 하나만 유지한다. 적용 대기를 취소하면 객체 수정 시각이 전진한다.
+        if (plan.cause()==DeploymentPlan.Cause.SAVE && plan.changes().stream().anyMatch(c->c.retiredVersion()!=null)) {
+            boolean pending=db.sql("""
+                    SELECT EXISTS (
+                        SELECT 1 FROM approval_request a
+                        LEFT JOIN operation_job j ON j.job_id=CAST(a.requested_payload->>'deploymentId' AS uuid)
+                             AND j.kind='SYNC' AND j.scope=a.environment
+                        CROSS JOIN LATERAL jsonb_array_elements(a.requested_payload->'changes') AS c(item)
+                        JOIN config_object o ON o.object_id=CAST(item->>'object' AS uuid) AND o.environment=a.environment
+                        WHERE a.environment=:env AND a.kind='CONFIG' AND a.status='APPROVED'
+                          AND a.requested_payload->>'decisionBy'='SYSTEM'
+                          AND (a.requested_payload->>'deploymentId' IS NULL OR j.state='FAILED')
+                          AND item->>'version' IS NULL AND item->>'retiredVersion'=o.current_version_id::text
+                          AND COALESCE(o.updated_at,o.created_at)<=COALESCE(j.completed_at,a.decided_at)
+                          AND o.object_id IN (:objects))
+                    """).param("env",environment).param("objects",plan.changes().stream()
+                            .filter(c->c.retiredVersion()!=null).map(c->c.object()).toList()).query(Boolean.class).single();
+            if (pending) throw io.utililabs.jag.shared.SafeFailure.conflict("CONFIG.BUSY","적용 대기에서 기존 삭제 요청을 확인하세요.");
+        }
         boolean busy = db.sql("""
                 SELECT EXISTS (SELECT 1 FROM operation_job j
                     CROSS JOIN LATERAL jsonb_array_elements(j.payload->'changes') AS c(item)
@@ -237,21 +256,6 @@ final class DeploymentLedger {
     void extend(UUID job, int seconds) {
         db.sql("UPDATE operation_job SET expires_at = clock_timestamp() + make_interval(secs => :seconds) WHERE job_id = :id")
                 .param("seconds", seconds).param("id", job).update();
-    }
-
-    // 재시도 작업의 성공과 해당 운영 세대 전체의 확인을 분리한다.
-    boolean allConfirmed(Job job) {
-        if (job.plan().cause()!=DeploymentPlan.Cause.RETRY) return true;
-        return Boolean.TRUE.equals(db.sql("""
-                SELECT NOT EXISTS (
-                    SELECT 1 FROM operation_job j
-                     WHERE j.kind='SYNC' AND j.scope=(SELECT scope FROM operation_job WHERE job_id=:job) AND j.state='PARTIAL'
-                       AND j.payload->>'cause'<>'NODE_RESYNC' AND j.payload->>'release'=:release
-                       AND CAST(j.payload->>'from' AS bigint)=:previous AND EXISTS (
-                """ + NodeResult.OUTSTANDING + """
-                       ))
-                """).param("job",job.id()).param("release",job.plan().release().toString())
-                .param("previous",job.plan().from()).query(Boolean.class).single());
     }
 
     void finish(UUID job, JobState state, String error) {

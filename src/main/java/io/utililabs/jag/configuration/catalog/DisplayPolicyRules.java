@@ -38,6 +38,7 @@ final class DisplayPolicyRules {
                     && valid(g,"REFRESH_SECONDS",5,3600) && valid(g,"STATUS_SECONDS",5,3600) && valid(g,"LEGEND_COUNT",1,6)
                     && valid(g,"NEW_CHANNEL",0,1) && valid(g,"RETENTION_MONTHS",0,99);
         });
+        check(draft,groups,"VALIDATION_POLICY",g -> valid(g,"DEFAULT_COST",1,10_000));
         check(draft,groups,"DEPLOYMENT_POLICY",g -> valid(g,"PREPARE_SECONDS",10,600)
                 && valid(g,"CONFIRM_SECONDS",15,300)
                 && valid(g,"MAX_ITEMS",1,io.utililabs.jag.configuration.ConfigurationBatch.MAX_OBJECTS));

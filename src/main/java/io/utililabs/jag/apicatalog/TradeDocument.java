@@ -16,7 +16,17 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 public record TradeDocument(String name, boolean enabled, List<ChannelRef> sources, ChannelRef target,
                             String inboundPath, Set<String> methods, String targetPath, Transfer transfer,
                             long requestBytes, long responseBytes, int timeoutMillis,
-                            @JsonInclude(JsonInclude.Include.NON_NULL) ScopeReference requiredScope) implements ConfigurationDocument {
+                            @JsonInclude(JsonInclude.Include.NON_NULL) ScopeReference requiredScope,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String requestValidation,
+                            @JsonInclude(JsonInclude.Include.NON_NULL) String responseValidation) implements ConfigurationDocument {
+    /** 검증 규칙을 지정하지 않은 거래의 승인 해시는 그대로 유지한다. */
+    public TradeDocument(String name,boolean enabled,List<ChannelRef> sources,ChannelRef target,
+                         String inboundPath,Set<String> methods,String targetPath,Transfer transfer,
+                         long requestBytes,long responseBytes,int timeoutMillis,ScopeReference requiredScope) {
+        this(name,enabled,sources,target,inboundPath,methods,targetPath,transfer,requestBytes,responseBytes,
+                timeoutMillis,requiredScope,null,null);
+    }
+
     /** Scope가 없는 기존 거래는 직렬화 결과와 승인 해시를 유지한다. */
     public TradeDocument(String name, boolean enabled, List<ChannelRef> sources, ChannelRef target,
                          String inboundPath, Set<String> methods, String targetPath, Transfer transfer,
@@ -45,6 +55,8 @@ public record TradeDocument(String name, boolean enabled, List<ChannelRef> sourc
 
     /** 크기는 원본 바이트, 전체 제한은 밀리초다. 경로를 생략한 대상은 호출 URI를 이어받는다. */
     public TradeDocument {
+        if (requestValidation!=null) io.utililabs.jag.configuration.ConfigurationCode.require(requestValidation);
+        if (responseValidation!=null) io.utililabs.jag.configuration.ConfigurationCode.require(responseValidation);
         sources = List.copyOf(sources);
         methods = Set.copyOf(methods);
         if (name.isBlank() || name.length()>200 || sources.size()>256 || inboundPath.length()>2048
@@ -76,6 +88,8 @@ public record TradeDocument(String name, boolean enabled, List<ChannelRef> sourc
         for (int i = 0; i < sources.size(); i++) refs.add(sources.get(i).link("SRC", Integer.toString(i)));
         refs.add(target.link("TGT", ""));
         if (requiredScope!=null) refs.add(requiredScope.link());
+        if (requestValidation!=null) refs.add(new ConfigurationLink("VALIDATE","REQUEST",ConfigurationKind.CEL,requestValidation,null));
+        if (responseValidation!=null) refs.add(new ConfigurationLink("VALIDATE","RESPONSE",ConfigurationKind.CEL,responseValidation,null));
         return List.copyOf(refs);
     }
 }

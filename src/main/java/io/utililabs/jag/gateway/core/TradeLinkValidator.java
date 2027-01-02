@@ -10,6 +10,9 @@ import io.utililabs.jag.apicatalog.TradeDocument.ChannelRef;
 import io.utililabs.jag.configuration.ConfigurationItem;
 import io.utililabs.jag.configuration.SnapshotDraft;
 import io.utililabs.jag.policy.RequestTracePlan;
+import io.utililabs.jag.policy.ValidationPlans;
+import io.utililabs.jag.policy.ValidationDocument;
+import io.utililabs.jag.policy.ValueItemDocument.Direction;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -55,6 +58,8 @@ public final class TradeLinkValidator {
         if (!(channel(destination, trade.target()) instanceof HttpClientChannel sender)) {
             throw new IllegalArgumentException("송신 설정에 HTTP Client를 선택하세요.");
         }
+        var request=validation(trade.requestValidation(),Direction.REQUEST,trade.transfer()==TradeDocument.Transfer.UPLOAD);
+        var response=validation(trade.responseValidation(),Direction.RESPONSE,trade.transfer()==TradeDocument.Transfer.DOWNLOAD);
         var plans = new ArrayList<ExecutionPlan>();
         for (var ref : trade.sources()) {
             var origin = adapter(ref);
@@ -64,10 +69,21 @@ public final class TradeLinkValidator {
             plans.add(new ExecutionPlan(item.code(), item.version(), trade, ref, origin.version(),
                     receiver, networks.computeIfAbsent(receiver, key -> new SourceNetworks(key.allowedNetworks())),
                     destination.version(), sender,traces.computeIfAbsent(receiver,
-                    this::tracePlan),
-                    origin.document().enabled(),destination.document().enabled()));
+                    this::tracePlan).combined(request),
+                    origin.document().enabled(),destination.document().enabled(),request,response));
         }
         return plans;
+    }
+
+    private ValidationPlans.Bound validation(String code,Direction direction,boolean streaming) {
+        if (code==null) return null;
+        var rule=draft.find(ValidationDocument.TYPE,code).orElseThrow(()->new IllegalArgumentException("검증 규칙을 확인하세요."));
+        var plan=draft.part(ValidationPlans.Compiled.class).plans().get(code);
+        if (plan==null || !rule.document().enabled() || rule.document().direction()!=direction)
+            throw new IllegalArgumentException("검증 규칙의 사용 여부와 요청·응답 방향을 확인하세요.");
+        if (streaming && plan.inputs().needsBody())
+            throw new IllegalArgumentException("파일을 흘려보내는 방향에는 본문 검증을 지정할 수 없습니다.");
+        return plan;
     }
 
     private ConfigurationItem<@NonNull AdapterDocument> adapter(ChannelRef ref) {

@@ -3,6 +3,8 @@ package io.utililabs.jag.bootstrap.node;
 import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.adapter.AdapterDocument;
 import io.utililabs.jag.policy.ValueItemDocument;
+import io.utililabs.jag.policy.ValidationDocument;
+import io.utililabs.jag.policy.ValidationPlans;
 import io.utililabs.jag.policy.GidOrderDocument;
 import io.utililabs.jag.adapter.HttpClientChannel;
 import io.utililabs.jag.apicatalog.TradeDocument;
@@ -19,6 +21,36 @@ import org.springframework.context.annotation.Configuration;
 @Configuration(proxyBeanMethods = false)
 @org.springframework.context.annotation.Import(io.utililabs.jag.oauth.PolicyConfiguration.class)
 class HttpPlanConfiguration {
+    @Bean
+    ConfigurationType<@NonNull ValidationDocument> validationType() { return ValidationDocument.TYPE; }
+
+    @Bean
+    ValidationPlans validationPlans() { return new ValidationPlans(); }
+
+    @Bean
+    CodeGroupBinding validationTypes() { return CodeGroupBinding.of("VALIDATION_TYPE",ValidationDocument.DataType.class); }
+
+    @Bean
+    CodeGroupBinding comparisonOperators() { return CodeGroupBinding.of("COMPARE_OP",ValidationDocument.Operator.class); }
+
+    @Bean
+    CodeGroupBinding validationLogic() { return CodeGroupBinding.of("LOGIC_OP",ValidationDocument.Logic.class); }
+
+    @Bean
+    CodeGroupBinding lengthUnits() { return CodeGroupBinding.of("LENGTH_UNIT",ValueItemDocument.Unit.class); }
+
+    @Bean
+    CodeGroupBinding validationConditions() {
+        // 문서 코덱이 허용한 하위 유형만 편집 화면에 제공한다.
+        var ids=new java.util.HashSet<String>();
+        for (var annotation:ValidationDocument.Condition.class.getDeclaredAnnotations()) {
+            if (annotation instanceof com.fasterxml.jackson.annotation.JsonSubTypes types)
+                for (var type:types.value()) ids.add(type.name());
+        }
+        if (ids.isEmpty()) throw new IllegalStateException("검증 조건 유형 등록을 확인하세요.");
+        return new CodeGroupBinding("CONDITION_KIND",ids);
+    }
+
     @Bean
     ConfigurationType<@NonNull GidOrderDocument> gidOrderType() { return GidOrderDocument.TYPE; }
 

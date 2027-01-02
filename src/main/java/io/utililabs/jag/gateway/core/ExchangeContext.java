@@ -33,6 +33,7 @@ public final class ExchangeContext implements AutoCloseable {
     HttpTarget.Response target;
     BoundedBodyStream request;
     TraceBody traceBody;
+    TraceBody checkedResponse;
     BoundedBodyStream response;
     CollectedBody collected;
     Integer targetStatus;
@@ -93,6 +94,7 @@ public final class ExchangeContext implements AutoCloseable {
     public void close() {
         if (!completion.claim()) return;
         release(collected);
+        release(checkedResponse);
         try {
             releaseTransport();
         } finally {

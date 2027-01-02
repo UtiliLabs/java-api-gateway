@@ -82,7 +82,7 @@
 | DB migration | 공통(0) | `org.flywaydb:flyway-core`, `flyway-database-postgresql` | Boot BOM | 단계별 versioned migration(§2.4) | 없음 | Liquibase(같은 목적) |
 | 설정 스냅샷 보조 캐시 | 공통(0) | `com.github.ben-manes.caffeine:caffeine` | Boot BOM | 크기 상한 캐시 | 불변 스냅샷·세대 교체(G4) | 분산 캐시(운영 서버 추가) |
 | JSON·XML 전문 | 공통(0) | `tools.jackson.core:jackson-databind`(Jackson 3), JDK StAX | Boot BOM | streaming, `JsonPointer`, 외부 엔티티 비활성 | 값 추출·삽입 규칙(G5) | Gson(같은 목적) |
-| 조건식·정규식 | 공통(1) | `dev.cel:cel`, `com.google.re2j:re2j` | 0.x / 1.x 계열 고정 | 컴파일 캐시, 비용 상한, 선형 시간 정규식 | 명령코드별 검증 맵(U67) | 스크립트 엔진·`java.util.regex` 사용자 입력 |
+| 조건식·정규식 | 공통(1) | `dev.cel:cel`, `com.google.re2j:re2j` | 0.16.0 / 1.9 고정 | 컴파일 캐시, 비용 상한, 선형 시간 정규식 | 명령코드별 검증 맵(U67) | 스크립트 엔진·`java.util.regex` 사용자 입력 |
 | 거래 ID·문맥 | 공통(0) | JDK `AtomicLong`, `io.micrometer:context-propagation`, `org.slf4j:slf4j-api` MDC | JDK / Boot BOM | `TaskDecorator`, `ContextSnapshot` | 생성기 수십 줄(형식 고정, U70) | UUIDv7·Snowflake 라이브러리 |
 | 파일 로그 | 공통(0) | `ch.qos.logback:logback-classic` | 1.6.10 (core 동일) | `SiftingAppender`, `AsyncAppender(neverBlock)`, `SizeAndTimeBasedRollingPolicy`, `LoggingSystem.setLogLevel` | 수준 자동 복귀 타이머·민감 값 마스킹 인코더 | Log4j2(백엔드 이중화) |
 | 지표 | 공통(0) | `io.micrometer:micrometer-core`, `org.hdrhistogram:HdrHistogram` | Boot BOM | `MeterRegistry`, 백분위 | 상태 보고·명령 ACK(U57) | 자체 지표 저장 |
@@ -590,7 +590,7 @@ DB가 멈추면 보안 권위 확인이 필요 없는 HTTP·TCP 요청 거래는
 
 ### G5 전문 처리·정책 (A12)
 
-- **기술:** Jackson 3 streaming·`JsonPointer`, JDK StAX(외부 엔티티 끔), CEL Java, RE2/J 1.9. 구분자 전문은 승인된 Commons CSV 1.14.1을 사용한다. 구분자·제한 패턴은 추적 본문 상한 내에서만 해석한다.
+- **기술:** Jackson 3 streaming·`JsonPointer`, JDK StAX(외부 엔티티 끔), CEL Java 0.16.0, RE2/J 1.9. 구분자 전문은 승인된 Commons CSV 1.14.1을 사용한다. 구분자·제한 패턴은 추적 본문 상한 내에서만 해석한다.
 - **자체 개발:** 값 추출·값 설정 규칙, 응답 규칙, 고정·가변 길이 전문 해석(MS949 등 원본 인코딩 보존).
 - **금지:** 자체 JSON·XML 파서, 스크립트 엔진, 본문 전체의 UTF-8 변환.
 - **검증:** P03.

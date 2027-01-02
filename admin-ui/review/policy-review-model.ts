@@ -1,4 +1,6 @@
 /** Stage A only: non-secret example data for the five policy editors. No CEL/HTTP/runtime implementation. */
+import {codeName} from '../src/shared/codes/built-in-codes';
+
 export type PolicyRoute =
   'value-extraction' | 'value-validation' | 'value-assignment' | 'response-mapping' | 'traffic-control';
 export const policyRoutes: PolicyRoute[] = [
@@ -103,7 +105,7 @@ export function newPolicy(
     kind === 'value-extraction'
       ? {type: '문자열', maxLength: '80', required: '선택', sensitivity: '일반', purpose: '검증', override: '상속'}
       : kind === 'value-validation'
-        ? {cost: '1000', commandItem: '', sampleProtocol: 'HTTP'}
+        ? {cost: codeName('VALIDATION_POLICY','DEFAULT_COST'), commandItem: '', sampleProtocol: 'HTTP'}
         : kind === 'value-assignment'
           ? {base: '안전 기본 전달', transfer: '일반 HTTP'}
           : kind === 'response-mapping'
@@ -528,7 +530,7 @@ export function regexIssue(p: string): string | null {
 function validationIssues(d: PolicyDraft): string[] {
   const e: string[] = [],
     f = d.fields;
-  if (!pos(f.cost) || Number(f.cost) > 100000) e.push('비용 한도: 1~100,000 정수(승인 상한은 서버 검증).');
+  if (!pos(f.cost) || Number(f.cost) > 10_000) e.push('비용 한도는 1~10,000 사이 정수로 입력하세요.');
   if (!['HTTP', 'HTTPS', 'TCP', 'Kafka', 'RabbitMQ'].includes(f.sampleProtocol || 'HTTP')) e.push('샘플 프로토콜 확인.');
   const seen = new Set<string>();
   d.rules.forEach((r, i) => {
@@ -764,17 +766,17 @@ function isDate(v: string, withTime: boolean): boolean {
   return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] && +(m[4] || 0) < 24 && +(m[5] || 0) < 60 && +(m[6] || 0) < 60;
 }
 /** 규칙 하나의 시안 판정(구조화된 규칙 직접 평가 — CEL 실행 아님). */
-export function judgeRule(r: Fields, values: Record<string, string | undefined>, charsets: Record<string, string>): {pass: boolean; reason: string} {
+export function judgeRule(r: Fields, values: Record<string, string | undefined>, charsets: Record<string, string>): {pass: boolean|null; reason: string} {
   const v = values[r.item],
     empty = v === undefined || v === '';
-  if (r.condition === 'CEL 직접 작성 (고급)') return {pass: true, reason: '고급 CEL은 서버 시험에서 판정'};
   if (r.condition === '필수') return empty ? {pass: false, reason: '값 없음'} : {pass: true, reason: '값 있음'};
+  if (empty) return {pass: true, reason: '값 없음 → 건너뜀(필수 규칙이 판정)'};
+  if (r.condition === 'CEL 직접 작성 (고급)') return {pass: null, reason: '고급 CEL은 서버에서 시험하세요.'};
   if (r.condition === '복합') {
     const t = parseTerms(r.terms).map(x => termHolds(x, values));
     const ok = r.logic.startsWith('하나') ? t.some(Boolean) : t.every(Boolean);
     return {pass: ok, reason: `조건 ${t.map(x => (x ? '참' : '거짓')).join(' · ')}`};
   }
-  if (empty) return {pass: true, reason: '값 없음 → 건너뜀(필수 규칙이 판정)'};
   const val = v as string;
   const len = r.unit === '문자' ? [...val].length : byteLength(val, charsets[r.item]);
   const u = r.unit === '문자' ? '문자' : `byte(${charsets[r.item] || 'UTF-8'})`;
@@ -833,17 +835,23 @@ export function sampleValidation(d: PolicyDraft, items: Readonly<Record<string, 
   const cmd = d.fields.commandItem ? values[d.fields.commandItem] : undefined;
   const out = ['추출 결과(거래당 1회, 검증·설정이 같은 결과 사용)', ...lines, d.fields.commandItem ? `명령코드 ${d.fields.commandItem} = ${cmd ?? '(없음)'}` : '명령코드 구분 없음', ''];
   let first: Fields | undefined;
+  let pending=false;
   d.rules.forEach((r, i) => {
+    if (pending||first) return void out.push(`규칙 ${i+1} · ${r.item} · 미실행`);
     const cmds = commandList(r.commands || '');
     if (cmds.length && (!cmd || !cmds.includes(cmd))) return void out.push(`규칙 ${i + 1} · ${r.item} · 해당 없음(명령코드 ${cmds.join(',')})`);
     if (r.whenItem && !termHolds({item: r.whenItem, op: r.whenOp, value: r.whenValue}, values))
       return void out.push(`규칙 ${i + 1} · ${r.item} · 해당 없음(적용 조건 불일치)`);
     const j = judgeRule(r, values, charsets);
+    if (j.pass===null) {
+      pending=true;
+      return void out.push(`규칙 ${i+1} · ${r.item} · ${j.reason}`);
+    }
     out.push(`규칙 ${i + 1} · ${r.item} · ${r.condition} · ${j.pass ? '통과' : '실패'} · ${j.reason}`);
     if (!j.pass && !first) first = r;
   });
   const proto = d.fields.sampleProtocol || 'HTTP';
-  out.push('', first ? `판정: 실패 · ${first.errorCode} ${first.message}\n처리(${proto}): ${failureAction[proto] || failureAction.HTTP}` : '판정: 통과 · TGT로 송신');
+  out.push('', pending?'판정 보류 · 서버 시험 필요':first ? `판정: 실패 · ${first.errorCode} ${first.message}\n처리(${proto}): ${failureAction[proto] || failureAction.HTTP}` : '판정: 통과 · 실제 송신 없음');
   out.push('시안 판정입니다. 실제 CEL 컴파일·비용·판정은 서버 시험에서 확인합니다.');
   return out.join('\n');
 }

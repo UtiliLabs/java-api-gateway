@@ -71,6 +71,11 @@ export function unappliedNodes(r: Row, history:readonly Row[]) {
   }));
   return deploymentExamples([r])[0].results.filter(n=>n.state!=='APPLIED' && !delegated.has(n.id)).map(n=>n.id);
 }
+/** 같은 버전의 부분 재시도 성공만으로 미처리 서버까지 정상으로 간주하지 않는다. */
+export function incompleteRelease(row:Row,history:readonly Row[]) {
+  return history.some(r=>r[1]===row[1] && ['부분 적용','적용 실패','상태 미확인'].includes(r[5])
+    && unappliedNodes(r,history).length>0);
+}
 /** 목록 행 상태로 인스턴스 결과를 만든다: 부분 적용·미확인은 JAG-02만, 적용 실패는 둘 다, 예약은 둘 다 대기. */
 function nodeState(r: Row, node: number): {state: DeploymentState; reason?: string} {
   const v = Number(r[1]);

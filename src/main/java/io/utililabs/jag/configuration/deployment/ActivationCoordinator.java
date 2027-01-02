@@ -105,7 +105,7 @@ public final class ActivationCoordinator {
 
     /** 편집과 동기화가 분리된 그룹은 저장 근거만 봉인한다. 배포 작업이나 운영 세대는 만들지 않는다. */
     public UUID defer(String environment,UUID owner,DeploymentPlan plan,List<ConfigurationItem<?>> impacted) {
-        if (plan.cause()!=DeploymentPlan.Cause.SAVE || plan.changes().stream().anyMatch(c->c.version()==null))
+        if (plan.cause()!=DeploymentPlan.Cause.SAVE || plan.changes().stream().anyMatch(c->c.version()==null && c.retiredVersion()==null))
             throw io.utililabs.jag.shared.SafeFailure.forbidden();
         ledger.requireAvailable(environment,plan);
         return new SystemApprovalStore(db).record(environment,owner,null,plan,impacted);
@@ -215,7 +215,7 @@ public final class ActivationCoordinator {
     private boolean confirm(Job job, List<Result> results) {
         var states = results.stream().map(value -> value.state()).collect(Collectors.toSet());
         if (states.equals(Set.of(NodeResult.SUCCESS))) {
-            if (job.plan().cause()==DeploymentPlan.Cause.RETRY && ledger.allConfirmed(job))
+            if (job.plan().cause()==DeploymentPlan.Cause.RETRY && DeploymentConfirmation.settled(db,job.id()))
                 releases.state(job.plan().release(),ReleaseState.ACTIVE);
             ledger.finish(job.id(), JobState.SUCCESS, null);
             return true;

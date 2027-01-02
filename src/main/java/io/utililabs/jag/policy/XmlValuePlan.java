@@ -15,7 +15,7 @@ final class XmlValuePlan {
 
     private static final class Node {
         private final Map<QName,Node> children=new HashMap<>();
-        private Selector target;
+        private final Set<Selector> targets=new LinkedHashSet<>();
     }
 
     static void check(Selector selector) {
@@ -39,7 +39,7 @@ final class XmlValuePlan {
         var node=root;
         for (var name:selector.location().substring(1).split("/"))
             node=node.children.computeIfAbsent(new QName(selector.namespace(),name),_->new Node());
-        node.target=selector;
+        node.targets.add(selector);
     }
 
     Map<Selector,String> read(byte[] body) {
@@ -55,7 +55,7 @@ final class XmlValuePlan {
             finally { reader.close(); }
         } catch (XMLStreamException invalid) {
             // 후반부가 손상된 경우 앞에서 발견한 값도 남기지 않는다.
-            return Map.of();
+            throw new IllegalArgumentException("XML 본문을 해석할 수 없습니다.");
         }
     }
 
@@ -67,24 +67,27 @@ final class XmlValuePlan {
         StringBuilder text=null;
         while (reader.hasNext()) {
             switch (reader.next()) {
-                case XMLStreamConstants.DTD,XMLStreamConstants.ENTITY_REFERENCE -> { return Map.of(); }
+                case XMLStreamConstants.DTD,XMLStreamConstants.ENTITY_REFERENCE -> throw new IllegalArgumentException("허용되지 않은 XML 문서입니다.");
                 case XMLStreamConstants.START_ELEMENT -> {
-                    if (depth==DEPTH) return Map.of();
+                    if (depth==DEPTH) throw new IllegalArgumentException("XML 깊이를 확인하세요.");
                     var parent=stack[depth];
                     var current=parent==null?null:parent.children.get(reader.getName());
                     stack[++depth]=current;
                     // 자식이 있으면 부모는 단일값이 아니다. 중복은 첫 값까지 무효화한다.
                     text=null;
-                    if (current!=null && current.target!=null) {
-                        if (!values.containsKey(current.target)) text=new StringBuilder();
-                        values.put(current.target,null);
+                    if (current!=null && !current.targets.isEmpty()) {
+                        if (!values.containsKey(current.targets.iterator().next())) text=new StringBuilder();
+                        for (var target:current.targets) values.put(target,null);
                     }
                 }
                 case XMLStreamConstants.CHARACTERS,XMLStreamConstants.CDATA,XMLStreamConstants.SPACE -> {
                     if (text!=null) text.append(reader.getText());
                 }
                 case XMLStreamConstants.END_ELEMENT -> {
-                    if (text!=null) values.put(stack[depth].target,text.toString());
+                    if (text!=null) {
+                        String result=text.toString();
+                        for (var target:stack[depth].targets) values.put(target,result);
+                    }
                     text=null;
                     depth--;
                 }

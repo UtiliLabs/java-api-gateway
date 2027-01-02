@@ -30,6 +30,11 @@ final class RequestValueReader {
     // 같은 요청에서 여러 항목이 문자 기준으로 읽어도 허용된 문자셋별로 한 번만 디코딩한다.
     private Map<Charset,String> decoded;
     private Map<Selector,String> xml;
+    private XmlValuePlan combinedXml;
+    private boolean xmlInvalid;
+
+    /** 추적과 검증의 경로를 합친 계획은 읽기 전에만 연결한다. */
+    void useXml(XmlValuePlan plan) { combinedXml=plan; }
     private Map<TextValueReader.Dialect,List<String>> records;
     private JsonNode json;
     private boolean parsed;
@@ -71,7 +76,7 @@ final class RequestValueReader {
         this.client=client;
         this.claims=claims;
         this.headers=headers;
-        this.body=body;
+        this.body=body==null || body.length==0?null:body;
     }
 
     /** 시안에서 쓰는 단순 점 경로와 JSON Pointer를 같은 경로로 비교한다. 임의 식·와일드카드는 실행하지 않는다. */
@@ -184,7 +189,14 @@ final class RequestValueReader {
     interface Reader { String read(RequestValueReader input); }
 
     private String xml(XmlValuePlan plan,Selector selector) {
-        if (xml==null) xml=plan.read(body);
+        if (xmlInvalid) return fail(Issue.INVALID);
+        if (xml==null) {
+            try { xml=(combinedXml==null?plan:combinedXml).read(body); }
+            catch (IllegalArgumentException invalid) {
+                xmlInvalid=true;
+                return fail(Issue.INVALID);
+            }
+        }
         if (xml.containsKey(selector) && xml.get(selector)==null) return fail(Issue.SHAPE);
         return xml.get(selector);
     }

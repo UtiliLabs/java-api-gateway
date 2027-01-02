@@ -98,9 +98,11 @@ public final class DefaultExchangeEngine {
         try {
             uri = destination.apply(endpoint.base());
             if (input != null) context.request = new BoundedBodyStream(input, arrival.length(), plan.requestLimit(), context.deadline);
-            TraceBody.capture(context,headers,arrival.length(),budget);
+            String error=TraceBody.capture(context,headers,arrival.length(),budget);
+            if (error!=null) return reject(context,400,error);
         } catch (BodyFailure failure) {
             return switch (failure.reason()) {
+                case CAPACITY -> reject(context,503,"REQUEST_CAPACITY");
                 case TOO_LARGE -> reject(context,413,"REQUEST_TOO_LARGE");
                 case TIMEOUT,CANCELLED -> reject(context,408,"REQUEST_TIMEOUT");
                 default -> reject(context,400,"REQUEST_BODY");
@@ -153,6 +155,26 @@ public final class DefaultExchangeEngine {
         context.outcome = context.status >= 400 ? State.FAILED : State.SUCCESS;
         var headers = target.headers();
         context.response = new BoundedBodyStream(target.body(), target.length(), context.plan.trade().responseBytes(), context.deadline);
+        var check=context.plan.responseCheck();
+        if (check!=null) {
+            // 응답 검증 실패는 송신이 끝난 거래다. 대상 상태는 유지하고 재송신하지 않는다.
+            if (check.inputs().needsBody()) {
+                if (TraceBody.encoded(headers)) return failure(context,502,State.FAILED,"VALIDATION_ENCODING");
+                context.checkedResponse=TraceBody.read(context.response,target.length(),budget,true);
+                context.consumed=true;
+            }
+            var identity=context.identity();
+            var data=context.checkedResponse==null?null:context.checkedResponse.bytes();
+            String error=check.failure(headers,data,identity==null?null:identity.clientCode(),
+                    identity==null?Map.of():identity.claims());
+            if (error!=null) return failure(context,502,State.FAILED,error);
+            if (data!=null) {
+                context.written=data.length;
+                context.releaseTransport();
+                if (!settle(context,false)) return StepResult.reject(503);
+                return new StepResult(context.status,headers,context.checkedResponse::writeTo);
+            }
+        }
         if (context.plan.streamingResponse()) {
             context.download = true;
             return new StepResult(context.status, headers, output -> {
@@ -217,6 +239,7 @@ public final class DefaultExchangeEngine {
                 // 먼저 확정한 업무 결과와 실제 flush를 분리한다. 이미 보낸 응답을 실패로 다시 쓰지 않는다.
                 var result = context.settled;
                 if (context.collected != null) context.collected.close();
+                if (context.checkedResponse!=null) context.checkedResponse.close();
                 var completion = new DispatchLedger.Result(result.state(), result.targetStatus(), result.status(),
                         result.error(), result.completedAt(), Instant.now(), context.elapsed(),
                         result.requestBytes(), result.responseBytes());

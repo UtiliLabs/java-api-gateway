@@ -116,6 +116,19 @@ public final class ConfigurationAuthority {
      * @param reason 사유를 받는 작업이면 요청자가 적은 사유, 아니면 null
      */
     public Receipt apply(ManagementActor actor, String reason, List<? extends ConfigurationChange<?>> changes) {
+        return apply(actor,reason,changes,false);
+    }
+
+    /** 이미 사용 중지가 승인·적용된 설정 한 건의 폐기만 받는다. 신규·수정 문서는 이 경로를 쓸 수 없다. */
+    public Receipt retireApplied(ManagementActor actor,String reason,ConfigurationItem<?> item) {
+        if (item.document().enabled() || reason==null || reason.isBlank() || reason.length()>500
+                || reason.codePoints().anyMatch(Character::isISOControl)) throw SafeFailure.conflict();
+        actor.requireObject(item.type().menu()+":view",item.id());
+        actor.requireObject(item.type().menu()+":delete",item.id());
+        return apply(actor,reason,List.of(ConfigurationChange.retire(item.type(),item.code(),item.revision())),true);
+    }
+
+    private Receipt apply(ManagementActor actor,String reason,List<? extends ConfigurationChange<?>> changes,boolean retirement) {
         String environment = actor.environment();
         // 엑셀과 이관에서 같은 대상을 두 번 변경하면 마지막 행이 앞선 행을 덮어쓸 수 있다.
         record Key(ConfigurationKind kind, String code) {}
@@ -133,7 +146,7 @@ public final class ConfigurationAuthority {
         var planned = new ArrayList<DeploymentPlan.Change>();
         var saved = new ArrayList<Saved>();
         for (var change : checked) {
-            if (change.type().approval()) {
+            if (change.type().approval() && (!retirement || change.document()!=null)) {
                 throw new IllegalArgumentException("승인 대상 설정은 바로 적용할 수 없습니다: " + change.type().kind());
             }
             saved.add(change.document() == null ? retire(actor, change, items, planned) : store(actor, change, items, planned));
@@ -199,6 +212,11 @@ public final class ConfigurationAuthority {
                          List<DeploymentPlan.Change> planned) {
         var head = head(actor, change);
         var current = items.get(head.object());
+        actor.requireObject(change.type().menu()+":view",head.object());
+        actor.requireObject(change.type().menu()+":delete",head.object());
+        if (current!=null && (!head.version().equals(current.version()) || !current.version().equals(head.active())))
+            throw SafeFailure.conflict();
+        if (current==null && change.type().approval()) throw SafeFailure.conflict();
         if (current == null) {
             revisions.move(head.version(), List.<VersionState>of(VersionState.values()), VersionState.WITHDRAWN, actor.userId());
             revisions.discard(head.object(), actor.userId());
@@ -216,7 +234,7 @@ public final class ConfigurationAuthority {
         }
         items.remove(head.object());
         planned.add(new DeploymentPlan.Change(head.object(), null, change.type().kind(), change.code(),
-                current.document().name(), change.type().menu(), change.type().gateway()));
+                current.document().name(), change.type().menu(), change.type().gateway(),current.version()));
         return new Saved(change.code(), head.revision(), true);
     }
 

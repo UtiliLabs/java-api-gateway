@@ -102,7 +102,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
     /** 적용 성공일 때만 확인 시각과 실제 적용 버전을 표시한다. */
     public record Node(String id,UUID boot,String state,OffsetDateTime observed,Long durationMs,String reason,boolean canViewInstance) {}
     /** 현재 운영 세대는 페이지나 검색 결과에서 추론하지 않는다. */
-    public record Detail(Row row,long current,Long rollbackTo,UUID retryOf,boolean retryable,boolean retryAllowed,List<Node> nodes,String mode,boolean resync) {}
+    public record Detail(Row row,long current,Long rollbackTo,UUID retryOf,boolean retryable,boolean retryAllowed,boolean restorable,List<Node> nodes,String mode,boolean resync) {}
 
     /** 이력 상세는 방금 선택한 작업만 다시 읽는다. */
     public Detail detail(UUID id) {
@@ -118,6 +118,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
                                 at,at==null?null:java.time.Duration.between(start,at).toMillis(),r.getString("reason"),
                                 visible.allows(r.getObject("node_id",UUID.class)));
                     }).list();
+            boolean restorable=actor.can("deployment-history:sync") && DeploymentConfirmation.restorable(db,actor.environment(),id).isPresent();
             return db.sql("""
                     SELECT a.generation,CASE WHEN j.payload->>'cause'='ROLLBACK' THEN CAST(p.payload->>'from' AS bigint)+1 END,
                            CASE WHEN j.payload->>'cause'='RETRY' THEN p.job_id END,
@@ -135,7 +136,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
                                 && DeploymentRetry.permitted(actor,List.of(tools.jackson.databind.json.JsonMapper.shared()
                                         .readValue(r.getString(7),DeploymentPlan.Change[].class)));
                         return new Detail(item,r.getLong(1),r.getObject(2,Long.class),r.getObject(3,UUID.class),
-                                r.getBoolean(4) && allowed,allowed,nodes,r.getString(5),r.getBoolean(6));
+                                r.getBoolean(4) && allowed,allowed,restorable,nodes,r.getString(5),r.getBoolean(6));
                     }).single();
         });
     }

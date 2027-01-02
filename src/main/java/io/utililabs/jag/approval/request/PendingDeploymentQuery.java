@@ -47,8 +47,12 @@ public final class PendingDeploymentQuery {
                    AND rights.view_all <> (rights.view_ids @> to_jsonb(o.object_id))
                  WHERE ((h.version_id=CAST(x->>'version' AS uuid) AND h.state='APPROVED'
                          AND h.version_id IS DISTINCT FROM o.current_version_id)
-                      OR (x->>'version' IS NULL AND j.state='FAILED' AND h.version_id=o.current_version_id
-                         AND COALESCE(o.updated_at,o.created_at)<=j.completed_at))
+                      OR (x->>'version' IS NULL AND h.version_id=o.current_version_id
+                         AND h.document->>'enabled'='false' AND h.state='APPROVED'
+                         AND ((x->>'retiredVersion'=h.version_id::text
+                              AND COALESCE(o.updated_at,o.created_at)<=COALESCE(j.completed_at,a.decided_at))
+                           OR (x->>'retiredVersion' IS NULL AND j.state='FAILED'
+                               AND COALESCE(o.updated_at,o.created_at)<=j.completed_at))))
                          AND (j.job_id IS NULL OR NOT EXISTS (SELECT 1 FROM operation_job newer
                             WHERE newer.scope=a.environment AND newer.kind='SYNC' AND newer.created_at>j.created_at
                               AND newer.payload->>'cause'='SAVE'

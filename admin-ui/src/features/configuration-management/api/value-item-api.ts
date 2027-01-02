@@ -37,7 +37,7 @@ export function valueItemApi(http:AdminHttp):ValueItemPort {
 }
 
 /** 편집과 시험을 분리하고 설정의 저장 증거·요청 ID 처리는 같은 경로를 사용한다. */
-function commands(http:AdminHttp,endpoint:string):Pick<GidPort,'check'|'save'|'result'> & Pick<ValueItemPort,'check'|'save'|'result'> {
+export function commands(http:AdminHttp,endpoint:string):Pick<GidPort,'check'|'save'|'result'> & Pick<ValueItemPort,'check'|'save'|'result'> & Pick<import('../../../shared/api/contracts/validation').ValidationPort,'check'|'save'|'result'> {
   return {
     async check(input) {
       const result=await http.send<ValueEvidence>('POST',endpoint+'/validate',input,{recorded:false});

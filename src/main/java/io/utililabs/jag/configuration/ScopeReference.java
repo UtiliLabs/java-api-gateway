@@ -2,7 +2,6 @@ package io.utililabs.jag.configuration;
 
 import io.utililabs.jag.shared.ManagementActor;
 import java.util.UUID;
-import io.utililabs.jag.shared.SafeFailure;
 import java.util.stream.Stream;
 
 /** 서로 다른 발급 서버의 동명 Scope를 구분하는 설정 참조다. 이 참조 자체는 호출 권한이 아니다. */
@@ -29,17 +28,6 @@ public record ScopeReference(UUID serverId,String server,String scope) {
     /** 신청·승인에 고정할 참조를 만든다. */
     public ConfigurationLink link() {
         return ConfigurationLink.to("SCOPE",ConfigurationKind.SCOPE,key(serverId,scope));
-    }
-
-    /** 초안에서 기존 연결을 제거할 때도 원래 Scope와 인증 서버를 볼 수 있어야 한다. */
-    static void requireAccess(ManagementActor actor, ConfigurationSnapshot base, ConfigurationDocument document) {
-        for (var link:document.links()) {
-            if (link.kind()!=ConfigurationKind.SCOPE) continue;
-            var target=base.find(link.kind(),link.code()).orElseThrow(SafeFailure::missing);
-            actor.requireObject(target.type().menu()+":view",target.id());
-            if (!(target.document() instanceof Definition definition)) throw SafeFailure.conflict();
-            actor.requireObject("auth-policies:view",definition.reference().serverId());
-        }
     }
 
     /** 같은 운영 세대에서 조회할 수 있는 활성 정의와 발급 서버의 교집합만 제공한다. */

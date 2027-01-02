@@ -1872,6 +1872,10 @@ export class DesignWorkspace extends React.Component<Props, State> {
     const now = i?.policy || (i && row ? samplePolicy(kind, row) : undefined);
     const source = copy ? now || i?.candidate?.policy : i?.candidate?.policy || now;
     const draft = newPolicy(kind, copy ? '' : i?.id || '', copy ? `${i?.name || ''} (복사)` : source?.name || i?.name || '', source?.direction || '요청', source);
+    if (kind==='value-validation' && !source) {
+      const value=this.context.VALIDATION_POLICY?.find(entry=>entry.code==='DEFAULT_COST');
+      if (value) draft.fields.cost=value.name;
+    }
     draft.example = false;
     draft.enabled = copy || !i ? true : i.candidate ? i.candidate.target : i.enabled;
     draft.reason = copy ? '' : i?.candidate?.changeReason || '';

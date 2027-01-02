@@ -64,7 +64,7 @@ final class ApprovalRecheck {
         if (rows.stream().noneMatch(row -> row.system())) return;
         var menus = ActionApproval.menus(db);
         var selected = rows.stream().filter(row -> row.system())
-                .filter(row -> row.entries().stream().anyMatch(e -> e.version()!=null && menus.contains(e.menu())))
+                .filter(row -> row.entries().stream().anyMatch(e -> e.version()==null || menus.contains(e.menu())))
                 .collect(java.util.stream.Collectors.toMap(row -> row.id(),row -> row));
         if (selected.isEmpty()) return;
 
@@ -83,12 +83,13 @@ final class ApprovalRecheck {
             if (row == null) throw SafeFailure.conflict();
             var scopes = cache.computeIfAbsent(user,id -> active(id) ? access.objectScopes(id) : Map.of());
             for (var entry : row.entries()) {
-                if (entry.version()==null || !menus.contains(entry.menu())) continue;
-                var key = entry.menu()+":edit";
+                boolean retirement=entry.version()==null;
+                if (!retirement && !menus.contains(entry.menu())) continue;
+                var key = entry.menu()+(retirement?":delete":":edit");
                 var id = entry.object();
                 if (!scopes.getOrDefault(entry.menu()+":view",NONE).allows(id)
                         || !scopes.getOrDefault(key,NONE).allows(id)
-                        || ActionApproval.resolve(db,environment,user,key,id,false).required()) {
+                        || !retirement && ActionApproval.resolve(db,environment,user,key,id,false).required()) {
                     throw SafeFailure.conflict("CONFIG.APPROVAL_CHANGED",
                             "저장자의 권한이나 결재 정책이 바뀌었습니다. 해당 적용 대기를 취소하고 현재 정책으로 다시 저장하세요.");
                 }

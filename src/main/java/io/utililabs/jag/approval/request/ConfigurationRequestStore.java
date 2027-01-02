@@ -39,6 +39,12 @@ final class ConfigurationRequestStore {
                             OR v.document->>'serverId' IS DISTINCT FROM source.document#>>'{requiredScope,serverId}'
                             OR v.document->>'server' IS DISTINCT FROM source.document#>>'{requiredScope,server}'
                             OR v.document->>'scope' IS DISTINCT FROM source.document#>>'{requiredScope,scope}'
+                        WHEN edge.relation_kind='VALIDATE' AND o.object_type='CEL' THEN
+                            edge.slot NOT IN ('REQUEST','RESPONSE')
+                            OR v.document->>'direction' IS DISTINCT FROM edge.slot
+                            OR o.object_code IS DISTINCT FROM CASE edge.slot
+                                WHEN 'REQUEST' THEN source.document->>'requestValidation'
+                                WHEN 'RESPONSE' THEN source.document->>'responseValidation' END
                         WHEN edge.relation_kind IN ('SRC','TGT') AND o.object_type='ADAPTER' THEN
                             NOT EXISTS (SELECT 1 FROM jsonb_array_elements(v.document->'channels') c
                             WHERE c->>'enabled'='true' AND c->>'key'=edge.detail_key
@@ -46,7 +52,7 @@ final class ConfigurationRequestStore {
                         ELSE true END
                     ))
                 """).param("version", candidate.version()).param("env", actor.environment()).query(Boolean.class).single();
-        if (invalid) throw SafeFailure.invalid("document", "수신·송신 통신 설정과 인증 서버·Scope의 사용 상태를 확인하세요.");
+        if (invalid) throw SafeFailure.invalid("document", "수신·송신 통신 설정, 인증 서버·Scope와 요청·응답 검증 규칙의 적용 상태를 확인하세요.");
     }
 
     Request submit(ManagementActor actor, Candidate candidate, String reason) {
