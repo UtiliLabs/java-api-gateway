@@ -4,6 +4,7 @@ import io.utililabs.jag.audit.*;
 import io.utililabs.jag.configuration.ActiveConfiguration;
 import io.utililabs.jag.configuration.CodeBook;
 import io.utililabs.jag.shared.*;
+import io.utililabs.jag.shared.excel.DownloadAccess;
 import io.utililabs.jag.shared.excel.ExcelTable;
 import io.utililabs.jag.shared.excel.ListReport;
 import java.time.Instant;
@@ -29,7 +30,7 @@ public final class ListReportService {
     public record Request(List<String> columns,String reason) {}
     /** 실제 내려받는 자료의 행 수다. 머리글과 안내는 포함하지 않는다. */
     public record File(byte[] bytes,int count) {}
-    private record Result(UUID session, Map<String,ObjectAccess> scopes, File file, String reason) {}
+    private record Result(DownloadAccess access, File file, String reason) {}
 
     /** 공통 가드의 사용자별·서버별 동시 한도 내에서만 파일을 생성한다. */
     public File download(String reportId, Map<String,List<String>> query, Request request) {
@@ -42,10 +43,10 @@ public final class ListReportService {
                     || source.reasonRequired() && reason.isEmpty())
                 throw SafeFailure.invalid("reason","내려받기 사유를 제어 문자 없이 1~500자로 입력하세요.");
             var file = create(source,actor,query,request.columns());
-            return new Result(actor.sessionId(),actor.scopes(),file,reason.isEmpty()?null:reason);
+            return new Result(new DownloadAccess(actor),file,reason.isEmpty()?null:reason);
         });
         return guard.changeObject(menu+":export",actor -> {
-            if (!actor.sessionId().equals(report.session) || !actor.scopes().equals(report.scopes)) throw SafeFailure.forbidden();
+            report.access().verify(actor);
             source.authorize(actor);
             audit.record(actor,AuditEntry.of(AuditAction.EXPORT,menu,null,reportId).reason(report.reason)
                     .summary("검색 결과 "+report.file.count()+"건 내려받기"));

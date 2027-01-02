@@ -1,6 +1,8 @@
 package io.utililabs.jag.admin.rbac;
 
 import io.utililabs.jag.configuration.PostgresInstallation;
+import io.utililabs.jag.configuration.ActionApproval;
+import io.utililabs.jag.configuration.ApprovalScopeRules;
 import io.utililabs.jag.shared.ManagementActor;
 import io.utililabs.jag.shared.SafeFailure;
 import java.sql.SQLException;
@@ -21,6 +23,12 @@ class GroupApprovalPoliciesTest {
             var user=db.sql("SELECT user_id FROM admin_user WHERE login_id='admin'").query(UUID.class).single();
             var actor=new ManagementActor(user,"admin",UUID.randomUUID(),"TEST",
                     Set.of("apis:edit","apis:approve"),"policy");
+            // 무제한 대상 신규 등록과 기존 객체에서 단건·묶음 판정이 일치해야 한다.
+            var rules=new ApprovalScopeRules(db,actor);
+            var object=UUID.randomUUID();
+            assertEquals(ActionApproval.resolve(db,actor,"apis:edit",null),rules.resolve("apis:edit",null));
+            assertEquals(ActionApproval.resolve(db,actor,"apis:edit",object),rules.resolve("apis:edit",object));
+            assertEquals(new ActionApproval(true,false),rules.resolve("apis:status",object));
             var policies=new GroupApprovalPolicies(db);
             assertThrows(SafeFailure.class,()->policies.change(actor,role,"ADMIN",rule(false)));
             var saved=policies.change(actor,role,"ADMIN",rule(true));

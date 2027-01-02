@@ -2,6 +2,7 @@ package io.utililabs.jag.configuration.revision;
 
 import io.utililabs.jag.shared.JdbcRows;
 import io.utililabs.jag.configuration.ConfigurationRows;
+import io.utililabs.jag.configuration.ConfigurationHead;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -82,6 +83,24 @@ public final class ReleaseReader {
                  WHERE o.environment = :env AND o.object_type = :kind AND o.object_code = :code AND o.state <> 'RETIRED'
                 """).param("env", environment).param("kind", type.kind().name()).param("code", code)
                 .<ConfigurationItem<T>>query((row, _) -> item(type, row)));
+    }
+
+    /** 부모가 가진 하위 설정의 최신 버전과 반려·회수 여부를 같은 조회 시점에 한 번에 읽는다. */
+    public <T extends ConfigurationDocument> List<ConfigurationHead<T>> heads(
+            String environment,ConfigurationType<T> type,Collection<String> codes) {
+        if (codes.isEmpty()) return List.of();
+        return db.sql("""
+                SELECT o.object_id,o.object_code,v.version_id,v.revision,v.schema_version,v.state,
+                       CAST(v.document AS text) AS document,v.secret_cipher,encode(v.digest,'hex') AS digest
+                  FROM config_object o JOIN LATERAL (
+                """ + ConfigurationRows.LATEST + """
+                  ) v ON true
+                 WHERE o.environment=:env AND o.object_type=:kind AND o.state<>'RETIRED' AND o.object_code IN (:codes)
+                """).param("env",environment).param("kind",type.kind().name()).param("codes",codes)
+                .<ConfigurationHead<T>>query((row,_)->{
+                    var state=VersionState.valueOf(row.getString("state"));
+                    return new ConfigurationHead<>(item(type,row),state==VersionState.REJECTED || state==VersionState.WITHDRAWN);
+                }).list();
     }
 
     /** 구성의 요약값이다. 구성을 만들 때 DB가 계산한 식과 같다. */

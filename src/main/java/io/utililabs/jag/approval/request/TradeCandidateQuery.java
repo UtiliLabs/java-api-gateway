@@ -49,7 +49,13 @@ public final class TradeCandidateQuery implements TradeWorkbookSource, ListRepor
             """;
     private static final String STAGE = """
             CASE WHEN v.version_id=live.version_id THEN 'NONE' WHEN v.state='SUBMITTED' THEN 'REQUESTED'
-                 WHEN v.state='APPROVED' THEN 'APPROVED' ELSE 'SAVED' END
+                 WHEN v.state='APPROVED' THEN 'APPROVED'
+                 WHEN v.state='REJECTED' THEN 'REJECTED'
+                 WHEN v.state='WITHDRAWN' OR (v.state='DRAFT' AND EXISTS (
+                    SELECT 1 FROM approval_request withdrawn
+                     WHERE withdrawn.target_version_id=v.version_id AND withdrawn.environment=o.environment
+                       AND withdrawn.kind='CONFIG' AND withdrawn.status='WITHDRAWN'
+                 )) THEN 'WITHDRAWN' ELSE 'SAVED' END
             """;
     private static final ListSchema SCHEMA = new ListSchema("code", "o.object_id",
             ListField.text("code","o.object_code"), ListField.text("name","v.document->>'name'"),

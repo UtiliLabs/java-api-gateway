@@ -29,7 +29,7 @@ import type {ExcelPort} from '../src/shared/api/excel-port';
 import {excelMode} from '../src/shared/config/excel-policy';
 import {configurationHidden,stateColumns,isConfigurationRoute} from '../src/features/configuration-management/model/configuration-list';
 import {virtualClientAllowed} from './virtual-response-model';
-import {projectConfiguration} from './configuration-projection';
+import {candidateStage, projectConfiguration} from './configuration-projection';
 import {DetailSections} from '../src/shared/ui/pages/DetailSections';
 import {DetailFields, StatusChip, type FieldValue} from '../src/shared/ui/pages/DetailFields';
 import {DetailTable} from '../src/shared/ui/pages/DetailTable';
@@ -239,7 +239,7 @@ function advanceCandidate(
   const own: Candidate['stage'] = !required ? (c.retire ? '폐기 시스템 승인' : '시스템 승인') : approved ? (c.retire ? '폐기 승인 완료' : '승인 완료') : '승인 대기';
   const other: Candidate['stage'] = !required ? '시스템 승인' : approved ? '승인 완료' : '승인 대기';
   const mark = approved ? {instant: true, approvedBy: user} : {};
-  const items: Record<string, Item> = {...s.items, [k]: {...i, candidate: {...c, stage: own, requestedBy: user, ...mark}}};
+  const items: Record<string, Item> = {...s.items, [k]: {...i, candidate: {...c, stage: own, withdrawn: false, rejectedBy: undefined, rejectReason: undefined, requestedBy: user, ...mark}}};
   for (const x of bundle) {
     const a = s.items[x];
     if (a) items[x] = {...a, candidate: {target: a.enabled, stage: other, reapprovalOf: i.id, changeReason: `${i.id} 변경 영향 재승인`, requestedBy: user, ...mark}};
@@ -480,7 +480,7 @@ const editNote = (i?: Item, copy = false, route = i?.route || '') => {
 };
 /** 진행 중인 변경의 단계 이름(사람이 읽는 말). 다음에 할 일을 바로 알 수 있게 단계 끝난 결과가 아니라 '지금 기다리는 것'으로 보인다. */
 const stageLabel = (c: NonNullable<Item['candidate']>) =>
-  c.stage === '저장' ? (c.rejectedBy ? '반려' : '승인 신청 전') : c.stage === '승인 대기' ? '승인 대기' : '적용 대기';
+  c.stage === '저장' ? (c.rejectedBy || c.withdrawn ? candidateStage(c) : '승인 신청 전') : c.stage === '승인 대기' ? '승인 대기' : '적용 대기';
 /** 변경 구분. */
 const changeKind = (i: Item) =>
   i.candidate?.reapprovalOf ? '재승인' : i.candidate?.retire ? '삭제' : !i.rev ? '신규 등록' : i.candidate?.target !== i.enabled ? (i.candidate?.target ? '사용 재개' : '사용 중지') : '수정';
@@ -862,7 +862,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
         }
         const bundle = this.bundleOf(current);
         this.setState(s => {
-          const items: Record<string, Item> = {...s.items, [key(current.route, current.id)]: {...current, candidate: {...expected, stage: '저장' as const}}};
+          const items: Record<string, Item> = {...s.items, [key(current.route, current.id)]: {...current, candidate: {...expected, stage: '저장' as const, withdrawn: true, rejectedBy: undefined, rejectReason: undefined}}};
           // 자동으로 만든 영향 거래 재승인 후보는 신청 취소와 함께 제거한다.
           for (const k of bundle) items[k] = {...s.items[k], candidate: undefined};
           return {items};
@@ -2580,7 +2580,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
           cur = items[k];
         if (cur?.candidate?.stage !== '승인 대기') continue;
         items = dropBundle(items, i.id);
-        items[k] = {...cur, candidate: {...cur.candidate, stage: '저장', rejectedBy: this.props.user, rejectReason: reason}};
+        items[k] = {...cur, candidate: {...cur.candidate, stage: '저장', withdrawn: false, rejectedBy: this.props.user, rejectReason: reason}};
       }
       return {items, approvalSel: [], rejectReason: ''};
     });

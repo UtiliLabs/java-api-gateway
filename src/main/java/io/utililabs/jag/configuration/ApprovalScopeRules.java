@@ -41,7 +41,8 @@ public final class ApprovalScopeRules {
     public ActionApproval resolve(String action,UUID object) {
         if (!actor.scope(action).allows(object)) return CLOSED;
         var policy = global.get(action);
-        var local = scoped.get(new Key(action,object.toString()));
+        // 신규 등록은 아직 객체가 없으므로 전체 권한 규칙만 적용한다.
+        var local = object==null ? null : scoped.get(new Key(action,object.toString()));
         if (local != null) policy = policy == null ? local : merge(policy,local);
         if (policy == null) return CLOSED;
         String approve = action.substring(0,action.indexOf(':')) + ":approve";

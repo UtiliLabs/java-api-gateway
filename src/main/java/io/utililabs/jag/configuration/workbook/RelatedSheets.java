@@ -51,11 +51,11 @@ final class RelatedSheets {
                 }
             }
         }
-        return render(template,edit,tabs,all,Math.min(maxBytes,limits.bytes()),keys.size());
+        return render(template,edit,tabs,all,maxBytes,limits,keys.size());
     }
 
     static CatalogExport.File render(WorkbookShape<?> template,boolean edit,List<ExcelTable.SheetData<?>> tabs,
-                                     Map<String,List<List<String>>> all,int bytes,int count) {
+                                     Map<String,List<List<String>>> all,int bytes,ExcelInput.Limits limits,int count) {
         for (var tab : template.tabs()) {
             var columns = fields(tab,edit);
             var lines = new ArrayList<List<String>>();
@@ -70,7 +70,7 @@ final class RelatedSheets {
             }
             tabs.add(new ExcelTable.SheetData<>(tab.name(),excelColumns,lines,2));
         }
-        return new CatalogExport.File(ExcelTable.workbook(tabs,bytes),count);
+        return new CatalogExport.File(ExcelTable.template(tabs,bytes,limits),count);
     }
 
     /** Excel은 유효 숫자 15자리까지만 보장한다. 더 긴 정수는 원문을 보존한다. */

@@ -287,6 +287,7 @@ public final class ConfigurationBatch {
         boolean canApprove = true;
         boolean needsDecision = false;
         var policies = ActionApproval.menus(db);
+        var rulesByScope=new ApprovalScopeRules(db,actor);
         var errors = new ArrayList<FieldFailure>();
         for (var input : inputs) {
             try {
@@ -294,7 +295,7 @@ public final class ConfigurationBatch {
                 if (rule==null || !seen.add(input.kind()+"/"+input.code().toUpperCase(Locale.ROOT))) {
                     throw SafeFailure.invalid("kind","지원하지 않는 설정이거나 같은 ID가 두 번 포함됐습니다.");
                 }
-                var result = check(actor,input,rule,base,items,changes,policies,origin);
+                var result = check(actor,input,rule,base,items,changes,policies,rulesByScope,origin);
                 if (result.check().changed()) {
                     needsDecision |= result.check().decisionRequired();
                     canApprove &= result.check().instantAllowed();
@@ -333,7 +334,7 @@ public final class ConfigurationBatch {
     }
 
     // 비교 화면에 포함되는 운영본과 최신 후보를 모두 검사한다. 조회할 수 없는 기존 참조는 삭제도 불가하다.
-    private static void checkPrevious(ManagementActor actor,ConfigurationSnapshot base,Input input,
+    private void checkPrevious(ManagementActor actor,ConfigurationSnapshot base,Input input,boolean form,
                                       ConfigurationItem<?> active,ConfigurationItem<?> latest) {
         if (latest==null) return;
         if (input.kind()!=ConfigurationKind.CLIENT && input.kind()!=ConfigurationKind.CEL
@@ -346,14 +347,27 @@ public final class ConfigurationBatch {
                 ReferenceAccess.requireAccess(actor,base,active.document());
             return;
         }
-        requireReferences(actor,base,input.kind(),latest.document(),input.workbook());
+        if (form && input.kind()==ConfigurationKind.ALERT_CHANNEL) {
+            // 반려된 첫 등록의 채널은 운영 구성에 없다. 소유 화면에서만 최신 참조의 권한과 종료 상태를 별도 확인한다.
+            var missing=new java.util.HashSet<String>();
+            for (var link:latest.document().links()) {
+                if (link.kind()!=input.kind()) throw SafeFailure.forbidden();
+                var target=base.find(link.kind(),link.code()).orElse(null);
+                if (target==null) missing.add(link.code());
+                else actor.requireObject(target.type().menu()+":view",target.id());
+            }
+            if (!missing.isEmpty() && authority.heads(actor,latest.type(),missing).values().stream().anyMatch(head->!head.dismissed()))
+                throw SafeFailure.conflict("CONFIG.BATCH_PENDING","전달 채널의 변경을 먼저 처리하세요.");
+        } else {
+            requireReferences(actor,base,input.kind(),latest.document(),input.workbook());
+        }
         if (active!=null && !active.version().equals(latest.version()))
             requireReferences(actor,base,input.kind(),active.document(),input.workbook());
     }
 
     private <T extends ConfigurationDocument> Comparison check(ManagementActor actor,Input input,
             ConfigurationImportRule<T> rule,ConfigurationSnapshot base,Map<UUID,ConfigurationItem<?>> items,
-            List<ConfigurationChange<?>> changes,java.util.Set<String> policies,Origin origin) {
+            List<ConfigurationChange<?>> changes,java.util.Set<String> policies,ApprovalScopeRules rulesByScope,Origin origin) {
         var type = rule.type();
         var latest = reader.latest(actor.environment(),type,input.code()).orElse(null);
         var object = latest==null ? null : latest.id();
@@ -370,7 +384,7 @@ public final class ConfigurationBatch {
         if (protectedValue==null && active!=null && active.secret()!=null) throw SafeFailure.forbidden();
         if (input.schema()!=type.schema()) throw SafeFailure.invalid("schema","지원하지 않는 설정 형식입니다.");
         var next = java.util.Objects.requireNonNull(codec.read(type,input.schema(),input.json()));
-        checkPrevious(actor,base,input,active,latest);
+        checkPrevious(actor,base,input,origin.form(),active,latest);
         if (origin.form()) rule.checkForm(actor,input.code(),next,latest);
         else rule.check(actor,input.code(),next,latest);
         String digest = revisions.digest(type,next,protectedValue);
@@ -381,7 +395,7 @@ public final class ConfigurationBatch {
         boolean governed=policies.contains(menu);
         // 편집과 상태 정책을 분리한 관리 설정은 결재 카탈로그가 누락되면 직접 적용하지 않는다.
         if (type.separateStatus() && !type.approval() && !governed) throw SafeFailure.forbidden();
-        var policy=changed && governed ? ActionApproval.resolve(db,actor,menu+":edit",object)
+        var policy=changed && governed ? rulesByScope.resolve(menu+":edit",object)
                 : new ActionApproval(false,false);
         if (changed && governed && type.separateStatus() && active!=null && active.document().enabled()!=next.enabled()) {
             var json=tools.jackson.databind.json.JsonMapper.shared();
@@ -391,7 +405,7 @@ public final class ConfigurationBatch {
                     || !(after instanceof tools.jackson.databind.node.ObjectNode incoming)) throw SafeFailure.conflict();
             original.remove("enabled");
             incoming.remove("enabled");
-            policy=ActionApproval.combine(policy,ActionApproval.resolve(db,actor,menu+":status",object),
+            policy=ActionApproval.combine(policy,rulesByScope.resolve(menu+":status",object),
                     true,!original.equals(incoming) || !java.util.Arrays.equals(active.secret(),protectedValue));
         }
         boolean approval=type.approval() || policy.required();

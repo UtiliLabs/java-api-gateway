@@ -62,6 +62,21 @@ public final class ConfigurationAuthority {
         return item;
     }
 
+    /** 참조된 설정 전부를 볼 수 있을 때만 최신 버전과 결재 종료 여부를 반환한다. */
+    public <T extends ConfigurationDocument> Map<String,ConfigurationHead<T>> heads(
+            ManagementActor actor,ConfigurationType<T> type,java.util.Set<String> codes) {
+        // 이전 운영본과 반려된 신청의 참조가 전부 다를 수 있다. 입력 묶음 상한은 별도로 유지한다.
+        if (codes.size()>2*ConfigurationBatch.MAX_OBJECTS) throw SafeFailure.conflict();
+        var rows=reader.heads(actor.environment(),type,codes);
+        if (rows.size()!=codes.size()) throw SafeFailure.missing();
+        var result=new HashMap<String,ConfigurationHead<T>>();
+        for (var row:rows) {
+            actor.requireObject(type.menu()+":view",row.latest().id());
+            result.put(row.latest().code(),row);
+        }
+        return Map.copyOf(result);
+    }
+
     /** 고정 ID의 첫 등록과 기존본 편집을 구별한다. 미등록이어도 신규 대상 조회 권한을 확인한다. */
     public <T extends ConfigurationDocument> java.util.Optional<ConfigurationItem<T>> findLatest(
             ManagementActor actor,ConfigurationType<T> type,String code) {

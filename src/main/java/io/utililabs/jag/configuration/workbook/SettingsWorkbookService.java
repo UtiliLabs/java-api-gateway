@@ -5,6 +5,7 @@ import io.utililabs.jag.configuration.*;
 import io.utililabs.jag.configuration.catalog.*;
 import io.utililabs.jag.configuration.revision.ReleaseReader;
 import io.utililabs.jag.shared.*;
+import io.utililabs.jag.shared.excel.DownloadAccess;
 import io.utililabs.jag.shared.excel.ExcelInput;
 import io.utililabs.jag.shared.excel.ExcelTable;
 import java.security.MessageDigest;
@@ -103,7 +104,7 @@ public final class SettingsWorkbookService {
     /** 저장 완료는 노드 반영과 구분한다. */
     public record Saved(List<String> candidateIds, UUID deployment,UUID approval,boolean pendingApproval) {}
     private record Prepared(Review review,List<ConfigurationBatch.Input> inputs,ConfigurationBatch.Evidence evidence) {}
-    private record Generated(ObjectActions scope,CatalogExport.File file) {}
+    private record Generated(DownloadAccess access,CatalogExport.File file) {}
 
     /** 권한 확인 후에만 본문을 읽고 압축 해제 전부터 동시 메모리 사용을 제한한다. */
     public <T> T process(String menu,Supplier<Upload> source,java.util.function.Function<Upload,T> handler) {
@@ -141,11 +142,11 @@ public final class SettingsWorkbookService {
             var environment = actor.environment();
             var policy = limits();
             if (!edit && !scope.create()) throw SafeFailure.forbidden();
-            if (drafts.containsKey(menu)) return new Generated(scope,DraftSheets.download(drafts.get(menu),actor,
+            if (drafts.containsKey(menu)) return new Generated(new DownloadAccess(actor),DraftSheets.download(drafts.get(menu),actor,
                     authority.operating(actor),edit,query,policy,output()));
             if (template!=null) {
                 SettingsTemplate<?> bound=edit ? template.forWorkbook(actor) : template;
-                return new Generated(scope,RelatedSheets.generate(bound,edit,actor,scope.view(),
+                return new Generated(new DownloadAccess(actor),RelatedSheets.generate(bound,edit,actor,scope.view(),
                         query,reader,policy,output(),edit ? batch.referenceGuard(actor) : (_,_) -> {}));
             }
             List<CatalogRow> rows = !edit ? List.of() : code ? codes.export(query,scope,policy.rows())
@@ -153,13 +154,12 @@ public final class SettingsWorkbookService {
             if (edit && rows.isEmpty()) throw CatalogForm.invalid("수정할 수 있는 행이 없습니다.");
             if (rows.stream().map(element -> element.object()).distinct().count()>ConfigurationBatch.MAX_OBJECTS)
                 throw CatalogForm.invalid("편집할 그룹 또는 메시지를 "+ConfigurationBatch.MAX_OBJECTS+"개 이하로 좁혀 주세요.");
-            var data = CatalogForm.file(code,edit,environment,rows,Math.min(output(),policy.bytes()));
-            return new Generated(scope,new CatalogExport.File(data,rows.size()));
+            var data = CatalogForm.file(code,edit,environment,rows,output(),policy);
+            return new Generated(new DownloadAccess(actor),new CatalogExport.File(data,rows.size()));
         };
         var generated=edit ? guard.report(owner(menu),generate) : guard.registrationForm(owner(menu),generate);
         return guard.changeObject(owner(menu)+(edit?":export":":edit"),actor -> {
-            var current=edit ? ObjectActions.download(actor,owner(menu),true,false) : ObjectActions.of(actor,owner(menu));
-            if (!generated.scope.equals(current) || !edit && !current.create()) throw SafeFailure.forbidden();
+            generated.access().verify(actor);
             audit.record(actor, AuditEntry.of(AuditAction.EXPORT,menu,null,menu)
                     .summary(edit ? "설정 전체 양식 "+generated.file.count()+"행" : "신규 등록 양식"));
             return generated.file;
@@ -220,7 +220,8 @@ public final class SettingsWorkbookService {
                     for (var f : failure.fields()) rows.problem(f);
                 }
             }
-            var id = binding(actor,menu,upload.file(),evidence);
+            // 오류가 난 경우에도 표시한 오류와 영향 범위가 바뀐 자료는 이전 검증으로 내려받지 못한다.
+            var id = binding(actor,menu,upload.file(),Arrays.asList(evidence,rows.changes,rows.issues));
             var result = new Review(id,related==null?Objects.requireNonNull(form).kind():related.kind(),environment,List.copyOf(rows.issues),
                     rows.issues.isEmpty()?List.copyOf(rows.changes):List.of(),approval,canApprove);
             return new Prepared(result,List.copyOf(rows.inputs),evidence);
@@ -231,7 +232,9 @@ public final class SettingsWorkbookService {
         try {
             var hash = MessageDigest.getInstance("SHA-256");
             hash.update(file);
-            hash.update(JsonMapper.shared().writeValueAsBytes(Arrays.asList(actor.sessionId(),actor.environment(),menu,evidence)));
+            // 비교표가 클 수 있으므로 별도 전체 JSON 배열을 만들지 않고 직렬화하면서 해시를 계산한다.
+            var stream=new java.security.DigestOutputStream(java.io.OutputStream.nullOutputStream(),hash);
+            JsonMapper.shared().writeValue(stream,Arrays.asList(actor.sessionId(),actor.environment(),menu,evidence));
             return HexFormat.of().formatHex(hash.digest());
         } catch (NoSuchAlgorithmException unavailable) {
             throw new IllegalStateException(unavailable);
@@ -240,12 +243,14 @@ public final class SettingsWorkbookService {
 
     /** 행 오류 목록은 다시 검증한 동일 파일에서만 생성한다. */
     public CatalogExport.File issues(String menu, Upload upload) {
+        var access=guard.readScoped(owner(menu)+":import",DownloadAccess::new);
         var review = validate(menu,upload);
         if (!review.validationId().equals(upload.validationId()) || review.issues().isEmpty()) throw SafeFailure.conflict();
         var rows = review.issues().stream().map(i -> List.of(i.sheet(),i.row()>0?Integer.toString(i.row()):"—",i.column(),i.cause(),i.fix())).toList();
         var sheet = CatalogForm.tab("ERRORS",List.of("시트","행","열","원인","해결 방법"),List.of(16,10,24,65,55),rows,1);
         var file = new CatalogExport.File(ExcelTable.workbook(List.of(sheet),output()),rows.size());
         return guard.changeObject(owner(menu)+":import",actor -> {
+            access.verify(actor);
             audit.record(actor, AuditEntry.of(AuditAction.EXPORT,menu,null,menu)
                     .summary("설정 양식 검증 오류 "+rows.size()+"건"));
             return file;

@@ -41,7 +41,7 @@ class SettingsTemplateFileTest {
     @Test
     void catalogEditAndCreateUseDifferentHeaders() {
         for (var code:List.of(true,false)) for (var edit:List.of(true,false)) {
-            var file=CatalogForm.file(code,edit,"TEST",List.of(),limits.bytes());
+            var file=CatalogForm.file(code,edit,"TEST",List.of(),limits.bytes(),limits);
             var parsed=CatalogForm.parse(file,limits,CatalogForm.menu(code),"TEST");
             assertEquals(edit?CatalogForm.EDIT:CatalogForm.NEW,parsed.kind());
             assertEquals(edit?CatalogForm.KEYS.size():CatalogForm.NEW_COLUMNS,parsed.rows().get(1).size());

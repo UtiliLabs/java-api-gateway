@@ -1,3 +1,4 @@
+import {codeName} from '../src/shared/codes/built-in-codes';
 import {managedAudit} from './audit-fixture';
 import {ConfigurationListRow, ConfigurationRoute} from '../src/features/configuration-management/model/configuration-list';
 import {
@@ -13,6 +14,14 @@ import {isJobProtocol, jobProtocolName} from './batch-adapter-model';
 import type {TlsPolicy} from './tls-policy';
 import {routeKeyLabel, targetEndpointLabel, type ProtocolCode} from '../src/shared/ui/protocol-label';
 import {apiReferenceTables} from './api-references';
+/** 검토 목록의 표시와 검색 조건에 서버의 진행 단계 코드 이름을 함께 쓴다. */
+export function candidateStage(candidate: Item['candidate']): string {
+  const code = !candidate ? 'NONE' : candidate.stage === '승인 대기' ? 'REQUESTED'
+    : candidate.stage !== '저장' ? 'APPROVED' : candidate.withdrawn ? 'WITHDRAWN'
+    : candidate.rejectedBy ? 'REJECTED' : 'SAVED';
+  return codeName('CANDIDATE_STAGE', code);
+}
+
 export function knownReferenceFields(i: Item): readonly string[] {
   if (i.route !== 'apis' || !i.displaySource) return [];
   const ref = apiReferenceTables[0].slice(1).find(r => r[0] === i.id),
@@ -155,7 +164,7 @@ export function projectConfiguration(
     protocol,
     revision: i.rev,
     enabled: i.enabled,
-    candidateStatus: i.candidate?.stage || '',
+    candidateStatus: i.route === 'apis' ? candidateStage(i.candidate) : i.candidate?.stage || '',
     syncStatus: observed ? syncState(i, nodes) : '미확인',
     // Adapter 목록의 '통신 설정 ID' 검색은 통신 설정 ID·설정명·연결 위치(대상 서버 주소)로 찾는다.
     referenceSearch:

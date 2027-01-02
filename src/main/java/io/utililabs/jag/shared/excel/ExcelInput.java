@@ -65,7 +65,7 @@ public final class ExcelInput {
 
     /** 희소 셀과 공유 문자열을 여러 시트가 반복 참조해도 문서 전체 상한을 지킨다. */
     private static final class Budget {
-        int slots = 250_000;
+        int slots = WorkbookInput.CELL_LIMIT;
         int characters;
         Budget(int characters) { this.characters = characters; }
     }

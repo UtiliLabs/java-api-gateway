@@ -24,31 +24,37 @@ import io.utililabs.jag.shared.ManagementGuard;
 import io.utililabs.jag.shared.SafeFailure;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.LinkedHashSet;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** 거래 신청·승인·철회·적용의 공통 실행 경계다. 각 변경은 권한 재확인부터 감사까지 한 번에 확정한다. */
-public final class TradeApprovalService implements io.utililabs.jag.configuration.ConfigurationBatch.Submission {
+public final class TradeApprovalService implements ConfigurationBatch.Submission {
     /** 이관·엑셀 공통 저장기가 검증한 구성 전체를 한 신청으로 고정한다. */
     @Override public Submitted request(ManagementActor actor,List<Candidate> members,String reason,boolean immediate) {
         var text = comment(reason,true);
         var menus = ActionApproval.menus(db);
-        var governed = members.stream().filter(item -> menus.contains(item.menu())).toList();
-        if (governed.isEmpty()) throw SafeFailure.conflict();
-        var system = governed.stream().noneMatch(item -> policy(actor,item).required());
-        for (var item : governed) {
-            if (policy(actor,item).required()) actor.requireObject(item.menu()+":request",item.object());
+        var rules=ActionApproval.candidates(db,actor,members,menus,candidates::separateStatus);
+        if (rules.isEmpty()) throw SafeFailure.conflict();
+        boolean system=true;
+        for (var item:members) {
+            var rule=rules.get(item.version());
+            if (rule!=null && rule.required()) {
+                system=false;
+                actor.requireObject(item.menu()+":request",item.object());
+            }
         }
-        if (immediate && (system || !approvable(actor,members))) throw SafeFailure.forbidden();
-        var request = requests.submit(actor,primary(members),text,null,members,system);
+        if (immediate && (system || !approvable(actor,members,rules))) throw SafeFailure.forbidden();
+        var request = requests.submit(actor,primary(members,menus),text,null,members,system);
         record(actor,request.candidate(),AuditAction.REQUEST,request.id(),text,"설정 묶음 신청 "+members.size()+"건",null);
         if (!system && !immediate) return new Submitted(request.id(),null,true);
         var result=decide(actor,request,system ? Decision.SYSTEM : Decision.APPROVE,text);
         return new Submitted(request.id(),result.deployment(),false);
     }
 
-    private Candidate primary(List<Candidate> members) {
-        var menus = ActionApproval.menus(db);
+    private static Candidate primary(List<Candidate> members,Set<String> menus) {
         return members.stream().filter(item -> menus.contains(item.menu()))
                 .min(Comparator.comparing(item -> !item.menu().equals("apis"))).orElseThrow(SafeFailure::conflict);
     }
@@ -58,11 +64,15 @@ public final class TradeApprovalService implements io.utililabs.jag.configuratio
     }
 
     private boolean approvable(ManagementActor actor,List<Candidate> members) {
-        var menus = ActionApproval.menus(db);
-        for (var item : members) {
+        var rules=ActionApproval.candidates(db,actor,members,ActionApproval.menus(db),candidates::separateStatus);
+        return approvable(actor,members,rules);
+    }
+
+    private static boolean approvable(ManagementActor actor,List<Candidate> members,Map<UUID,ActionApproval> rules) {
+        for (var item:members) {
             if (!actor.scope(item.menu()+":view").allows(item.object())) return false;
-            if (!menus.contains(item.menu())) continue;
-            var rule = policy(actor,item);
+            var rule=rules.get(item.version());
+            if (rule==null) continue;
             if (!actor.scope(item.menu()+":approve").allows(item.object()) || rule.required() && !rule.instant()) return false;
         }
         return true;
@@ -170,7 +180,9 @@ public final class TradeApprovalService implements io.utililabs.jag.configuratio
             candidates.begin(actor);
             var request = requests.lock(actor, row.id(), row.digest());
             actor.requireObject("api-requests:edit", request.id());
-            if (!actor.userId().equals(request.applicant())) throw SafeFailure.forbidden();
+            // 거래 신청 내역에서 회수할 수 있는 본인 거래와 같은 묶음만 허용한다.
+            if (!actor.userId().equals(request.applicant()) || !"apis".equals(request.candidate().menu()))
+                throw SafeFailure.forbidden();
             return decide(actor, request, Decision.WITHDRAW, comment(reason, true));
         });
     }
@@ -250,7 +262,7 @@ public final class TradeApprovalService implements io.utililabs.jag.configuratio
         boolean changed = needsReview(actor,request);
         if (!request.members().isEmpty()) {
             var refreshed = candidates.previewGroup(actor,request.members());
-            var changes = new java.util.LinkedHashSet<ReferenceChange>();
+            var changes = new LinkedHashSet<ReferenceChange>();
             for (int i=0;i<refreshed.size();i++) changes.addAll(requests.changes(actor,request.members().get(i),refreshed.get(i)));
             return new Preview(versions(refreshed),List.copyOf(changes),!changed && approvable(actor,refreshed),changed);
         }
@@ -295,7 +307,7 @@ public final class TradeApprovalService implements io.utililabs.jag.configuratio
         if (!versions(refreshed).equals(confirmed)) throw SafeFailure.conflict();
         if (policyChanged || !refreshed.equals(request.members())) {
             var renewed = candidates.renewGroup(actor,request.members(),refreshed,request.applicant(),policyChanged);
-            request = requests.submit(actor,primary(renewed),text,request,renewed);
+            request = requests.submit(actor,primary(renewed,ActionApproval.menus(db)),text,request,renewed);
             record(actor,request.candidate(),AuditAction.REQUEST,request.id(),text,"설정 묶음 재신청",null);
             if (policyChanged || !approvable(actor,renewed)) return outcome(request,request.status(),null);
             decide(actor,request,Decision.APPROVE,text,false);

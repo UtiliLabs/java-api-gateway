@@ -1,14 +1,22 @@
 package io.utililabs.jag.configuration;
 
 import io.utililabs.jag.shared.ManagementActor;
+import io.utililabs.jag.shared.SafeFailure;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Predicate;
+import org.springframework.jdbc.core.RowCallbackHandler;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /** 현재 요청의 권한과 같은 환경·그룹·대상에서 결재를 판정한다. 관리 요청에만 사용한다. */
 public record ActionApproval(boolean required, boolean instant) {
     /** 설치한 메뉴 중 설정 변경 결재를 지원하는 메뉴다. 기본값이나 그룹명을 경로 분기에 사용하지 않는다. */
-    public static java.util.Set<String> menus(JdbcClient db) {
-        return java.util.Set.copyOf(db.sql("""
+    public static Set<String> menus(JdbcClient db) {
+        return Set.copyOf(db.sql("""
                 SELECT split_part(action_code,':',1) FROM admin_menu_action
                  WHERE approval_required IS NOT NULL AND split_part(action_code,':',2)='edit'
                 """).query(String.class).list());
@@ -25,29 +33,70 @@ public record ActionApproval(boolean required, boolean instant) {
 
     /** 요청자가 제출한 행위명을 신뢰하지 않고 동일 객체의 운영본과 불변 후보를 대조한다. */
     public static ActionApproval candidate(JdbcClient db, CandidateAuthority.Candidate item, boolean separateStatus,
-                                            java.util.function.Function<String,ActionApproval> rules) {
+                                            Function<String,ActionApproval> rules) {
         return candidate(db,item.menu(),item.object(),item.version(),separateStatus,rules);
     }
 
     /** 신청서 없는 적용 대기도 운영본과 같은 버전을 기준으로 실제 변경 행위를 판정한다. */
     public static ActionApproval candidate(JdbcClient db,String menu,UUID object,UUID version,boolean separateStatus,
-                                           java.util.function.Function<String,ActionApproval> rules) {
+                                           Function<String,ActionApproval> rules) {
         var edit = rules.apply(menu+":edit");
         if (!separateStatus) return edit;
-        var difference = db.sql("""
-                SELECT b.version_id IS NOT NULL AND (v.document->'enabled') IS DISTINCT FROM (b.document->'enabled'),
-                       (v.document - 'enabled') IS DISTINCT FROM (b.document - 'enabled')
-                           OR v.secret_cipher IS DISTINCT FROM b.secret_cipher
-                  FROM config_version v JOIN config_object o ON o.object_id=v.object_id
-                  LEFT JOIN config_version b ON b.version_id=o.current_version_id AND b.object_id=o.object_id
-                 WHERE v.version_id=:version AND o.object_id=:object
-                """).param("version",version).param("object",object)
+        var difference=db.sql(DIFFERENCE+" WHERE v.version_id=:version AND o.object_id=:object")
+                .param("version",version).param("object",object)
                 .query((r,_) -> new Difference(r.getBoolean(1),r.getBoolean(2))).single();
-        if (!difference.state()) return edit;
-        return combine(edit,rules.apply(menu+":status"),true,difference.content());
+        return difference.policy(menu,edit,rules);
     }
 
-    private record Difference(boolean state, boolean content) {}
+    // 운영본이 없는 첫 등록은 상태 전환이 아니다. 보호값만 교체해도 내용 변경에 포함한다.
+    private static final String DIFFERENCE="""
+            SELECT b.version_id IS NOT NULL AND (v.document->'enabled') IS DISTINCT FROM (b.document->'enabled'),
+                   (v.document - 'enabled') IS DISTINCT FROM (b.document - 'enabled')
+                       OR v.secret_cipher IS DISTINCT FROM b.secret_cipher,
+                   v.version_id,o.object_id
+              FROM config_version v JOIN config_object o ON o.object_id=v.object_id
+              LEFT JOIN config_version b ON b.version_id=o.current_version_id AND b.object_id=o.object_id
+            """;
+
+    private record Difference(boolean state, boolean content) {
+        ActionApproval policy(String menu,ActionApproval edit,Function<String,ActionApproval> rules) {
+            if (!state) return edit;
+            return combine(edit,rules.apply(menu+":status"),true,content);
+        }
+    }
+
+    /** 한 신청 판단 안에서만 결재 권한과 운영본 차이를 일괄 조회한다. 결정과 적용은 현재 권한으로 다시 읽는다. */
+    public static Map<UUID,ActionApproval> candidates(JdbcClient db,ManagementActor actor,
+            List<CandidateAuthority.Candidate> members,Set<String> menus,
+            Predicate<String> separateStatus) {
+        if (members.isEmpty() || members.size()>ConfigurationBatch.MAX_OBJECTS)
+            throw SafeFailure.conflict();
+        var scope=new ApprovalScopeRules(db,actor);
+        var selected=new HashMap<UUID,CandidateAuthority.Candidate>();
+        var result=new HashMap<UUID,ActionApproval>();
+        for (var item:members) {
+            if (!menus.contains(item.menu())) continue;
+            if (separateStatus.test(item.menu())) {
+                if (selected.put(item.version(),item)!=null) throw SafeFailure.conflict();
+            } else {
+                result.put(item.version(),scope.resolve(item.menu()+":edit",item.object()));
+            }
+        }
+        if (!selected.isEmpty()) {
+            db.sql(DIFFERENCE+" WHERE o.environment=:env AND v.version_id IN (:versions)")
+                    .param("env",actor.environment()).param("versions",List.copyOf(selected.keySet()))
+                    .query((RowCallbackHandler) row->{
+                        var item=selected.remove(row.getObject(3,UUID.class));
+                        if (item==null || !item.object().equals(row.getObject(4,UUID.class)))
+                            throw SafeFailure.conflict();
+                        var diff=new Difference(row.getBoolean(1),row.getBoolean(2));
+                        var edit=scope.resolve(item.menu()+":edit",item.object());
+                        result.put(item.version(),diff.policy(item.menu(),edit,key->scope.resolve(key,item.object())));
+                    });
+            if (!selected.isEmpty()) throw SafeFailure.conflict();
+        }
+        return Map.copyOf(result);
+    }
 
     /** 허용 그룹 중 하나라도 필수면 결재를 유지한다. 정책이 없으면 결재 생략과 즉시 승인을 모두 막는다. */
     public static ActionApproval resolve(JdbcClient db, ManagementActor actor, String action, UUID object) {

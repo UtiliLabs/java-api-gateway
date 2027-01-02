@@ -67,6 +67,8 @@ export interface Candidate {
   approvedBy?: string;
   /** 반려한 로그인 ID와 사유(반려되면 후보는 '저장'으로 돌아가 신청자가 고쳐 다시 신청한다). */
   rejectedBy?: string;
+  /** 신청 취소와 반려는 편집 가능 여부가 같아도 진행 단계 표시가 다르다. */
+  withdrawn?: boolean;
   rejectReason?: string;
   /** 시스템 관리자가 저장과 함께 바로 승인한 건(이력 '즉시 승인', 04 U54). */
   instant?: boolean;

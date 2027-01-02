@@ -25,6 +25,26 @@ public final class ExcelTable {
     /** 첫 행은 필드 키, 편집 시트의 두 번째 행은 한글 표시 이름이다. */
     public record SheetData<T>(String name, List<Column<T>> columns, List<T> rows, int header) {}
 
+    /** 다시 올릴 양식에만 입력 한도를 함께 적용한다. 보고용 엑셀은 별도 출력 한도를 따른다. */
+    public static byte[] template(List<SheetData<?>> tabs,int maxBytes,ExcelInput.Limits limits) {
+        long cells=0;
+        for (var tab:tabs) {
+            // 데이터 외에 필드 키·한글 제목·안내 시트도 입력기가 읽는다.
+            cells+=(1L+tab.rows().size())*tab.columns().size();
+            if (cells>WorkbookInput.CELL_LIMIT)
+                throw SafeFailure.rejected("EXCEL.SIZE","양식의 전체 셀 수가 많습니다. 검색 범위를 좁혀 주세요.");
+        }
+        var bytes=workbook(tabs,Math.min(maxBytes,limits.bytes()));
+        try {
+            WorkbookInput.checkPackage(bytes,limits.inflated());
+            return bytes;
+        } catch (SafeFailure limit) {
+            throw SafeFailure.rejected("EXCEL.SIZE","편집 양식의 업로드 한도를 넘었습니다. 검색 범위를 좁혀 주세요.");
+        } catch (IOException failure) {
+            throw SafeFailure.unavailable("EXCEL.WRITE","생성한 엑셀 양식의 크기를 확인할 수 없습니다.");
+        }
+    }
+
     /** 여러 시트도 동일한 요청 단위 시간과 출력 제한을 공유한다. */
     public static byte[] workbook(List<SheetData<?>> tabs, int maxBytes) {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);

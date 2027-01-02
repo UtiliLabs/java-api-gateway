@@ -53,10 +53,15 @@ public final class AlertGroupManagement extends ConfigurationPolicyService<@NonN
             var channels=new ArrayList<ChannelEdit>();
             SyncTarget target=null;
             boolean sync=actor.scope("notifications:sync").allows(item.id());
+            var heads=authority.heads(actor,AlertDestination.TYPE,Set.copyOf(group.channels()));
             for (String id:group.channels()) {
-                var ref=authority.latest(actor,AlertDestination.TYPE,id);
-                if (!(ref.document() instanceof Channel channel)) throw SafeFailure.conflict();
-                if (current.find(AlertDestination.TYPE,id).filter(row->row.version().equals(ref.version())).isEmpty()) {
+                var head=heads.get(id);
+                var active=current.find(AlertDestination.TYPE,id).orElse(null);
+                var ref=head.latest();
+                var visible=head.baseline(active);
+                // 신규 채널의 표시 정보만 복구한다. 반려한 보호값을 다시 제출하지 않는다.
+                if (!((visible==null ? ref : visible).document() instanceof Channel channel)) throw SafeFailure.conflict();
+                if (head.pending(active)) {
                     sync &= actor.scope("notifications:sync").allows(ref.id());
                     // 같은 제출의 변경 채널은 하나의 결재 묶음이다. 최종 대상은 서버가 묶음 전체로 재검사한다.
                     if (target==null && Objects.equals(applied,item.revision())) target=new SyncTarget(id,ref.revision());
@@ -104,28 +109,36 @@ public final class AlertGroupManagement extends ConfigurationPolicyService<@NonN
         var prior=current.find(AlertDestination.TYPE,input.code()).orElse(null);
         if (prior!=null && prior.document() instanceof Group original) members.resolve(actor,original.members(),false);
         var linked=linkedChannels(actor,input);
+        var previous=new HashSet<>(linked);
+        if (prior!=null && prior.document() instanceof Group original) previous.addAll(original.channels());
+        var heads=authority.heads(actor,AlertDestination.TYPE,previous);
+        // 입력에서 제거된 채널도 확인한다. 처리 중인 변경을 그룹 수정으로 고립시키지 않는다.
+        for (var entry:heads.entrySet()) {
+            if (entry.getValue().pending(current.find(AlertDestination.TYPE,entry.getKey()).orElse(null)))
+                throw SafeFailure.conflict("CONFIG.BATCH_PENDING","전달 채널의 변경을 먼저 처리하세요.");
+        }
         var rows=new ArrayList<ConfigurationChange<?>>();
         rows.add(new ConfigurationChange<>(AlertDestination.TYPE,input.code(),input.revision(),group,null));
         for (var edit:input.channels()) {
             ConfigurationCode.require(edit.code());
             if (edit.code().equalsIgnoreCase(input.code())) throw SafeFailure.invalid("code","그룹과 채널 ID를 구분하세요.");
-            if (edit.revision()!=null && !linked.contains(edit.code()))
+            if (edit.revision()!=null && !previous.contains(edit.code()))
                 throw SafeFailure.invalid("channels","현재 그룹에 연결된 채널만 수정할 수 있습니다.");
             var target=new AlertSecrets.Target(edit.code(),edit.transport(),edit.revision());
-            var before=edit.revision()==null?null:authority.latest(actor,AlertDestination.TYPE,edit.code());
-            if (before!=null) {
-                RowRevision.require(before.revision(),edit.revision());
-                if (!(before.document() instanceof Channel channel) || channel.transport()!=edit.transport())
+            var head=edit.revision()==null ? null : heads.get(edit.code());
+            var active=current.find(AlertDestination.TYPE,edit.code()).orElse(null);
+            if (head!=null) {
+                RowRevision.require(head.latest().revision(),edit.revision());
+                if (!(head.latest().document() instanceof Channel channel) || channel.transport()!=edit.transport())
                     throw SafeFailure.invalid("transport","기존 채널의 유형은 변경할 수 없습니다.");
             }
+            var before=head==null ? null : head.baseline(active);
             var doc=new Channel(edit.name(),true,edit.transport());
             if (before!=null && before.document().equals(doc) && edit.replacement()==null && !proofs.containsKey(edit.code())) {
                 // 참조만 유지할 때에는 채널 자체 편집 권한을 요구하지 않는다.
-                var active=current.find(AlertDestination.TYPE,edit.code()).orElseThrow(SafeFailure::conflict);
-                if (!active.version().equals(before.version())) throw SafeFailure.conflict();
                 continue;
             }
-            actor.requireObject("notifications:edit",before==null?null:before.id());
+            actor.requireObject("notifications:edit",head==null?null:head.latest().id());
             var bytes=credential(actor,target,edit,proofs,saving,before);
             rows.add(new ConfigurationChange<>(AlertDestination.TYPE,edit.code(),edit.revision(),doc,bytes));
         }
@@ -161,9 +174,9 @@ public final class AlertGroupManagement extends ConfigurationPolicyService<@NonN
             if (!(doc instanceof Group group)) throw SafeFailure.missing();
             members.resolve(actor,group.members(),false);
             var current=authority.operating(actor);
+            var heads=authority.heads(actor,AlertDestination.TYPE,Set.copyOf(group.channels()));
             for (var channel:group.channels()) {
-                var latest=authority.latest(actor,AlertDestination.TYPE,channel);
-                if (current.find(AlertDestination.TYPE,channel).filter(row->row.version().equals(latest.version())).isEmpty())
+                if (heads.get(channel).pending(current.find(AlertDestination.TYPE,channel).orElse(null)))
                     throw SafeFailure.invalid("channels","전달 채널의 변경을 먼저 처리하세요.");
             }
         });

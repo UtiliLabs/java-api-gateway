@@ -14,7 +14,7 @@ export const builtInCodes: Readonly<Record<CodeGroupId, readonly (readonly [code
     ['APPLIED', '적용 완료'], ['CANDIDATE', '변경 저장'], ['REQUESTED', '승인 대기'], ['APPROVED', '승인 완료'],
     ['PARTIAL', '부분 적용'], ['FAILED', '적용 실패'], ['NOT_APPLIED', '미적용'], ['UNKNOWN', '미확인']
   ],
-  CANDIDATE_STAGE: [['NONE', '없음'], ['SAVED', '저장'], ['REQUESTED', '승인 대기'], ['APPROVED', '승인 완료']],
+  CANDIDATE_STAGE: [['NONE', '없음'], ['SAVED', '저장'], ['REQUESTED', '승인 대기'], ['APPROVED', '승인 완료'], ['REJECTED', '반려'], ['WITHDRAWN', '신청 취소']],
   INSTANCE_APPLY: [['APPLIED', '적용 완료'], ['PARTIAL', '부분 적용'], ['NOT_APPLIED', '미적용'], ['NO_TARGET', '대상 서버 없음'], ['UNKNOWN', '미확인']],
   DEPLOY_STATE: [
     ['APPLIED', '전체 적용 완료'], ['PARTIAL', '부분 적용'], ['FAILED', '적용 실패'], ['RUNNING', '적용 진행 중'],

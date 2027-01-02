@@ -13,6 +13,7 @@ import io.utililabs.jag.shared.RowRevision;
 import io.utililabs.jag.shared.SafeFailure;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -342,11 +343,13 @@ public final class CandidateAuthority {
     }
 
     private List<ConfigurationItem<?>> group(ManagementActor actor,List<Candidate> members,Decision decision,boolean lock,ConfigurationSnapshot base) {
-        if (members.isEmpty() || members.size()>100 || members.stream().map(value -> value.object()).distinct().count()!=members.size()) {
+        if (members.isEmpty() || members.size()>ConfigurationBatch.MAX_OBJECTS || members.stream().map(value -> value.object()).distinct().count()!=members.size()) {
             throw stale();
         }
         var items = new java.util.ArrayList<ConfigurationItem<?>>();
         var governed = ActionApproval.menus(db);
+        var rules=decision==Decision.SYSTEM ? ActionApproval.candidates(db,actor,members,governed,this::separateStatus)
+                : Map.<UUID,ActionApproval>of();
         // 같은 메뉴가 여러 유형을 관리할 수 있으므로 대상 객체의 실제 유형을 한 번에 확인한다.
         var kinds=new HashMap<UUID,ConfigurationKind>();
         db.sql("SELECT object_id,object_type FROM config_object WHERE environment=:env AND object_id IN (:ids)")
@@ -357,9 +360,14 @@ public final class CandidateAuthority {
         for (var member : members) {
             var type = codec.type(kinds.get(member.object())).filter(t->t.menu().equals(member.menu())).orElseThrow(SafeFailure::missing);
             boolean approval = type.approval() || governed.contains(type.menu());
-            String action = decision==null ? ":sync" : !approval ? ":view"
-                    : decision==Decision.WITHDRAW || decision==Decision.SYSTEM
-                    ? type.approval() ? ":request" : ":edit" : ":approve";
+            String action;
+            if (decision==null) action=":sync";
+            else if (!approval) action=":view";
+            else action=switch (decision) {
+                case WITHDRAW -> ":request";
+                case SYSTEM -> type.approval() ? ":request" : ":edit";
+                case APPROVE, REJECT -> ":approve";
+            };
             actor.requireObject(type.menu()+action,member.object());
             if (lock) {
                 var head = lock(actor,type,member.code(),member.revision());
@@ -367,7 +375,7 @@ public final class CandidateAuthority {
                 if (head.version().equals(head.active())) throw stale();
                 if (decision==Decision.WITHDRAW || decision==Decision.SYSTEM) owner(actor,member.version());
                 if (decision==Decision.SYSTEM && approval
-                        && ActionApproval.candidate(db,member,separateStatus(member.menu()),key -> ActionApproval.resolve(db,actor,key,member.object())).required())
+                        && (!rules.containsKey(member.version()) || rules.get(member.version()).required()))
                     throw SafeFailure.forbidden();
             }
             var item = reader.latest(actor.environment(),type,member.code()).orElseThrow(SafeFailure::missing);

@@ -47,7 +47,7 @@ final class DraftSheets {
                 }
             }
         }
-        return RelatedSheets.render(shape,edit,tabs,all,Math.min(output,limits.bytes()),selected.size());
+        return RelatedSheets.render(shape,edit,tabs,all,output,limits,selected.size());
     }
 
     /** 저장 요청에서는 잠금 이후 전체 행을 재검증하며 확인한 파일과 동일할 때만 저장한다. */

@@ -1,6 +1,9 @@
 package io.utililabs.jag.notification.channel;
 
 import io.utililabs.jag.shared.SafeFailure;
+import io.utililabs.jag.configuration.ConfigurationHead;
+import io.utililabs.jag.configuration.ConfigurationItem;
+import org.jspecify.annotations.NonNull;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -11,6 +14,20 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** 최종 통합 시험에서 폐쇄망 그룹과 외부 채널 원점 경계를 확인한다. */
 class AlertDestinationTest {
+    @Test void dismissedReplacementKeepsOnlyOperatingAddress() {
+        var id=UUID.randomUUID();
+        var doc=new Channel("내부",true,Transport.WEBHOOK);
+        var live=new ConfigurationItem<@NonNull AlertDestination>(id,UUID.randomUUID(),1,TYPE,"CH-A",doc,new byte[]{1},"a");
+        var next=new ConfigurationItem<@NonNull AlertDestination>(id,UUID.randomUUID(),2,TYPE,"CH-A",doc,new byte[]{2},"b");
+        var dismissed=new ConfigurationHead<>(next,true);
+        assertSame(live,dismissed.baseline(live));
+        assertNull(dismissed.baseline(null));
+        assertFalse(dismissed.pending(live));
+        assertTrue(new ConfigurationHead<>(next,false).pending(live));
+        assertTrue(new ConfigurationHead<>(next,false).pending(null));
+        assertFalse(new ConfigurationHead<>(live,false).pending(live));
+    }
+
     @Test void internalOnly() {
         var member=UUID.randomUUID();
         var group=new Group("운영",true,"운영부",List.of(member),List.of());

@@ -28,7 +28,7 @@ final class CatalogForm {
         return new ExcelTable.SheetData<>(name, columns, rows, header);
     }
 
-    static byte[] file(boolean code, boolean edit, String env, List<CatalogRow> rows, int bytes) {
+    static byte[] file(boolean code, boolean edit, String env, List<CatalogRow> rows, int bytes,ExcelInput.Limits limits) {
         int size = edit ? KEYS.size() : NEW_COLUMNS;
         var data = new ArrayList<List<String>>();
         data.add(LABELS.subList(0,size));
@@ -48,9 +48,9 @@ final class CatalogForm {
                 List.of("표시 내용",code ? edit?"수정 시 빈 칸은 유지합니다. 설명 삭제는 표시 내용을 비우고 CLEAR에 text를 입력하세요.":"선택 입력입니다." : "필수 입력입니다. 기존 메시지의 변수는 유지하세요."),
                 List.of("사용 여부","사용 또는 미사용을 입력하세요. 수정 시 빈 칸은 기존값을 유지합니다. 보호된 항목의 상태는 바꿀 수 없습니다."),
                 List.of("저장","누락한 행은 삭제되지 않습니다. 한 행이라도 오류가 있으면 저장되지 않습니다."));
-        return ExcelTable.workbook(List.of(tab("META",List.of("항목","값"),List.of(24,40),meta,1),
+        return ExcelTable.template(List.of(tab("META",List.of("항목","값"),List.of(24,40),meta,1),
                 tab("GUIDE",List.of("항목","입력 방법"),List.of(22,100),guide,1),
-                tab("DATA",KEYS.subList(0,size),WIDTHS,data,2)),bytes);
+                tab("DATA",KEYS.subList(0,size),WIDTHS,data,2)),bytes,limits);
     }
 
     static CatalogForm.Data parse(byte[] file, ExcelInput.Limits limits, String menu, String environment) {
