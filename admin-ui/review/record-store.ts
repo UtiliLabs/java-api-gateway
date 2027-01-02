@@ -594,7 +594,7 @@ export function createRecordStore(
         case 'transaction-logs:resend-callback':
           return {message: 'Callback을 1회 재전송했습니다(같은 전달 ID 사용 · 중복 수신 방지).'};
         case 'instances:resync': {
-          const target = String(Math.max(...table(screen).map(x => Number(x[3]) || 0)));
+          const target = String(latestAppliedVersion(rows()['deployment-history']));
           r[3] = target;
           r[4] = '일치';
           return {message: `${id}에 운영 설정 버전 ${target}을 다시 적재했습니다. 재시작 없이 적용됐고 다른 인스턴스에는 영향이 없습니다.`};

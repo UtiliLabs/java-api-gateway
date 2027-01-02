@@ -27,6 +27,7 @@ final class NodeAssignments {
                 SELECT assigned.snapshot_id, assigned.generation, j.job_id, CAST(j.payload ->> 'release' AS uuid) AS candidate,
                        CASE WHEN j.node_id IS NULL OR j.node_id=:node THEN s.status END AS status,
                        n.node_id IS NOT NULL AS owner,
+                       COALESCE(n.lease_until>statement_timestamp() AND n.state<>'EXCLUDED',false) AS live,
                        j.payload->>'cause'='NODE_RESYNC' AND s.status='RUNNING' AND j.expires_at>clock_timestamp() AS reload,
                        COALESCE(n.applied_generation = assigned.generation AND n.applied_snapshot_id = assigned.snapshot_id, false) AS confirmed,
                        COALESCE(j.expires_at <= clock_timestamp(), false) AS expired,
@@ -45,7 +46,7 @@ final class NodeAssignments {
                 .query((row, n) -> new Assignment(row.getObject("snapshot_id", UUID.class), row.getLong("generation"),
                         row.getLong("epoch"), row.getObject("job_id", UUID.class), row.getObject("candidate", UUID.class),
                         row.getString("status") == null ? null : NodeResult.valueOf(row.getString("status")),
-                        row.getBoolean("expired"), row.getBoolean("owner"), row.getBoolean("confirmed"),row.getBoolean("reload"))).single();
+                        row.getBoolean("expired"), row.getBoolean("owner"), row.getBoolean("live"), row.getBoolean("confirmed"),row.getBoolean("reload"))).single();
     }
 
     /** 후보를 준비했다. 전환할 때까지 지금 구성을 계속 쓴다. */
@@ -101,7 +102,7 @@ final class NodeAssignments {
 
     /** 재적재 작업은 직접 다시 읽은 작업 번호와 일치할 때만 확인한다. */
     boolean applied(NodeIdentity node,UUID release,long generation,String digest,Collection<String> menus,UUID reload) {
-        // 운영 세대, 다음 노드 순서로 잠가 전환과 교착하지 않는다. 세 기록은 함께 확정하거나 함께 취소한다.
+        // 세대 다음 노드를 잠근다. 준비 도중 임대가 끝났으면 하트비트가 돌아올 때까지 적용 확인을 보류한다.
         return Boolean.TRUE.equals(transaction.execute(status -> {
             boolean active = db.sql("""
                     SELECT true FROM active_release a JOIN node_instance n ON n.environment=a.environment
@@ -117,6 +118,7 @@ final class NodeAssignments {
                     UPDATE node_instance SET applied_snapshot_id = :release, applied_generation = :generation,
                            last_sync_attempt_at = clock_timestamp(), last_sync_success_at = clock_timestamp()
                      WHERE node_id = :node AND boot_id = :boot AND environment = :env
+                       AND lease_until>clock_timestamp() AND state<>'EXCLUDED'
                     """).param("release", release).param("generation", generation).param("node", node.id())
                     .param("env", environment).param("boot", node.boot()).update();
             if (updated != 1) return false;
@@ -156,12 +158,17 @@ final class NodeAssignments {
 
     /** 운영 버전을 적용하지 못했다. 지금 구성을 계속 쓰고 다음 대조에서 다시 시도한다. */
     void behind(NodeIdentity node, long generation, String reason) {
-        db.sql("UPDATE node_instance SET last_sync_attempt_at = clock_timestamp() WHERE node_id = :node AND boot_id = :boot")
-                .param("node", node.id()).param("boot", node.boot()).update();
+        // 유효한 기동의 실패만 캐시에 남긴다. 철거·인수와 경합해도 이전 기동이 상태를 덮지 않는다.
         db.sql("""
+                WITH observed AS (
+                    UPDATE node_instance SET last_sync_attempt_at=clock_timestamp()
+                     WHERE node_id=:node AND boot_id=:boot AND lease_until>clock_timestamp() AND state<>'EXCLUDED'
+                    RETURNING node_id
+                )
                 UPDATE node_cache_state SET desired_generation = :generation, last_attempt_at = clock_timestamp(),
                        status_code = 'FAILED', reason_code = :reason
                  WHERE node_id = :node AND boot_id = :boot AND domain_code NOT LIKE 'RBAC:%'
+                   AND EXISTS (SELECT 1 FROM observed)
                 """).param("generation", generation).param("reason", reason).param("node", node.id())
                 .param("boot", node.boot()).update();
     }
@@ -175,10 +182,11 @@ final class NodeAssignments {
      * @param candidate 준비할 구성. 진행 중인 작업이 없으면 null이다
      * @param state 그 작업에서 이 인스턴스의 상태. 대상이 아니면 null이다
      * @param expired 작업의 제한 시간이 지났는지
-     * @param owner 현재 기동이 노드의 등록을 보유하는지
+     * @param owner 등록한 기동과 같은지
+     * @param live 현재 임대가 유효한 관리 대상인지
      * @param reload 이 기동의 현재 운영본 재적재 명령이 유효한지
      * @param confirmed 노드가 운영 세대와 구성의 적용을 DB에 확정했는지
      */
     record Assignment(UUID release, long generation, long epoch, UUID job, UUID candidate, NodeResult state, boolean expired,
-                      boolean owner, boolean confirmed,boolean reload) {}
+                      boolean owner, boolean live, boolean confirmed,boolean reload) {}
 }

@@ -37,7 +37,8 @@ export interface DeploymentEvidence {
   changes: string;
   requestedAt: string;
   requestedBy: string;
-  targets: readonly {id: string; boot: string}[];
+  /** 과거 적용 근거는 유지하고 현재 인스턴스 조회 권한만 별도로 표시한다. */
+  targets: readonly {id: string; boot: string; canViewInstance?: boolean}[];
   results: readonly NodeDeployment[];
   sample: boolean;
 }

@@ -97,13 +97,14 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
     }
 
     /** 적용 성공일 때만 확인 시각과 실제 적용 버전을 표시한다. */
-    public record Node(String id,UUID boot,String state,OffsetDateTime observed,Long durationMs,String reason) {}
+    public record Node(String id,UUID boot,String state,OffsetDateTime observed,Long durationMs,String reason,boolean canViewInstance) {}
     /** 현재 운영 세대는 페이지나 검색 결과에서 추론하지 않는다. */
     public record Detail(Row row,long current,Long rollbackTo,UUID retryOf,boolean retryable,List<Node> nodes,String mode,boolean resync) {}
 
     /** 이력 상세는 방금 선택한 작업만 다시 읽는다. */
     public Detail detail(UUID id) {
-        return guard.history(menu()+":view",actor -> {
+        return guard.scopedHistory(menu()+":view",actor -> {
+            var visible=actor.scope("instances:view");
             var item = select(actor,Map.of(),null,id).items().stream().findFirst().orElseThrow(SafeFailure::missing);
             var nodes = db.sql("SELECT n.node_name,x.* FROM operation_job j CROSS JOIN LATERAL ("+NODES+
                     ") x JOIN node_instance n ON n.node_id=x.node_id WHERE j.job_id=:job AND j.scope=:env ORDER BY n.node_name")
@@ -111,7 +112,8 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
                         var at = r.getObject("observed",OffsetDateTime.class);
                         var start = r.getObject("requested",OffsetDateTime.class);
                         return new Node(r.getString("node_name"),r.getObject("boot_id",UUID.class),r.getString("result"),
-                                at,at==null?null:java.time.Duration.between(start,at).toMillis(),r.getString("reason"));
+                                at,at==null?null:java.time.Duration.between(start,at).toMillis(),r.getString("reason"),
+                                visible.allows(r.getObject("node_id",UUID.class)));
                     }).list();
             return db.sql("""
                     SELECT a.generation,CASE WHEN j.payload->>'cause'='ROLLBACK' THEN CAST(p.payload->>'from' AS bigint)+1 END,

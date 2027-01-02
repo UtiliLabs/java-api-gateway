@@ -112,6 +112,7 @@ export function InstanceSettingsPage({name,port,close,history,pending}:Props) {
       {detail.allowed && <Section title="관리 대상 변경">
         <p>{row.managed?'철거한 서버만 제외하세요. 정상 연결이 확인되면 자동으로 다시 표시됩니다.':
           '기본 목록에서 제외된 서버입니다. 복원하면 상태를 다시 추적하며 서버를 직접 기동하지 않습니다.'}</p>
+        {detail.membershipBlock && <p>{detail.membershipBlock}</p>}
         <button disabled={busy || !!unknown || !!detail.membershipBlock} title={detail.membershipBlock}
           onClick={()=>manage(true)}>{row.managed?'관리 대상에서 제외':'관리 대상 복원'}</button>
       </Section>}

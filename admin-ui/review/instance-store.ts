@@ -2,7 +2,7 @@ import {formatTimestamp} from '../src/shared/ui/timestamp-display';
 import type {InstanceSettingsPort,InstanceStatus} from '../src/shared/api/contracts/instance-settings';
 
 /** 검토 화면 전용이다. 철거 서버 예시는 실행 중인 통신·통계 표본에 넣지 않는다. */
-export function instanceStore(rows:()=>string[][],session:()=>void,has:(key:string)=>boolean,stamp:()=>string) {
+export function instanceStore(rows:()=>string[][],operating:()=>number,session:()=>void,has:(key:string)=>boolean,stamp:()=>string) {
   const offline=['JAG-OLD','10.10.10.14','장애','24','미확인','INFO','겸용','개발','차단'];
   let managed=true;
   const checked=(name:string)=>{
@@ -16,9 +16,9 @@ export function instanceStore(rows:()=>string[][],session:()=>void,has:(key:stri
       const r=checked(name);
       const admin=r[6]==='관리 전용',combined=r[6]==='겸용';
       const generation=admin?undefined:Number(r[3]);
-      const target=Number(rows()[0][3]);
+      const target=operating();
       return {
-        row:{name,address:r[1],managed:r!==offline || managed,state:r===offline?'FAULT':'NORMAL',
+        row:{name,address:r[1],managed:r!==offline || managed,state:r[2]==='장애'?'FAULT':r[2]==='점검'?'MAINTENANCE':!admin && generation!==target?'SYNC_WAIT':'NORMAL',
           match:admin?'NONE':r===offline?'UNKNOWN':generation===target?'MATCH':'MISMATCH',
           role:admin?'ADMIN':combined?'COMBINED':'GATEWAY',environment:'DEV',generation,target,operating:target,
           software:'검토용',servicePort:admin?undefined:8443,managementPort:admin||combined?9443:undefined,
@@ -36,16 +36,26 @@ export function instanceStore(rows:()=>string[][],session:()=>void,has:(key:stri
     },
     async reload(detail,reason) {
       const r=checked(detail.row.name);
-      if (!has('instances:operate') || r===offline || r[6]==='관리 전용' || !reason.trim() || r[3]!==String(detail.row.generation))
+      if (!has('instances:operate') || r===offline || r[6]==='관리 전용' || !reason.trim() || r[3]!==String(detail.row.generation) || operating()!==detail.row.target)
         throw Error('재적재 대상과 권한을 확인하세요.');
-      r[3]=rows()[0][3];
+      r[3]=String(operating());
       r[4]='일치';
       return '검토용 '+r[0];
     },
     async result() {return false;}
   };
-  return {api,reset:()=>{managed=true;},list:()=>[...rows(),offline].map(r=>[
-    ...r,r[6]==='관리 전용'?'해당 없음':rows()[0][3],r===offline?'미확인':formatTimestamp(stamp()),
-    r===offline && !managed?'미사용':'사용'
-  ])};
+  // 표의 첫 서버도 실패할 수 있다. 적용 이력에서 운영 세대를 읽고 실제 관측값을 그대로 비교한다.
+  const list=()=>{
+    const target=String(operating());
+    return [...rows(),offline].map(r=>{
+      const row=[...r],admin=r[6]==='관리 전용';
+      if (!admin && r!==offline) {
+        row[4]=r[3]===target?'일치':'불일치';
+        if (row[2]==='정상' && row[4]==='불일치') row[2]='적용 대기';
+      }
+      return [...row,admin?'해당 없음':target,r===offline?'미확인':formatTimestamp(stamp()),
+        r===offline && !managed?'미사용':'사용'];
+    });
+  };
+  return {api,reset:()=>{managed=true;},list};
 }

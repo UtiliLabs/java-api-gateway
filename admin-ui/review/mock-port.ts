@@ -106,7 +106,7 @@ export function createReviewPort(): UiPort {
     if (!who()) throw new Error('세션이 종료되었습니다. 다시 로그인하세요.');
   };
   const has = (k: string) => keys().includes(k);
-  const instances=instanceStore(()=>rows.instances,assertSession,has,()=>new Date().toISOString());
+  const instances=instanceStore(()=>rows.instances,()=>latestAppliedVersion(rows['deployment-history']),assertSession,has,()=>new Date().toISOString());
   reviewEvents.choices = perms.currentChoices;
   reviewEvents.confirmChannel = value => has('adapters:operate') && signed.confirms(value);
   reviewEvents.verifyControl = value => has('instances:operate') && signed.confirms(value);

@@ -34,6 +34,9 @@ public interface ManagementGuard {
     /** 대용량 이력을 조회한다. 사용자마다 동시에 두 건만 허용하고 실행 시간을 제한한다. */
     <T> T history(String permission, Function<ManagementActor, T> query);
 
+    /** 이력 조회 한도와 전체 이력 권한을 유지하고 연결 대상별 접근 범위를 응답 직전 다시 확인한다. */
+    <T> T scopedHistory(String permission, Function<ManagementActor, T> query);
+
     /** 변경을 수행한다. 권한 재확인·저장·감사가 함께 확정되거나 함께 취소된다. 거절은 별도로 감사에 남긴다. 권한이 null이면 본인 계정 작업이다. */
     <T> T change(String permission, Function<ManagementActor, T> command);
 

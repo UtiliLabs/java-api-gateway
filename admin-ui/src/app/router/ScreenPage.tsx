@@ -95,6 +95,7 @@ export class ScreenPage extends React.Component<Props, State> {
   private loadDetail = (id: string) => {
     const seq = ++this.detailSeq;
     if (!id || !this.props.port.readDetail || (this.props.screen.id === 'deployment-history' && this.props.port.deployments)
+        || (this.props.screen.id === 'instances' && this.props.port.instanceSettings)
         || (this.props.screen.id === 'adapters' && this.props.port.adapters)
         || (this.props.screen.id === 'config-transfer' && this.props.port.transfer)
         || (this.props.screen.id === 'apis' && this.props.port.trades)
@@ -151,6 +152,11 @@ export class ScreenPage extends React.Component<Props, State> {
     const ask = this.props.openId;
     if (!ask || this.opened) return;
     this.opened = true;
+    // 철거한 서버는 기본 목록에 없다. 이력의 정확한 ID로 전용 상세에서 현재 권한과 기동을 다시 읽는다.
+    if (this.props.screen.id === 'instances' && this.props.port.instanceSettings) {
+      this.open({mode:'detail',row:[ask]});
+      return;
+    }
     const row = await this.rowOf(ask, rows);
     if (!this.alive) return;
     // 같은 메뉴의 하위 화면(예: 거래 등록 관리 → 처리 단계 거래)은 같은 ID 체계를 쓰므로 거기서 한 번 더 찾는다(04 U89).

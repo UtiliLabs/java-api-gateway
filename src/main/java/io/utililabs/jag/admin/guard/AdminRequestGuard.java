@@ -106,9 +106,14 @@ final class AdminRequestGuard implements ManagementGuard {
 
     private <S,T> T scopedRead(String permission, Function<ManagementActor, S> evaluate,
                                Function<S, T> query) {
+        return scopedRead(permission,evaluate,query,reading);
+    }
+
+    private <S,T> T scopedRead(String permission,Function<ManagementActor,S> evaluate,
+                               Function<S,T> query,TransactionTemplate transaction) {
         var request = AdminRequest.current();
         record ScopedResult<A,V>(A scope, V value) {}
-        var result = reading.execute(status -> {
+        var result = transaction.execute(status -> {
             var scope = evaluate.apply(objectActor(request, Hold.NONE, permission, request.trace()));
             return new ScopedResult<>(scope, withPaging(() -> query.apply(scope)));
         });
@@ -134,10 +139,28 @@ final class AdminRequestGuard implements ManagementGuard {
     public <T> T history(String permission, Function<ManagementActor, T> query) {
         var request = AdminRequest.current();
         return limit.run(request.authentication().subject().user(), () -> guardedRead(request, permission, history, actor -> {
-            // 연결이 끊겨 취소 신호가 닿지 않아도 DB가 스스로 멈추게 한다.
-            db.sql("SELECT set_config('statement_timeout', '5000', true)").query(String.class).single();
+            limitHistory();
             return query.apply(actor);
         }));
+    }
+
+    /** 이력 자체는 전체 권한을 요구한다. 인스턴스별 허용은 현재 상태로 가는 링크에만 쓴다. */
+    @Override
+    public <T> T scopedHistory(String permission,Function<ManagementActor,T> query) {
+        var request=AdminRequest.current();
+        return limit.run(request.authentication().subject().user(),()->scopedRead(permission,actor->{
+            actor.require(permission);
+            actor.require(menu(permission)+":"+VIEW);
+            return actor;
+        },actor->{
+            limitHistory();
+            return query.apply(actor);
+        },history));
+    }
+
+    private void limitHistory() {
+        // 연결이 끊겨 취소 신호가 닿지 않아도 DB가 스스로 멈추게 한다.
+        db.sql("SELECT set_config('statement_timeout', '5000', true)").query(String.class).single();
     }
 
     /** 일관된 목록을 만드는 도중에도 로그아웃이나 권한 회수가 가능하다. 이전 스냅샷을 벗어나 응답 직전에 확인한다. */

@@ -83,6 +83,7 @@ export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
     finally {setBusy(false);}
   };
   const r=detail?.record;
+  const accessible=detail?.evidence.targets.filter(n=>n.canViewInstance===true)??[];
   const resync=detail?.evidence.kind==='NODE_RESYNC';
   const blocked= !r || !['APPLIED','ROLLED_BACK'].includes(r.state)?'전체 적용을 확인한 이력만 선택하세요.':
     !r.version || r.version>=detail!.current?'현재 운영 버전보다 앞선 버전만 복구할 수 있습니다.':'';
@@ -99,8 +100,8 @@ export function DeploymentHistoryPage({port,id,canSync,close,instances}:Props) {
       <DeploymentDetail row={[id,String(r.version ?? '—'),r.owner]} serverView={deploymentRow(r)}
         evidence={detail.evidence} environment={detail.evidence.environment}/>
       {r.reason && <Feedback kind="warning">작업 사유 코드 · {r.reason}</Feedback>}
-      {instances && detail.evidence.targets.length>0 && <Section title="인스턴스 관리">
-        {detail.evidence.targets.map(n=><button key={n.id} onClick={()=>instances(n.id)}>{n.id} · 현재 상태 보기</button>)}
+      {instances && accessible.length>0 && <Section title="인스턴스 관리">
+        {accessible.map(n=><button key={n.id} onClick={()=>instances(n.id)}>{n.id} · 현재 상태 보기</button>)}
       </Section>}
       {canSync && !resync && r.state!=='CANCELLED' && <Section title="업무 조치">
         {unknown ? <button disabled={busy} onClick={()=>void result()}>작업 요청 결과 조회</button> :

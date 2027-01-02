@@ -122,6 +122,19 @@ class ActivationCoordinatorTest {
             });
             var assignments=new NodeAssignments(db,"TEST",pg.transactions());
             assertTrue(assignments.read(node).reload());
+            // 같은 기동이라도 임대가 끝난 뒤 도착한 보고는 복구가 확인될 때까지 반영하지 않는다.
+            db.sql("UPDATE node_instance SET lease_until=clock_timestamp() WHERE node_id=:id").param("id",node.id()).update();
+            var disconnected=assignments.read(node);
+            assertTrue(disconnected.owner());
+            assertFalse(disconnected.live());
+            assertFalse(assignments.applied(node,active.release(),active.generation(),hex,List.of(),job));
+            assignments.behind(node,active.generation(),"DELAYED");
+            assertTrue(db.sql("SELECT last_sync_attempt_at IS NULL FROM node_instance WHERE node_id=:id")
+                    .param("id",node.id()).query(Boolean.class).single());
+            assertEquals(NodeResult.RUNNING,assignments.read(node).state());
+            db.sql("UPDATE node_instance SET lease_until=clock_timestamp()+interval '5 minutes' WHERE node_id=:id")
+                    .param("id",node.id()).update();
+            assertTrue(assignments.read(node).live());
             var old=new NodeIdentity(node.id(),"RELOAD",UUID.randomUUID(),1);
             assertFalse(assignments.applied(old,active.release(),active.generation(),hex,List.of(),job));
             assertTrue(assignments.applied(node,active.release(),active.generation(),hex,List.of(),UUID.randomUUID()));

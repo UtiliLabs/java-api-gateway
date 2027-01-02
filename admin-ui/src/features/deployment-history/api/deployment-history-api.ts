@@ -35,7 +35,7 @@ interface Detail {
   retryable:boolean;
   resync:boolean;
   mode:'ALL'|'ROLLING';
-  nodes:{id:string;boot:string;state:DeploymentState;observed?:string;durationMs?:number;reason?:string}[];
+  nodes:{id:string;boot:string;canViewInstance:boolean;state:DeploymentState;observed?:string;durationMs?:number;reason?:string}[];
 }
 
 /** 서버에서 확인한 기동 ID와 완료 시각만 실제 적용 증거로 쓴다. */
@@ -53,7 +53,7 @@ export function deploymentHistoryApi(http:AdminHttp,environment:()=>string):Depl
         kind:resync?'NODE_RESYNC':retryOf?'RETRY':rollbackTo!=null?'ROLLBACK':'APPLY',retryOf,rollbackTo:rollbackTo!=null?String(rollbackTo):undefined,
         requestedBy:r.owner,requestedAt:new Date(r.requested).toISOString(),
         fromVersion:resync||retryOf?version:r.version!=null?String(r.version-1):undefined,
-        targets:nodes.map(({id,boot})=>({id,boot})),
+        targets:nodes.map(({id,boot,canViewInstance})=>({id,boot,canViewInstance})),
         results:nodes.map((n,index)=>({...n,order:mode==='ROLLING'?index+1:undefined,targetVersion:version,verified:n.state!=='UNKNOWN',
           actualVersion:n.state==='APPLIED'?version:undefined,
           appliedAt:n.state==='APPLIED' && n.observed?new Date(n.observed).toISOString():undefined}))

@@ -172,6 +172,11 @@ public final class NodeReconciler implements SmartLifecycle {
             drop();
             return false;
         }
+        // 연결 지연과 기동 교체를 구별한다. 마지막 정상 거래 구성은 유지하고 임대 회복 뒤 배정을 새로 읽는다.
+        if (!seen.live()) {
+            drop();
+            return false;
+        }
         var current = registry.current();
         if (seen.epoch() < epoch || seen.epoch() == epoch && (seen.generation() < current.generation()
                 || seen.generation() == current.generation() && current.release() != null && !seen.release().equals(current.release()))) {
