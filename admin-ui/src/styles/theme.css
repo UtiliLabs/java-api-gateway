@@ -2013,9 +2013,6 @@ input[aria-invalid='true'] {
 /* GID는 기본 32자와 UUID 전체를 표시한다. 긴 외부 ID와 INFO는 공통 셀의 전체 값 도움말을 쓴다. */
 .transaction-table table:has(th[data-field='GID']) { --tx-gid: 312px; }
 .transaction-table [data-field='GID'] { width: var(--tx-gid); }
-/* GID·EID는 폭이 넓은 식별자 열이라 머리글만 가운데에 둔다(값은 왼쪽 정렬 유지). */
-.transaction-table :is(th[data-field='GID'], th[data-field='외부 거래 ID(EID)']),
-.transaction-table :is(th[data-field='GID'], th[data-field='외부 거래 ID(EID)']) :is(button, .th-label) { text-align: center; }
 .transaction-table [data-field^='INFO'] { width: 150px; }
 .transaction-table table:has(th[data-field='INFO1']) { --tx-info1: 150px; }
 .transaction-table table:has(th[data-field='INFO2']) { --tx-info2: 150px; }
@@ -3128,6 +3125,7 @@ td[data-field$='일시'] {
   color: #3c4f63;
 }
 thead th {
+  text-align: center;
   border-bottom: 2px solid var(--head-line);
 }
 tbody tr:nth-child(even) td {
@@ -3870,6 +3868,7 @@ th.col-num .th-label {
 .perm-matrix thead th small { display: block; font-weight: 500; color: var(--muted); }
 .perm-matrix .perm-menu { text-align: left; position: sticky; left: 0; z-index: 1; background: var(--surface); min-width: 150px; }
 .perm-matrix thead .perm-menu { z-index: 3; background: color-mix(in srgb, var(--brand) 6%, #fff); }
+.perm-matrix thead .perm-menu { text-align: center; }
 .perm-matrix .perm-section th { text-align: left; background: color-mix(in srgb, var(--brand-nav) 5%, #fff); color: #3c4b5c; font-size: 12px; font-weight: 700; padding: 5px 10px; }
 .perm-matrix .perm-col, .perm-matrix .perm-row { border: 0; background: none; padding: 2px 4px; font: inherit; font-weight: inherit; color: inherit; cursor: pointer; border-radius: 6px; min-height: 0; }
 .perm-matrix .perm-col:hover:not(:disabled), .perm-matrix .perm-row:hover:not(:disabled) { background: color-mix(in srgb, var(--brand) 12%, #fff); }
@@ -6027,11 +6026,13 @@ dl.details > div.wide {
   margin: 0;
   font-size: var(--fs-body);
 }
-.detail-table-box .detail-table :is(th, td),
-.detail-table-box .detail-table :is(th, td).col-center {
+.detail-table-box .detail-table :is(th, td) {
   padding: 10px 16px;
-  text-align: left;
   vertical-align: middle;
+}
+.detail-table-box .detail-table td,
+.detail-table-box .detail-table td.col-center {
+  text-align: left;
 }
 .detail-table-box .detail-table :is(th, td).col-num {
   text-align: right;

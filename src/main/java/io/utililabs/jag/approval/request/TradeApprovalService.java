@@ -186,7 +186,8 @@ public final class TradeApprovalService implements io.utililabs.jag.configuratio
             if (decision == Decision.APPROVE && (request.members().isEmpty()
                     ? !policy(actor,request.candidate()).instant() : !approvable(actor,request.members()))) throw SafeFailure.forbidden();
         }
-        if (!request.members().isEmpty()) candidates.decideGroup(actor,request.members(),decision);
+        boolean ownersAllowed=true;
+        if (!request.members().isEmpty()) ownersAllowed=candidates.decideGroup(actor,request.members(),decision);
         else candidates.decide(actor, candidates.type(ConfigurationKind.TRADE), request.candidate(), decision);
         var status = requests.decide(actor, request, decision, reason);
         var action = switch (decision) {
@@ -196,7 +197,7 @@ public final class TradeApprovalService implements io.utililabs.jag.configuratio
         };
         record(actor, request.candidate(), action, request.id(), reason, decision==Decision.SYSTEM ? "시스템 결정 · 결재 생략" : status, null);
         // 수동 재승인 경로는 사용자가 확인한 방식으로 직접 접수한다. 자동 경로와 중복 발행하지 않는다.
-        if (automatic && (decision==Decision.APPROVE || decision==Decision.SYSTEM)) {
+        if (automatic && ownersAllowed && (decision==Decision.APPROVE || decision==Decision.SYSTEM)) {
             var members=request.members().isEmpty()?List.of(request.candidate()):request.members();
             boolean allowed=members.stream().allMatch(item->actor.scope(item.menu()+":view").allows(item.object())
                     && actor.scope(item.menu()+":sync").allows(item.object()));

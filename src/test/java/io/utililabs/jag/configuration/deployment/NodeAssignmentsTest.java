@@ -13,6 +13,23 @@ import static org.junit.jupiter.api.Assertions.*;
 /** 기동과 운영 세대가 일치할 때만 노드·메뉴·작업의 확인을 한꺼번에 남기는지 실제 DB에서 확인한다. */
 class NodeAssignmentsTest {
     @Test
+    void discardReplacedOrExpiredDomainReloadBeforePublish() {
+        var release=UUID.randomUUID();
+        var job=UUID.randomUUID();
+        var current=assignment(release,job,"adapters",false);
+        assertTrue(current.stillAssigned(assignment(release,job,"adapters",false)));
+        assertFalse(current.stillAssigned(assignment(release,UUID.randomUUID(),"adapters",false)));
+        assertFalse(current.stillAssigned(assignment(release,job,"messages",false)));
+        assertFalse(current.stillAssigned(assignment(release,job,"adapters",true)));
+        assertNull(assignment(release,job,"instances",false).domain());
+    }
+
+    private static NodeAssignments.Assignment assignment(UUID release,UUID job,String menu,boolean expired) {
+        return new NodeAssignments.Assignment(release,1,0,job,release,NodeResult.RUNNING,expired,
+                true,true,true,!expired,menu);
+    }
+
+    @Test
     void rejectStaleBootAndRecoverIncompleteConfirmation() throws SQLException {
         try (var pg = new PostgresInstallation()) {
             pg.install(false, false, () -> {});

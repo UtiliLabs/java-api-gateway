@@ -7,7 +7,7 @@ export interface ChannelEdit {
 export interface Member {id:string;login:string;enabled:boolean}
 export interface RecipientGroup {name:string;enabled:boolean;owner:string;members:Member[];channels:ChannelEdit[]}
 export interface GroupInput {code:string;revision?:number;document:RecipientGroup}
-export type GroupDetail=Omit<ValueDetail,'document'>&GroupInput;
+export type GroupDetail=Omit<ValueDetail,'document'>&GroupInput&{syncTarget?:{code:string;revision:number}|null};
 
 /** 그룹과 하위 채널을 한 번에 검증하고 저장한다. */
 export interface AlertGroupPort {

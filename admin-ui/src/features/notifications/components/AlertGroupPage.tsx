@@ -26,9 +26,10 @@ function MemberPicker({port,members,disabled,update}:MemberProps) {
   const known=new Map([...choices,...members].map(row=>[row.login,row]));
   return <div className="form-field" role="group" aria-label="수신자">
     <span className="form-name">수신자</span><div className="form-control">
+      {disabled ? <span>{members.map(row=>row.login+(row.enabled?'':' (사용 불가)')).join(', ') || '없음'}</span> :
       <ReferencePicker multiple label="수신자" disabled={disabled} value={members.map(m=>m.login).join(', ')}
         options={choices.map(row=>row.login)} describe={id=>known.get(id)?.enabled===false?'계정 중지':''}
-        onSearch={find} onChange={text=>update(text.split(', ').flatMap(id=>{const row=known.get(id);return row?[row]:[];}))}/>
+        onSearch={find} onChange={text=>update(text.split(', ').flatMap(id=>{const row=known.get(id);return row?[row]:[];}))}/>}
       {error && <small role="alert">계정 조회 권한과 검색 조건을 확인하세요.</small>}
     </div>
   </div>;

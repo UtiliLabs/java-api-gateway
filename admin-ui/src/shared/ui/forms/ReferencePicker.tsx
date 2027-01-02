@@ -132,7 +132,7 @@ export function ReferencePicker({
           aria-activedescendant={open && shown[active] ? listId + '-' + active : undefined}
           disabled={disabled}
           value={query || (unconfirmed ? single : '')}
-          placeholder={single ? '' : options.length ? `ID·이름으로 검색 (${options.length.toLocaleString()}건)` : '고를 수 있는 등록 항목이 없습니다'}
+          placeholder={single ? '' : onSearch ? 'ID·이름으로 검색' : options.length ? `ID·이름으로 검색 (${options.length.toLocaleString()}건)` : '고를 수 있는 등록 항목이 없습니다'}
           onFocus={() => setOpen(true)}
           // Esc로 닫은 뒤 포커스가 남은 칸을 다시 누르면 목록을 다시 연다(포커스 이벤트가 다시 오지 않으므로).
           onClick={() => setOpen(true)}

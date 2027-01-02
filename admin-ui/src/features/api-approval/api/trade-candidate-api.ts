@@ -50,7 +50,7 @@ export function tradeCandidateApi(http: AdminHttp): TradePort {
         result = await http.send<TradeResult>('POST', route`apis/${code}/submit`, {reason, immediate: action === '즉시 승인'}, options);
       } else {
         result = await http.send<TradeResult>(item ? 'PATCH' : 'POST', draft,
-          {document, reason, submit: action !== '저장', immediate: action === '저장 후 즉시 승인'}, options);
+          {document, reason, submit: true, immediate: action === '저장 후 즉시 승인'}, options);
       }
       if (!result) throw new Error('처리 결과를 다시 조회하세요. 같은 요청을 반복하지 마세요.');
       return result;

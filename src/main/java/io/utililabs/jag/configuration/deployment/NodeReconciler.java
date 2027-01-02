@@ -347,7 +347,7 @@ public final class NodeReconciler implements SmartLifecycle {
                 ready.add(resource.prepare(current, next));
             }
         } catch (Exception failure) {
-            ready.forEach(value -> value.discard());
+            discard(ready);
             throw failure;
         }
         return new Candidate(next, ready);
@@ -367,8 +367,20 @@ public final class NodeReconciler implements SmartLifecycle {
 
     private void drop() {
         if (prepared != null) {
-            prepared.resources().forEach(value -> value.discard());
+            var abandoned=prepared;
             prepared = null;
+            discard(abandoned.resources());
+        }
+    }
+
+    /** 준비 역순으로 해제한다. 한 자원의 종료 오류가 나머지 해제와 원래 실패 보고를 막지 않는다. */
+    static void discard(List<SnapshotResource.Prepared> resources) {
+        for (var resource:resources.reversed()) {
+            try {
+                resource.discard();
+            } catch (RuntimeException failure) {
+                LOG.error("전환하지 않은 설정의 준비 자원을 해제하지 못했습니다.",failure);
+            }
         }
     }
 

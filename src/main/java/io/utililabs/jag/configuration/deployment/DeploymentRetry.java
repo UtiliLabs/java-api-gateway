@@ -80,7 +80,7 @@ public final class DeploymentRetry {
                         JsonMapper.shared().readValue(row.getString(1),DeploymentPlan.class),row.getBytes(2)))
                 .optional(), ()->SafeFailure.conflict("CONFIG.RETRY_STALE","현재 운영 세대의 최신 미확인 작업을 선택하세요."));
         // 이력 재적용도 대상별 동기화 권한이 회수되면 실행할 수 없다.
-        if (!DeploymentPlan.permitted(actor,source.plan().changes())) throw SafeFailure.forbidden();
+        if (!DeploymentAccess.permitted(db,actor,source.plan().changes())) throw SafeFailure.forbidden();
         var selected=db.sql("""
                 SELECT n.node_id,n.boot_id,n.node_name,n.lease_until>clock_timestamp() AND n.boot_id IS NOT NULL AND (n.service_port IS NOT NULL OR (:management AND n.management_port IS NOT NULL)) AND n.state NOT IN ('OFFLINE','EXCLUDED') AS alive
                   FROM node_instance n

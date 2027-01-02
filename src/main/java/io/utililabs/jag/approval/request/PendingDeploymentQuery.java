@@ -30,7 +30,8 @@ public final class PendingDeploymentQuery {
                 SELECT string_agg(o.object_code,', ' ORDER BY m.ord) AS codes,
                        string_agg(h.document->>'name',', ' ORDER BY m.ord) AS names,
                        array_agg(DISTINCT x->>'menu') AS menus,
-                       bool_and(rights.sync_all <> (rights.sync_ids @> to_jsonb(o.object_id))) AS executable,
+                       bool_and((rights.sync_all <> (rights.sync_ids @> to_jsonb(o.object_id)))
+                                AND owners.can_sync) AS executable,
                        jsonb_agg(jsonb_build_object('object',o.object_id,'menu',x->>'menu','code',o.object_code,
                            'name',h.document->>'name','version',x->>'version','revision',h.revision,
                            'live',live.revision,'kind',o.object_type) ORDER BY m.ord) AS entries
@@ -45,7 +46,15 @@ public final class PendingDeploymentQuery {
                          AS rights(menu text,kind text,view_all boolean,view_ids jsonb,sync_all boolean,sync_ids jsonb)
                     ON rights.menu=x->>'menu' AND rights.kind=o.object_type
                    AND rights.view_all <> (rights.view_ids @> to_jsonb(o.object_id))
-                 WHERE ((h.version_id=CAST(x->>'version' AS uuid) AND h.state='APPROVED'
+                  -- 주소만 교체해 그룹 버전이 바뀌지 않아도 현재 수신 그룹의 조회·동기화 범위를 지킨다.
+                  CROSS JOIN LATERAL (
+                    SELECT COALESCE(bool_and(rights.view_all <> (rights.view_ids @> to_jsonb(p.object_id))),true) can_view,
+                           COALESCE(bool_and(rights.sync_all <> (rights.sync_ids @> to_jsonb(p.object_id))),true) can_sync
+                      FROM config_reference r JOIN config_object p ON p.current_version_id=r.from_version_id
+                     WHERE o.object_type='ALERT_CHANNEL' AND r.object_id=o.object_id AND r.relation_kind='DELIVERY'
+                       AND p.environment=o.environment AND p.object_type=o.object_type
+                  ) owners
+                 WHERE owners.can_view AND ((h.version_id=CAST(x->>'version' AS uuid) AND h.state='APPROVED'
                          AND h.version_id IS DISTINCT FROM o.current_version_id)
                       OR (x->>'version' IS NULL AND h.version_id=o.current_version_id
                          AND h.document->>'enabled'='false' AND h.state='APPROVED'

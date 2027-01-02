@@ -135,7 +135,7 @@ public final class DeploymentHistory implements ListReport<DeploymentHistory.Row
                         boolean failedNode=!r.getBoolean(6) && nodes.stream().anyMatch(n->n.canViewInstance() &&
                                 ("FAILED".equals(n.state()) || "UNKNOWN".equals(n.state())));
                         // 버전이 교체된 뒤에도 권한자에게 재적용할 수 없는 사유를 보여 준다.
-                        boolean permitted=(scheduled || failedNode) && DeploymentPlan.permitted(actor,List.of(
+                        boolean permitted=(scheduled || failedNode) && DeploymentAccess.permitted(db,actor,List.of(
                                 tools.jackson.databind.json.JsonMapper.shared().readValue(r.getString(7),DeploymentPlan.Change[].class)));
                         boolean allowed=permitted && failedNode;
                         return new Detail(item,r.getLong(1),r.getObject(2,Long.class),r.getObject(3,UUID.class),

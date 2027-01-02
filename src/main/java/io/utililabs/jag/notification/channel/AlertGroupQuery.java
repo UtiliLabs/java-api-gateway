@@ -12,7 +12,19 @@ import static io.utililabs.jag.shared.excel.ListReport.column;
 /** 그룹 목록과 보고서는 수신자 수와 전달 유형만 반환하고 주소·보호 값은 조회하지 않는다. */
 public final class AlertGroupQuery implements ListReport<AlertGroupQuery.Row> {
     private static final String ENABLED="CASE h.document->>'enabled' WHEN 'true' THEN 'Y' ELSE 'N' END";
-    private static final String STATE="CASE WHEN "+ConfigurationRows.APPLIED+" THEN 'APPLIED' ELSE 'CANDIDATE' END";
+    // 부모의 운영 버전만 비교하면 주소 교체를 놓친다. 복구 직전 이력 제외 규칙도 상세 조회와 공유한다.
+    private static final String STATE="CASE WHEN "+ConfigurationRows.APPLIED+"""
+             AND NOT EXISTS (
+               SELECT 1 FROM jsonb_array_elements_text(h.document->'channels') c(code)
+               LEFT JOIN LATERAL (
+                 SELECT h.version_id IS NOT DISTINCT FROM o.current_version_id AS applied
+                   FROM
+            """+ConfigurationRows.SOURCE+"""
+                  WHERE o.environment=:env AND o.object_type='ALERT_CHANNEL'
+                    AND o.state<>'RETIRED' AND o.object_code=c.code
+               ) child ON true WHERE child.applied IS NOT TRUE
+             ) THEN 'APPLIED' ELSE 'CANDIDATE' END
+            """;
     private static final String MEMBERS="jsonb_array_length(h.document->'members')";
     private static final String CHANNELS="""
             (SELECT string_agg(DISTINCT t.name,',' ORDER BY t.name)

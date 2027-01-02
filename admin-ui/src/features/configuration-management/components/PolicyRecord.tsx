@@ -11,7 +11,7 @@ import {useConfigurationChange} from './useConfigurationChange';
 
 interface Base {name:string;direction?:string;enabled:boolean;description?:string|null}
 type Input<D>={code:string;revision?:number;document:D};
-type Detail<D>=Omit<ValueDetail,'document'>&{document:D};
+type Detail<D>=Omit<ValueDetail,'document'>&{document:D;syncTarget?:{code:string;revision:number}|null};
 type Render<D>=(doc:D,update:(patch:Partial<D>)=>void,editing:boolean,disabled:boolean,replace:(next:D)=>void)=>React.ReactNode;
 interface Port<D> {
   read:(code:string)=>Promise<Detail<D>>;
@@ -64,7 +64,7 @@ export function PolicyRecord<D extends Base>({port,id,guard,leave,close,syncItem
   const disabled=busy || !!unknown;
   const blocked=original?.referenced?'사용처에서 이 항목의 연결을 먼저 해제하세요.':
     doc.enabled?'사용 중지를 적용한 뒤 삭제할 수 있습니다.':
-    original?.revision!==original?.appliedRevision?'진행 중인 변경의 적용 상태를 확인하세요.':'';
+    original?.syncTarget || original?.revision!==original?.appliedRevision?'진행 중인 변경의 적용 상태를 확인하세요.':'';
   const policy=confirm && confirm!=='delete'?confirm.checks[0]:undefined;
   const label=policy?.decisionRequired?(immediate?'저장 후 즉시 승인':'저장 후 신청'):'저장';
   return <RecordFrame label={title} title={title+' · '+(copy?'복사등록':id??'신규 등록')}
@@ -87,7 +87,7 @@ export function PolicyRecord<D extends Base>({port,id,guard,leave,close,syncItem
     {error && <Feedback kind="error">{error}</Feedback>}
     {unknown && <Feedback kind="warning">요청 ID {unknown} <button disabled={busy} onClick={()=>void result()}>요청 결과 조회</button></Feedback>}
     {(original || editing) && <form id="policy-record-form" onSubmit={e=>{e.preventDefault();void check();}}>
-      <Section title="기본 정보" caption={original && !copy?'변경 번호 '+original.revision+' · 운영 '+(original.appliedRevision??'미적용'):undefined}>
+      <Section title="기본 정보" caption={original && !copy?'변경 번호 '+original.revision+' · 운영 '+(original.appliedRevision??'미적용')+(original.syncTarget?' · 연결 설정 미적용':''):undefined}>
         <fieldset className="form-grid" disabled={!editing || disabled}>
           <label>{subject} ID<input required aria-required="true" maxLength={64} disabled={!!id && !copy} value={code}
             onChange={e=>{identify(e.target.value);changed();}}/></label>
@@ -105,7 +105,7 @@ export function PolicyRecord<D extends Base>({port,id,guard,leave,close,syncItem
     {(editing || original?.edit || original && readTrial?.(doc)) && trial?.(input,disabled,failure,editing,!!original && original.revision===original.appliedRevision)}
     {!editing && original && <Section title="변경·적용 처리">
       <DetailFields fields={[[ '영향 거래',(original.impact.trades.join(', ')||'없음')+(original.impact.more?' 외 추가 대상':'') ]]}/>
-      {original.sync && syncItem?.(typeof kind==='string'?kind:kind(doc),original.code,original.revision)}
+      {original.sync && syncItem?.(typeof kind==='string'?kind:kind(doc),original.syncTarget?.code??original.code,original.syncTarget?.revision??original.revision)}
     </Section>}
     {!editing && original?.delete && <Section title="업무 조치">
       <ActionTable><ActionRow name="삭제" blocked={[['삭제',blocked]]}>

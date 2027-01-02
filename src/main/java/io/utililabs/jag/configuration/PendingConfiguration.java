@@ -1,6 +1,7 @@
 package io.utililabs.jag.configuration;
 
 import io.utililabs.jag.configuration.deployment.ActivationCoordinator;
+import io.utililabs.jag.configuration.deployment.DeploymentAccess;
 import io.utililabs.jag.configuration.deployment.DeploymentPlan;
 import io.utililabs.jag.configuration.revision.*;
 import io.utililabs.jag.shared.*;
@@ -38,7 +39,7 @@ public final class PendingConfiguration {
                 .query((row,_)->tools.jackson.databind.json.JsonMapper.shared()
                         .readValue(row.getString(1),DeploymentPlan.Change[].class))
                 .optional(),SafeFailure::conflict);
-        if (!DeploymentPlan.permitted(actor,List.of(changes))) throw SafeFailure.forbidden();
+        if (!DeploymentAccess.permitted(db,actor,List.of(changes))) throw SafeFailure.forbidden();
     }
 
     /** 승인된 최소 정상 수와 가용한 업무 서버 수를 적용 확인창에 제공한다. */
@@ -121,6 +122,8 @@ public final class PendingConfiguration {
                     type.menu(),type.gateway(),e.version()==null?item.version():null));
         }
         if (cancel) return new Prepared(List.of(),List.of(),0,List.of());
+        var channels=expected.stream().filter(e->e.kind()==ConfigurationKind.ALERT_CHANNEL).map(e->e.code()).toList();
+        if (!ReferenceAccess.canSyncOwners(actor,base,channels)) throw SafeFailure.forbidden();
         var combined=authority.verified(base,items);
         var changed=new ArrayList<UUID>();
         for (var e : expected) {

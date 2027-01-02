@@ -23,7 +23,7 @@ export interface ApplyPreview {
   versions: string[]; canApprove: boolean; policyChanged: boolean;
   changes: {kind: string; code: string; before: number | null; after: number | null}[];
 }
-export type TradeAction = '저장' | '저장 후 신청' | '저장 후 즉시 승인' | '신청' | '즉시 승인' | '초안 삭제' | '적용';
+export type TradeAction = '저장 후 신청' | '저장 후 즉시 승인' | '신청' | '즉시 승인' | '초안 삭제' | '적용';
 export interface TradeResult {status: string; approval?: string; digest?: string; deployment?: string | null; revision?: number}
 /** 확인창에 표시한 거래·버전만 보낸다. 재조회나 권한 변경 시 자동 재실행하지 않는다. */
 export interface TradePort {

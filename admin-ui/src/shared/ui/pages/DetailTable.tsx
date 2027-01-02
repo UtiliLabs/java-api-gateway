@@ -73,8 +73,8 @@ export function DetailTable({
         <table className="detail-table" aria-label={label}>
           <thead>
             <tr>
-              {columns.map((c, j) => (
-                <th key={c} scope="col" className={align[j]}>
+              {columns.map(c => (
+                <th key={c} scope="col" className="col-center">
                   {c}
                 </th>
               ))}

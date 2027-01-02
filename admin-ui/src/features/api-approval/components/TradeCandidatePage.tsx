@@ -121,9 +121,13 @@ export function TradeCandidatePage({port, id, syncItem, can, close, guard, leave
     <button type="button" className={primary ? 'primary' : action === '초안 삭제' ? 'danger' : undefined}
       title={why || undefined} disabled={busy || !!why} onClick={() => void confirm(action)}>{label(action)}</button>;
   const draft = item && ['DRAFT','VALIDATED'].includes(item.stage);
-  const editable = active || (item?.owner && (draft || item.stage === 'REJECTED'));
+  const editable = active || (item?.owner && (draft || item.stage === 'REJECTED' || item.stage === 'WITHDRAWN'));
+  const usageBlocked = item?.active && !item.status && item.active.enabled !== item.document.enabled
+    ? '운영본과 사용 여부가 달라 상태 변경 권한이 필요합니다.' : '';
+  const editBlocked = editable ? usageBlocked : item?.stage === 'SUBMITTED' ? '승인 대기 중에는 수정할 수 없습니다.'
+    : item?.stage === 'APPROVED' ? '승인된 변경을 먼저 적용하거나 취소하세요.' : '작성자만 다시 수정할 수 있습니다.';
   const canRequest = !!policy && (target ? target.request : can('request'));
-  const canApprove = policy?.instant && (target ? target.approve : can('approve'));
+  const canApprove = policy?.required && policy.instant && (target ? target.approve : can('approve'));
   const cancel = () => leave(() => {
     if (!item) return close();
     setCode(item.code); setTrade(item.document); setCopy(false); edit(false);
@@ -139,7 +143,7 @@ export function TradeCandidatePage({port, id, syncItem, can, close, guard, leave
     actions={<>
       <button disabled={busy} onClick={editing ? cancel : () => close()}>{editing ? '취소' : '목록으로'}</button>
       {!editing && item && can('edit') && can('request') && <button disabled={busy} onClick={() => begin(true)}>복사등록</button>}
-      {!editing && item?.edit && item.request && <button disabled={busy || !editable} title={editable ? undefined : '신청 대기 중에는 수정할 수 없습니다.'}
+      {!editing && item?.edit && item.request && <button disabled={busy || !!editBlocked} title={editBlocked || undefined}
         onClick={() => begin(false)}>수정</button>}
     </>}
     footer={editing && <>
@@ -165,7 +169,7 @@ export function TradeCandidatePage({port, id, syncItem, can, close, guard, leave
         <DetailFields fields={[[ '작성 버전', String(item.revision)],['적용 버전', item.activeRevision?.toString() ?? '미적용']]}/>
         <div className="toolbar-action-group">
           {canRequest && draft && item.owner && !item.approval && button(canApprove ? '즉시 승인' : '신청',
-            draft && item.owner ? '' : '신청 가능한 본인 변경만 처리할 수 있습니다.', !!draft && item.owner)}
+            usageBlocked, true)}
           {item.sync && syncItem?.('TRADE',item.code,item.revision)}
           {item.sync && !syncItem && button('적용', item.approval && !active ? '' : '아직 적용하지 않은 승인 버전만 가능합니다.', !!item.approval && !active)}
           {item.discard && draft && !item.submittedBefore && button('초안 삭제', item.owner && item.stage === 'DRAFT' && !item.active && !item.submittedBefore ? '' : '신청한 적 없는 본인 신규 초안만 삭제할 수 있습니다.')}
@@ -176,9 +180,9 @@ export function TradeCandidatePage({port, id, syncItem, can, close, guard, leave
       message={code + ' · ' + trade.name + (preview?.policyChanged ? ' · 결재 조건 변경으로 재신청합니다.' : reapprove ? preview?.canApprove ? ' · 참조 변경 후 재승인·적용' : ' · 참조 변경으로 재신청합니다.' : ' · ' + label(pending))}
       details={<>
         {preview?.changes.map(c => <p key={c.kind + c.code}>{c.code} · {c.before ?? '없음'} → {c.after ?? '없음'}</p>)}
-        {pending !== '저장' && <div className="form-grid"><label className="wide">{pending.endsWith('신청') ? '신청 사유' : '사유'}
-          <input required aria-required placeholder={pending.endsWith('신청') ? '변경 목적 및 필요한 값·응답 규칙' : undefined} maxLength={500} value={reason} onChange={e => explain(e.target.value)}/>
-        </label></div>}
-      </>} busy={busy} confirmDisabled={pending !== '저장' && !reason.trim()} onCancel={() => ask(undefined)} onConfirm={() => void run()}/>}
+        <div className="form-grid"><label className="wide">{label(pending).endsWith('신청') ? '신청 사유' : '사유'}
+          <input required aria-required placeholder={label(pending).endsWith('신청') ? '변경 목적 및 필요한 값·응답 규칙' : undefined} maxLength={500} value={reason} onChange={e => explain(e.target.value)}/>
+        </label></div>
+      </>} busy={busy} confirmDisabled={!reason.trim()} onCancel={() => ask(undefined)} onConfirm={() => void run()}/>}
   </RecordFrame>;
 }

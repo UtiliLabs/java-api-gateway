@@ -97,7 +97,9 @@ public final class CandidateAuthority {
             actor.requireObject(type.menu() + ":edit", object);
             var latest = reader.latest(actor.environment(), type, change.code()).orElseThrow(SafeFailure::missing);
             ReferenceAccess.requireAccess(actor,base,latest.document());
-            if (change.requiredDocument().enabled() != latest.document().enabled()) {
+            // 반려된 변경안과 입력이 같아도 운영본의 사용 상태가 바뀐다면 별도 권한이 필요하다.
+            boolean enabled=change.requiredDocument().enabled();
+            if (enabled!=latest.document().enabled() || changesUsage(base,object,enabled)) {
                 actor.requireObject(type.menu() + ":status", object);
             }
             if (!head.version().equals(head.active())) {
@@ -121,6 +123,11 @@ public final class CandidateAuthority {
         return describe(saved, CandidateGraph.dependencies(base, saved));
     }
 
+    private static boolean changesUsage(ConfigurationSnapshot base,UUID object,boolean enabled) {
+        var live=base.items().get(object);
+        return live!=null && live.document().enabled()!=enabled;
+    }
+
     /** 작성자·권한·현재 참조를 대조하고 전체 구성을 컴파일한다. 이 동작은 배포를 요청하지 않는다. */
     public Candidate submit(ManagementActor actor, ConfigurationType<?> type, String code, long revision) {
         var base = authority.base(releases.lock(actor.environment()));
@@ -130,18 +137,26 @@ public final class CandidateAuthority {
         owner(actor, head.version());
         var item = reader.latest(actor.environment(), type, code).orElseThrow(SafeFailure::missing);
         ReferenceAccess.requireAccess(actor,base,item.document());
+        // 신청 회수 뒤 직접 재신청하는 경로도 저장 때와 같은 상태 변경 권한을 요구한다.
+        if (changesUsage(base,head.object(),item.document().enabled())) {
+            actor.requireObject(type.menu()+":status",head.object());
+        }
         // 철회한 신청의 참조 이력을 덮어쓰지 않는다.
         var previous = db.sql("""
                 SELECT EXISTS (SELECT 1 FROM approval_request WHERE target_version_id=:version)
                     OR EXISTS (SELECT 1 FROM config_reference edge JOIN config_object target USING(object_id)
                         WHERE edge.from_version_id=:version AND edge.to_version_id IS DISTINCT FROM target.current_version_id)
                 """).param("version", item.version()).query(Boolean.class).single();
-        if (previous) item = copy(item, actor.userId(), VersionState.DRAFT);
+        var submittedFrom=head.stage();
+        if (previous) {
+            submittedFrom=VersionState.DRAFT;
+            item=copy(item,actor.userId(),submittedFrom);
+        }
         var items = new HashMap<>(base.items());
         items.put(item.id(), item);
         var next = authority.verified(base, items);
         authority.link(next, item);
-        move(actor, item.version(), head.stage(), VersionState.SUBMITTED);
+        move(actor, item.version(), submittedFrom, VersionState.SUBMITTED);
         return describe(item, CandidateGraph.dependencies(next, item));
     }
 
@@ -248,10 +263,10 @@ public final class CandidateAuthority {
                 new DeploymentPlan(DeploymentPlan.Cause.APPLY,reason,List.<DeploymentPlan.Change>of(plan),null,null,null,mode), null);
     }
 
-    /** 묶음 신청의 전건 권한과 봉인 내용을 확인하고 한 트랜잭션에서 결정한다. */
-    public void decideGroup(ManagementActor actor,List<Candidate> members,Decision decision) {
+    /** 묶음 신청을 한 트랜잭션에서 결정하고 운영 그룹 권한상 자동 동기화가 가능한지 반환한다. */
+    public boolean decideGroup(ManagementActor actor,List<Candidate> members,Decision decision) {
         var base = authority.base(releases.lock(actor.environment()));
-        var items = group(actor,members,decision,true);
+        var items = group(actor,members,decision,true,base);
         if ((decision==Decision.APPROVE || decision==Decision.SYSTEM) && !refresh(base,items).equals(members)) throw stale();
         var target = switch (decision) {
             case APPROVE, SYSTEM -> VersionState.APPROVED;
@@ -259,17 +274,24 @@ public final class CandidateAuthority {
             case WITHDRAW -> VersionState.WITHDRAWN;
         };
         for (var item : items) move(actor,item.version(),VersionState.SUBMITTED,target);
+        return target==VersionState.APPROVED && canSyncOwners(actor,base,items);
+    }
+
+    private static boolean canSyncOwners(ManagementActor actor,ConfigurationSnapshot base,List<ConfigurationItem<?>> items) {
+        var channels=items.stream().filter(i->i.type().kind()==ConfigurationKind.ALERT_CHANNEL).map(i->i.code()).toList();
+        return ReferenceAccess.canSyncOwners(actor,base,channels);
     }
 
     /** 묶음 내부 참조는 파일의 후보 버전으로, 외부 참조는 최신 운영 버전으로 해석한다. */
     public List<Candidate> previewGroup(ManagementActor actor,List<Candidate> members) {
-        return refresh(authority.base(releases.active(actor.environment())),group(actor,members,null,false));
+        var base=authority.base(releases.active(actor.environment()));
+        return refresh(base,group(actor,members,null,false,base));
     }
 
     /** 변경된 참조를 확인한 묶음은 전체 버전을 함께 복제하고 참조도 새 번호로 연결한다. */
     public List<Candidate> renewGroup(ManagementActor actor,List<Candidate> members,List<Candidate> confirmed,UUID applicant,boolean policyChanged) {
         var base = authority.base(releases.lock(actor.environment()));
-        var original = group(actor,members,null,true);
+        var original = group(actor,members,null,true,base);
         if ((!policyChanged && members.equals(confirmed)) || !refresh(base,original).equals(confirmed)) throw stale();
         var copies = new java.util.ArrayList<ConfigurationItem<?>>();
         for (var item : original) copies.add(copy(item,applicant,VersionState.SUBMITTED));
@@ -292,7 +314,7 @@ public final class CandidateAuthority {
     /** 승인 갱신 때도 전체 변경의 순차 전환 가능 여부를 다시 확인한다. */
     public UUID applyGroup(ManagementActor actor,List<Candidate> members,String reason,Mode mode) {
         var base = authority.base(releases.lock(actor.environment()));
-        var items = group(actor,members,null,true);
+        var items = group(actor,members,null,true,base);
         if (!refresh(base,items).equals(members)) throw stale();
         items.forEach(item->requireMode(item,mode));
         var changes = items.stream().<DeploymentPlan.Change>map(item -> new DeploymentPlan.Change(item.id(),item.version(),
@@ -301,7 +323,7 @@ public final class CandidateAuthority {
                 new DeploymentPlan(DeploymentPlan.Cause.APPLY,reason,changes,null,null,null,mode),null);
     }
 
-    private List<ConfigurationItem<?>> group(ManagementActor actor,List<Candidate> members,Decision decision,boolean lock) {
+    private List<ConfigurationItem<?>> group(ManagementActor actor,List<Candidate> members,Decision decision,boolean lock,ConfigurationSnapshot base) {
         if (members.isEmpty() || members.size()>100 || members.stream().map(value -> value.object()).distinct().count()!=members.size()) {
             throw stale();
         }
@@ -336,6 +358,7 @@ public final class CandidateAuthority {
                     || item.secret()!=null && type.kind()!=ConfigurationKind.ALERT_CHANNEL) throw stale();
             items.add(item);
         }
+        if (decision==null && !canSyncOwners(actor,base,items)) throw SafeFailure.forbidden();
         return items;
     }
 

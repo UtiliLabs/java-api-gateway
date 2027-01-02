@@ -172,7 +172,8 @@ public final class ConfigurationAuthority {
         var trades = CandidateGraph.impacted(base, next, planned.stream().map(value -> value.object()).toList());
         var plan=DeploymentPlan.waiting(DeploymentPlan.Cause.SAVE,reason,planned);
         // 저장과 동기화가 별도 위임된 경우 파일·이관도 전건을 함께 보류한다.
-        if (!planned.stream().allMatch(c->actor.scope(c.menu()+":view").allows(c.object())
+        var channels=planned.stream().filter(c->c.kind()==ConfigurationKind.ALERT_CHANNEL).map(c->c.code()).toList();
+        if (!ReferenceAccess.canSyncOwners(actor,base,channels) || !planned.stream().allMatch(c->actor.scope(c.menu()+":view").allows(c.object())
                 && actor.scope(c.menu()+":sync").allows(c.object()))) {
             return new Receipt(saved,null,coordinator.defer(environment,actor.userId(),plan,trades));
         }

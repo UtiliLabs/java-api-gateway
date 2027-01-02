@@ -36,8 +36,10 @@ public final class AlertGroupManagement extends ConfigurationPolicyService<@NonN
 
     /** 검증 자료에는 실제 주소가 없으며 같은 세션에서만 제출할 수 있다. */
     public record Preview(ConfigurationBatch.Evidence evidence,Map<String,byte[]> proofs) {}
+    /** 그룹 내용이 그대로여도 하위 채널 변경 묶음을 한 번만 조회할 수 있는 키다. */
+    public record SyncTarget(String code,long revision) {}
     /** 상세에서 주소나 비밀을 입력칸의 기본값으로 보내지 않는다. */
-    public record View(Edit item,List<AlertMembers.Member> recipients,Long appliedRevision,
+    public record View(Edit item,List<AlertMembers.Member> recipients,Long appliedRevision,SyncTarget syncTarget,
                        boolean edit,boolean status,boolean sync,boolean delete,boolean referenced,ConfigurationAuthority.Impact impact) {}
 
     /** 현재 사용자에게 허용된 채널만 열 수 있다. */
@@ -49,15 +51,22 @@ public final class AlertGroupManagement extends ConfigurationPolicyService<@NonN
             var current=authority.operating(actor);
             var applied=current.find(AlertDestination.TYPE,code).map(row->row.revision()).orElse(null);
             var channels=new ArrayList<ChannelEdit>();
+            SyncTarget target=null;
+            boolean sync=actor.scope("notifications:sync").allows(item.id());
             for (String id:group.channels()) {
                 var ref=authority.latest(actor,AlertDestination.TYPE,id);
                 if (!(ref.document() instanceof Channel channel)) throw SafeFailure.conflict();
+                if (current.find(AlertDestination.TYPE,id).filter(row->row.version().equals(ref.version())).isEmpty()) {
+                    sync &= actor.scope("notifications:sync").allows(ref.id());
+                    // 같은 제출의 변경 채널은 하나의 결재 묶음이다. 최종 대상은 서버가 묶음 전체로 재검사한다.
+                    if (target==null && Objects.equals(applied,item.revision())) target=new SyncTarget(id,ref.revision());
+                }
                 channels.add(new ChannelEdit(id,ref.revision(),channel.name(),channel.transport(),null));
             }
             var edit=new Edit(code,item.revision(),group.name(),group.enabled(),group.owner(),group.members(),channels);
-            return new View(edit,members.resolve(actor,group.members(),false),applied,
+            return new View(edit,members.resolve(actor,group.members(),false),applied,target,
                     actor.scope("notifications:edit").allows(item.id()),actor.scope("notifications:status").allows(item.id()),
-                    actor.scope("notifications:sync").allows(item.id()),actor.scope("notifications:delete").allows(item.id()),
+                    sync,actor.scope("notifications:delete").allows(item.id()),
                     current.items().values().stream().anyMatch(row->row.document().links().stream()
                             .anyMatch(link->link.kind()==ConfigurationKind.ALERT_CHANNEL && link.code().equals(code))),
                     authority.impact(actor,item,null));
@@ -151,7 +160,12 @@ public final class AlertGroupManagement extends ConfigurationPolicyService<@NonN
         return retire(code,revision,generation,reason,(actor,doc)->{
             if (!(doc instanceof Group group)) throw SafeFailure.missing();
             members.resolve(actor,group.members(),false);
-            for (var channel:group.channels()) authority.latest(actor,AlertDestination.TYPE,channel);
+            var current=authority.operating(actor);
+            for (var channel:group.channels()) {
+                var latest=authority.latest(actor,AlertDestination.TYPE,channel);
+                if (current.find(AlertDestination.TYPE,channel).filter(row->row.version().equals(latest.version())).isEmpty())
+                    throw SafeFailure.invalid("channels","전달 채널의 변경을 먼저 처리하세요.");
+            }
         });
     }
 }
