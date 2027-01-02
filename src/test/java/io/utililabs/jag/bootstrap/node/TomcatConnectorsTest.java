@@ -48,6 +48,15 @@ class TomcatConnectorsTest {
     }
 
     @Test
+    void rejectForwardedCertificateValve() throws IOException {
+        var server = sample();
+        var valve = server.getOwnerDocument().createElement("Valve");
+        valve.setAttribute("className", "org.apache.catalina.valves.SSLValve");
+        server.appendChild(valve);
+        assertThrows(IllegalArgumentException.class, () -> TomcatConnectors.validate(server, new MockEnvironment()));
+    }
+
+    @Test
     void rejectWrongExecutorAndPortCollision() throws IOException {
         var server = sample();
         var env = new MockEnvironment().withProperty("jag.connector.admin.port", "8443");

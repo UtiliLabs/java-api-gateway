@@ -37,13 +37,24 @@ public final class JournalStore {
                        WHEN :error IN ('NOT_SENT_TIMEOUT', 'NOT_SENT_CONNECT', 'NOT_SENT_ACCESS') THEN 'NOT_SENT'
                        ELSE :state END
              WHERE attempt_id = :attempt AND tx_id = :tx AND node_id = :node AND boot_id = :boot
-                   AND endpoint_id = :endpoint AND completed_at IS NULL
+                   AND endpoint_id = :endpoint AND attempt_no = :number
+                   AND adapter_version_id = :targetVersion AND channel_key = :tgtKey
+                   AND ((completed_at IS NULL AND dispatch_state='CONFIRMED')
+                     OR (dispatch_state='UNKNOWN' AND outcome='UNKNOWN' AND EXISTS (
+                         SELECT 1 FROM transaction_trace t
+                          WHERE t.tx_id=:tx AND t.node_id=:node AND t.boot_id=:boot
+                            AND t.state='UNKNOWN' AND t.error_code='PREVIOUS_BOOT_UNCONFIRMED'
+                            AND t.result_loaded_at IS NULL AND t.result_record_seq IS NULL
+                            AND t.completed_at=transaction_attempt.completed_at)))
             """;
     private static final String FINISH = """
             UPDATE transaction_trace SET result_record_seq = :seq, state = :state, target_status = :targetStatus, final_status = :status,
                    error_code = :error, completed_at = :completed, response_completed_at = :responded,
                    elapsed_ms = :elapsed, request_bytes = :requestBytes, response_bytes = :responseBytes
-             WHERE tx_id = :tx AND node_id = :node AND boot_id = :boot AND completed_at IS NULL
+             WHERE tx_id = :tx AND node_id = :node AND boot_id = :boot
+               AND result_record_seq IS NULL AND result_loaded_at IS NULL
+               AND (completed_at IS NULL OR (:hasAttempt AND state='UNKNOWN'
+                    AND error_code='PREVIOUS_BOOT_UNCONFIRMED' AND response_record_seq IS NULL))
             """ + JournalConsistency.RECEIPT_MATCH;
     private final NamedParameterJdbcTemplate db;
     private final TransactionTemplate transaction;
@@ -97,18 +108,27 @@ public final class JournalStore {
             // 선행 기록이 아직 도착하지 않은 거래는 재전달 대상이다. 없는 시도를 임의로 만들지 않는다.
             if (!finished.isEmpty()) {
                 var ids = results.values().stream().filter(r -> r.attempt() != null).map(r -> r.attempt().id()).toList();
-                var existing = db.queryForList("SELECT attempt_id, tx_id, node_id, boot_id, endpoint_id FROM transaction_attempt WHERE attempt_id IN (:ids)",
+                var existing = db.queryForList("SELECT attempt_id, tx_id, node_id, boot_id, endpoint_id, adapter_version_id, "
+                                + "channel_key, attempt_no FROM transaction_attempt WHERE attempt_id IN (:ids)",
                         java.util.Map.of("ids", ids));
                 for (var row : existing) {
                     var record = results.get(row.get("tx_id"));
                     if (record == null || record.attempt() == null || !record.attempt().id().equals(row.get("attempt_id"))
                             || !record.nodeId().equals(row.get("node_id")) || !record.bootId().equals(row.get("boot_id"))
+                            || !record.receipt().route().targetVersion().equals(row.get("adapter_version_id"))
+                            || !record.receipt().route().targetChannel().equals(row.get("channel_key"))
+                            || record.attempt().number() != ((Number) row.get("attempt_no")).intValue()
                             || !record.attempt().endpoint().equals(row.get("endpoint_id"))) {
                         throw JournalConsistency.conflict();
                     }
                 }
                 if (existing.size() != ids.size()) throw new MissingDispatch();
-                batch(FINISH_ATTEMPT, finished);
+                // 장애 복구가 임시로 닫은 시도만 원본으로 확정한다. 거래 마감과 함께 실패하면 전부 롤백한다.
+                var rows = finished.toArray(SqlParameterSource[]::new);
+                var counts = db.batchUpdate(FINISH_ATTEMPT, rows);
+                for (int i = 0; i < counts.length; i++) {
+                    if (counts[i] != 1) JournalConsistency.requireSameResult(db, rows[i]);
+                }
             }
             JournalConsistency.batch(db, FINISH, completed, false);
             var metrics = new java.util.ArrayList<JournalRecord>();
@@ -147,10 +167,6 @@ public final class JournalStore {
         }
     }
 
-    private void batch(String sql, java.util.Collection<MapSqlParameterSource> rows) {
-        if (!rows.isEmpty()) db.batchUpdate(sql, rows.toArray(SqlParameterSource[]::new));
-    }
-
     private static MapSqlParameterSource parameters(JournalRecord record) {
         var receipt = record.receipt();
         var route = receipt.route();
@@ -168,6 +184,7 @@ public final class JournalStore {
                 .addValue("tgtId", route == null ? null : route.targetCode() + "-" + route.targetChannel())
                 .addValue("transfer", route == null ? null : route.transfer());
         var attempt = record.attempt();
+        row.addValue("hasAttempt", attempt != null);
         if (attempt != null) {
             row.addValue("attempt", attempt.id()).addValue("number", attempt.number())
                     .addValue("targetVersion", route.targetVersion()).addValue("endpoint", attempt.endpoint());

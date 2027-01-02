@@ -44,6 +44,11 @@ public final class TomcatConnectors {
     /** 역할별 포트와 TLS를 대조한다. 관리 전용 인스턴스의 업무 수신 목록은 비어 있다. */
     public static List<Connector> validate(Element server, Environment env) {
         var roles = NodeRole.read(env);
+        // 직접 HTTPS 모드에서 전달 헤더를 인증서 속성으로 바꾸면 실제 연결의 신원을 확인할 수 없다.
+        if (roles.contains(NodeRole.GATEWAY) && elements(server, "Valve").stream()
+                .anyMatch(valve -> text(valve, "className").endsWith(".SSLValve"))) {
+            throw new IllegalArgumentException("업무 포트는 직접 HTTPS 연결의 인증서만 사용합니다. SSLValve 설정을 확인하세요.");
+        }
         var all = elements(server, "Connector");
         List<Connector> business = List.of();
         if (NodeRole.ADMIN.port(env) == NodeRole.GATEWAY.port(env)) {

@@ -111,6 +111,21 @@ class JournalStoreTest {
                     SELECT state FROM transaction_trace WHERE tx_id=:id AND response_completed_at IS NULL
                       AND final_status IS NULL AND elapsed_ms IS NULL
                     """).param("id", interrupted.txId()).query(String.class).single());
+            // 격리 복원은 같은 송신의 원본만 받아들이며 중복 복원 통계는 한 번만 쌓인다.
+            var late = new JournalRecord(1, node, "test1", boot, 6, JournalRecord.Kind.SETTLE, interrupted,
+                    inFlight.attempt(), end.result());
+            var wrong = new JournalRecord(1, node, "test1", boot, 6, JournalRecord.Kind.REJECT, interrupted,
+                    null, denied.result());
+            assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                    () -> pg.runtime(ignore -> store.load(List.of(wrong))));
+            pg.runtime(ignore -> store.load(List.of(late)));
+            pg.runtime(ignore -> store.load(List.of(late)));
+            assertEquals(2, db.sql("SELECT sum(cnt) FROM api_usage_hourly").query(Integer.class).single());
+            assertEquals(1, db.sql("""
+                    SELECT count(*) FROM transaction_trace t JOIN transaction_attempt a USING(tx_id)
+                     WHERE t.tx_id=:id AND t.result_record_seq=6 AND t.state='SUCCESS' AND a.outcome='SUCCESS'
+                       AND t.result_loaded_at IS NOT NULL AND t.response_completed_at IS NULL
+                    """).param("id", interrupted.txId()).query(Integer.class).single());
             assertEquals("SUCCESS", db.sql("SELECT state FROM transaction_trace WHERE tx_id=:id")
                     .param("id", receipt.txId()).query(String.class).single());
         }
