@@ -31,6 +31,11 @@ record ControlResponse(Mode mode,Integer status,String contentType,String charse
             throw SafeFailure.invalid("status","차단 사유에 맞는 4xx 또는 5xx 상태 코드를 입력하세요.");
     }
 
+    /** 기본 응답은 통제 계약의 HTTP 서비스 일시 중단이다. 직접 설정 시 검증된 응답 코드를 쓴다. */
+    int effectiveStatus() {
+        return mode==Mode.DEFAULT ? org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE.value() : status;
+    }
+
     /** 검토 화면의 메시지 계약과 같은 200자 한도다. 출력 시 템플릿 평가 없이 검증한 본문만 사용한다. */
     void validate(CodeBook codes) {
         require(codes,"CONTROL_RESPONSE",mode.name());

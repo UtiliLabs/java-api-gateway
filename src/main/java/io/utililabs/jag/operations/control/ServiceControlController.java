@@ -14,14 +14,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 @ManagementApi
 public class ServiceControlController {
     private final ServiceControlQuery query;
+    private final ControlInspection inspection;
     private final MaintenancePreview preview;
     private final MaintenanceDraftActions drafts;
 
     private final MaintenanceReservations reservations;
     private final MaintenanceCancellation cancellation;
 
-    ServiceControlController(ServiceControlQuery query,MaintenancePreview preview,MaintenanceReservations reservations,
+    ServiceControlController(ControlInspection inspection,ServiceControlQuery query,MaintenancePreview preview,MaintenanceReservations reservations,
                              MaintenanceCancellation cancellation,MaintenanceDraftActions drafts) {
+        this.inspection=inspection;
         this.query=query;
         this.drafts=drafts;
         this.cancellation=cancellation;
@@ -30,9 +32,20 @@ public class ServiceControlController {
     }
 
     @GetMapping("/service-controls/maintenance/targets")
-    MaintenancePreview.Options targets(@RequestParam ControlTargets.Kind kind,@RequestParam String text,
+    ControlInspection.Options targets(@RequestParam ControlTargets.Kind kind,@RequestParam String text,
                                        @RequestParam int size) {
-        return preview.options(kind,text,size);
+        return inspection.planned(kind,text,size);
+    }
+
+    @GetMapping("/service-controls/emergency/targets")
+    ControlInspection.Options emergencyTargets(@RequestParam ControlTargets.Kind kind,@RequestParam String text,
+                                               @RequestParam int size) {
+        return inspection.emergency(kind,text,size);
+    }
+
+    @PostMapping("/service-controls/emergency/preview")
+    ControlInspection.Impact emergencyPreview(@RequestBody ControlInspection.Emergency request) {
+        return inspection.preview(request);
     }
 
     @GetMapping("/service-controls")

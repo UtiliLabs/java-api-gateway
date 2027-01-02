@@ -14,6 +14,7 @@ import io.utililabs.jag.audit.AuditEntry;
 import io.utililabs.jag.configuration.CandidateAuthority;
 import io.utililabs.jag.configuration.CandidateAuthority.Candidate;
 import io.utililabs.jag.configuration.ActionApproval;
+import io.utililabs.jag.configuration.ConfigurationBatch;
 import io.utililabs.jag.configuration.CandidateAuthority.Decision;
 import io.utililabs.jag.configuration.ConfigurationChange;
 import io.utililabs.jag.configuration.ConfigurationCode;
@@ -141,9 +142,9 @@ public final class TradeApprovalService implements io.utililabs.jag.configuratio
     public List<Outcome> decide(List<Selection> selected, boolean approve, String reason) {
         return guard.changeObject("approvals:view", actor -> {
             actor.require("approvals:view");
-            if (selected == null || selected.isEmpty() || selected.size()>100 || selected.stream().anyMatch(java.util.Objects::isNull)
+            if (selected == null || selected.isEmpty() || selected.size()>ConfigurationBatch.MAX_OBJECTS || selected.stream().anyMatch(java.util.Objects::isNull)
                     || selected.stream().map(value -> value.id()).distinct().count()!=selected.size()) {
-                throw SafeFailure.invalid("selected", "중복 없이 1~100건을 선택하세요.");
+                throw SafeFailure.invalid("selected", "중복 없이 1~"+ConfigurationBatch.MAX_OBJECTS+"건을 선택하세요.");
             }
             var text = comment(reason, !approve);
             candidates.begin(actor);

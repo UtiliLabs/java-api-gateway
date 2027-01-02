@@ -94,7 +94,8 @@ final class ConfigurationRequestStore {
                                 ELSE '{}'::jsonb END AS payload,v.digest
                       FROM config_version v JOIN config_object o ON o.object_id=v.object_id
                      WHERE v.version_id=:version AND v.object_id=:object AND v.state='SUBMITTED'
-                       AND o.environment=:env AND v.secret_cipher IS NULL AND v.digest=decode(:digest,'hex')
+                       AND o.environment=:env AND v.digest=decode(:digest,'hex') AND
+                """ + ApprovalDocuments.CANDIDATE + """
                 )
                 INSERT INTO approval_request(approval_id,kind,environment,actor,target_ref,target_version_id,
                     requested_payload,digest,validation_digest,validated_at,status,request_reason,submitted_at)

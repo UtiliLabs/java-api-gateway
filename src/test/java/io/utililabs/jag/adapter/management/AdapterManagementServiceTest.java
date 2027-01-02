@@ -17,6 +17,17 @@ class AdapterManagementServiceTest {
     }
 
     @Test
+    void wholeAdapterStatusHasIndependentApproval() {
+        var stopped=document(true,"REQUIRED","127.0.0.1/32");
+        var started=new AdapterDocument(stopped.name(),true,stopped.protocol(),stopped.channels());
+        assertTrue(AdapterDocument.TYPE.separateStatus());
+        assertTrue(started.requiresStatus(stopped));
+        assertTrue(stopped.requiresStatus(started));
+        assertFalse(new AdapterDocument("변경",true,
+                started.protocol(),started.channels()).requiresStatus(started));
+    }
+
+    @Test
     void dashboardSelectionDoesNotDisableChannel() {
         var original = document(true,"REQUIRED","127.0.0.1/32");
         assertTrue(original.dashboardHidden().isEmpty());
@@ -35,8 +46,8 @@ class AdapterManagementServiceTest {
         AdapterManagementService.validate(allowed);
         assertThrows(SafeFailure.class,() -> AdapterManagementService.validate(document(true,"NONE","127.0.0.1")));
         assertThrows(SafeFailure.class,() -> AdapterManagementService.validate(document(true,"REQUIRED","127.0.0.1/33")));
-        assertTrue(AdapterManagementService.statusChanged(allowed,document(false,"REQUIRED","127.0.0.1")));
-        assertFalse(AdapterManagementService.statusChanged(allowed,allowed));
+        assertTrue(document(false,"REQUIRED","127.0.0.1").requiresStatus(allowed));
+        assertFalse(allowed.requiresStatus(allowed));
         ConfigurationCode.require("custom.office_9");
         assertThrows(SafeFailure.class,() -> ConfigurationCode.require("team/adapter"));
     }

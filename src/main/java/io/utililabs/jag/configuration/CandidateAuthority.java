@@ -49,6 +49,24 @@ public final class CandidateAuthority {
         return codec.types().stream().anyMatch(type->type.menu().equals(menu) && type.separateStatus());
     }
 
+    /** 상태 권한이 없는 저장자의 적용 대기 건만 다시 읽는다. 반려본과 달리 운영본의 하위 상태까지 비교한다. */
+    public boolean requiresStatus(String environment,String menu,UUID object,UUID version) {
+        return db.sql("""
+                SELECT o.object_type,b.schema_version,b.document::text,v.schema_version,v.document::text
+                  FROM config_object o JOIN config_version v ON v.object_id=o.object_id
+                  LEFT JOIN config_version b ON b.version_id=o.current_version_id AND b.object_id=o.object_id
+                 WHERE o.environment=:env AND o.object_id=:object AND v.version_id=:version
+                """).param("env",environment).param("object",object).param("version",version)
+                .query((row,_)->{
+                    var type=codec.type(ConfigurationKind.valueOf(row.getString(1)))
+                            .filter(value->value.menu().equals(menu)).orElseThrow(SafeFailure::conflict);
+                    if (row.getObject(2)==null) return false;
+                    var before=java.util.Objects.requireNonNull(codec.read(type,row.getInt(2),row.getString(3)));
+                    var after=java.util.Objects.requireNonNull(codec.read(type,row.getInt(4),row.getString(5)));
+                    return after.requiresStatus(before);
+                }).single();
+    }
+
     /** 업무 모듈이 보관할 후보의 식별 정보다. 문서와 보호 값은 승인 응답으로 노출하지 않는다. */
     public record Candidate(UUID object, UUID version, long revision, String code, String menu,
                             String digest, List<UUID> dependencies) {

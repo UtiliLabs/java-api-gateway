@@ -13,6 +13,11 @@ public interface ConfigurationDocument {
     /** 사용 여부다. 저장만으로 바뀌지 않고 이 버전이 적용된 뒤에 효력이 생긴다. */
     boolean enabled();
 
+    /** 운영본 또는 직전 후보와 비교해 상태 권한이 필요한지 판정한다. 하위 상태를 소유한 설정은 함께 검사한다. */
+    default boolean requiresStatus(ConfigurationDocument before) {
+        return before.enabled()!=enabled();
+    }
+
     /** 이 설정의 관리 권한 없이 다른 업무에서 선택할 수 있는 참조 키인지 확인한다. 기본은 허용하지 않는다. */
     default boolean selectable(ConfigurationKind source,ConfigurationLink link) {
         return false;

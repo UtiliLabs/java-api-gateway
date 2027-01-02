@@ -39,7 +39,7 @@ final class RelatedRows extends WorkbookRows {
                 if (failure.kind()!=SafeFailure.Kind.INVALID || failure.fields().isEmpty()) throw failure;
                 for (var field : failure.fields()) {
                     var parts = field.path().split("!",3);
-                    if (parts.length==3) issues.add(new Issue(parts[0],Integer.parseInt(parts[1]),parts[2],
+                    if (parts.length==3) issues.add(new Issue(parts[0],Integer.parseInt(parts[1]),columnName(parts[0],parts[2]),
                             field.message(),"해당 셀을 수정하고 다시 검증하세요."));
                     else issue(row.number(),field.path(),field.message());
                 }
@@ -47,6 +47,16 @@ final class RelatedRows extends WorkbookRows {
                 issue(row.number(),"설정","입력 형식과 하위 행의 조합을 확인하세요.");
             }
         }
+    }
+
+    @Override String columnName(String sheet,String key) {
+        if ("revision".equals(key)) return "기준 revision";
+        for (var tab:template.tabs()) {
+            if (!tab.name().equals(sheet)) continue;
+            for (var column:tab.columns()) if (column.key().equals(key)) return column.title();
+        }
+        // 모델 수준의 항목은 실제 열과 같지 않을 수 있다. 알 수 있는 원래 입력 키는 유지한다.
+        return key;
     }
 
     void compare(ConfigurationBatch.Preview preview,Map<String,List<String>> impacts) {

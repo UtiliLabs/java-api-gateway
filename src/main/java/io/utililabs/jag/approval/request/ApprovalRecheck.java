@@ -37,17 +37,27 @@ final class ApprovalRecheck {
         for (var item : members) {
             if (!menus.contains(item.menu())) continue;
             var id = item.object();
-            if (!scopes.getOrDefault(item.menu()+":view",NONE).allows(id)
-                    || !scopes.getOrDefault(item.menu()+":edit",NONE).allows(id)) return true;
-            var policy = ActionApproval.candidate(db,item,candidates.separateStatus(item.menu()),key -> scopes.getOrDefault(key,NONE).allows(id)
-                    ? ActionApproval.resolve(db,environment,user,key,id,scopes.getOrDefault(item.menu()+":approve",NONE).allows(id))
-                    : new ActionApproval(true,false));
+            var policy=currentPolicy(environment,user,scopes,item.menu(),id,item.version());
+            if (policy==null) return true;
             // 관리 설정의 결재 생략은 편집 권한만으로 저장할 수 있다. 거래는 단건과 묶음 모두 신청 경로도 재검사한다.
             if ((policy.required() || candidates.requiresRequest(item.menu()))
                     && !scopes.getOrDefault(item.menu()+":request",NONE).allows(id)) return true;
             if (policy.required() && (request.skipped() || !policy.instant())) return true;
         }
         return false;
+    }
+
+    /** 권한 회수는 결재 생략으로 대체할 수 없다. 신청서와 시스템 저장 모두 같은 변경분을 검사한다. */
+    private ActionApproval currentPolicy(String environment,UUID user,Map<String,ObjectAccess> scopes,
+                                         String menu,UUID id,UUID version) {
+        if (!scopes.getOrDefault(menu+":view",NONE).allows(id)
+                || !scopes.getOrDefault(menu+":edit",NONE).allows(id)) return null;
+        boolean separate=candidates.separateStatus(menu);
+        if (separate && !scopes.getOrDefault(menu+":status",NONE).allows(id)
+                && candidates.requiresStatus(environment,menu,id,version)) return null;
+        boolean approver=scopes.getOrDefault(menu+":approve",NONE).allows(id);
+        return ActionApproval.candidate(db,menu,id,version,separate,
+                key -> ActionApproval.resolve(db,environment,user,key,id,approver));
     }
 
     private record Owner(UUID approval, UUID user) {}
@@ -85,11 +95,13 @@ final class ApprovalRecheck {
             for (var entry : row.entries()) {
                 boolean retirement=entry.version()==null;
                 if (!retirement && !menus.contains(entry.menu())) continue;
-                var key = entry.menu()+(retirement?":delete":":edit");
                 var id = entry.object();
-                if (!scopes.getOrDefault(entry.menu()+":view",NONE).allows(id)
-                        || !scopes.getOrDefault(key,NONE).allows(id)
-                        || !retirement && ActionApproval.resolve(db,environment,user,key,id,false).required()) {
+                var policy=retirement ? null : currentPolicy(environment,user,scopes,entry.menu(),id,entry.version());
+                boolean allowed=retirement
+                        ? scopes.getOrDefault(entry.menu()+":view",NONE).allows(id)
+                            && scopes.getOrDefault(entry.menu()+":delete",NONE).allows(id)
+                        : policy!=null && !policy.required();
+                if (!allowed) {
                     throw SafeFailure.conflict("CONFIG.APPROVAL_CHANGED",
                             "저장자의 권한이나 결재 정책이 바뀌었습니다. 해당 적용 대기를 취소하고 현재 정책으로 다시 저장하세요.");
                 }

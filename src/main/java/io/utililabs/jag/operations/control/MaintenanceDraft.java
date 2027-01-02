@@ -2,13 +2,10 @@ package io.utililabs.jag.operations.control;
 
 import io.utililabs.jag.configuration.CodeBook;
 import io.utililabs.jag.configuration.ConfigurationSnapshot;
-import io.utililabs.jag.shared.InputDocument;
 import io.utililabs.jag.shared.ManagementActor;
 import io.utililabs.jag.shared.SafeFailure;
 import java.time.Instant;
 import java.time.LocalDateTime;
-import java.util.Map;
-import java.util.Objects;
 
 /** 화면과 엑셀의 계획 점검 입력이다. 긴급 차단과 실제 실행 상태는 입력받지 않는다. */
 record MaintenanceDraft(ControlTargets selection,LocalDateTime start,LocalDateTime end,String zone,
@@ -16,9 +13,7 @@ record MaintenanceDraft(ControlTargets selection,LocalDateTime start,LocalDateTi
     MaintenanceDraft {
         if (selection==null) throw SafeFailure.invalid("targets","통제 대상을 선택하세요.");
         if (response==null) throw SafeFailure.invalid("response","응답 방식을 선택하세요.");
-        var input=InputDocument.of(Map.of("reason",Objects.toString(reason,"")));
-        reason=input.text("reason",500);
-        input.finish();
+        reason=ControlInspection.reason(reason);
     }
 
     /** 화면에 제공하는 검증 결과다. 조회자가 보지 못하는 거래의 ID와 건수는 포함하지 않는다. */

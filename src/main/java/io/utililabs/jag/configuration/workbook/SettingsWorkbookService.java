@@ -209,15 +209,15 @@ public final class SettingsWorkbookService {
                     var preview = batch.preview(actor,rows.inputs);
                     rows.verifyRevisions(preview);
                     approval = preview.items().stream().anyMatch(row->row.check().decisionRequired());
-                    if (rows instanceof RelatedRows data) data.compare(preview,approval ? Map.of() : batch.impacts(actor,preview));
+                    if (rows instanceof RelatedRows data) data.compare(preview,batch.impacts(actor,preview));
                     canApprove = approval && preview.canApprove();
                     if (rows.issues.isEmpty()) evidence = new ConfigurationBatch.Evidence(preview.generation(),
                             preview.items().stream().map(value -> value.check()).toList());
                 } catch (ConfigurationRejected failure) {
-                    for (var p : failure.problems()) rows.issue(rows.locations.getOrDefault(p.code(),3),"설정",p.message());
+                    for (var p : failure.problems()) rows.problem(p);
                 } catch (SafeFailure failure) {
                     if (failure.kind()!=SafeFailure.Kind.INVALID || failure.fields().isEmpty()) throw failure;
-                    for (var f : failure.fields()) rows.issue(rows.locations.getOrDefault(f.row(),3),"설정",f.message());
+                    for (var f : failure.fields()) rows.problem(f);
                 }
             }
             var id = binding(actor,menu,upload.file(),evidence);
@@ -242,7 +242,7 @@ public final class SettingsWorkbookService {
     public CatalogExport.File issues(String menu, Upload upload) {
         var review = validate(menu,upload);
         if (!review.validationId().equals(upload.validationId()) || review.issues().isEmpty()) throw SafeFailure.conflict();
-        var rows = review.issues().stream().map(i -> List.of(i.sheet(),Integer.toString(i.row()),i.column(),i.cause(),i.fix())).toList();
+        var rows = review.issues().stream().map(i -> List.of(i.sheet(),i.row()>0?Integer.toString(i.row()):"—",i.column(),i.cause(),i.fix())).toList();
         var sheet = CatalogForm.tab("ERRORS",List.of("시트","행","열","원인","해결 방법"),List.of(16,10,24,65,55),rows,1);
         var file = new CatalogExport.File(ExcelTable.workbook(List.of(sheet),output()),rows.size());
         return guard.changeObject(owner(menu)+":import",actor -> {

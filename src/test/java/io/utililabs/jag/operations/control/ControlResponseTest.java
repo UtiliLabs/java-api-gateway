@@ -21,6 +21,21 @@ class ControlResponseTest {
     }
 
     @Test
+    void emergencyPreviewDoesNotReusePlannedConfirmation() {
+        var actor=new io.utililabs.jag.shared.ManagementActor(java.util.UUID.randomUUID(),"operator",
+                java.util.UUID.randomUUID(),"TEST",java.util.Set.of("service-controls:operate"),"control");
+        var all=new ControlTargets(ControlTargets.Kind.ALL,java.util.List.of());
+        var standard=new ControlResponse(Mode.DEFAULT,null,null,null,null);
+        var request=new ControlInspection.Emergency(all,"점검",standard);
+        assertEquals(503,standard.effectiveStatus());
+        assertEquals(429,new ControlResponse(Mode.CUSTOM,429,"TEXT","UTF_8","제한").effectiveStatus());
+        assertThrows(SafeFailure.class,()->new ControlInspection.Emergency(all," ",standard));
+        var evidence=ControlInspection.binding(actor,"EMERGENCY",request,"ALL","");
+        assertNotEquals(evidence,ControlInspection.binding(actor,"PLANNED",request,"ALL",""));
+        assertNotEquals(evidence,ControlInspection.binding(actor,"EMERGENCY",request,"ALL","overlap"));
+    }
+
+    @Test
     void validateTextAndRejectEncodingLoss() {
         var text=new ControlResponse(Mode.CUSTOM,503,"TEXT","UTF_8","시스템 점검");
         text.validate(codes);

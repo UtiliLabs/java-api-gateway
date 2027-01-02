@@ -44,7 +44,7 @@ final class WorkbookPatch {
                 String key = key(version,tab,i);
                 rows.put(key,merge(tab,new Row(tab.name(),parent.number(),Map.of()),old.get(i)));
             }
-            var added = new TreeMap<String,Row>();
+            var added = new TreeMap<AddedKey,Row>(AddedKey.ORDER);
             var seen = new HashSet<String>();
             for (var row : children.getOrDefault(tab.name(),List.of())) {
                 if (!template.parentKey(parent).equals(template.parentKey(row))) throw row.error("id","DATA의 식별 코드와 일치해야 합니다.");
@@ -54,7 +54,7 @@ final class WorkbookPatch {
                 if ("ADD".equals(action)) {
                     if (!key.matches("[A-Za-z0-9_-]{1,64}")) throw row.error("rowKey","신규 행 키는 영문·숫자·_·-로 1~64자입니다.");
                     if (!row.get("clear").isBlank()) throw row.error("clear","신규 행에는 CLEAR를 사용할 수 없습니다.");
-                    added.put(key,row);
+                    added.put(AddedKey.from(key),row);
                     continue;
                 }
                 if (!rows.containsKey(key)) throw row.error("rowKey","기존 행 키를 확인하세요. 신규 행은 ADD를 지정하세요.");
@@ -77,10 +77,25 @@ final class WorkbookPatch {
                     rows.put(key,updated);
                 } else throw row.error("action","ADD, UPDATE, DELETE 중 하나를 지정하세요.");
             }
-            rows.putAll(added);
+            added.forEach((key,row)->rows.put(key.original(),row));
             combined.put(tab.name(),List.copyOf(rows.values()));
         }
         return template.assemble(parent,combined);
+    }
+
+    // 키 끝의 숫자를 길이와 값으로 비교한다. 64자리도 정수 변환을 하지 않고 앞자리 0은 원래 키로 구별한다.
+    private record AddedKey(String prefix,String number,String original) {
+        static final Comparator<AddedKey> ORDER=Comparator.comparing((AddedKey key)->key.prefix())
+                .thenComparingInt(key->key.number().length()).thenComparing(key->key.number())
+                .thenComparing(key->key.original());
+
+        static AddedKey from(String key) {
+            int start=key.length();
+            while (start>0 && Character.isDigit(key.charAt(start-1))) start--;
+            int first=start;
+            while (first<key.length()-1 && key.charAt(first)=='0') first++;
+            return new AddedKey(key.substring(0,start),key.substring(first),key);
+        }
     }
 
     private static Row merge(Tab tab,Row row,List<String> original) {

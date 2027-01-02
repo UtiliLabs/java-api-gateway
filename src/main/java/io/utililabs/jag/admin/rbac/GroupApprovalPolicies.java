@@ -63,8 +63,8 @@ public final class GroupApprovalPolicies {
             if (!mayChange(actor,rule.action())) {
                 throw SafeFailure.forbidden("ROLE.GRANT_BEYOND","원본 그룹의 결재 설정을 함께 복사할 권한이 없습니다.");
             }
-            if (rule.required() && !rule.instant()) {
-                ensureApprover(actor,target,rule.action().substring(0,rule.action().indexOf(':')));
+            if (rule.required()) {
+                ensureApprover(actor,target,rule.action(),rule.instant());
             }
         }
         if (rules.isEmpty()) return 0;
@@ -92,14 +92,13 @@ public final class GroupApprovalPolicies {
         input.finish();
         var before = find(actor,code,action);
         if (!before.editable()) throw SafeFailure.forbidden();
-        var prefix = action.substring(0, action.indexOf(':'));
         if (reset) {
             required = before.defaultRequired();
             instant = before.defaultInstant();
         }
         if (required == before.required() && instant == before.instant() && reset == before.inherited())
             throw SafeFailure.rejected("ROLE.UNCHANGED","바뀐 정책이 없습니다.");
-        if (required && !instant) ensureApprover(actor,id,prefix);
+        if (required) ensureApprover(actor,id,action,instant);
         if (reset) {
             db.sql("DELETE FROM admin_approval_policy WHERE role_id=:id AND action_code=:action")
                     .param("id",id).param("action",action).update();
@@ -118,7 +117,8 @@ public final class GroupApprovalPolicies {
     }
 
     // 대상 그룹 구성원이 유일한 승인자인 경우 본인 신청이 영구 대기할 수 있다.
-    private void ensureApprover(ManagementActor actor, UUID role, String menu) {
+    private void ensureApprover(ManagementActor actor,UUID role,String action,boolean instant) {
+        var menu=action.substring(0,action.indexOf(':'));
         boolean available = db.sql("""
                 WITH grants AS (
                     SELECT u.user_id, p.action_code,
@@ -133,17 +133,38 @@ public final class GroupApprovalPolicies {
                        AND p.action_code IN (:approve,:view,'approvals:view')
                      GROUP BY u.user_id,p.action_code
                 ), eligible AS (
-                    SELECT user_id FROM grants WHERE permitted GROUP BY user_id HAVING count(*)=3
+                    SELECT user_id,bool_or(action_code='approvals:view') AS inbox
+                      FROM grants WHERE permitted GROUP BY user_id
+                    HAVING bool_or(action_code=:approve) AND bool_or(action_code=:view)
+                ), members AS (
+                    SELECT DISTINCT member.user_id FROM admin_user_role member
+                     WHERE member.role_id=:role AND member.valid_from<=CURRENT_TIMESTAMP
+                       AND (member.valid_to IS NULL OR member.valid_to>CURRENT_TIMESTAMP)
                 )
-                SELECT EXISTS (SELECT 1 FROM eligible)
+                SELECT (EXISTS (SELECT 1 FROM eligible WHERE inbox)
+                        OR (:instant AND EXISTS (SELECT 1 FROM members)))
                    AND NOT EXISTS (
-                       SELECT 1 FROM admin_user_role member WHERE member.role_id=:role
-                         AND member.valid_from<=CURRENT_TIMESTAMP
-                         AND (member.valid_to IS NULL OR member.valid_to>CURRENT_TIMESTAMP)
-                         AND NOT EXISTS (SELECT 1 FROM eligible WHERE user_id<>member.user_id))
+                       SELECT 1 FROM members m WHERE NOT EXISTS (
+                           SELECT 1 FROM eligible e
+                            WHERE (e.user_id<>m.user_id AND e.inbox)
+                               OR (e.user_id=m.user_id AND :instant AND NOT EXISTS (
+                                   SELECT 1 FROM admin_user_role other
+                                     JOIN admin_role r ON r.role_id=other.role_id
+                                     JOIN admin_role_permission g ON g.role_id=r.role_id AND g.effect='ALLOW'
+                                     JOIN admin_menu_action a USING(menu_code,action_code)
+                                     LEFT JOIN admin_approval_policy p ON p.role_id=r.role_id
+                                          AND p.menu_code=a.menu_code AND p.action_code=a.action_code
+                                    WHERE other.user_id=m.user_id AND r.role_id<>:role AND r.environment=:env
+                                      AND r.enabled AND r.state='ACTIVE' AND a.action_code=:action
+                                      AND other.valid_from<=CURRENT_TIMESTAMP
+                                      AND (other.valid_to IS NULL OR other.valid_to>CURRENT_TIMESTAMP)
+                                      AND (other.scope_id IS NULL OR g.scope_ref IS NULL
+                                           OR CAST(other.scope_id AS text)=lower(g.scope_ref))
+                                      AND COALESCE(p.required,a.approval_required)
+                                      AND NOT COALESCE(p.allow_instant,a.instant_allowed)))))
                 """).param("env",actor.environment()).param("approve",menu+":approve")
-                .param("view",menu+":view").param("role",role).query(Boolean.class).single();
-        if (!available) throw SafeFailure.invalid("instant","다른 승인자가 필요합니다. 승인 관리 조회와 대상 조회·승인 권한을 확인하세요.");
+                .param("action",action).param("view",menu+":view").param("role",role).param("instant",instant).query(Boolean.class).single();
+        if (!available) throw SafeFailure.invalid("instant","승인 경로가 없습니다. 대상 조회·승인 권한과 다른 승인자의 승인 관리 조회 권한을 확인하세요.");
     }
 
     private Rule find(ManagementActor actor, String code, String action) {

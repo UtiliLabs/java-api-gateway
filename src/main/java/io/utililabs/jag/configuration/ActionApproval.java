@@ -26,7 +26,13 @@ public record ActionApproval(boolean required, boolean instant) {
     /** 요청자가 제출한 행위명을 신뢰하지 않고 동일 객체의 운영본과 불변 후보를 대조한다. */
     public static ActionApproval candidate(JdbcClient db, CandidateAuthority.Candidate item, boolean separateStatus,
                                             java.util.function.Function<String,ActionApproval> rules) {
-        var edit = rules.apply(item.menu()+":edit");
+        return candidate(db,item.menu(),item.object(),item.version(),separateStatus,rules);
+    }
+
+    /** 신청서 없는 적용 대기도 운영본과 같은 버전을 기준으로 실제 변경 행위를 판정한다. */
+    public static ActionApproval candidate(JdbcClient db,String menu,UUID object,UUID version,boolean separateStatus,
+                                           java.util.function.Function<String,ActionApproval> rules) {
+        var edit = rules.apply(menu+":edit");
         if (!separateStatus) return edit;
         var difference = db.sql("""
                 SELECT b.version_id IS NOT NULL AND (v.document->'enabled') IS DISTINCT FROM (b.document->'enabled'),
@@ -35,10 +41,10 @@ public record ActionApproval(boolean required, boolean instant) {
                   FROM config_version v JOIN config_object o ON o.object_id=v.object_id
                   LEFT JOIN config_version b ON b.version_id=o.current_version_id AND b.object_id=o.object_id
                  WHERE v.version_id=:version AND o.object_id=:object
-                """).param("version",item.version()).param("object",item.object())
+                """).param("version",version).param("object",object)
                 .query((r,_) -> new Difference(r.getBoolean(1),r.getBoolean(2))).single();
         if (!difference.state()) return edit;
-        return combine(edit,rules.apply(item.menu()+":status"),true,difference.content());
+        return combine(edit,rules.apply(menu+":status"),true,difference.content());
     }
 
     private record Difference(boolean state, boolean content) {}

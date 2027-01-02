@@ -96,12 +96,15 @@ public final class ConfigurationBatch {
         var pointer = releases.active(actor.environment());
         if (pointer.generation()!=preview.generation()) throw SafeFailure.conflict();
         var base = authority.base(pointer);
-        var find = CandidateGraph.reverseIndex(base);
         var scope = actor.scope("apis:view");
+        if (!scope.present() || preview.items().stream().noneMatch(i->i.check().changed() && i.active()!=null))
+            return Map.of();
+        // 승인 필요 여부와 무관하게 같은 운영본을 기준으로 한 번만 역참조를 구성한다.
+        var find = CandidateGraph.reverseIndex(base);
         var result = new HashMap<String,List<String>>();
         for (var comparison : preview.items()) {
             var check = comparison.check();
-            if (!check.changed() || check.approval() || comparison.active()==null) continue;
+            if (!check.changed() || comparison.active()==null) continue;
             var root = base.find(check.kind(),check.code()).orElseThrow(SafeFailure::conflict);
             actor.requireObject(root.type().menu()+":view",root.id());
             var trades = find.apply(List.of(root.id())).stream().filter(t -> scope.allows(t.id()))
@@ -243,28 +246,6 @@ public final class ConfigurationBatch {
         return submit(actor,base,prepared.changes(),submission,reason,immediate);
     }
 
-    /** 소유 메뉴에서 검증한 단일 변경도 파일 입력과 같은 후보 생성·참조 검증·신청 경계를 사용한다. */
-    public Result submitManaged(ManagementActor actor,ConfigurationChange<?> change,Submission submission,
-                                String reason,boolean immediate) {
-        var pointer = releases.lock(actor.environment());
-        var type = change.type();
-        var latest = reader.latest(actor.environment(),type,change.code()).orElse(null);
-        var object = latest == null ? null : latest.id();
-        actor.requireObject(type.menu()+":edit",object);
-        actor.requireObject(type.menu()+":request",object);
-        if (!ActionApproval.menus(db).contains(type.menu()) || type.approval() || change.secret()!=null
-                || !ActionApproval.resolve(db,actor,type.menu()+":edit",object).required()) throw SafeFailure.forbidden();
-        if (latest != null) {
-            var head = revisions.lock(actor.environment(),type.kind(),change.code()).orElseThrow(SafeFailure::missing);
-            if (change.revision()==null || head.revision()!=change.revision()
-                    || !head.version().equals(head.active()) && head.stage()!=VersionState.REJECTED
-                    && head.stage()!=VersionState.WITHDRAWN) throw SafeFailure.conflict();
-            if (head.version().equals(head.active()) && latest.digest().equals(revisions.digest(type,change.requiredDocument(),null)))
-                throw SafeFailure.invalid("document","변경한 설정이 없습니다.");
-        } else if (change.revision()!=null) throw SafeFailure.conflict();
-        return submit(actor,authority.base(pointer),List.of(change),submission,reason,immediate);
-    }
-
     private Result submit(ManagementActor actor,ConfigurationSnapshot base,List<ConfigurationChange<?>> changes,
                           Submission submission,String reason,boolean immediate) {
         // 하나라도 승인 대상이면 관리 메뉴 변경도 단독으로 적용할 수 없도록 전건을 신청 상태에 둔다.
@@ -321,7 +302,15 @@ public final class ConfigurationBatch {
                 checks.add(result);
             } catch (SafeFailure failure) {
                 if (failure.kind()==SafeFailure.Kind.FORBIDDEN) throw failure;
-                errors.add(new FieldFailure("items["+checks.size()+"]",input.code(),failure.getMessage()));
+                var path="items["+checks.size()+"]";
+                if (failure.fields().isEmpty()) {
+                    errors.add(new FieldFailure(path,input.code(),failure.getMessage()));
+                } else {
+                    // 단건 검증기의 안전한 필드별 안내를 공통 오류 제목으로 덮지 않는다.
+                    for (var field:failure.fields()) {
+                        errors.add(new FieldFailure(path+"."+field.path(),input.code(),field.message()));
+                    }
+                }
                 checks.add(null);
             } catch (tools.jackson.core.JacksonException | IllegalArgumentException invalid) {
                 errors.add(new FieldFailure("items["+checks.size()+"]",input.code(),"문서 형식이나 필수 입력이 올바르지 않습니다."));
@@ -353,6 +342,8 @@ public final class ConfigurationBatch {
                     && input.kind()!=ConfigurationKind.LOG && input.kind()!=ConfigurationKind.ALERT_RULE
                     && input.kind()!=ConfigurationKind.ALERT_CHANNEL) {
             ReferenceAccess.requireAccess(actor,base,latest.document());
+            if (active!=null && !active.version().equals(latest.version()))
+                ReferenceAccess.requireAccess(actor,base,active.document());
             return;
         }
         requireReferences(actor,base,input.kind(),latest.document(),input.workbook());
@@ -408,8 +399,8 @@ public final class ConfigurationBatch {
                 && (!governed || actor.scope(menu+":approve").allows(object) && (!policy.required() || policy.instant()));
         if (changed) {
             // 반려·회수된 최신본과 상태가 같아도 운영본을 켜거나 끄는 권한은 필요하다.
-            if ((active!=null && active.document().enabled()!=next.enabled())
-                    || (latest!=null && latest.document().enabled()!=next.enabled())) {
+            if ((active!=null && next.requiresStatus(active.document()))
+                    || (latest!=null && next.requiresStatus(latest.document()))) {
                 actor.requireObject(menu+":status",object);
             }
             if (approval) actor.requireObject(type.menu()+":request",object);

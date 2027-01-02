@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import io.utililabs.jag.configuration.ActionApproval;
+import io.utililabs.jag.configuration.ConfigurationBatch;
 import io.utililabs.jag.configuration.ApprovalScopeRules;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
@@ -32,7 +33,7 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
             LEFT JOIN config_version b ON b.object_id=o.object_id
                  AND b.version_id=CAST(a.requested_payload->>'baseVersion' AS uuid)
             """;
-    private static final String VISIBLE = "a.kind='CONFIG' AND a.requested_payload->'candidate' IS NOT NULL AND v.secret_cipher IS NULL AND b.secret_cipher IS NULL AND a.environment=:env";
+    private static final String VISIBLE = "a.kind='CONFIG' AND a.requested_payload->'candidate' IS NOT NULL AND a.environment=:env AND " + ApprovalDocuments.VISIBLE;
     private static final String STATE = "CASE WHEN a.status='SUBMITTED' THEN 'PENDING' ELSE a.status END";
     private static final String TYPE = "a.requested_payload->>'requestType'";
     private static final String ROUTE = """
@@ -50,10 +51,12 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
             v.document->>'name' AS name,v.document->>'inboundPath' AS endpoint,
             u.login_id,a.actor AS applicant_id,a.submitted_at,
             b.version_id IS NOT NULL AND (v.document->'enabled') IS DISTINCT FROM (b.document->'enabled') AS state_changed,
-            (v.document - 'enabled') IS DISTINCT FROM (b.document - 'enabled') AS content_changed,
+            (v.document - 'enabled') IS DISTINCT FROM (b.document - 'enabled')
+                OR v.secret_cipher IS DISTINCT FROM b.secret_cipher AS content_changed,
             (SELECT jsonb_agg(jsonb_build_array(item->>'menu',item->>'object',
                         mb.version_id IS NOT NULL AND (mv.document->'enabled') IS DISTINCT FROM (mb.document->'enabled'),
-                        (mv.document - 'enabled') IS DISTINCT FROM (mb.document - 'enabled')))
+                        (mv.document - 'enabled') IS DISTINCT FROM (mb.document - 'enabled')
+                            OR mv.secret_cipher IS DISTINCT FROM mb.secret_cipher))
                FROM jsonb_array_elements(a.requested_payload->'members') item
                LEFT JOIN config_version mv ON mv.version_id=CAST(item->>'version' AS uuid)
                   AND mv.object_id=CAST(item->>'object' AS uuid) AND a.actor=:viewer
@@ -159,7 +162,9 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
         return guard.readScoped(mine?"api-requests:view":"approvals:view", actor -> {
             actor.require(mine ? "api-requests:view" : "approvals:view");
             return JdbcRows.existing(db.sql("SELECT " + COLUMNS + """
-                    ,a.actor,a.request_reason,b.document AS original,v.document AS candidate,
+                     ,a.actor,a.request_reason,
+                    """ + ApprovalDocuments.COMPARISON + """
+                    ,
                      CASE WHEN a.requested_payload->>'approvalMode'='SKIP' THEN '시스템 결정 · 결재 생략'
                           ELSE d.login_id END AS decider,a.decided_at,a.decision_reason,
                      jsonb_array_length(COALESCE(a.requested_payload->'members','[]'::jsonb)) AS member_count,
@@ -229,10 +234,11 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
 
     private List<Member> members(ManagementActor actor,UUID id,int count) {
         if (count==0) return List.of();
-        if (count>100) throw SafeFailure.conflict();
+        if (count>ConfigurationBatch.MAX_OBJECTS) throw SafeFailure.conflict();
         var json = JsonMapper.shared();
         var result = db.sql("""
-                SELECT o.object_id, item->>'menu',o.object_code,v.revision,b.document,v.document
+                SELECT o.object_id, item->>'menu',o.object_code,v.revision,
+                """ + ApprovalDocuments.COMPARISON + """
                   FROM approval_request a
                   CROSS JOIN LATERAL jsonb_array_elements(a.requested_payload->'members') WITH ORDINALITY AS x(item,seq)
                   JOIN config_object o ON o.object_id=CAST(item->>'object' AS uuid) AND o.environment=a.environment
@@ -240,7 +246,8 @@ public final class TradeApprovalQuery implements ListReport<TradeApprovalQuery.R
                   LEFT JOIN config_version b ON b.object_id=o.object_id
                     AND b.version_id=CAST(a.requested_payload->'bases'->>CAST(o.object_id AS text) AS uuid)
                  WHERE a.approval_id=:id AND a.environment=:env AND a.kind='CONFIG'
-                   AND v.secret_cipher IS NULL AND b.secret_cipher IS NULL AND v.digest=decode(item->>'digest','hex')
+                   AND v.digest=decode(item->>'digest','hex') AND
+                """ + ApprovalDocuments.VISIBLE + """
                    AND a.digest=sha256(convert_to(CAST(a.requested_payload AS text),'UTF8'))
                  ORDER BY seq
                 """).param("id",id).param("env",actor.environment()).query((r,_) -> {

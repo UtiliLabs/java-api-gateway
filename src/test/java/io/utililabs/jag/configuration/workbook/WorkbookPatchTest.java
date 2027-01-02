@@ -37,6 +37,20 @@ class WorkbookPatchTest {
                 List.of(source(1,"UPDATE"),source(0,"UPDATE"))),current));
     }
 
+    private static Row added(String key,String adapter) {
+        return new Row("SRC",6,Map.of("id","TRX-01","rowKey",key,"action","ADD","adapter",adapter,"channel","recv"));
+    }
+
+    @Test
+    void addedRowsFollowNumericSuffixAndKeepDistinctKeys() {
+        var changes=List.of(added("NEW-10","HTTP-Z"),added("NEW-2","HTTP-Y"),added("NEW-02","HTTP-X"));
+        var merged=WorkbookPatch.apply(trades,parent,Map.of("SRC",changes),current);
+        assertEquals(List.of("HTTP-A","HTTP-B","HTTP-X","HTTP-Y","HTTP-Z"),
+                merged.sources().stream().map(row->row.adapter()).toList());
+        var repeated=List.of(changes.getFirst(),changes.getFirst());
+        assertThrows(SafeFailure.class,()->WorkbookPatch.apply(trades,parent,Map.of("SRC",repeated),current));
+    }
+
     @Test
     void explicitDeleteAndClearOnly() {
         var row = new Row("DATA",3,Map.of("id","TRX-01","baseVersion",version.toString(),"clear","targetPath"));

@@ -1,0 +1,40 @@
+package io.utililabs.jag.admin.rbac;
+
+import io.utililabs.jag.configuration.PostgresInstallation;
+import io.utililabs.jag.shared.ManagementActor;
+import io.utililabs.jag.shared.SafeFailure;
+import java.sql.SQLException;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** 같은 사용자가 유일한 승인자인 설치에서 본인 승인 가능 여부와 일반 결재 경로를 구분한다. */
+class GroupApprovalPoliciesTest {
+    @Test void instantButtonRequiresRealApprover() throws SQLException {
+        try (var pg=new PostgresInstallation()) {
+            pg.install(false,false,()->{});
+            var db=pg.owner();
+            var role=db.sql("SELECT role_id FROM admin_role WHERE environment='TEST' AND role_code='ADMIN'")
+                    .query(UUID.class).single();
+            var user=db.sql("SELECT user_id FROM admin_user WHERE login_id='admin'").query(UUID.class).single();
+            var actor=new ManagementActor(user,"admin",UUID.randomUUID(),"TEST",
+                    Set.of("apis:edit","apis:approve"),"policy");
+            var policies=new GroupApprovalPolicies(db);
+            assertThrows(SafeFailure.class,()->policies.change(actor,role,"ADMIN",rule(false)));
+            var saved=policies.change(actor,role,"ADMIN",rule(true));
+            assertTrue(saved.after().instant());
+            assertFalse(saved.after().inherited());
+            db.sql("DELETE FROM admin_role_permission WHERE role_id=:role AND action_code='apis:approve'")
+                    .param("role",role).update();
+            var reset=new java.util.HashMap<>(rule(true));
+            reset.put("inherited",true);
+            assertThrows(SafeFailure.class,()->policies.change(actor,role,"ADMIN",reset));
+        }
+    }
+
+    private static Map<String,Object> rule(boolean instant) {
+        return Map.of("action","apis:edit","required",true,"instant",instant,"inherited",false,"reason","승인 경로 확인");
+    }
+}

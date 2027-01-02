@@ -4,6 +4,7 @@ import org.jspecify.annotations.NonNull;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.utililabs.jag.configuration.ConfigurationTopology;
+import io.utililabs.jag.configuration.ConfigurationDocument;
 import io.utililabs.jag.configuration.ConfigurationKind;
 import io.utililabs.jag.configuration.ConfigurationLink;
 import io.utililabs.jag.configuration.ConfigurationType;
@@ -18,7 +19,25 @@ public record AdapterDocument(String name, boolean enabled, Protocol protocol, L
         implements ConfigurationTopology.Adapter {
     /** 설정 참조는 이 객체의 업무 ID와 하위 통신 설정 키를 함께 사용한다. */
     public static final ConfigurationType<@NonNull AdapterDocument> TYPE =
-            new ConfigurationType<>(ConfigurationKind.ADAPTER, "adapters", AdapterDocument.class, 1, false, true);
+            new ConfigurationType<>(ConfigurationKind.ADAPTER, "adapters", AdapterDocument.class, 1, false, true, true);
+
+    /** 통신 설정·송신 주소를 제거하거나 사용 여부를 바꿀 때도 상태 변경 권한을 요구한다. */
+    @Override
+    public boolean requiresStatus(ConfigurationDocument previous) {
+        if (!(previous instanceof AdapterDocument before)) return true;
+        if (before.enabled()!=enabled()) return true;
+        for (var old : before.channels()) {
+            var next = channels().stream().filter(c -> c.key().equals(old.key())).findFirst().orElse(null);
+            if (next == null || next.enabled()!=old.enabled() || next.getClass()!=old.getClass()) return true;
+            if (old instanceof HttpClientChannel client && next instanceof HttpClientChannel changed) {
+                for (var endpoint : client.endpoints()) {
+                    if (changed.endpoints().stream().noneMatch(e -> e.id().equals(endpoint.id())
+                            && e.enabled()==endpoint.enabled())) return true;
+                }
+            }
+        }
+        return false;
+    }
 
     /** 등록 가능한 프로토콜 계열이다. HTTP와 HTTPS는 같은 계열로 주소별 전송 방식을 따로 지정한다. */
     public enum Protocol { HTTP }
