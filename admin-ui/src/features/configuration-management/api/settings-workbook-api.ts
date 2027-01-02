@@ -23,8 +23,8 @@ export function settingsWorkbookApi(http:AdminHttp, menus:Readonly<Record<string
     if (file.size > maxBytes) throw Error(`업로드 가능한 크기는 ${maxBytes/1048576}MiB까지입니다.`);
     return encodeFile(file);
   };
-  const saved = (ids:readonly string[] = []):WorkbookResult => ({
-    state:'SAVED', candidateIds:ids, message:'저장했습니다. 노드별 반영 결과는 설정 적용 이력에서 확인하세요.'
+  const saved = (ids:readonly string[],deployment?:string):WorkbookResult => ({
+    state:'SAVED',candidateIds:ids,deployment,message:deployment?'저장하고 적용을 요청했습니다. 서버별 결과는 적용 이력에서 확인하세요.':'저장했습니다.'
   });
   return {
     available:true,
@@ -53,12 +53,12 @@ export function settingsWorkbookApi(http:AdminHttp, menus:Readonly<Record<string
       try { content = await input(menu,file); }
       catch (e) { return {state:'REJECTED',reason:'VALIDATION',error:e instanceof Error ? e.message : '파일을 확인하세요.'}; }
       try {
-        const result = await http.send<{candidateIds:string[];approval?:string}>('POST',path(menu)+'/save',
+        const result = await http.send<{candidateIds:string[];approval?:string;deployment?:string}>('POST',path(menu)+'/save',
           {file:content,validationId,reason,immediate},{requestId});
         if (!result) return {state:'UNKNOWN'};
-        return result.approval ? {state:'SAVED',candidateIds:result.candidateIds,
+        return result.approval ? {state:'SAVED',candidateIds:result.candidateIds,approval:result.approval,
           message:immediate ? '신청과 승인을 완료했습니다. 설정 적용 관리에서 적용하세요.' : '승인을 신청했습니다. 신청 내역에서 확인하세요.'}
-          : saved(result.candidateIds);
+          : saved(result.candidateIds,result.deployment);
       } catch (e) {
         if (!(e instanceof ApiFailure) || !e.status || e.status >= 500) return {state:'UNKNOWN'};
         return {state:'REJECTED',reason:e.status === 409 ? 'CONFLICT' : e.status === 403 ? 'FORBIDDEN' : 'VALIDATION',

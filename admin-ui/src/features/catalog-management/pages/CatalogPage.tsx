@@ -313,6 +313,7 @@ export class CatalogPage extends React.Component<Props, State> {
             onGuard={this.props.onGuard}
             requestLeave={this.props.requestLeave}
             onClose={this.closeExcel}
+            openDeployment={this.props.openDeployment}
             onSaved={() => void this.load()}
           />
         )}{' '}

@@ -10,6 +10,7 @@ import java.util.stream.IntStream;
 /** 생성과 검증 양쪽에서 같은 시트 순서와 보호 열을 사용한다. */
 final class CatalogForm {
     static final String VERSION = "UI48-3";
+    static final int NEW_COLUMNS = 5;
     static final String EDIT = "EDIT";
     static final String NEW = "NEW";
     static final List<String> KEYS = List.of("id","group","name","text","enabled","revision","rowKey","clear");
@@ -28,7 +29,7 @@ final class CatalogForm {
     }
 
     static byte[] file(boolean code, boolean edit, String env, List<CatalogRow> rows, int bytes) {
-        int size = edit ? KEYS.size() : 5;
+        int size = edit ? KEYS.size() : NEW_COLUMNS;
         var data = new ArrayList<List<String>>();
         data.add(LABELS.subList(0,size));
         for (var row : rows) {
@@ -40,9 +41,11 @@ final class CatalogForm {
                 List.of("objects",String.valueOf(rows.size())));
         var guide = List.of(
                 List.of("입력 위치","DATA 시트 3행부터 작성하세요. 첫 두 행을 유지하세요."),
+                List.of("작성 예시",code?"BIZ_ORDER.OPEN / BIZ_ORDER / 주문 접수 / 처리 대기 중 / 사용":"CUSTOM.SAVED / CUSTOM / 저장 안내 / 저장했습니다. / 사용"),
+                List.of("입력 형식","id·group·name·text·enabled는 문자입니다. 예시는 식별 코드, 그룹, 이름, 표시 내용, 사용 여부 순서입니다."),
                 List.of("식별 코드",edit ? "식별 코드와 그룹 및 기준 revision은 변경할 수 없습니다."
                         : code ? "그룹.코드 형식입니다. 새 그룹은 BIZ_ 로 시작합니다." : "CUSTOM.코드 형식입니다. 그룹은 CUSTOM입니다."),
-                List.of("표시 내용",code ? "선택 입력입니다. 수정 시 빈 칸은 유지합니다. 설명 삭제는 표시 내용을 비우고 CLEAR에 text를 입력하세요." : "필수 입력입니다. 기존 메시지의 변수는 유지하세요."),
+                List.of("표시 내용",code ? edit?"수정 시 빈 칸은 유지합니다. 설명 삭제는 표시 내용을 비우고 CLEAR에 text를 입력하세요.":"선택 입력입니다." : "필수 입력입니다. 기존 메시지의 변수는 유지하세요."),
                 List.of("사용 여부","사용 또는 미사용을 입력하세요. 수정 시 빈 칸은 기존값을 유지합니다. 보호된 항목의 상태는 바꿀 수 없습니다."),
                 List.of("저장","누락한 행은 삭제되지 않습니다. 한 행이라도 오류가 있으면 저장되지 않습니다."));
         return ExcelTable.workbook(List.of(tab("META",List.of("항목","값"),List.of(24,40),meta,1),
@@ -54,7 +57,7 @@ final class CatalogForm {
         var sheets = ExcelInput.read(file,Set.of("META","GUIDE","DATA"),limits);
         var kind = kind(sheets,menu,environment);
         var data = sheets.get("DATA");
-        int size = EDIT.equals(kind) ? KEYS.size() : 5;
+        int size = EDIT.equals(kind) ? KEYS.size() : NEW_COLUMNS;
         if (!KEYS.subList(0,size).equals(data.get(1)) || !LABELS.subList(0,size).equals(data.get(2)))
             throw invalid("DATA 시트의 첫 두 행을 원본 양식과 일치시켜 주세요.");
         return new Data(kind,data);

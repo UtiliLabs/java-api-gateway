@@ -50,7 +50,7 @@ public final class SettingsWorkbookService {
     }
 
     /** 빈 등록 양식과 변경 번호를 포함한 편집 양식의 열을 구분한다. */
-    public record Sheet(String name,String title,String purpose,String key,int columns) {}
+    public record Sheet(String name,String title,String purpose,String key,int columns,int newColumns) {}
     /** 로그인 환경의 실제 업로드 제한과 양식 정보를 제공한다. */
     public record Layout(String route,String title,String formVersion,List<Sheet> sheets,List<String> excluded,int maxBytes) {}
 
@@ -60,11 +60,12 @@ public final class SettingsWorkbookService {
         boolean code = "common-codes".equals(menu);
         if (template!=null) return guard.readScoped(menu+":view",actor -> new Layout(menu,template.title(),
                 CatalogForm.VERSION,template.tabs().stream().map(tab -> new Sheet(tab.name(),tab.name(),tab.guide(),
-                tab.columns().getFirst().title(),tab.columns().size())).toList(),
-                List.of("누락한 행은 유지합니다. 삭제는 DELETE로 지정하세요."),limits().bytes()));
+                tab.columns().getFirst().title()+("DATA".equals(tab.name())?"":" + 행 키"),
+                RelatedSheets.fields(tab,true).size(),RelatedSheets.fields(tab,false).size())).toList(),
+                List.of("비밀 원문·실행 상태·승인 및 적용 이력은 편집 양식에서 제외합니다."),limits().bytes()));
         return guard.readScoped(menu+":view", actor -> new Layout(menu,CatalogForm.title(code),CatalogForm.VERSION,
                 List.of(new Sheet("DATA",CatalogForm.title(code),"항목 1개 = 1행 · 신규는 기준 revision 제외",
-                        "식별 코드",CatalogForm.KEYS.size())),
+                        "식별 코드",CatalogForm.KEYS.size(),CatalogForm.NEW_COLUMNS)),
                 List.of("보호 여부·변수·참조 수·적용 상태는 서버에서 관리합니다."),limits().bytes()));
     }
 
@@ -82,6 +83,7 @@ public final class SettingsWorkbookService {
 
     /** 권한 확인 후에만 본문을 읽고 압축 해제 전부터 동시 메모리 사용을 제한한다. */
     public <T> T process(String menu,Supplier<Upload> source,java.util.function.Function<Upload,T> handler) {
+        template(menu); // 미등록 경로의 파일은 본문을 읽기 전에 거부한다.
         guard.readScoped(menu+":import", actor -> true);
         if (!parsing.tryAcquire()) throw SafeFailure.limited();
         try {

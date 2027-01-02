@@ -333,6 +333,8 @@ export class ScreenPage extends React.Component<Props, State> {
             onGuard={this.props.onGuard}
             requestLeave={this.props.requestLeave}
             onClose={this.closeExcel}
+            openApproval={this.props.tabAvailable?.('api-requests') ? id=>this.props.route('api-requests',undefined,id) : undefined}
+            openDeployment={this.props.tabAvailable?.('deployment-history') ? id=>this.props.route('deployment-history',undefined,id) : undefined}
             onSaved={() => void this.load()}
           />
         ) : (

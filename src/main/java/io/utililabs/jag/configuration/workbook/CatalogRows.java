@@ -46,7 +46,7 @@ final class CatalogRows extends WorkbookRows {
     }
 
     private Line parse(int row,List<String> cells) {
-        int size = edit ? CatalogForm.KEYS.size() : 5;
+        int size = edit ? CatalogForm.KEYS.size() : CatalogForm.NEW_COLUMNS;
         if (cells.size()>size) { issue(row,"열","양식에 없는 열이 있습니다."); return null; }
         Map<String,String> fields = new HashMap<>();
         for (int i=0;i<size;i++) fields.put(CatalogForm.KEYS.get(i),i<cells.size()?cells.get(i):"");

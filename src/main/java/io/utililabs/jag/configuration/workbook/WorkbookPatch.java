@@ -21,7 +21,7 @@ final class WorkbookPatch {
             var old = original.getOrDefault(tab.name(),List.of());
             if ("DATA".equals(tab.name())) {
                 if (latest!=null) {
-                    if (!latest.version().toString().equals(parent.required("baseVersion")))
+                    if (!latest.code().equals(parent.required("id")) || !latest.version().toString().equals(parent.required("baseVersion")))
                         throw parent.error("baseVersion","대상 ID와 기준 버전을 확인하세요.");
                     parent = merge(tab,parent,old.getFirst());
                 }
@@ -35,6 +35,7 @@ final class WorkbookPatch {
             var added = new TreeMap<String,Row>();
             var seen = new HashSet<String>();
             for (var row : children.getOrDefault(tab.name(),List.of())) {
+                if (!parent.required("id").equals(row.required("id"))) throw row.error("id","DATA의 식별 코드와 일치해야 합니다.");
                 var key = row.required("rowKey");
                 if (!seen.add(key)) throw row.error("rowKey","같은 행에 두 번 지시할 수 없습니다.");
                 var action = row.required("action");
@@ -47,11 +48,17 @@ final class WorkbookPatch {
                 if (!rows.containsKey(key)) throw row.error("rowKey","기존 행 키를 확인하세요. 신규 행은 ADD를 지정하세요.");
                 if ("DELETE".equals(action)) {
                     if (!row.get("clear").isBlank()) throw row.error("clear","삭제와 CLEAR를 함께 지정할 수 없습니다.");
+                    var prior=rows.get(key);
+                    for (var field : tab.columns()) {
+                        var value=row.get(field.key());
+                        if (!value.isBlank() && !prior.get(field.key()).equals(value))
+                            throw row.error(field.key(),"삭제할 행에 변경값을 함께 지정할 수 없습니다.");
+                    }
                     rows.remove(key);
                 } else if ("UPDATE".equals(action)) {
                     var prior = rows.get(key);
                     var updated = merge(tab,row,tab.columns().stream().map(col->prior.get(col.key())).toList());
-                    for (var column : List.of("key","endpoint")) {
+                    for (var column : tab.identifiers()) {
                         if (!prior.get(column).equals(updated.get(column)))
                             throw row.error(column,"기존 식별자는 변경할 수 없습니다. 삭제와 추가를 구분하세요.");
                     }
@@ -67,8 +74,7 @@ final class WorkbookPatch {
     private static Row merge(Tab tab,Row row,List<String> original) {
         var cells = new HashMap<String,String>();
         String clear = row.get("clear");
-        if (!clear.isBlank() && !("DATA".equals(tab.name()) && "targetPath".equals(clear)
-                || "SERVER".equals(tab.name()) && "networks".equals(clear)))
+        if (!clear.isBlank() && !tab.clearable().contains(clear))
             throw row.error("clear","이 시트에서 비울 수 없는 필드입니다.");
         for (int i=0;i<tab.columns().size();i++) {
             var key = tab.columns().get(i).key();

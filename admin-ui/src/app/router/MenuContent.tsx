@@ -95,6 +95,8 @@ export function MenuContent({context, current, account, permissions: perms, pref
           excel={port.excel}
           onGuard={guard}
           requestLeave={requestLeave}
+          openDeployment={featureOn('deployment-history') && perms.can('deployment-history','view')
+            ? id=>navigation.route('deployment-history',undefined,id) : undefined}
           onApplied={() => void reloadMessages()}
         />
       ) : current.id === 'dashboard' && (!safeSchedule || !(initial in observationSteps) || !(maximum in observationSteps) || initial > maximum) ? (

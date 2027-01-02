@@ -49,6 +49,21 @@ class WorkbookPatchTest {
     }
 
     @Test
+    void guideMatchesTheActualWorkbookAndDeleteDoesNotHideChanges() {
+        var guide=TemplateGuide.sheet(trades,true);
+        assertTrue(guide.rows().stream().anyMatch(row->row.get(0).equals("DATA") &&
+                row.get(1).equals("clear") && row.getLast().equals("targetPath")));
+        assertFalse(TemplateGuide.sheet(trades,false).rows().stream().anyMatch(row->row.get(1).equals("clear")));
+        var fields=new HashMap<>(source(0,"DELETE").cells());
+        fields.put("channel","changed");
+        var invalid=new Row("SRC",7,fields);
+        var failure=assertThrows(SafeFailure.class,()->WorkbookPatch.apply(trades,parent,Map.of("SRC",List.of(invalid)),current));
+        assertEquals("SRC!7!channel",failure.fields().getFirst().path());
+        var wrong=new Row("DATA",4,Map.of("id","TRX-02","baseVersion",version.toString()));
+        assertThrows(SafeFailure.class,()->WorkbookPatch.apply(trades,wrong,Map.of(),current));
+    }
+
+    @Test
     void keepServerClientAndHiddenSelection() {
         var adapters = new AdapterWorkbookTemplate(null);
         var server = new HttpServerChannel("in","수신",true,"localhost",8443,"HTTPS","REQUIRED","HTTP1",

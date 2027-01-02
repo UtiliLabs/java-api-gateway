@@ -898,7 +898,7 @@ export function createSettingsWorkbookStore(d: WorkbookDeps): SettingsWorkbookPo
         route,
         title: f.title,
         formVersion: FORM_VERSION,
-        sheets: f.sheets().map(s => ({name: s.name, title: s.title, purpose: s.purpose, key: s.parent ? `부모 ID + ${(s.rowKey || []).map(k => s.cols.find(c => c.key === k)?.title || k).join(' + ')}` : f.idTitle, columns: allCols(s, 'EDIT').length})),
+        sheets: f.sheets().map(s => ({name: s.name, title: s.title, purpose: s.purpose, key: s.parent ? `부모 ID + ${(s.rowKey || []).map(k => s.cols.find(c => c.key === k)?.title || k).join(' + ')}` : f.idTitle, columns: allCols(s, 'EDIT').length, newColumns: allCols(s,'NEW').length})),
         excluded: f.excluded,
         editScope: f.editScope
       } satisfies WorkbookLayout;

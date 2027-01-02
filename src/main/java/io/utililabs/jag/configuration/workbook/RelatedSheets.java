@@ -12,7 +12,8 @@ import java.util.stream.Collectors;
 /** 한 설정과 여러 하위 행을 시트별로 분리한다. 업무 ID와 변경 번호를 기준으로 합친다. */
 final class RelatedSheets {
     private RelatedSheets() {}
-    record Parsed(String kind,List<Row> parents,Map<String,Map<String,List<Row>>> children) {}
+    record Parsed(String kind,List<Row> parents,Map<String,Map<String,List<Row>>> children,
+                  List<WorkbookRows.Issue> issues) {}
 
     static <T extends ConfigurationDocument> CatalogExport.File generate(SettingsTemplate<T> template,boolean edit,
             ManagementActor actor, ObjectAccess scope,Map<String,List<String>> query,ReleaseReader reader,
@@ -20,18 +21,11 @@ final class RelatedSheets {
         var keys = edit ? template.select(actor,scope,query,Math.min(limits.rows(),ConfigurationBatch.MAX_OBJECTS)) : List.<String>of();
         if (edit && keys.isEmpty()) throw CatalogForm.invalid("수정할 수 있는 검색 결과가 없습니다.");
         var tabs = new ArrayList<ExcelTable.SheetData<?>>();
-        var guide = new ArrayList<List<String>>();
         var meta = List.of(List.of("formVersion",CatalogForm.VERSION),List.of("environment",actor.environment()),
                 List.of("menu",template.type().menu()),List.of("kind",edit ? CatalogForm.EDIT : CatalogForm.NEW),
                 List.of("objects",Integer.toString(keys.size())));
         tabs.add(CatalogForm.tab("META",List.of("항목","값"),List.of(24,38),meta,1));
-        guide.add(List.of("입력","첫 두 행은 유지하고 3행부터 입력하세요. 한 설정의 모든 하위 행은 같은 업무 ID를 사용합니다."));
-        guide.add(List.of("변경","빈 셀과 누락된 하위 행은 유지합니다. 기존 행은 UPDATE, 삭제할 행은 DELETE로 지정하세요."));
-        guide.add(List.of("신규 상세","ADD와 시트 내 고유 행 키(예 001, 002)를 지정하세요. 신규 행은 키의 문자순으로 기존 행 뒤에 추가됩니다."));
-        if (edit) guide.add(List.of("CLEAR","비울 셀을 빈칸으로 두고 CLEAR 열에 DATA의 targetPath 또는 SERVER의 networks를 입력하세요. 해당 열이 있는 시트만 허용합니다."));
-        guide.add(List.of("저장",template.type().approval()?"저장 후 승인 신청합니다. 적용은 별도로 진행하세요.":"전건 저장과 함께 적용을 요청합니다."));
-        for (var tab : template.tabs()) guide.add(List.of(tab.name(),tab.guide()));
-        tabs.add(CatalogForm.tab("GUIDE",List.of("시트","입력 방법"),List.of(24,110),guide,1));
+        tabs.add(TemplateGuide.sheet(template,edit));
         var all = new LinkedHashMap<String,List<List<String>>>();
         for (String key : keys) {
             var latest = reader.latest(actor.environment(),template.type(),key).orElseThrow(SafeFailure::missing);
@@ -80,7 +74,7 @@ final class RelatedSheets {
         return value;
     }
 
-    private static List<Column> fields(Tab tab,boolean edit) {
+    static List<Column> fields(Tab tab,boolean edit) {
         var columns = new ArrayList<>(tab.columns());
         if (tab.name().equals("DATA")) {
             if (edit) {
@@ -101,6 +95,7 @@ final class RelatedSheets {
         var sheets = ExcelInput.read(file,names,limits);
         var kind = CatalogForm.kind(sheets,template.type().menu(),environment);
         var parents = new ArrayList<Row>();
+        var issues = new ArrayList<WorkbookRows.Issue>();
         var children = new LinkedHashMap<String,Map<String,List<Row>>>();
         for (var tab : template.tabs()) {
             var columns = fields(tab,kind.equals(CatalogForm.EDIT));
@@ -111,7 +106,10 @@ final class RelatedSheets {
             for (var entry : grid.entrySet()) {
                 var line = entry.getValue();
                 if (entry.getKey()<=2 || line.stream().allMatch(String::isBlank)) continue;
-                if (line.size()>columns.size()) throw CatalogForm.invalid(tab.name()+" "+entry.getKey()+"행에 알 수 없는 열이 있습니다.");
+                if (line.size()>columns.size()) {
+                    issues.add(new WorkbookRows.Issue(tab.name(),entry.getKey(),"열","양식에 없는 열이 있습니다.","원본 양식의 열 수를 확인하세요."));
+                    continue;
+                }
                 var cells = new LinkedHashMap<String,String>();
                 for (int i=0;i<line.size();i++) {
                     var column = columns.get(i);
@@ -130,17 +128,24 @@ final class RelatedSheets {
                 var row = new Row(tab.name(),entry.getKey(),cells);
                 String id = row.get("id");
                 if ("DATA".equals(tab.name())) {
-                    if (id.isBlank() || children.putIfAbsent(id,new HashMap<>())!=null)
-                        throw CatalogForm.invalid("DATA "+row.number()+"행의 ID 누락 또는 중복을 확인하세요.");
+                    if (id.isBlank() || children.putIfAbsent(id,new HashMap<>())!=null) {
+                        issues.add(new WorkbookRows.Issue(tab.name(),row.number(),"id",
+                                id.isBlank()?"ID가 없습니다.":"같은 ID가 중복되었습니다.","DATA에서 설정 ID마다 한 행만 작성하세요."));
+                        continue;
+                    }
                     parents.add(row);
                 } else {
-                    if (!children.containsKey(id)) throw CatalogForm.invalid(tab.name()+" "+row.number()+"행이 가리키는 DATA 행이 없습니다.");
+                    if (!children.containsKey(id)) {
+                        issues.add(new WorkbookRows.Issue(tab.name(),row.number(),"id","연결할 DATA 행이 없습니다.",
+                                "DATA의 ID를 확인하고 상세 행의 ID와 일치시키세요."));
+                        continue;
+                    }
                     children.get(id).computeIfAbsent(tab.name(),k->new ArrayList<>()).add(row);
                 }
             }
         }
-        if (parents.isEmpty() || parents.size()>ConfigurationBatch.MAX_OBJECTS)
+        if (parents.isEmpty() && issues.isEmpty() || parents.size()>ConfigurationBatch.MAX_OBJECTS)
             throw CatalogForm.invalid("DATA 시트에 1~"+ConfigurationBatch.MAX_OBJECTS+"개 설정을 입력하세요.");
-        return new Parsed(kind,parents,children);
+        return new Parsed(kind,parents,children,List.copyOf(issues));
     }
 }

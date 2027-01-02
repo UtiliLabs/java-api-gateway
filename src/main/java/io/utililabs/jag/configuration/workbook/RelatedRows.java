@@ -14,6 +14,8 @@ final class RelatedRows extends WorkbookRows {
     <T extends ConfigurationDocument> RelatedRows(RelatedSheets.Parsed form, SettingsTemplate<T> template,
             ManagementActor actor,ReleaseReader reader) {
         this.template = template;
+        issues.addAll(form.issues());
+        if (!issues.isEmpty()) return;
         boolean edit = CatalogForm.EDIT.equals(form.kind());
         var type = template.type();
         for (var row : form.parents()) {
@@ -75,13 +77,13 @@ final class RelatedRows extends WorkbookRows {
                 else updated++;
                 for (int i=0;i<tab.columns().size();i++) {
                     String left = a==null ? "" : a.get(i), right = b==null ? "" : b.get(i);
-                    if (!left.equals(right)) fields.add(new Field(tab.name(),key,tab.columns().get(i).title(),left,right));
+                    if (!left.equals(right)) fields.add(new Field(tab.name(),String.join(" / ",key),tab.columns().get(i).title(),left,right));
                 }
             }
             if (!"DATA".equals(tab.name()) && added+updated+removed>0)
                 totals.add(new Child(tab.name(),added,updated,removed));
             if (added+removed==0 && !before.equals(after) && !List.copyOf(prior.keySet()).equals(List.copyOf(current.keySet())))
-                fields.add(new Field(tab.name(),id,"행 순서",String.join(", ",prior.keySet()),String.join(", ",current.keySet())));
+                fields.add(new Field(tab.name(),id,"행 순서",labels(prior),labels(current)));
         }
         var impact = new ArrayList<>(impacts.getOrDefault(id,List.of()));
         if (!Objects.equals(item.active(),item.latest())) impact.add("최신 후보와 적용본이 다릅니다. 변경 내역은 적용본 기준입니다.");
@@ -89,14 +91,17 @@ final class RelatedRows extends WorkbookRows {
                 id,item.incoming().name(),fields,totals,impact);
     }
 
-    private static Map<String,List<String>> indexed(Tab tab,List<List<String>> rows) {
-        var result = new LinkedHashMap<String,List<String>>();
-        for (var line : rows) {
-            var key = switch (tab.name()) {
-                case "DATA" -> line.get(0);
-                case "SRC","ENDPOINT" -> line.get(1)+" / "+line.get(2);
-                default -> line.get(1);
-            };
+    private static String labels(Map<List<String>,List<String>> index) {
+        return String.join(", ",index.keySet().stream().map(k->String.join(" / ",k)).toList());
+    }
+
+    /** 비교는 표시 문자열이 아닌 복합 키로 한다. 열 위치·시트 이름이 달라져도 같은 템플릿 정의를 사용한다. */
+    private static Map<List<String>,List<String>> indexed(Tab tab,List<List<String>> rows) {
+        var result = new LinkedHashMap<List<String>,List<String>>();
+        var columns=tab.columns().stream().map(Column::key).toList();
+        var indices=tab.comparisonKeys().stream().map(columns::indexOf).toList();
+        for (var line:rows) {
+            var key=indices.stream().map(line::get).toList();
             if (result.putIfAbsent(key,line)!=null) throw CatalogForm.invalid(tab.name()+" 시트의 중복 행을 확인하세요.");
         }
         return result;

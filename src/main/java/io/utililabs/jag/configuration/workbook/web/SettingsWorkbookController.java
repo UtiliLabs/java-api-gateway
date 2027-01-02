@@ -14,7 +14,8 @@ import java.util.function.Function;
 /** 편집 양식의 대상 메뉴와 작업을 고정하고, 본문은 인가와 동시 작업 제한 후에만 읽는다. */
 @ManagementApi
 public class SettingsWorkbookController {
-    private static final String PATH = "/{menu:common-codes|common-messages|adapters|apis}/workbook";
+    // 등록된 템플릿만 서비스가 허용한다. 메뉴 ID는 행위 구분자나 임의 경로를 포함할 수 없다.
+    private static final String PATH = "/{menu:[a-z][a-z0-9-]*}/workbook";
     private static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     private final SettingsWorkbookService workbooks;
 

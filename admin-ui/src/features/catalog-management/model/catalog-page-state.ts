@@ -12,10 +12,11 @@ export interface CatalogPageProps {
   messages?: MessageMap;
   kind: CatalogKind;
   port: CatalogPort;
-  /** 목록 엑셀 다운로드. 내려받은 파일이 [엑셀 업로드] 양식이다(02 UI-48). */
+  /** 보고용 목록 엑셀이다. 업로드용 설정 전체는 workbook에서 제공한다. */
   excel?: ExcelPort;
   onGuard: (dirty: boolean, saving: boolean) => void;
   requestLeave: (run: () => void) => void;
+  openDeployment?: (id:string)=>void;
   onApplied: () => void;
 }
 export interface CatalogPageState {

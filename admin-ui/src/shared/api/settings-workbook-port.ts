@@ -19,7 +19,9 @@ export interface WorkbookSheetInfo {
   readonly purpose: string;
   /** 행을 찾는 키(예: 'Adapter ID + 통신 설정 ID'). */
   readonly key: string;
+  /** 안내에 실제 생성되는 행 키·변경 지시·버전 열도 포함한다. */
   readonly columns: number;
+  readonly newColumns?: number;
 }
 export interface WorkbookLayout {
   readonly route: string;
@@ -72,7 +74,7 @@ export interface WorkbookValidation {
   readonly summary: {readonly create: number; readonly update: number; readonly unchanged: number; readonly errorRows: number};
 }
 export type WorkbookResult =
-  | {readonly state: 'SAVED'; readonly candidateIds: readonly string[]; readonly message: string}
+  | {readonly state: 'SAVED'; readonly approval?: string; readonly deployment?: string; readonly candidateIds: readonly string[]; readonly message: string}
   | {readonly state: 'NO_CHANGE'}
   | {readonly state: 'REJECTED'; readonly reason: 'VALIDATION' | 'CONFLICT' | 'FORBIDDEN' | 'SAVE'; readonly error: string}
   | {readonly state: 'UNKNOWN'};
@@ -92,7 +94,7 @@ export interface SettingsWorkbookPort {
   download(route: string, environment: string, kind: WorkbookKind, ids: readonly string[], query?: import('./list-query').ListQuery): Promise<{fileName: string; count: number}>;
   /** 파일을 올려 검증한다. 유형(NEW/EDIT)·메뉴·환경·양식 버전은 파일 META에서 읽고 서버가 확인한다. 저장하지 않는다. */
   validate(route: string, environment: string, file: File): Promise<WorkbookValidation>;
-  /** 오류가 있으면 각 행 옆에 원인을 적은 파일(ERRORS 시트 포함)을 내려받는다. */
+  /** 오류가 있으면 시트·행·열과 원인·조치 방법을 담은 ERRORS 파일을 내려받는다. */
   downloadIssues(route: string, validationId: string, file?: File | null): Promise<void>;
   /**
    * 같은 검증 ID의 전건을 변경 후보로 원자 저장한다. requestId는 응답 유실 시 결과 조회 키다.

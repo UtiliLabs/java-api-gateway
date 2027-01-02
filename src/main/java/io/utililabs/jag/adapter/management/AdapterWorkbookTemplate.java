@@ -17,20 +17,27 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<AdapterDo
     private static final Column ENABLED = new Column("enabled","사용 여부",15);
     private static final List<Tab> TABS = List.of(
         new Tab("DATA","Adapter당 한 행입니다. 사용 여부와 대시보드 표시는 사용 또는 미사용으로 입력합니다.",List.of(
-            ID,new Column("name","Adapter 이름",32),ENABLED,new Column("protocol","프로토콜",18))),
+            ID,new Column("name","Adapter 이름",32),ENABLED,new Column("protocol","프로토콜",18)),
+            List.of("ADH-0010","주문 연계","사용","HTTP"),Set.of("id"),Set.of()),
         new Tab("CHANNEL","통신 설정별로 작성합니다. SERVER는 SERVER 시트, CLIENT는 CLIENT 시트에 상세를 작성하세요.",List.of(
-            ID,KEY,new Column("name","통신 설정 이름",32),new Column("function","기능",16),ENABLED,new Column("dashboard","대시보드 표시",18))),
-        new Tab("SERVER","등록된 수신 포트와 같은 설정을 입력합니다. 허용 네트워크는 쉼표로 구분합니다.",List.of(
+            ID,KEY,new Column("name","통신 설정 이름",32),new Column("function","기능",16),ENABLED,new Column("dashboard","대시보드 표시",18)),
+            List.of("ADH-0010","out","주문 송신","CLIENT","사용","사용"),Set.of("id","key"),Set.of()),
+        new Tab("SERVER","등록된 수신 포트와 일치해야 합니다. 네트워크는 쉼표로 구분하며 CLEAR는 IP 제한을 해제합니다.",List.of(
             ID,KEY,new Column("host","호스트",34),new Column("port","포트",12,true),new Column("scheme","프로토콜",15),
             new Column("certificate","Client 인증서",22),new Column("version","HTTP 버전",16),
             new Column("body","본문 상한(바이트)",24,true),new Column("header","헤더 상한(바이트)",24,true),
-            new Column("networks","허용 네트워크",46))),
-        new Tab("CLIENT","송신 통신 설정당 한 행입니다. 대상 서버는 ENDPOINT 시트에 등록하세요.",List.of(
+            new Column("networks","허용 네트워크",46)),
+            List.of("ADH-0001","in","localhost","8443","HTTPS","REQUIRED","HTTP1","65536","4096","127.0.0.1/32"),
+            Set.of("id","key"),Set.of("networks")),
+        new Tab("CLIENT","송신 설정당 한 행입니다. 분산 방식은 ROUND_ROBIN 또는 FAILOVER입니다. 대상은 ENDPOINT에서 지정합니다.",List.of(
             ID,KEY,new Column("balance","분산 방식",22),new Column("connect","연결(ms)",18,true),new Column("read","읽기(ms)",18,true),
-            new Column("total","전체(ms)",18,true),new Column("wait","풀 대기(ms)",18,true),new Column("connections","서버당 연결 수",22,true))),
+            new Column("total","전체(ms)",18,true),new Column("wait","풀 대기(ms)",18,true),new Column("connections","서버당 연결 수",22,true)),
+            List.of("ADH-0010","out","ROUND_ROBIN","500","2000","3000","100","8"),Set.of("id","key"),Set.of()),
         new Tab("ENDPOINT","송신 대상별 한 행입니다. 기존 대상 ID는 유지합니다. 신규 대상 ID는 비워도 됩니다.",List.of(
             ID,KEY,new Column("endpoint","대상 ID",42),ENABLED,new Column("base","기본 주소",56),
-            new Column("priority","우선순위",18,true),new Column("weight","가중치",16,true))));
+            new Column("priority","우선순위",18,true),new Column("weight","가중치",16,true)),
+            List.of("ADH-0010","out","","사용","https://orders.example.invalid","0","1"),
+            Set.of("id","key","endpoint"),Set.of()));
 
     /** 목록과 같은 조회기를 주입한다. */
     public AdapterWorkbookTemplate(AdapterManagementQuery query) { this.query=query; }
@@ -80,7 +87,7 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<AdapterDo
             try {
                 UUID endpoint = row.get("endpoint").isBlank()
                         ? endpointId(parent.required("id"),key,row.required("base"))
-                        : UUID.fromString(row.get("endpoint"));
+                        : endpointUuid(row);
                 list.add(new HttpClientChannel.Endpoint(endpoint,row.flag("enabled"),URI.create(row.required("base")),
                         row.integer("priority"),row.integer("weight")));
             } catch (IllegalArgumentException e) { throw row.error("base","대상 ID, 주소와 우선순위·가중치를 확인하세요."); }
@@ -95,7 +102,18 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<AdapterDo
         }
         if (!details.isEmpty()) throw details.values().iterator().next().error("key","CHANNEL 시트에 없는 통신 설정입니다.");
         return new AdapterDocument(parent.required("name"),parent.flag("enabled"),
-                AdapterDocument.Protocol.valueOf(parent.required("protocol")),channels,hidden);
+                parent.choice("protocol",AdapterDocument.Protocol.class),channels,hidden);
+    }
+
+    private static UUID endpointUuid(Row row) {
+        try {
+            var value=row.required("endpoint");
+            var parsed=UUID.fromString(value);
+            if (!parsed.toString().equalsIgnoreCase(value)) throw new IllegalArgumentException();
+            return parsed;
+        } catch (IllegalArgumentException e) {
+            throw row.error("endpoint","대상 ID 형식을 확인하세요. 신규 대상은 비워도 됩니다.");
+        }
     }
 
     private static UUID endpointId(String adapter,String key,String base) {
@@ -119,7 +137,7 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<AdapterDo
                         detail.bytes("body"),detail.integer("header"),networks.isBlank()?List.of():
                                 Arrays.stream(networks.split(",",-1)).map(String::strip).toList());
             }
-            return new HttpClientChannel(key,name,row.flag("enabled"),HttpClientChannel.Balance.valueOf(detail.required("balance")),
+            return new HttpClientChannel(key,name,row.flag("enabled"),detail.choice("balance",HttpClientChannel.Balance.class),
                     detail.integer("connect"),detail.integer("read"),detail.integer("total"),detail.integer("wait"),
                     detail.integer("connections"),endpoints);
         } catch (IllegalArgumentException error) { throw detail.error("key","통신 방식과 시간·용량 및 대상 설정을 확인하세요."); }

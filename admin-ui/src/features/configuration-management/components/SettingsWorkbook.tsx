@@ -50,6 +50,9 @@ interface Props {
   requestLeave: (action: () => void) => void;
   onClose: () => void;
   onSaved?: (ids: readonly string[]) => void;
+  /** 서버가 접수한 식별자로만 상세를 연다. 조회 권한이 없으면 경로를 받지 않는다. */
+  openDeployment?: (id:string)=>void;
+  openApproval?: (id:string)=>void;
 }
 interface State {
   layout: WorkbookLayout | null;
@@ -196,6 +199,10 @@ export class SettingsWorkbook extends React.Component<Props, State> {
         <Feedback kind="success">
           {r.message} {r.candidateIds.length > 0 && '대상'} {r.candidateIds.slice(0, 5).join(', ')}
           {r.candidateIds.length > 5 ? ` 외 ${r.candidateIds.length - 5}건` : ''}
+          {r.approval && <p>신청 ID {r.approval} {this.props.openApproval &&
+            <button type="button" onClick={()=>this.props.openApproval?.(r.approval!)}>신청 내역 보기</button>}</p>}
+          {r.deployment && <p>적용 ID {r.deployment} {this.props.openDeployment &&
+            <button type="button" onClick={()=>this.props.openDeployment?.(r.deployment!)}>적용 결과 보기</button>}</p>}
         </Feedback>
       );
     if (r.state === 'NO_CHANGE') return <Feedback kind="success">바뀐 내용이 없어 저장하지 않았습니다. 새 버전도 만들지 않았습니다.</Feedback>;
@@ -332,23 +339,25 @@ export class SettingsWorkbook extends React.Component<Props, State> {
                       <th>시트</th>
                       <th>담는 내용</th>
                       <th>행 키</th>
-                      <th>열 수</th>
+                      <th>신규 열 수</th>
+                      <th>수정 열 수</th>
                     </tr>
                   </thead>
                   <tbody>
                     {s.layout.sheets.map(x => (
                       <tr key={x.name}>
                         <td>
-                          {x.name} · {x.title}
+                          {x.name}{x.title!==x.name && ' · '+x.title}
                         </td>
                         <td>{x.purpose}</td>
                         <td>{x.key}</td>
+                        <td>{x.newColumns??'—'}</td>
                         <td>{x.columns}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <p className="muted">양식에 넣지 않는 정보: {s.layout.excluded.join(' · ')}</p>
+                <p className="muted">양식에서 제외되는 항목 · {s.layout.excluded.join(' · ')}</p>
               </details>
             )}
           </Section>

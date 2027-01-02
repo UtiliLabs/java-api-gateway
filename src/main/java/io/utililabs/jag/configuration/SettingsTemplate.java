@@ -5,6 +5,7 @@ import io.utililabs.jag.shared.ObjectAccess;
 import io.utililabs.jag.shared.SafeFailure;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** 설정 메뉴별 편집 양식이다. 업무 모듈은 열·행 변환과 목록 선택만 제공하고 저장은 공통 엔진이 수행한다. */
 public interface SettingsTemplate<T extends ConfigurationDocument> {
@@ -14,7 +15,30 @@ public interface SettingsTemplate<T extends ConfigurationDocument> {
         public Column(String key,String title,int width) { this(key,title,width,false); }
     }
     /** DATA를 첫 표로 둔다. 모든 시트의 첫 열은 부모 설정의 업무 ID다. */
-    record Tab(String name,String guide,List<Column> columns) {}
+    record Tab(String name,String guide,List<Column> columns,List<String> example,
+               Set<String> identifiers,Set<String> clearable,List<String> comparisonKeys) {
+        /** 변경 비교에는 기본적으로 부모 ID를 제외한 불변 식별자를 열 순서대로 사용한다. */
+        public Tab(String name,String guide,List<Column> columns,List<String> example,
+                   Set<String> identifiers,Set<String> clearable) {
+            this(name,guide,columns,example,identifiers,clearable,columns.stream().map(Column::key)
+                    .filter(k->identifiers.contains(k) && ("DATA".equals(name) || !"id".equals(k))).toList());
+        }
+
+        /** 안내와 실제 처리 규칙에 같은 키를 사용한다. 잘못 연결된 템플릿은 다운로드 전에 거절한다. */
+        public Tab {
+            columns=List.copyOf(columns);
+            example=List.copyOf(example);
+            identifiers=Set.copyOf(identifiers);
+            clearable=Set.copyOf(clearable);
+            comparisonKeys=List.copyOf(comparisonKeys);
+            var keys=columns.stream().map(Column::key).collect(java.util.stream.Collectors.toSet());
+            if (columns.isEmpty() || !"id".equals(columns.getFirst().key()) || columns.size()!=keys.size()
+                    || columns.size()!=example.size() || !keys.containsAll(identifiers) || !identifiers.contains("id")
+                    || comparisonKeys.isEmpty() || !keys.containsAll(comparisonKeys)
+                    || !keys.containsAll(clearable) || !java.util.Collections.disjoint(identifiers,clearable))
+                throw new IllegalArgumentException("엑셀 열과 식별자·예시·비우기 항목이 일치하지 않습니다. "+name);
+        }
+    }
     /** 화면과 같은 형식으로 읽은 한 행이다. 오류는 원본 위치와 함께 반환한다. */
     record Row(String sheet,int number,Map<String,String> cells) {
         /** 선택 입력을 포함한 셀 원문이다. */
@@ -33,6 +57,11 @@ public interface SettingsTemplate<T extends ConfigurationDocument> {
         public long bytes(String key) {
             try { return Long.parseLong(required(key)); }
             catch (NumberFormatException ex) { throw error(key,"바이트 단위의 정수로 입력하세요."); }
+        }
+        /** 입력한 열에 오류를 연결한다. 업무 도메인에서 허용한 열거형 값만 사용한다. */
+        public <E extends Enum<E>> E choice(String key,Class<E> type) {
+            try { return Enum.valueOf(type,required(key)); }
+            catch (IllegalArgumentException invalid) { throw error(key,"허용된 값은 "+java.util.Arrays.toString(type.getEnumConstants())+"입니다."); }
         }
         /** 빈 칸을 사용 중지로 처리하지 않는다. */
         public boolean flag(String key) {
