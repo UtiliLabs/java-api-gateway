@@ -23,6 +23,8 @@ interface Props {
   actions: readonly ActionSpec[];
   port: RecordPort;
   /** 상세 → 수정/복사등록(권한·명세가 있을 때만). */
+  /** 복사 시 추가 권한이나 보호 상태가 필요한 화면에서만 판정한다. */
+  allowCopy?: boolean;
   onEdit?: (intent: 'edit' | 'copy') => void;
   /** 진행 중인 변경 등으로 지금 [수정]을 쓸 수 없는 이유(마우스를 올리면 보인다). [복사등록]은 막지 않는다. */
   editWhy?: string;
@@ -324,9 +326,11 @@ export class RecordActions extends React.Component<Props, State> {
     const groups = [...new Set(tabled.map(x => x.group))];
     const header = canEdit && (
       <HeaderActions>
-        <button disabled={busy || !!a} onClick={() => this.props.onEdit!('copy')}>
-          복사등록
-        </button>
+        {this.props.allowCopy !== false && (
+          <button disabled={busy || !!a} onClick={() => this.props.onEdit!('copy')}>
+            복사등록
+          </button>
+        )}
         <button
           className="primary"
           disabled={busy || !!a || !!this.props.editWhy}

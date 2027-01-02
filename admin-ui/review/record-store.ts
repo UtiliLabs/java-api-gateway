@@ -35,7 +35,9 @@ export function createRecordStore(
   /** 권한 그룹의 허용·거부 키(권한 미리보기용). */
   grantsOf: (group: string) => {keys: readonly string[]; denies: readonly string[]} = () => ({keys: [], denies: []}),
   /** 활성 공통 코드(04 U61). 서버도 화면과 같은 코드 그룹으로 입력 값을 다시 검증한다. */
-  activeCodes: () => Promise<CodeBook> = async () => ({})
+  activeCodes: () => Promise<CodeBook> = async () => ({}),
+  /** 권한 그룹 복사등록은 권한표와 예외를 같은 검토 저장소에 넘긴다. */
+  copyGroup?: (source: string, group: string) => void
 ): RecordPort & {
   /** 현재 운영 값(상세 화면용). 수정 화면이 쓰는 read와 달리 적용 전 변경을 섞지 않는다. */
   current: (screen: string, id: string) => Values | null;
@@ -50,7 +52,7 @@ export function createRecordStore(
   /** 등록했지만 아직 적용하지 않은 항목. 현재 값이 없으므로 목록 행 자체가 후보다. */
   const created = new Set<string>();
   const k = (screen: string, id: string) => screen + '|' + id;
-  const lists = (): Lists => ({...rows(), 'notification-recipients': recipientRows, 'management-environment': [['개발']]});
+  const lists = (): Lists => ({...rows(), 'reprocess-policy': reviewEvents.choices?.().immediateApproval ? [['allowed']] : [], 'notification-recipients': recipientRows, 'management-environment': [['개발']]});
   const table = (screen: string) => {
     const t = screen === 'notification-recipients' ? recipientRows : rows()[screen];
     if (!t) throw new RecordPortError(503, '이 메뉴는 등록·조치 API가 정의되지 않았습니다.');
@@ -184,7 +186,10 @@ export function createRecordStore(
     const s = spec(screen);
     const r = before ? [...before] : new Array(table(screen)[0]?.length || 6).fill('');
     for (const f of s.form || []) if (f.column !== undefined && v[f.key] !== undefined) r[f.column] = v[f.key];
-    if (screen === 'clients') stageVirtualGrant(r, before, v.virtualUse === '허용');
+    if (screen === 'clients') {
+      r[6] = before?.[6] || '미차단';
+      stageVirtualGrant(r, before, v.virtualUse === '허용');
+    }
     if (screen === 'clients') r[4] = v.ips.split('\n').map(x => x.trim()).filter(Boolean).join(', ');
     if (screen === 'scopes') {
       r[3] = String(v.apis ? v.apis.split(', ').length : 0);
@@ -283,7 +288,7 @@ export function createRecordStore(
       // 자동으로 정해지는 칸(처리 단계 유형·대상 SRC 종류 등)까지 계산해야 그 값에 딸린 항목이 상세에 보인다.
       return row ? applyDerived(spec(screen).form || [], valuesOf(screen, row), lists()) : null;
     },
-    async save(screen, previous, values, rev, followUp): Promise<RecordResult> {
+    async save(screen, previous, values, rev, followUp, copyFrom): Promise<RecordResult> {
       session();
       forbid(screen, 'edit');
       // 이어 처리 권한은 저장 전에 확인한다(저장만 되고 승인이 거절되는 반쪽 처리를 막음).
@@ -332,6 +337,10 @@ export function createRecordStore(
         if (idTaken(id, screen === 'jobs' ? [...tradeIds()] : t.map(r => r[0]))) throw new RecordPortError(409, `${id}는 이미 사용 중인 ID입니다.`);
         const row = toRow(screen, {...values, id});
         row[0] = id;
+        if (screen === 'role-groups' && copyFrom) {
+          if (!copyGroup) throw new RecordPortError(422, '권한 그룹 복사를 사용할 수 없습니다.');
+          copyGroup(copyFrom, id);
+        }
         t.unshift(row);
         if (s.approval) created.add(k(screen, id));
       } else {
@@ -396,6 +405,10 @@ export function createRecordStore(
       const a = s.actions?.find(x => x.id === action);
       if (!a) throw new RecordPortError(403, '허용되지 않은 조치입니다.');
       forbid(screen, actionPermission(screen, a));
+      if (screen === 'api-requests' && action === 'delete-draft') {
+        forbid('apis', 'edit');
+        forbid('apis', 'delete-draft');
+      }
       const r = find(screen, id);
       if (a.appliesTo && !a.appliesTo(r, valuesOf(screen, r))) throw new RecordPortError(422, '이 대상에는 해당하지 않는 조치입니다.');
       const blocked = a.blockedBy?.(r, lists());
@@ -428,7 +441,15 @@ export function createRecordStore(
             ]
           };
         case 'clients:block':
-          return {message: `${id}를 차단했습니다. 모든 인스턴스에서 토큰 발급·거래 호출이 거부되고 발급된 토큰 3건을 폐기했습니다.`, tone: 'warning'};
+        case 'clients:unblock': {
+          const block = action === 'block';
+          r[6] = block ? '차단' : '미차단';
+          const candidate = pending.get(k(screen, id));
+          if (candidate) candidate.row[6] = r[6];
+          revision.set(k(screen, id), (revision.get(k(screen, id)) || 1) + 1);
+          return {message: block ? `${id}를 검토용 목록에서 차단했습니다. 실제 토큰은 변경되지 않습니다.`
+            : `${id}의 검토용 차단을 해제했습니다. 폐기된 토큰은 복원되지 않습니다.`, tone: 'warning'};
+        }
         case 'auth-policies:jwks':
         case 'keys-certificates:jwks':
           return {
@@ -551,7 +572,23 @@ export function createRecordStore(
         case 'transaction-logs:confirm-unknown':
           return {message: `확인 결과(${input.result})와 근거를 거래에 기록했습니다. 원 거래 상태는 그대로 보존합니다.`};
         case 'transaction-logs:reprocess':
-          return {message: `재처리 신청 REQ-RP-${id.slice(-4)}을 만들었습니다. [승인 관리]에서 승인되면 같은 거래 ID로 실행됩니다.`};
+        case 'transaction-logs:reprocess-approve': {
+          forbid(screen, 'view');
+          forbid(screen, 'request');
+          const immediate = action === 'reprocess-approve';
+          if (immediate && !reviewEvents.choices?.().immediateApproval)
+            throw new RecordPortError(403, '운영 선택에서 즉시 승인을 허용하지 않았습니다.');
+          const approvals = table('approvals');
+          if (approvals.some(row => row[5] === '재처리' && row[4] === id && row[8] !== '반려'))
+            throw new RecordPortError(409, '이미 신청했거나 승인한 거래입니다. 승인 관리에서 확인하세요.');
+          const api = table('apis').find(item => item[0] === r[1]);
+          if (!api) throw new RecordPortError(409, '원거래의 설정을 확인할 수 없습니다.');
+          const request = nextAuto('approvals', 'REQ');
+          const at = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 19).replace('T', ' ');
+          approvals.unshift([request, r[1], api[1], api[2], id, '재처리', user(), at, immediate ? '승인 완료' : '승인 대기']);
+          (rows().reprocessEvidence ??= []).push([request, reason, input.evidence, input.idempotency]);
+          return {message: `${request} 재처리 ${immediate ? '신청과 승인을 기록했습니다.' : '신청을 승인 관리로 보냈습니다.'} 검토 화면에서 실제 거래는 실행하지 않습니다.`};
+        }
         case 'transaction-logs:resend-callback':
           return {message: 'Callback을 1회 재전송했습니다(같은 전달 ID 사용 · 중복 수신 방지).'};
         case 'instances:resync': {
@@ -600,6 +637,8 @@ export function createRecordStore(
           return {message: `${next}로 다시 신청했습니다. 반려된 ${id} 기록은 그대로 남습니다. [승인 관리]에서 승인되면 설정 적용으로 반영됩니다.`};
         }
         case 'api-requests:delete-draft':
+          if (r[6] !== user() || rows().approvals?.some(item => item[0] === id))
+            throw new RecordPortError(409, '본인이 신청하거나 사용한 적이 없는 초안만 삭제할 수 있습니다.');
           table(screen).splice(table(screen).indexOf(r), 1);
           return {message: `${id} 초안을 삭제했습니다.`, tone: 'warning', removed: true};
         case 'deployment-history:retry-failed': {

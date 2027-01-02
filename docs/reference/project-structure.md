@@ -38,7 +38,7 @@ ROOT/
 
 - `build.gradle`, `settings.gradle`, `gradle.properties`, `gradlew`, `gradlew.bat`, `gradle/wrapper/`, `admin-ui/index.html`, `admin-ui/package.json`, `admin-ui/package-lock.json`, `admin-ui/tsconfig*.json`, `admin-ui/vite.config.ts`(승인된 번들러가 Vite일 경우)는 예약 위치다. 실제 빌드 도구/설정/lockfile은 D01·P01에서 검증한 뒤 생성한다. 임의의 빈 빌드 파일, 가짜 실행 코드 또는 추정 의존성을 먼저 커밋하지 않는다. Java 빌드 방식·Groovy/Kotlin DSL 선택은 D01에서 단일 방식으로 고정하고 중복 생성 금지.
 - Gradle 루트 프로젝트 1개를 유지하고 `admin-ui/`는 UI 빌드 입력이다. UI 생성물은 `admin-ui/dist/` 및 Gradle `build/generated-resources/admin-ui/`를 사용한다(실제 도구가 다른 출력 디렉터리를 요구하면 §7.6에 따라 명시적으로 조정). WAR packaging은 이 생성물을 01/02의 관리 UI 경로 계약에 맞춰 한 번만 포함한다. 생성물을 `src/main/resources` 또는 `src/main/webapp`에 복사해 원본으로 관리하지 않는다. 개발 편의 프록시나 HMR이 운영 인증·인가/CSRF 경계를 우회하지 않도록 한다.
-- VS Code 설정은 머신 독립 UTF-8·LF·편집 규칙만 제공한다. JDK 위치, Gradle 캐시, DB 접속값, 인증서, 토큰 등 개인/운영 환경은 하드코딩하지 않는다. Java·Gradle·ESLint·Prettier 확장은 추천만 제공한다. 설치 여부와 실사용 버전은 D01에서 확인하고, 포맷·lint 설정은 승인된 도구로 고정한다. 현재 ZIP에는 승인된 초기 TSX/CSS·검토 소스가 있으며, 실제 Java/SQL migration·운영 DB 접속 정보·정식 npm lock/빌드·실행 가능한 WAR는 없다.
+- VS Code 설정은 머신 독립 UTF-8·LF·편집 규칙만 제공한다. JDK 위치, Gradle 캐시, DB 접속값, 인증서, 토큰 등 개인/운영 환경은 하드코딩하지 않는다. Java·Gradle·ESLint·Prettier 확장은 추천만 제공한다. 설치 여부와 실사용 버전은 D01에서 확인하고, 포맷·lint 설정은 승인된 도구로 고정한다. 운영 DB 접속 정보와 키는 소스 및 WAR에 포함하지 않는다.
 
 **로컬 시안 열람:** `.jag-local/ui-preview/index.html`을 브라우저로 직접 연다. 02 원본 이미지와 색인에서 생성한 정적 열람 도구로, 실제 React 구현·Mock 시험·제품 인수를 대체하지 않는다. 이 경로 및 이미지/manifest는 Git·npm 입력·WAR·배포물에서 제외한다. r93 사용자 승인으로 `admin-ui/index.html`과 React 선행 소스, `review.html` 및 별도 `preview.html`을 제공한다. 기존 `frontend/`가 빈 골격일 때만 `admin-ui/`로 이름을 바꾸며 파일이 존재하면 무단 삭제·덮어쓰기 없이 이관 계획을 확인한다.
 
@@ -147,6 +147,8 @@ D01의 실제 검사에는 Java package/module cycle(공개 contract 포함), cr
 | 변경하려는 동작 | 경로와 대표 파일명 | 함께 바뀌면 안 되는 부분 |
 |---|---|---|
 | 설치 인자·무인 승인 | `bootstrap.setup.SetupOptions` | 외부 Tomcat 요청 처리 |
+| Tomcat 설치·기동 대조 | `bootstrap.node.TomcatConnectors` | 서버 설정 읽기·업무 수신 정보만 제공 |
+| 거래·사건 추적 출력 | `logconfig.TraceFieldConverter`·`bootstrap.node.TraceConfiguration` | 세대와 예약은 configuration.node가 담당 |
 | 관리·업무 Connector 분리 | `bootstrap.web.ConnectorBoundaryFilter` | 계정·메뉴 정책 |
 | 로그인 순서·인증 완료 | `admin.identity.AdminAuthenticationService` | TOTP 라이브러리·HTTP 쿠키 |
 | 계정 조회·로그인 실패 기록 | `admin.identity.infrastructure.JdbcAdminAccountRepository` | 화면·비밀번호 해시 알고리즘 |

@@ -1,7 +1,10 @@
 package io.utililabs.jag.bootstrap.setup;
 
 import java.sql.SQLException;
+import io.utililabs.jag.transaction.JournalMaintenance;
 import java.util.List;
+import java.util.Map;
+import org.springframework.core.env.MapPropertySource;
 import io.utililabs.jag.admin.FirstAdministrator;
 import io.utililabs.jag.admin.RestoredSessions;
 import io.utililabs.jag.bootstrap.setup.SetupOptions.Command;
@@ -39,6 +42,11 @@ public final class SetupProcedure {
     /** 정상 0, 환경·계약 오류 3, 대상 미확인 4를 돌려준다. */
     public int run() throws SQLException {
         var command = options.command();
+        // 설치 대상과 저널의 기준 디렉터리가 달라지지 않게 명시한 BASE를 이 명령의 환경에만 적용한다.
+        String tomcat = options.value(SetupOptions.TOMCAT);
+        if (tomcat != null) {
+            env.getPropertySources().addFirst(new MapPropertySource("jagSetupTomcat", Map.of("catalina.base", tomcat)));
+        }
         if (command == Command.INIT && options.interactive()) {
             SetupDialogue.complete(env, options.trial());
         }
@@ -64,12 +72,20 @@ public final class SetupProcedure {
         if (state == State.CONFLICT) {
             return report.finish(3, "SCHEMA_CONFLICT", "비어 있는 JAG 전용 스키마인지, WAR와 DB의 버전·환경이 맞는지 확인");
         }
+        if (command != Command.STATUS && (state == State.INSTALLED || state == State.UPGRADE_REQUIRED)
+                && !report.blocked()) {
+            host.verifyStoredKeys(database.installationDataSource(), environment);
+            if (report.blocked()) {
+                return report.finish(3, "KEYS_NOT_READY", "기존 키 저장소·버전과 DB 백업의 일치 여부 확인");
+            }
+        }
         return switch (command) {
             case STATUS -> status(installation, state);
             case CHECK -> check(database, state, examined.target());
             case VERIFY -> verify(database, environment, state);
             case INIT -> init(database, environment, state, examined.target());
             case UPGRADE -> upgrade(database, environment, state, examined.target());
+            case JOURNAL_RECOVER, JOURNAL_REPLAY, JOURNAL_IMPORT -> journal(database, environment, state, examined.target());
             case TAKEOVER, RECOVER -> restore(database, environment, state, examined.target());
         };
     }
@@ -117,15 +133,22 @@ public final class SetupProcedure {
         describe(installation.pending());
         report.say("인증 앱 " + ("optional".equals(options.value(SetupOptions.MFA)) ? "선택" : "필수")
                 + " · 설정 링크 " + ("handover".equals(options.value(SetupOptions.SETUP_LINK)) ? "직접 전달" : "본인 이메일"));
-        report.say("최초 관리자: admin. 초기 비밀번호도 admin이며 첫 로그인에서 바꿔야 합니다.");
+        report.say("최초 관리자 admin은 설치 안내의 초기 비밀번호로 로그인한 뒤 즉시 변경해야 합니다.");
         if (!options.confirmed(target)) {
             return unconfirmed(target);
         }
+        var trial = options.trial() ? TrialHttpPlan.read() : null;
         applying = true;
         var administrator = new FirstAdministrator(database.installationDataSource());
         installation.install(() -> administrator.create(environment,
                 "optional".equals(options.value(SetupOptions.MFA)), "handover".equals(options.value(SetupOptions.SETUP_LINK)),
-                options.trial() ? installation::markTrial : () -> {}));
+                () -> {
+                    if (trial != null) {
+                        installation.markTrial();
+                        trial.install(database.installationDataSource(), environment);
+                    }
+                }));
+        if (trial != null) trial.describe(report);
         report.add(database.privileges());
         if (report.blocked()) {
             return report.finish(5, "PRIVILEGES_INCOMPLETE", "실행 계정 권한을 확인한 뒤 setup check");
@@ -185,6 +208,7 @@ public final class SetupProcedure {
             return unconfirmed(target);
         }
         var recovery = new InstanceRecovery(database.installationDataSource(), environment);
+        applying = true;
         try {
             if (takeover) {
                 recovery.takeover(options.value(SetupOptions.INSTANCE), options.value(SetupOptions.REASON), options.value(SetupOptions.OPERATOR));
@@ -196,6 +220,34 @@ public final class SetupProcedure {
         } catch (IllegalStateException refused) {
             // 복구 규칙의 거절 문구에는 비밀이 없다. 거절하면 트랜잭션이 통째로 취소된다.
             throw new SetupRefused("NOT_ALLOWED", refused.getMessage());
+        }
+    }
+
+    private int journal(DatabaseTarget database, DeploymentEnvironment environment, State state, String target) {
+        if (state != State.INSTALLED) return report.finish(3, state.name(), next(state));
+        String instance = options.value(SetupOptions.INSTANCE);
+        boolean replay = options.command() == Command.JOURNAL_REPLAY;
+        report.say("저널 작업 대상 " + target + " · " + instance);
+        String identity = target + "/" + instance;
+        if (!options.confirmed(identity)) return unconfirmed(identity);
+        var operation = new JournalMaintenance(database.runtimeDataSource(),
+                env.getProperty("jag.stats.enabled", Boolean.class, true));
+        var request = new JournalMaintenance.Request(environment.name(), instance,
+                java.nio.file.Path.of(options.value(SetupOptions.PATH)), options.value(SetupOptions.OPERATOR),
+                options.value(SetupOptions.REASON), replay,
+                options.command() == Command.JOURNAL_IMPORT
+                        ? io.utililabs.jag.bootstrap.node.NodeSettingsReader.directory(env, instance) : null);
+        applying = true;
+        try {
+            var result = operation.execute(request);
+            report.add(io.utililabs.jag.configuration.InstallationFinding.passed("JOURNAL_COUNTS",
+                    "처리 " + result.processed() + " · 대기 " + result.pending() + " · 보류 " + result.held()));
+            if (result.held() != 0 || !replay && result.pending() != 0) {
+                return report.finish(5, "JOURNAL_PENDING", "보류 원인과 지연 재전달 기록 확인");
+            }
+            return report.finish(0, replay ? "REPLAYED" : "LOADED", replay ? "journal recover 또는 원래 노드 재기동" : "거래 대조");
+        } catch (RuntimeException failure) {
+            return report.finish(5, "JOURNAL_INCOMPLETE", "노드 중지와 경로·권한·보류 원인·감사 확인 후 잔여 기록 대조");
         }
     }
 
@@ -225,7 +277,7 @@ public final class SetupProcedure {
 
     private static String next(State state) {
         return switch (state) {
-            case EMPTY, NEEDS_ADMIN -> "setup init";
+            case EMPTY, NEEDS_MIGRATION, NEEDS_ADMIN -> "setup init";
             case INSTALLED -> "setup verify";
             case UPGRADE_REQUIRED -> "setup upgrade";
             case CONFLICT -> "스키마·이력 확인";

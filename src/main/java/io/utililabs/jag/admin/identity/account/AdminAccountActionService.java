@@ -1,6 +1,7 @@
 package io.utililabs.jag.admin.identity.account;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -61,6 +62,7 @@ public final class AdminAccountActionService {
         var done = guard.confirmed(action.permission(), password, actor -> {
             var input = InputDocument.of(body);
             String reason = input.note("reason", 500);
+            var fields = action == AdminAccountAction.REVEAL ? revealFields(input) : List.<String>of();
             input.finish();
             var stored = AdminAccountService.lock(db, login, environment);
             RowRevision.require(stored.revision(), revision);
@@ -96,16 +98,19 @@ public final class AdminAccountActionService {
                     change(actor, stored, "auth_epoch = auth_epoch + 1");
                     ended = sessions.revokeAll(stored.id());
                 }
-                case SESSION_REVOKE -> ended = sessions.revokeAll(stored.id());
+                case SESSION_REVOKE -> ended = sessions.revokeLogins(stored.id());
                 case DISABLE -> {
                     change(actor, stored, "enabled = false, auth_epoch = auth_epoch + 1");
                     ended = sessions.revokeAll(stored.id());
                 }
                 case ENABLE -> change(actor, stored, "enabled = true");
                 case RETIRE -> retire(actor, stored);
-                case REVEAL -> revealed = reveal(stored);
+                case REVEAL -> revealed = reveal(stored, fields);
             }
-            audit.record(actor, AuditEntry.of(action.audit(), MENU, stored.id(), login).summary(direct ? "비밀번호 초기화 및 설정 링크 직접 전달 발급" : action.title()).reason(reason));
+            // 원문은 응답에만 담고 감사에는 허용 목록을 통과한 항목 ID만 남긴다.
+            String summary = direct ? "비밀번호 초기화 및 설정 링크 직접 전달 발급" : action.title();
+            if (!fields.isEmpty()) summary += " (" + String.join(", ", fields) + ")";
+            audit.record(actor, AuditEntry.of(action.audit(), MENU, stored.id(), login).summary(summary).reason(reason));
             return new Done(new Outcome(login, ended, null, revealed), email, token, direct);
         });
         if (done.token() == null) {
@@ -130,7 +135,7 @@ public final class AdminAccountActionService {
             case ENABLE -> stored.enabled() ? "사용 중인 계정입니다." : null;
             case RETIRE -> self || authority.lastAdministrator(stored.id()) ? "본인·마지막 시스템 관리자 계정은 삭제할 수 없습니다."
                     : stored.enabled() ? "먼저 [사용 중지]한 계정만 삭제할 수 있습니다." : null;
-            case REVEAL -> null;
+            case REVEAL -> self ? "본인 정보는 상세에 그대로 표시됩니다." : null;
         };
     }
 
@@ -156,11 +161,20 @@ public final class AdminAccountActionService {
         sessions.revokeAll(stored.id());
     }
 
-    private Map<String, String> reveal(Stored stored) {
+    /** 빈 선택과 알 수 없는 항목을 거부한다. 입력값은 SQL 열 이름으로 사용하지 않는다. */
+    static List<String> revealFields(InputDocument input) {
+        var fields = input.texts("fields", 3, 10);
+        if (fields.isEmpty() || !List.of("employeeNo", "email", "phone").containsAll(fields)) {
+            input.reject("fields", "조회할 개인정보 항목을 선택하세요.");
+        }
+        return fields;
+    }
+
+    private Map<String, String> reveal(Stored stored, List<String> fields) {
         var values = new LinkedHashMap<String, String>();
-        values.put("email", open(stored, Field.EMAIL, "email"));
-        values.put("phone", open(stored, Field.PHONE, "phone"));
-        values.put("employeeNo", open(stored, Field.EMPLOYEE_NO, "employee_no"));
+        if (fields.contains("email")) values.put("email", open(stored, Field.EMAIL, "email"));
+        if (fields.contains("phone")) values.put("phone", open(stored, Field.PHONE, "phone"));
+        if (fields.contains("employeeNo")) values.put("employeeNo", open(stored, Field.EMPLOYEE_NO, "employee_no"));
         return values;
     }
 

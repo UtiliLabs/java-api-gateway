@@ -38,9 +38,12 @@ final class SetupDialogue {
         var dialogue = new SetupDialogue(env);
         dialogue.console.printf("%n빠진 설정을 입력합니다. [ ] 안의 값을 그대로 쓰려면 Enter를 누르십시오.%n%n");
         dialogue.place(trial);
+        if (trial && "PROD".equals(env.getProperty("jag.environment"))) {
+            throw new SetupRefused("PROFILE_NOT_ALLOWED", "운영 환경에는 시험용 Quick Start를 설치할 수 없습니다.");
+        }
         dialogue.database();
         dialogue.keys();
-        dialogue.save();
+        if (!dialogue.answers.isEmpty()) dialogue.save();
     }
 
     private void place(boolean trial) {
@@ -55,7 +58,7 @@ final class SetupDialogue {
     }
 
     private void database() {
-        if (!env.containsProperty("spring.datasource.url")) {
+        if (env.getProperty("spring.datasource.url", "").isBlank()) {
             String address = prompt("DB 주소 — 인증서에 있는 호스트:포트/DB 이름 (예: db.example.com:5432/jag)", null, value -> value.matches(DATABASE));
             keep("spring.datasource.url", "jdbc:postgresql://" + address);
         }
@@ -64,7 +67,7 @@ final class SetupDialogue {
         ask("spring.datasource.username", "실행 계정", "jag_runtime", value -> value.matches("[a-z_][a-z0-9_]{0,62}"));
         secret("spring.datasource.password", "실행 계정 비밀번호", true);
         // 설치 계정은 저장하지 않는다. 운영 서버가 테이블을 바꿀 수 있는 자격을 갖지 않게 한다.
-        if (!env.containsProperty("jag.setup.migration.username")) {
+        if (env.getProperty("jag.setup.migration.username", "").isBlank()) {
             applied.put("jag.setup.migration.username", prompt("설치 계정 — 저장하지 않음", "jag_owner", value -> value.matches("[a-z_][a-z0-9_]{0,62}")));
         }
         secret("jag.setup.migration.password", "설치 계정 비밀번호 — 저장하지 않음", false);
@@ -116,7 +119,7 @@ final class SetupDialogue {
     }
 
     private void ask(String key, String label, String suggestion, Predicate<String> valid) {
-        if (!env.containsProperty(key)) {
+        if (env.getProperty(key, "").isBlank()) {
             keep(key, prompt(label, suggestion, valid));
         }
     }
@@ -130,7 +133,7 @@ final class SetupDialogue {
         while (true) {
             String line = console.readLine("%s%s: ", label, suggestion == null ? "" : " [" + suggestion + "]");
             if (line == null) {
-                throw new SetupRefused("CANCELLED", "입력을 마치지 않아 아무것도 바꾸지 않았습니다.");
+                throw new SetupRefused("CANCELLED", "입력이 취소되었습니다. DB 변경은 시작하지 않았습니다.");
             }
             String value = line.isBlank() && suggestion != null ? suggestion : line.strip();
             if (!value.isEmpty() && accepted(valid, value)) {
@@ -149,12 +152,12 @@ final class SetupDialogue {
     }
 
     private void secret(String key, String label, boolean saved) {
-        if (env.containsProperty(key)) {
+        if (!env.getProperty(key, "").isBlank()) {
             return;
         }
         char[] value = console.readPassword("%s: ", label);
         if (value == null || value.length == 0) {
-            throw new SetupRefused("CANCELLED", "입력을 마치지 않아 아무것도 바꾸지 않았습니다.");
+            throw new SetupRefused("CANCELLED", "입력이 취소되었습니다. DB 변경은 시작하지 않았습니다.");
         }
         String text = new String(value);
         Arrays.fill(value, '\0');

@@ -32,7 +32,8 @@ public final class AdminChangeLedger {
      * 변경 트랜잭션 안에서 업무 처리 전에 부른다.
      */
     void claim(UUID user, String key) {
-        db.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))").param("key", key)
+        // 저장 확인도 사용자별이다. 다른 사용자가 같은 요청 키를 보내도 서로 대기하지 않는다.
+        db.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))").param("key", user + ":" + key)
                 .query((r, n) -> true).single();
         if (done(user, key)) {
             throw SafeFailure.conflict("API.DUPLICATE", "이미 처리한 요청입니다. 최신 상태를 다시 조회하세요.");
@@ -66,6 +67,7 @@ public final class AdminChangeLedger {
             return AuditAction.SAVE;
         }
         return switch (permission.substring(permission.indexOf(':') + 1)) {
+            case "grant", "scope" -> AuditAction.PERMISSION;
             case "status" -> AuditAction.STATUS;
             case "delete" -> AuditAction.DELETE;
             case "request" -> AuditAction.REQUEST;

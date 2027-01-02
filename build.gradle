@@ -14,9 +14,15 @@ dependencies {
     implementation platform(libs.cloud.bom)
     implementation platform(libs.camel.bom)
     implementation libs.web
+    // 업무 노드에서만 HTTP 라우팅·송신과 내장 거래 저널을 조립한다.
+    implementation libs.gateway
+    implementation libs.httpclient
+    implementation libs.journal.starter
+    implementation libs.journal.server
     implementation libs.validation
     implementation libs.jdbc
     implementation libs.security
+    implementation libs.mail
     implementation libs.jck
     runtimeOnly libs.bcprov
     implementation libs.context

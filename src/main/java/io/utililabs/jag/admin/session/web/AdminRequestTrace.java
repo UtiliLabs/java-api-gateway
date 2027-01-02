@@ -40,12 +40,14 @@ public final class AdminRequestTrace extends OncePerRequestFilter {
         String id = UUID.randomUUID().toString();
         request.setAttribute(ATTRIBUTE, id);
         response.setHeader(HEADER, id);
+        String previous = MDC.get(FIELD);
         MDC.put(FIELD, id);
         try {
             chain.doFilter(request, response);
         } finally {
             // 플랫폼 스레드를 다시 쓰므로 다음 요청의 로그에 이전 값이 남지 않게 한다.
-            MDC.remove(FIELD);
+            if (previous == null) MDC.remove(FIELD);
+            else MDC.put(FIELD, previous);
         }
     }
 }

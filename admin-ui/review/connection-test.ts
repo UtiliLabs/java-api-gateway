@@ -25,14 +25,12 @@ export interface ConnectionTestResult {
 export const testable = (c: Pick<AdapterChannel, 'fn'>) => c.fn !== 'SERVER';
 /** 운영 명령 종류: 프로토콜·기능의 실제 연결 자원에 맞춘 공통 표(04 U81). 연결 자원이 없으면 null(버튼 없음). */
 export const channelCommand = (p: AdapterProtocol | undefined, c: Pick<AdapterChannel, 'fn'>) => channelOperation(p, c.fn);
-export const commandLabel = (cmd: ChannelCommand) => (cmd === 'RESTART' ? '재구동' : '재접속');
+export const commandLabel = (cmd: ChannelCommand) => (cmd === 'SHARED_RESTART' ? '공용 포트 재구동' : cmd === 'RESTART' ? '재구동' : '재접속');
 /** 명령이 없는 설정의 안내(마우스를 올리면 보임). */
-export const noCommandReason = (p: AdapterProtocol | undefined, c: Pick<AdapterChannel, 'fn'>) =>
+export const noCommandReason = (p: AdapterProtocol | undefined, _c: Pick<AdapterChannel, 'fn'>) =>
   p === 'LOCAL_FILE'
     ? '로컬 디렉터리는 네트워크 연결이 없어 재접속·재구동이 없습니다. 권한·경로는 접속 테스트로 확인합니다.'
-    : c.fn === 'SERVER'
-      ? 'HTTP 수신은 모든 HTTP Server 설정이 업무 Connector 하나를 함께 써서 설정별 재구동이 없습니다. 변경은 설정 반영으로 교체됩니다.'
-      : '';
+    : '';
 /** 연결 대상 목록: 송신 계열은 대상 서버들, 구독·파일·DB는 연결 주소(브로커 목록은 각각). */
 const targets = (p: AdapterProtocol, c: AdapterChannel) =>
   p === 'LOCAL_FILE' ? [c.endpoint.trim()] : p === 'JDBC' ? [c.endpoint.trim()] : channelServers(c.endpoint);

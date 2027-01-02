@@ -29,12 +29,22 @@ camel-bom = { module = "org.apache.camel.springboot:camel-spring-boot-bom", vers
 jck = { module = "io.javacryptokit:java-crypto-kit", version.ref = "jck" }
 bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bc" }
 jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc" }
+# 메일 사용 설치의 등록 채널로만 발송한다. Boot BOM이 Jakarta Mail과 Angus 버전을 함께 정한다.
+mail = { module = "org.springframework.boot:spring-boot-starter-mail" }
 security = { module = "org.springframework.boot:spring-boot-starter-security" }
 postgresql = { module = "org.postgresql:postgresql" }
 flyway-core = { module = "org.flywaydb:flyway-core" }
 flyway-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
 context = { module = "io.micrometer:context-propagation" }
 web = { module = "org.springframework.boot:spring-boot-starter-web" }
+# 업무 HTTP 수신·경로 함수는 Cloud BOM의 Servlet MVC 모듈로 고정한다. 반응형 서버를 함께 넣지 않는다.
+gateway = { module = "org.springframework.cloud:spring-cloud-starter-gateway-server-webmvc" }
+# 업무 HTTP 송신은 Boot BOM의 HC5 classic 풀을 사용한다. Connector별 한도와 시간 제한을 적용한다.
+httpclient = { module = "org.apache.httpcomponents.client5:httpclient5" }
+# 거래 기록은 업무 노드 내부의 영속 저널에 쓴다. 외부 브로커 설정이나 관리 전용 노드의 자동 기동은 허용하지 않는다.
+journal-starter = { module = "org.springframework.boot:spring-boot-starter-artemis" }
+# 같은 Boot BOM으로 JMS 브로커와 클라이언트 호환 버전을 선택한다. 전송은 프로세스 내부로 한정한다.
+journal-server = { module = "org.apache.activemq:artemis-jakarta-server" }
 validation = { module = "org.springframework.boot:spring-boot-starter-validation" }
 tomcat = { module = "org.springframework.boot:spring-boot-starter-tomcat-runtime", version.ref = "boot" }
 test-spring = { module = "org.springframework.boot:spring-boot-starter-test" }

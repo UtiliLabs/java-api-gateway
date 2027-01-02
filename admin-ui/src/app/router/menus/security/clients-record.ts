@@ -60,6 +60,10 @@ export const clients: ScreenSpec = {
       ]
     },
     {id: 'auth-test', label: '인증 시험', group: '자격 증명', reason: false, help: '등록된 설정으로 토큰 발급을 모의 시험합니다(실제 토큰은 발급하지 않음).', effect: '발급 가능 여부와 실효 Scope·TTL을 보여 줍니다.', fields: [{key: 'scope', label: '시험 Scope', kind: 'select', required: true, options: l => ids(l, 'scopes')}]},
-    {id: 'block', label: '차단', group: '긴급 조치', danger: true, reauth: true, help: '유출·오남용이 의심될 때 이 Client의 토큰 발급과 거래 호출을 즉시 막습니다.', effect: '모든 인스턴스에서 즉시 차단하고, 발급된 토큰을 모두 폐기합니다.'}
+    {id: 'block', label: '차단', blockedBy: r => r[6] === '차단' ? '이미 차단했습니다.' : r[5] === '사용' ? '' : '사용 중인 Client만 차단할 수 있습니다.', group: '긴급 조치', danger: true, reauth: true, help: '유출·오남용이 의심될 때 이 Client의 토큰 발급과 거래 호출을 즉시 막습니다.', effect: '신규 발급과 호출을 막고 기존 토큰을 폐기합니다. 인스턴스별 확인 결과는 따로 표시합니다.'},
+    {id: 'unblock', label: '차단 해제', group: '긴급 조치', danger: true, reauth: true,
+      blockedBy: r => r[6] === '차단' ? '' : '긴급 차단된 Client만 해제할 수 있습니다.',
+      help: '차단 원인을 해소한 뒤 새 인증 요청을 허용합니다.',
+      effect: '기존에 폐기한 토큰은 다시 쓸 수 없습니다. 인스턴스별 반영 결과를 확인하세요.'}
   ]
 };

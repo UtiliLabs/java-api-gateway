@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 
 /**
- * 로컬 검토용 실행 HTML 빌드 설정 (내부 전용, Git/WAR 제외).
+ * 로컬 검토용 실행 HTML 빌드 설정. 생성한 index.html은 Git에서 관리하고 WAR에서 제외한다.
  *
  * - 입력은 review.html → review/main.tsx 이며 운영 진입점(product.html)과 같은 src/ TSX·CSS를 사용한다.
  * - 승인 스택(React 19·Ant Design 6)으로 번들링하여 이전 React 16 UMD 대체 런타임과의 차이를 없앤다.
@@ -55,7 +55,8 @@ export default defineConfig({
   logLevel: 'warn',
   plugins: [thirdPartyNotice()],
   build: {
-    outDir: resolve(root, '../.jag-local/rebuild-ui'),
+    // 단독 실행의 기본 경로다. review:html은 OS 임시 경로를 지정하고 조립 직후 정리한다.
+    outDir: resolve(root, '../build/review-html'),
     emptyOutDir: true,
     cssCodeSplit: false,
     assetsInlineLimit: 100_000_000,

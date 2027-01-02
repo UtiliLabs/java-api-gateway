@@ -15,7 +15,9 @@ import {
 /** 검토 대역: 저장과 함께 활성값을 갱신한다. DB/승인/노드 ACK는 구현하지 않는다. */
 export function createCatalogStore(
   assertSession: () => void,
-  permissions: () => {read: boolean; write: boolean; apply: boolean} = () => ({read: true, write: true, apply: true}),
+  permissions: (kind: CatalogKind, code?: string) => {
+    read: boolean; write: boolean; status: boolean; upload: boolean; download: boolean
+  },
   prepare: () => void = () => {}
 ): CatalogPort & {reset(): void} {
   const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -42,16 +44,15 @@ export function createCatalogStore(
     }
   });
   let states: Record<CatalogKind, Required<Pick<CatalogSnapshot, 'version' | 'generation' | 'items'>>> = initial();
-  const access = (kind: CatalogKind, action: 'read' | 'write' | 'apply', version?: number) => {
+  const access = (kind: CatalogKind, action: 'read' | 'write', version?: number) => {
     assertSession();
-    const p = permissions();
-    if (!p.read || !p[action]) throw new CatalogError('FORBIDDEN');
     if (kind !== 'code' && kind !== 'message') throw new CatalogError('VALIDATION');
     const s = states[kind];
     if (action !== 'read' && (!Number.isSafeInteger(version) || version !== s.version))
       throw new CatalogError('CONFLICT');
     return s;
   };
+  const target = (kind: CatalogKind, entry: Entry) => kind === 'code' ? entry.group : entry.id;
   const check = (c: CatalogCommand) => {
     if (
       !c ||
@@ -65,14 +66,23 @@ export function createCatalogStore(
       old = s.items.find(i => entryOf(i).id === c.previousId);
     if ((c.previousId && !old) || (!c.previousId && s.items.some(i => entryOf(i).id === c.entry.id)))
       throw new CatalogError('CONFLICT');
+    const p = permissions(c.kind, old && target(c.kind, entryOf(old)));
+    if (!p.read || !p.write || (old && entryOf(old).enabled !== c.entry.enabled && !p.status))
+      throw new CatalogError('FORBIDDEN');
     validateEntry(c.kind, c.entry, old ? entryOf(old) : null);
     return {s, old};
   };
   return {
     async read(kind) {
       const s = access(kind, 'read');
-      const p = permissions();
-      return {...clone(s), canWrite: p.write, canChangeStatus: p.write};
+      const p = permissions(kind);
+      const items = clone(s.items).flatMap(item => {
+        const rights = permissions(kind, target(kind, entryOf(item)));
+        return rights.read ? [{...item, canEdit: rights.write, canChangeStatus: rights.status}] : [];
+      });
+      if (!p.read && !items.length) throw new CatalogError('FORBIDDEN');
+      return {...s, items, canCreate: p.read && p.write, canWrite: (p.read && p.write) || items.some(i => i.canEdit),
+        canChangeStatus: p.status || items.some(i => i.canChangeStatus), canImport: p.upload, canExport: p.download};
     },
     async activeCodes() {
       assertSession();

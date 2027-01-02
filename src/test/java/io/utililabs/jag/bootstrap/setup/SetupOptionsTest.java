@@ -4,8 +4,45 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** 인증 방식을 고르는 인자는 최초 설치에서만 허용한다. */
+/** 설치와 저널 복구의 명령·대상·확인 범위를 구분한다. */
 class SetupOptionsTest {
+    @Test
+    void journalApprovalBindsOperationAndNode() {
+        var args = new String[]{"journal", "recover", "--path", "/opt/jag", "--instance", "GW-01",
+                "--operator", "operator", "--reason", "디스크 복구", "--target", "TEST/db/jag/GW-01",
+                "--approve", "journal-recover", "--json"};
+        var load = SetupOptions.parse(args);
+        assertTrue(load.confirmed("TEST/db/jag/GW-01"));
+        assertFalse(load.confirmed("TEST/db/jag/GW-02"));
+        args[1] = "replay-held";
+        assertFalse(SetupOptions.parse(args).confirmed("TEST/db/jag/GW-01"));
+        args[1] = "import";
+        assertFalse(SetupOptions.parse(args).confirmed("TEST/db/jag/GW-01"));
+        args[13] = "journal-import";
+        assertTrue(SetupOptions.parse(args).confirmed("TEST/db/jag/GW-01"));
+        args[0] = "setup";
+        args[1] = "journal_replay";
+        assertThrows(IllegalArgumentException.class, () -> SetupOptions.parse(args));
+        assertThrows(IllegalArgumentException.class, () -> SetupOptions.parse(new String[]{"journal", "recover"}));
+    }
+
+    @Test
+    void unattendedChangesBindToExactTargetAndCommand() {
+        var upgrade = SetupOptions.parse(new String[]{"setup", "upgrade", "--backup-ref", "backup",
+                "--drain-ref", "drained", "--target", "TEST/db/jag", "--approve", "upgrade", "--json"});
+        assertTrue(upgrade.confirmed("TEST/db/jag"));
+        assertFalse(upgrade.confirmed("PROD/db/jag"));
+        assertFalse(upgrade.interactive());
+        assertFalse(SetupOptions.parse(new String[]{"setup", "init", "--target", "TEST/db/jag",
+                "--approve", "upgrade"}).confirmed("TEST/db/jag"));
+        assertThrows(IllegalArgumentException.class, () -> SetupOptions.parse(
+                new String[]{"setup", "recover", "--backup-ref", "id", "--reason", "복원"}));
+        assertThrows(IllegalArgumentException.class, () -> SetupOptions.parse(
+                new String[]{"setup", "takeover", "--instance", "NODE", "--reason", "교체", "--operator", "a\nb"}));
+        assertThrows(IllegalArgumentException.class, () -> SetupOptions.parse(
+                new String[]{"setup", "check", "--target", "TEST/db/jag"}));
+    }
+
     @Test
     void authenticationOptionsAreIndependentAndExplicit() {
         var defaults = SetupOptions.parse(new String[]{"setup", "init"});
@@ -25,6 +62,18 @@ class SetupOptionsTest {
                 {"setup", "upgrade", "--backup-ref", "b", "--drain-ref", "d", "--setup-link", "handover"}
         }) {
             assertThrows(IllegalArgumentException.class, () -> SetupOptions.parse(bad));
+        }
+    }
+
+    @Test
+    void verifyAcceptsOnlyHostWithoutOtherUriParts() {
+        for (String host : new String[]{"console.example.invalid", "192.0.2.1", "2001:db8::1", "[::1]"}) {
+            var parsed = SetupOptions.parse(new String[]{"setup", "verify", "--host", host});
+            assertEquals(host.replace("[", "").replace("]", ""), parsed.value(SetupOptions.HOST));
+        }
+        for (String host : new String[]{"name@other", "console:8443", "console/", "name?x", "name#x", "[::1]:443"}) {
+            assertThrows(IllegalArgumentException.class, () ->
+                    SetupOptions.parse(new String[]{"setup", "verify", "--host", host}));
         }
     }
 }

@@ -1,5 +1,5 @@
 import {
-  accountActions, AdminAccountError, type AccountActionResult, type AccountDraft, type AccountSecurity,
+  accountActions, personalFields, AdminAccountError, type AccountActionResult, type AccountDraft, type AccountSecurity,
   type AdminAccountPort, type RoleGroupOption
 } from '../../../shared/api/contracts/admin-account';
 import {ApiFailure, route, type AdminHttp} from '../../../shared/api/http/admin-http';
@@ -61,10 +61,12 @@ export const accountList: ListSource<AccountRow> = {
 /** 계정 상세의 동작별 표시를 메뉴 권한 키와 대응시킨다. 서버는 조치마다 다시 인가한다. */
 function actions(allowed: (key: string) => boolean) {
   const byAction = {
-    edit: ['admin.edit', 'admin.create'], operate: ['admin.unlock', 'admin.password.reset', 'admin.mfa', 'admin.session'],
+    edit: ['admin.edit'], grant: ['admin.role.assign'], operate: ['admin.unlock', 'admin.password.reset', 'admin.mfa', 'admin.session'],
     status: ['admin.stop'], delete: ['admin.retire'], sensitive: ['sensitive.read']
   };
-  return Object.entries(byAction).flatMap(([key, values]) => allowed('admin-accounts:' + key) ? values : []);
+  const permissions = Object.entries(byAction).flatMap(([key, values]) => allowed('admin-accounts:' + key) ? values : []);
+  if (permissions.includes('admin.edit') && permissions.includes('admin.role.assign')) permissions.push('admin.create');
+  return permissions;
 }
 
 /** 일자 외의 정보가 잘리지 않도록 기존 시각을 우선한다. 종료일 당일 0시부터 권한이 없다. */
@@ -137,15 +139,14 @@ export function adminAccountApi(http: AdminHttp, allowed: (key: string) => boole
         ? {delivery: '사용 재개 후 비밀번호 초기화로 설정 링크를 발급하세요.'}
         : notification(saved))};
     },
-    async act(login, action, reason, password, revision): Promise<AccountActionResult> {
+    async act(login, action, reason, password, revision, fields = []): Promise<AccountActionResult> {
       const result = await perform(http.send<Outcome>('POST', route`admins/${login}/actions/${action}`,
-        {password, values: {reason}}, {revision}));
+        {password, values: action === 'reveal' ? {reason, fields} : {reason}}, {revision}));
       if (action === 'reveal') {
         const raw = result?.revealed;
         if (!raw) throw new AdminAccountError(503, '조회 응답을 받지 못했습니다. 필요한 경우 다시 인증하세요.');
-        return {message: '개인정보를 조회했습니다.', revealed: [
-          ['사번', raw.employeeNo || '—'], ['이메일', raw.email || '—'], ['휴대폰', raw.phone || '—']
-        ]};
+        return {message: '개인정보를 조회했습니다.',
+          revealed: fields.map(field => [personalFields[field], raw[field] || '—'] as const)};
       }
       return {
         message: `${accountActions[action].label} 처리를 마쳤습니다.`,

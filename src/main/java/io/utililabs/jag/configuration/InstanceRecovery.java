@@ -41,13 +41,14 @@ public final class InstanceRecovery {
     public List<Instance> instances() {
         return db.sql("""
                 SELECT n.node_name, n.software_version, n.state, n.ready, n.context_path, n.applied_generation,
+                       n.applied_snapshot_id = a.snapshot_id AS same_release,
                        COALESCE(n.lease_until > clock_timestamp(), false) AS alive, n.drain_state, a.generation
                   FROM node_instance n LEFT JOIN active_release a ON a.environment = n.environment
                  WHERE n.environment = :env ORDER BY n.node_name
                 """).param("env", environment).query((row, n) -> new Instance(row.getString("node_name"),
                 row.getString("software_version"), row.getString("state"), row.getBoolean("alive"), row.getBoolean("ready"),
                 row.getString("drain_state"), row.getString("context_path"),
-                row.getObject("applied_generation", Long.class) != null
+                row.getBoolean("same_release") && row.getObject("applied_generation", Long.class) != null
                         && row.getLong("applied_generation") == row.getLong("generation"))).list();
     }
 

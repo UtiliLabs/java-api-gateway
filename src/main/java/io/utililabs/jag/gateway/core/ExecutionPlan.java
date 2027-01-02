@@ -1,0 +1,32 @@
+package io.utililabs.jag.gateway.core;
+
+import io.utililabs.jag.adapter.HttpClientChannel;
+import io.utililabs.jag.adapter.HttpServerChannel;
+import io.utililabs.jag.adapter.SourceNetworks;
+import io.utililabs.jag.apicatalog.TradeDocument;
+import java.util.UUID;
+
+/**
+ * 수신 설정 하나와 거래 하나가 공유하는 실행 계획이다. 코드·버전을 함께 고정해 처리 중 설정이 바뀌어도 같은 대상으로 보낸다.
+ * 자원을 직접 소유하지 않으며 연결 풀은 대상 버전과 통신 설정 키로 구분한다.
+ */
+public record ExecutionPlan(String code, UUID version, TradeDocument trade, TradeDocument.ChannelRef source,
+                            UUID sourceVersion, HttpServerChannel receiver, SourceNetworks networks,
+                            UUID targetVersion, HttpClientChannel sender) {
+    /** 업무 Connector와 거래 중 더 작은 입력 상한을 사용한다. */
+    public long requestLimit() {
+        return Math.min(receiver.maxBodyBytes(), trade.requestBytes());
+    }
+
+    /** 대상 서버 기본 경로와 거래 경로를 결합한다. 연결 검사와 실제 송신에서 같은 규칙을 쓴다. */
+    public String outboundPath(java.net.URI base) {
+        String prefix = base.getPath();
+        if (prefix.endsWith("/")) prefix = prefix.substring(0, prefix.length() - 1);
+        return prefix + (trade.targetPath() == null ? trade.inboundPath() : trade.targetPath());
+    }
+
+    /** 일반 응답은 최종 기록을 확정한 뒤 보내고 다운로드는 완료 시점에 기록한다. */
+    public boolean streamingResponse() {
+        return trade.transfer() == TradeDocument.Transfer.DOWNLOAD;
+    }
+}

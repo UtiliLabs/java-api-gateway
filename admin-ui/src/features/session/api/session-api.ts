@@ -45,7 +45,9 @@ function stepOf(reply: Step | undefined): SignInStep {
     case 'ENROLL':
       return {stage: 'ENROLL', enrollment: enrollmentOf(reply.uri!)};
     case 'RECOVERY_CODES':
-      return {stage: 'RECOVERY_CODES', recoveryCodes: reply.recoveryCodes!, session: sessionOf(reply.session!)};
+      if (!reply.session || !Array.isArray(reply.recoveryCodes) || !reply.recoveryCodes.length)
+        throw new SignInError('복구 코드를 받지 못했습니다. 다시 로그인해 추가 인증 등록 상태를 확인하세요.', true);
+      return {stage: 'RECOVERY_CODES', recoveryCodes: reply.recoveryCodes, session: sessionOf(reply.session)};
     case 'AUTHENTICATED':
       return {stage: 'AUTHENTICATED', session: sessionOf(reply.session!)};
     default:

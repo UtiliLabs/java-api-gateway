@@ -10,6 +10,7 @@ public record SetupOptions(Command command, Map<String, String> values) {
     static final String MFA = "--mfa";
     static final String SETUP_LINK = "--setup-link";
     static final String PROFILE = "--profile";
+    static final String PATH = "--path";
     static final String BACKUP = "--backup-ref";
     static final String DRAIN = "--drain-ref";
     static final String INSTANCE = "--instance";
@@ -25,10 +26,20 @@ public record SetupOptions(Command command, Map<String, String> values) {
 
     /** 허용 명령과 중복 없는 인자를 검사한다. 잘못된 인자와 비밀 입력은 거절한다. */
     public static SetupOptions parse(String[] args) {
-        if (args.length < 2 || !"setup".equals(args[0])) {
-            throw new IllegalArgumentException("명령을 확인하십시오.");
+        if (args.length < 2) throw new IllegalArgumentException("명령을 확인하십시오.");
+        Command command;
+        if ("journal".equals(args[0])) {
+            command = switch (args[1]) {
+                case "recover" -> Command.JOURNAL_RECOVER;
+                case "import" -> Command.JOURNAL_IMPORT;
+                case "replay-held" -> Command.JOURNAL_REPLAY;
+                default -> throw new IllegalArgumentException("저널 명령을 확인하십시오.");
+            };
+        } else {
+            if (!"setup".equals(args[0])) throw new IllegalArgumentException("명령을 확인하십시오.");
+            command = Command.valueOf(args[1].toUpperCase(Locale.ROOT));
+            if (command.journal()) throw new IllegalArgumentException("저널 명령을 확인하십시오.");
         }
-        var command = Command.valueOf(args[1].toUpperCase(Locale.ROOT));
         var values = new HashMap<String, String>();
         for (int i = 2; i < args.length; i++) {
             String key = args[i];
@@ -47,7 +58,27 @@ public record SetupOptions(Command command, Map<String, String> values) {
                 || !Set.of("email", "handover").contains(values.getOrDefault(SETUP_LINK, "email"))) {
             throw new IllegalArgumentException("--mfa required|optional, --setup-link email|handover 중에서 선택하십시오.");
         }
+        if (values.containsKey(HOST)) {
+            values.put(HOST, verifiedHost(values.get(HOST)));
+        }
         return new SetupOptions(command, Map.copyOf(values));
+    }
+
+    /** 포트와 경로는 서버 설정이 소유한다. 접속 이름에는 DNS 이름 또는 단일 IP 주소만 허용한다. */
+    private static String verifiedHost(String value) {
+        if (value.startsWith("[") && value.endsWith("]")) {
+            value = value.substring(1, value.length() - 1);
+            if (!value.contains(":")) throw new IllegalArgumentException(HOST);
+        }
+        if (value.contains(":")) {
+            // 이름 조회나 외부 접속 없이 IPv6 리터럴만 해석한다.
+            if (!value.matches("[0-9a-fA-F:.]+")) throw new IllegalArgumentException(HOST);
+            java.net.Inet6Address.ofLiteral(value);
+        } else if (value.length() > 253 || !value.matches("[A-Za-z0-9.-]+")
+                || java.net.URI.create("https://" + value).getHost() == null) {
+            throw new IllegalArgumentException(HOST);
+        }
+        return value;
     }
 
     /** 감사와 화면에 그대로 남는 값이라 줄바꿈과 제어 문자를 받지 않는다. */
@@ -90,6 +121,9 @@ public record SetupOptions(Command command, Map<String, String> values) {
         VERIFY(false, Set.of(HOST, CA), Set.of()),
         INIT(true, Set.of(PROFILE, TOMCAT, MFA, SETUP_LINK), Set.of()),
         UPGRADE(true, Set.of(BACKUP, DRAIN), Set.of(BACKUP, DRAIN)),
+        JOURNAL_RECOVER(true, Set.of(PATH, INSTANCE, REASON, OPERATOR), Set.of(PATH, INSTANCE, REASON, OPERATOR)),
+        JOURNAL_IMPORT(true, Set.of(PATH, INSTANCE, REASON, OPERATOR), Set.of(PATH, INSTANCE, REASON, OPERATOR)),
+        JOURNAL_REPLAY(true, Set.of(PATH, INSTANCE, REASON, OPERATOR), Set.of(PATH, INSTANCE, REASON, OPERATOR)),
         TAKEOVER(true, Set.of(INSTANCE, REASON, OPERATOR), Set.of(INSTANCE, REASON, OPERATOR)),
         RECOVER(true, Set.of(BACKUP, REASON, OPERATOR), Set.of(BACKUP, REASON, OPERATOR));
 
@@ -107,7 +141,14 @@ public record SetupOptions(Command command, Map<String, String> values) {
             return write;
         }
 
+        boolean journal() {
+            return this == JOURNAL_RECOVER || this == JOURNAL_REPLAY || this == JOURNAL_IMPORT;
+        }
+
         String code() {
+            if (this == JOURNAL_RECOVER) return "journal-recover";
+            if (this == JOURNAL_IMPORT) return "journal-import";
+            if (this == JOURNAL_REPLAY) return "journal-replay-held";
             return name().toLowerCase(Locale.ROOT);
         }
 

@@ -64,7 +64,12 @@ public final class ProtectionKeyStore {
                         || !purpose.algorithm().equalsIgnoreCase(key.getAlgorithm())) {
                     throw new IllegalStateException(purpose.prefix() + " 키의 버전과 알고리즘을 확인하십시오.");
                 }
-                material.put(Integer.valueOf(version), key.getEncoded());
+                byte[] bytes = key.getEncoded();
+                if (bytes == null || bytes.length != BITS / Byte.SIZE) {
+                    if (bytes != null) Arrays.fill(bytes, (byte) 0);
+                    throw new IllegalStateException("보호 키 길이는 256비트여야 합니다.");
+                }
+                material.put(Integer.valueOf(version), bytes);
             }
         } catch (IOException | GeneralSecurityException failure) {
             throw new IllegalStateException("외부 키 저장소를 읽을 수 없습니다.");

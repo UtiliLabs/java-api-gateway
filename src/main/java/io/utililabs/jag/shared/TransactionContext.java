@@ -13,8 +13,16 @@ import org.slf4j.MDC;
  * @param parent 이 거래를 시작시킨 상위 거래. 없으면 null이다
  * @param origin 재처리한 원래 거래. 재처리가 아니면 null이다
  * @param node 처리 인스턴스 ID
+ * @param recordId 레코드 식별자. 레코드 처리가 아니면 null이다
+ * @param fileId 파일 식별자. 파일 처리가 아니면 null이다
  */
-public record TransactionContext(String id, String external, String execution, String parent, String origin, String node) {
+public record TransactionContext(String id, String external, String execution, String parent, String origin, String node,
+                                 String recordId, String fileId) {
+    /** 파일·레코드와 관계없는 거래의 문맥이다. */
+    public TransactionContext(String id, String external, String execution, String parent, String origin, String node) {
+        this(id, external, execution, parent, origin, node, null, null);
+    }
+
     /** 거래 ID와 인스턴스 ID는 항상 있다. */
     public TransactionContext {
         Objects.requireNonNull(id);
@@ -28,7 +36,7 @@ public record TransactionContext(String id, String external, String execution, S
 
     /** 전문에서 외부 거래 ID를 찾은 뒤의 문맥이다. */
     public TransactionContext external(String value) {
-        return new TransactionContext(id, value, execution, parent, origin, node);
+        return new TransactionContext(id, value, execution, parent, origin, node, recordId, fileId);
     }
 
     /** 현재 스레드의 모든 로그에 추적 값을 붙인다. try-with-resources로 닫아야 다음 거래의 로그에 섞이지 않는다. */
@@ -40,6 +48,8 @@ public record TransactionContext(String id, String external, String execution, S
         put("PARENT", parent);
         put("ORIGIN", origin);
         put("INST", node);
+        put("REC", recordId);
+        put("FILE", fileId);
         return () -> {
             if (previous == null) {
                 MDC.clear();

@@ -1,4 +1,6 @@
 import * as React from 'react';
+import {OperatingChoicePanel} from './OperatingChoicePanel';
+import {RoleScopeTable} from './RoleScopeTable';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {Section} from '../../../shared/ui/pages/Section';
 import {type PermissionMenu, type PermAction, permActions} from '../../../shared/auth/permission-actions';
@@ -10,10 +12,11 @@ interface Props {
   /** 상세에서 연 권한 그룹 ID. */
   group: string;
   /**
-   * 로그인한 사람의 '권한 그룹 관리 > 등록·수정' 권한(04 U52). 없으면 표는 조회 전용으로 보이고
+   * 로그인한 사람의 '권한 그룹 관리 > 권한 부여' 권한(04 U52). 없으면 표는 조회 전용으로 보이고
    * 켜기·끄기 버튼과 저장 영역이 보이지 않는다(04 U88). 서버가 저장 직전에 다시 판정한다.
    */
   canEdit: boolean;
+  canScope: boolean;
   onGuard: (dirty: boolean, saving: boolean) => void;
 }
 interface State {
@@ -21,7 +24,8 @@ interface State {
   draft: ReadonlySet<string>;
   /** 명시 거부(DENY) 칸. 허용과 겹치지 않는다. */
   deny: ReadonlySet<string>;
-  view: 'group' | 'compare';
+  view: 'group' | 'compare' | 'scope' | 'choices';
+  scopeDirty?: boolean;
   compareAction: PermAction;
   reason: string;
   busy: boolean;
@@ -317,21 +321,42 @@ export class PermissionMatrix extends React.Component<Props, State> {
             {(
               [
                 ['group', '이 그룹 권한'],
-                ['compare', '그룹 비교']
+                ['compare', '그룹 비교'],
+                ['scope', '대상 범위'],
+                ['choices', '운영 선택']
               ] as const
             ).map(([k, label]) => (
-              <button key={k} role="tab" type="button" aria-selected={this.state.view === k} className={this.state.view === k ? 'selected' : ''} onClick={() => this.setState({view: k})}>
+              <button key={k} role="tab" type="button" aria-selected={this.state.view === k} className={this.state.view === k ? 'selected' : ''} disabled={this.state.busy || (k !== this.state.view && (this.changes() > 0 || !!this.state.scopeDirty))}
+                title={this.changes() || this.state.scopeDirty ? '변경한 내용을 저장하거나 되돌린 뒤 이동하세요.' : undefined}
+                onClick={() => this.setState({view: k, message: '', error: ''})}>
                 {label}
               </button>
             ))}
           </div>
         }
       >
-        {g?.locked && <Feedback kind="warning">시스템 관리자 그룹은 항상 모든 권한을 가지며 바꿀 수 없습니다(마지막 관리자 보호).</Feedback>}
-        {!g?.locked && !this.props.canEdit && <p className="section-note">조회 전용입니다. 권한을 바꾸려면 [권한 그룹 관리]의 등록·수정 권한이 필요합니다.</p>}
+        {this.state.view !== 'choices' && g?.locked && <Feedback kind="warning">시스템 관리자 그룹은 항상 모든 권한을 가지며 바꿀 수 없습니다(마지막 관리자 보호).</Feedback>}
+        {!g?.locked && !this.props.canEdit && <p className="section-note">조회 전용입니다. 권한을 바꾸려면 [권한 그룹 관리]의 권한 부여 권한이 필요합니다.</p>}
         {this.state.error && <Feedback kind="error">{this.state.error}</Feedback>}
         {this.state.message && <Feedback kind="success">{this.state.message}</Feedback>}
-        {this.state.all && (this.state.view === 'group' ? this.groupView() : this.compareView())}
+        {this.state.view === 'choices' ? (
+          <OperatingChoicePanel port={this.props.port} canEdit={this.props.canEdit}
+            onGuard={(dirty, saving) => {
+              this.setState({scopeDirty: dirty, busy: saving});
+              this.props.onGuard(dirty, saving);
+            }} />
+        ) : g && this.state.view === 'scope' ? (
+          <RoleScopeTable port={this.props.port} group={g} menus={this.props.menus}
+            editable={!this.locked() && this.props.canScope}
+            onGuard={(dirty, saving) => {
+              this.setState({scopeDirty: dirty, busy: saving});
+              this.props.onGuard(dirty, saving);
+            }}
+            onSaved={updated => this.setState(s => ({
+              all: s.all?.map(row => row.group === updated.group ? updated : row) ?? null,
+              draft: new Set(updated.keys), deny: new Set(updated.denies)
+            }))} />
+        ) : this.state.all && (this.state.view === 'group' ? this.groupView() : this.compareView())}
       </Section>
     );
   }

@@ -82,9 +82,17 @@ export class LoginPage extends React.Component<Props, State> {
     }
   };
   /** 남은 인증 단계를 버리고 처음으로 돌아간다. 제한 세션은 곧 만료되므로 서버 응답이 실패해도 화면은 돌아간다. */
-  private cancel = () => {
-    void this.props.port.signIn.signOut().catch(() => undefined);
-    this.setState({view: START, error: '', fields: {}, notice: ''});
+  private cancel = async () => {
+    if (this.state.busy) return;
+    // 취소 응답의 쿠키 정리가 다음 로그인 응답보다 늦어지지 않게 한다.
+    this.setState({busy: true});
+    try {
+      await this.props.port.signIn.signOut();
+    } catch {
+      // 제한 세션은 만료되며 다음 로그인은 새 인증 절차로 시작한다.
+    } finally {
+      if (this.alive) this.setState({view: START, busy: false, error: '', fields: {}, notice: ''});
+    }
   };
 
   private step() {

@@ -190,7 +190,7 @@ export function MenuContent({context, current, account, permissions: perms, pref
                 !perms.can(current.id, 'edit')
                 ? undefined
                 : current.id === 'admin-accounts' && port.adminAccounts
-                ? () => openAccount({intent: 'create'})
+                ? perms.can(current.id, 'grant') ? () => openAccount({intent: 'create'}) : undefined
                 : canDesign && design?.editable?.(current.id)
                 ? () => navigation.openOperation(undefined, 'create')
                 : undefined

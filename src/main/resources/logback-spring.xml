@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 모든 역할의 표준 출력이다. 서버별 파일 보존·분리는 파일 로그 정책에서 처리한다. -->
+<configuration>
+    <!-- 거래·시스템 사건 식별자를 하나의 변환기로 출력한다. 운영 중 수준이 바뀌어도 이 항목은 유지한다. -->
+    <conversionRule conversionWord="jagTrace" class="io.utililabs.jag.logconfig.TraceFieldConverter"/>
+    <!-- 컨테이너 수집용 콘솔이다. 텍스트 인코딩은 운영체제 기본값과 무관하게 고정한다. -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <charset>UTF-8</charset>
+            <!-- 본문 시각은 UTC 밀리초다. 파일 회전 날짜의 시간대와 분리한다. -->
+            <pattern>%date{yyyy-MM-dd'T'HH:mm:ss.SSS'Z',UTC} %level %jagTrace %logger{40} %msg%n</pattern>
+        </encoder>
+    </appender>
+    <!-- 기본 INFO는 정상 운영용이다. 장애 조사 시 필요한 로거만 콘솔에서 한시적으로 DEBUG로 전환한다. -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

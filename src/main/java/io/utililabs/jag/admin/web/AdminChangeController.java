@@ -18,7 +18,7 @@ class AdminChangeController {
         this.ledger = ledger;
     }
 
-    /** 저장되지 않았거나 아직 처리 중이면 done이 거짓이다. 화면은 거짓일 때만 같은 키로 다시 보낸다. */
+    /** 저장되지 않았거나 아직 처리 중이면 done이 거짓이다. 거짓만으로 미실행을 확정하거나 자동으로 다시 보내지 않는다. */
     @GetMapping("/changes/{key}")
     Result find(@PathVariable String key) {
         return guard.signedIn(actor -> new Result(key.length() <= MAX_KEY && ledger.done(actor.userId(), key)));

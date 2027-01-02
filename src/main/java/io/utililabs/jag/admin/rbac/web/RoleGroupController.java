@@ -3,12 +3,15 @@ package io.utililabs.jag.admin.rbac.web;
 import java.util.List;
 import java.util.Map;
 
+import io.utililabs.jag.admin.rbac.OperatingChoiceService;
+import io.utililabs.jag.configuration.OperatingChoices;
 import io.utililabs.jag.admin.rbac.RoleAuthorityEvidence;
 import io.utililabs.jag.admin.rbac.RoleGroupQuery;
 import io.utililabs.jag.admin.rbac.RoleGroupQuery.Grants;
 import io.utililabs.jag.admin.rbac.RoleGroupQuery.Option;
 import io.utililabs.jag.admin.rbac.RoleGroupQuery.Row;
 import io.utililabs.jag.admin.rbac.RoleGroupService;
+import io.utililabs.jag.admin.rbac.RoleObjectScope;
 import io.utililabs.jag.shared.ManagementApi;
 import io.utililabs.jag.shared.ManagementGuard;
 import io.utililabs.jag.shared.PageResult;
@@ -33,13 +36,28 @@ public class RoleGroupController {
     private final RoleGroupQuery groups;
     private final RoleGroupService service;
     private final RoleAuthorityEvidence evidence;
+    private final OperatingChoiceService choices;
 
     RoleGroupController(ManagementGuard guard, RoleGroupQuery groups, RoleGroupService service,
-                        RoleAuthorityEvidence evidence) {
+                        RoleAuthorityEvidence evidence, OperatingChoiceService choices) {
+        this.choices = choices;
         this.guard = guard;
         this.groups = groups;
         this.service = service;
         this.evidence = evidence;
+    }
+
+    /** 환경 전체에 적용되는 운영 선택을 읽는다. */
+    @GetMapping("/operating-choices")
+    OperatingChoices choices() {
+        return choices.read();
+    }
+
+    /** 선택 변경과 기본값 복귀 모두 같은 버전과 권한으로 처리한다. */
+    @PutMapping("/operating-choices")
+    OperatingChoices saveChoices(@RequestHeader(name = "If-Match", required = false) String revision,
+                                 @RequestBody Map<String, Object> body) {
+        return choices.save(RowRevision.parse(revision), body);
     }
 
     /** 조건에 맞는 그룹 한 페이지를 돌려준다. */
@@ -99,6 +117,20 @@ public class RoleGroupController {
     void changeGrants(@PathVariable String id, @RequestHeader(name = "If-Match", required = false) String revision,
                       @RequestBody Map<String, Object> body) {
         service.changeGrants(id, RowRevision.parse(revision), body);
+    }
+
+    /** 등록 대상과 그룹의 대상별 예외를 조회한다. */
+    @GetMapping("/role-groups/{id}/scopes")
+    List<RoleObjectScope.Target> scopes(@PathVariable String id, @RequestParam(defaultValue = "") String q) {
+        return service.scopes(id, q);
+    }
+
+    /** 지정한 대상의 권한만 교체한다. */
+    @PutMapping("/role-groups/{id}/scopes/{object}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void changeScope(@PathVariable String id, @PathVariable java.util.UUID object,
+                     @RequestHeader(name = "If-Match", required = false) String revision, @RequestBody Map<String, Object> body) {
+        service.changeScope(id, RowRevision.parse(revision), object, body);
     }
 
     /** 사용을 중지한다. */

@@ -15,18 +15,30 @@ public final class NodeSettingsReader {
 
     /** 형식이 틀리면 어느 설정 키를 고쳐야 하는지 적은 예외를 던진다. */
     public static NodeSettings read(Environment env, String version, String contextPath) {
+        return read(env, version, contextPath, List.of());
+    }
+
+    /** WAR 기동에서는 설치 설정과 대조한 업무 수신 정보만 노드 보고에 포함한다. */
+    static NodeSettings read(Environment env, String version, String contextPath, List<NodeSettings.Connector> connectors) {
+        // 한 연결은 LISTEN에 사용한다. 대조·하트비트가 빌릴 연결이 없으면 기동이 영구 대기한다.
+        if (env.getProperty("spring.datasource.hikari.maximum-pool-size", Integer.class, 10) < 2) {
+            throw new IllegalArgumentException("spring.datasource.hikari.maximum-pool-size는 2 이상으로 지정하십시오.");
+        }
         var roles = NodeRole.read(env);
         String name = env.getProperty("jag.instance.id", NodeSettings.SINGLE).strip();
         Integer gateway = roles.contains(NodeRole.GATEWAY) ? NodeRole.GATEWAY.port(env) : null;
         Integer admin = roles.contains(NodeRole.ADMIN) ? NodeRole.ADMIN.port(env) : null;
+        if (gateway != null && gateway.equals(admin)) {
+            throw new IllegalArgumentException("관리 포트와 업무 포트를 다르게 설정하십시오.");
+        }
         String address = (gateway == null ? NodeRole.ADMIN : NodeRole.GATEWAY).address(env).getHostAddress();
         return new NodeSettings(name, DeploymentEnvironment.valueOf(env.getRequiredProperty("jag.environment")).name(),
-                version, directory(env, name), zone(env), address, gateway, admin, contextPath, List.of(),
+                version, directory(env, name), zone(env), address, gateway, admin, contextPath, connectors,
                 env.getProperty("spring.datasource.hikari.maximum-pool-size", Integer.class, 10));
     }
 
     /** 인스턴스마다 다른 디렉터리를 쓴다. 기본 위치에서는 인스턴스 ID로 나눈다. */
-    private static Path directory(Environment env, String name) {
+    public static Path directory(Environment env, String name) {
         String configured = env.getProperty("jag.journal.path");
         if (configured != null && !configured.isBlank()) {
             var path = Path.of(configured.strip());

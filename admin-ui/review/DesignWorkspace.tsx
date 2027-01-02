@@ -1466,7 +1466,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
   // Offline fixtures only. Production grants must be obtained from the authenticated Client authority.
   private virtualClients = (): string[] =>
     this.state.env === '운영' ? [] : (reviewEvents.listRows?.('clients') || [])
-      .filter(row => row[5] === '사용' && virtualClientAllowed(row)).map(row => row[0]);
+      .filter(row => row[5] === '사용' && row[6] !== '차단' && virtualClientAllowed(row)).map(row => row[0]);
   private virtualContext = () => ({authority: this.virtualAuthority(), clients: this.virtualClients()});
   private groupVirtualView = () => {
     const s = this.state,
@@ -1955,7 +1955,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
   };
   /**
    * Adapter 상세의 '통신 설정' 표(04 U79·U81). 설정마다 기능·상태·대상 서버·사용 거래를 한 줄로 보고, 문제가 있는 설정만
-   * 그 줄의 버튼으로 점검·재연결한다. 명령은 프로토콜별 실제 연결 자원 표(channelOperation)를 따르며 HTTP Server·로컬 디렉터리에는 없다.
+   * 그 줄의 버튼으로 점검·재연결한다. 명령은 프로토콜별 실제 연결 자원 표(channelOperation)를 따르며 HTTP 수신은 공유 포트 전체가 대상이며 로컬 디렉터리에는 명령이 없다.
    * [재접속]·[재구동]은 '운영 명령' 반영 경로다: 설정은 바꾸지 않고 고른 인스턴스의 그 설정 자원만 새로 만든다. 진행 중 거래는
    * 마감 시간까지 끝내고 신규 거래만 새 연결로 보낸다. 권한은 'Adapter 관리:운영 조치'(사유 필수, 감사 이력), 저장·반영이 없는
    * [접속 테스트]는 '등록·수정' 또는 '운영 조치' 중 하나면 된다. 권한이 없는 버튼은 보이지 않는다(04 U88).
@@ -1983,7 +1983,8 @@ export class DesignWorkspace extends React.Component<Props, State> {
             const servers = isInbound(c) ? [] : serverStates(i.id, c);
             const users = channelUsers(s.items, i.id, c.key).length;
             const id = channelIdFor(i.id, a.channels, c);
-            const why = !i.enabled ? '사용 중지된 Adapter입니다.' : !c.enabled ? '사용 중지된 설정입니다.' : '';
+            const why = !i.enabled ? '사용 중지된 Adapter입니다.' : !c.enabled ? '사용 중지된 설정입니다.'
+              : op === 'SHARED_RESTART' && !reviewEvents.choices?.().sharedRestart ? '권한 그룹 관리의 운영 선택에서 공용 포트 재구동을 허용하세요.' : '';
             return [
               id,
               c.name,
@@ -2003,7 +2004,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
                         <button
                           disabled={!!why}
                           aria-pressed={s.opsKey === c.key}
-                          title={why || '설정은 그대로 두고 이 설정의 연결만 새로 만듭니다.'}
+                          title={why || (op === 'SHARED_RESTART' ? '이 포트를 함께 쓰는 거래와 인스턴스를 확인합니다.' : '이 설정의 연결만 새로 만듭니다.')}
                           onClick={() => this.update({opsKey: c.key, opsReason: '', opsTest: null, message: '', error: ''})}
                         >
                           {commandLabel(op)}
@@ -2033,22 +2034,32 @@ export class DesignWorkspace extends React.Component<Props, State> {
     const s = this.state,
       name = commandLabel(command),
       target = s.opsNode || '전체 인스턴스';
-    const run = () => {
+    const shared = command === 'SHARED_RESTART';
+    const affected = shared ? Object.values(s.items).flatMap(item =>
+      item.rev > 0 && item.enabled && item.adapter?.protocol === 'HTTP'
+        ? item.adapter.channels.filter(ch => ch.fn === 'SERVER' && ch.enabled && ch.endpoint === c.endpoint)
+          .map(ch => ({name: item.id + ' · ' + ch.name, trades: channelUsers(s.items, item.id, ch.key)})) : []) : [];
+    const trades = [...new Set(affected.flatMap(row => row.trades))];
+    const impact = shared ? `${c.endpoint} 업무 포트를 공유하는 설정 ${affected.length}개와 거래 ${trades.length}건의 신규 수신이 잠시 중단됩니다. 관리 포트는 유지됩니다.`
+      : command === 'RESTART' ? '선택한 수신 설정을 닫고 다시 엽니다. 진행 중인 처리는 최대 30초 동안 마감합니다.'
+        : '이 설정의 연결을 교체합니다. 진행 중인 거래는 기존 연결로 끝냅니다.';
+    const run = (password: string) => {
       if (s.opsReason.trim().length < 2) return this.fail('처리 사유를 2자 이상 입력하세요.');
+      if (shared && !reviewEvents.confirmChannel?.(password)) return this.fail('운영 권한과 현재 비밀번호를 확인하세요.');
+      const revision = reviewEvents.choices?.().revision;
       this.confirm(
         `${name} 확인`,
-        `${i.id} · ${c.name} · 대상 ${target}. ${
-          command === 'RESTART'
-            ? '수신을 닫고 다시 엽니다. 진행 중인 처리는 최대 30초까지 마치고, 그동안 새 요청은 다른 인스턴스가 받습니다.'
-            : '새 연결로 바꿉니다. 진행 중인 거래는 기존 연결로 끝냅니다.'
-        } 이 설정만 대상이며 다른 통신 설정은 영향이 없습니다.${s.opsNode ? '' : ' 인스턴스마다 차례로 실행하고, 정상인 인스턴스가 없으면 멈춥니다.'} 사유: ${s.opsReason.trim()}`,
-        () =>
+        `${i.id} · ${c.name} · 대상 ${target}. ${impact}${s.opsNode ? '' : ' 인스턴스마다 차례로 실행하며 다른 정상 인스턴스가 없으면 멈춥니다.'} 사유 ${s.opsReason.trim()}`,
+        () => {
+          const policy = reviewEvents.choices?.();
+          if (!this.can('operate', 'adapters') || (shared && (!policy?.sharedRestart || policy.revision !== revision))) {
+            return this.fail('운영 선택 또는 권한이 변경되었습니다. 다시 확인하세요.');
+          }
           this.update({
-            opsKey: '',
-            opsReason: '',
-            message: `${c.name} ${name} 명령을 ${target}에 전달했습니다. 결과는 [통신 설정] 표의 상태로 확인합니다.`,
-            error: ''
-          }),
+            opsKey: '', opsReason: '', error: '',
+            message: `검토용 화면에서 ${target}의 ${name} 범위를 확인했습니다. 실제 연결은 변경되지 않습니다.`
+          });
+        },
         name
       );
     };
@@ -2069,10 +2080,21 @@ export class DesignWorkspace extends React.Component<Props, State> {
           noValidate
           onSubmit={e => {
             e.preventDefault();
-            run();
+            const password = e.currentTarget.querySelector<HTMLInputElement>('input[type="password"]');
+            const value = password?.value || '';
+            if (password) password.value = '';
+            run(value);
           }}
         >
           {s.error && <Feedback kind="error">{s.error}</Feedback>}
+          {shared && <>
+            <Feedback kind="warning">{impact}</Feedback>
+            <DetailFields fields={[
+              ['공용 업무 포트', c.endpoint],
+              ['공유 통신 설정', affected.map(row => row.name).join(', ') || '확인 필요'],
+              ['영향 거래', this.can('view', 'apis') ? trades.join(', ') || '없음' : '거래 조회 권한 필요']
+            ]} />
+          </>}
           <div className="form-grid">
             <label>
               대상 인스턴스
@@ -2089,6 +2111,9 @@ export class DesignWorkspace extends React.Component<Props, State> {
               처리 사유
               <input aria-label="운영 명령 사유" aria-required="true" maxLength={200} value={s.opsReason} placeholder="예: 대상 서버 교체 후 재연결" onChange={e => this.update({opsReason: e.target.value, error: ''})} />
             </label>
+            {shared && <label className="wide">현재 비밀번호
+              <input type="password" autoComplete="current-password" aria-required="true" />
+            </label>}
           </div>
         </form>
       </ReadDialog>

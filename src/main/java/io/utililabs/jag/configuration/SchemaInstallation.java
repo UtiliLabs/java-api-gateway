@@ -23,7 +23,7 @@ import org.springframework.jdbc.support.JdbcTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 설치 명령 전용 Flyway 경계. 운영 수신 요청에서는 생성하지 않는다.
+ * 설치·기동 검사용 Flyway 경계. 기동에서는 상태만 읽고 변경은 설치 명령에서만 수행한다.
  * 설치 전체의 잠금과 Flyway 자체 잠금을 함께 사용한다. DB 객체는 사전에 만든 전용 스키마에만 생성한다.
  */
 public final class SchemaInstallation {
@@ -101,7 +101,7 @@ public final class SchemaInstallation {
      */
     public State install(Runnable createFirstAdmin) throws SQLException {
         Objects.requireNonNull(createFirstAdmin);
-        return exclusively(before -> before == State.EMPTY || before == State.NEEDS_ADMIN, () -> {
+        return exclusively(before -> before == State.EMPTY || before == State.NEEDS_MIGRATION || before == State.NEEDS_ADMIN, () -> {
             flyway.migrate();
             if (inspect() == State.NEEDS_ADMIN) {
                 createFirstAdmin.run();
@@ -113,6 +113,11 @@ public final class SchemaInstallation {
     public State upgrade(String backup, String drain) throws SQLException {
         return exclusively(before -> before == State.UPGRADE_REQUIRED, () -> {
             String from = version();
+            // 확인 화면을 보고 있는 동안 기동한 서버도 배타 잠금을 잡은 뒤 다시 확인한다.
+            if (pending().stream().anyMatch(change -> !change.rolling())
+                    && new InstanceRecovery(migration, environment).instances().stream().anyMatch(InstanceRecovery.Instance::alive)) {
+                throw new IllegalStateException("업그레이드 확인 후 실행 중인 인스턴스가 발견되었습니다. 중지 후 다시 실행하십시오.");
+            }
             flyway.migrate();
             var transaction = new TransactionTemplate(new JdbcTransactionManager(migration));
             transaction.executeWithoutResult(status -> new AdministrationAudit(JdbcClient.create(migration))
@@ -173,6 +178,6 @@ public final class SchemaInstallation {
 
     /** 이력 오류와 관리자가 아직 없는 최초 설치를 구별한다. */
     public enum State {
-        EMPTY, NEEDS_ADMIN, INSTALLED, UPGRADE_REQUIRED, CONFLICT
+        EMPTY, NEEDS_MIGRATION, NEEDS_ADMIN, INSTALLED, UPGRADE_REQUIRED, CONFLICT
     }
 }

@@ -1,10 +1,10 @@
 /**
  * 거래 신청 승인 판단용 읽기 모델(02 A절 거래 신청/승인).
  * 승인자가 "무엇을, 어디서 어디로, 왜, 어떤 영향으로" 바꾸는지 한 화면에서 판단하도록 필요한 정보를 묶는다.
- * 화면 전용 모델이며 외부 HTTP DTO·권한 코드를 확정하지 않는다. 승인/반려 권한·자기 승인 금지·상태 경합은
+ * 화면 전용 모델이며 외부 HTTP DTO·권한 코드를 확정하지 않는다. 승인/반려 권한·재처리 분리 승인 정책·상태 경합은
  * 서버가 최종 판정한다(UI 비활성화는 안내일 뿐 인가가 아니다).
  */
-export type ApprovalType = '등록' | '변경' | '사용 권한' | '폐기';
+export type ApprovalType = '등록' | '변경' | '사용 권한' | '폐기' | '재처리';
 export type ApprovalState = '승인 대기' | '승인 완료' | '반려' | '철회';
 export type CheckLevel = '통과' | '주의' | '실패';
 
@@ -55,7 +55,7 @@ export interface ApprovalRequestView {
 export type ApprovalDecision = '승인' | '반려';
 export interface ApprovalPort {
   read(id: string): Promise<ApprovalRequestView>;
-  /** 서버가 권한·자기 승인 금지·상태(승인 대기)·경합을 재검증한다. */
+  /** 서버가 권한·재처리 분리 승인 정책·상태(승인 대기)·경합을 재검증한다. */
   decide(id: string, decision: ApprovalDecision, comment: string): Promise<ApprovalRequestView>;
 }
 export class ApprovalError extends Error {

@@ -35,6 +35,9 @@ public final class DatabaseTarget {
             throw new IllegalArgumentException("DB 주소와 CA 인증서 경로를 확인하십시오.");
         }
         this.schema = name(schema, "스키마");
+        if (schema.equals("public") || schema.equals("information_schema")) {
+            throw new IllegalArgumentException("공용 스키마 대신 JAG 전용 스키마를 지정하십시오.");
+        }
         this.ownerRole = name(owner, "설치 계정");
         this.runtimeRole = name(user, "실행 계정");
         if (ownerRole.equals(runtimeRole) || runtimeRole.equals("public")) {
@@ -81,7 +84,8 @@ public final class DatabaseTarget {
         findings.add(of("DATABASE_ENCODING", owner.encoding().equals("UTF8"), "문자셋 UTF-8",
                 "문자셋이 UTF-8이 아닙니다. UTF-8로 DB를 새로 만드십시오."));
         findings.add(of("DATABASE_TLS", owner.tls() && user.tls(), "TLS 연결과 서버 인증서 확인", "암호화되지 않은 연결입니다."));
-        findings.add(of("DATABASE_PRIMARY", owner.writable() && owner.server().equals(user.server()), "쓸 수 있는 주 서버",
+        findings.add(of("DATABASE_PRIMARY", owner.writable() && user.writable() && owner.database().equals(user.database())
+                && owner.server().equals(user.server()), "쓸 수 있는 주 서버",
                 "두 계정이 같은 주 서버에 연결되지 않았습니다. 복제본 주소가 아닌지 확인하십시오."));
         findings.add(of("DATABASE_SCHEMA", owner.present() && owner.owns() && owner.creates() && user.present(),
                 "전용 스키마 " + schema, "설치 계정이 소유한 스키마가 필요합니다. DB 관리자에게 요청하십시오: CREATE SCHEMA " + schema
@@ -96,12 +100,15 @@ public final class DatabaseTarget {
         try {
             return JdbcClient.create(source).sql("""
                     SELECT current_database() AS database_name,
-                           concat_ws('|', inet_server_addr(), inet_server_port(), pg_postmaster_start_time()) AS server,
+                           concat_ws('|', inet_server_addr(), inet_server_port(), extract(epoch FROM pg_postmaster_start_time())) AS server,
                            current_setting('server_version_num')::int AS version,
                            current_setting('server_encoding') AS encoding,
                            current_setting('transaction_read_only') = 'off' AND NOT pg_is_in_recovery() AS writable,
                            EXISTS (SELECT 1 FROM pg_catalog.pg_stat_ssl WHERE pid = pg_backend_pid() AND ssl) AS tls,
-                           r.rolsuper OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication OR r.rolbypassrls AS elevated,
+                           EXISTS (SELECT 1 FROM pg_catalog.pg_roles privileged
+                                    WHERE pg_has_role(privileged.oid, 'MEMBER') AND (privileged.rolsuper
+                                       OR privileged.rolcreatedb OR privileged.rolcreaterole
+                                       OR privileged.rolreplication OR privileged.rolbypassrls)) AS elevated,
                            COALESCE(current_schema() = :schema, false) AS present,
                            COALESCE(has_schema_privilege(ns.oid, 'CREATE'), false) AS creates,
                            COALESCE(pg_has_role(ns.nspowner, 'MEMBER'), false) AS owns,
@@ -143,23 +150,59 @@ public final class DatabaseTarget {
         return migration;
     }
 
+    /** 복구 적재는 설치 소유자 권한을 사용하지 않고 검증한 실행 역할로만 수행한다. */
+    public DataSource runtimeDataSource() {
+        return runtime;
+    }
+
     /** 배포 전 런타임 계정의 실제 접근 권한을 읽기 전용 SQL로 판정한다. */
     public InstallationFinding privileges() {
-        var db = JdbcClient.create(runtime);
+        return privileges(JdbcClient.create(runtime));
+    }
+
+    /** 설치와 기동에서 같은 실행 권한을 읽기 전용으로 점검한다. */
+    static InstallationFinding privileges(JdbcClient db) {
         int unsafe = db.sql("""
                 SELECT count(*) FROM pg_catalog.pg_class c
                  WHERE c.relnamespace = current_schema()::regnamespace AND c.relkind IN ('r', 'p')
                    AND (pg_has_role(c.relowner, 'MEMBER') OR has_table_privilege(c.oid, 'TRUNCATE')
                         OR (c.relname IN ('flyway_schema_history', 'admin_menu_action')
                             AND has_table_privilege(c.oid, 'INSERT,UPDATE,DELETE'))
-                        OR (c.relname = 'audit_event' AND has_table_privilege(c.oid, 'UPDATE,DELETE')))
+                        OR (c.relname IN ('audit_event', 'config_reference', 'config_change')
+                            AND (has_any_column_privilege(c.oid, 'UPDATE') OR has_table_privilege(c.oid, 'DELETE')))
+                        OR (c.relname IN ('config_version', 'release_snapshot')
+                            AND (has_table_privilege(c.oid, 'DELETE') OR EXISTS (
+                                SELECT 1 FROM pg_catalog.pg_attribute a
+                                 WHERE a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+                                   AND a.attname <> 'state'
+                                   AND NOT (c.relname = 'config_version' AND a.attname IN ('updated_at', 'updated_by'))
+                                   AND has_column_privilege(c.oid, a.attnum, 'UPDATE')))))
                 """).query(Integer.class).single();
         Boolean access = db.sql("""
-                SELECT has_table_privilege('admin_user', 'SELECT')
+                SELECT NOT has_schema_privilege(current_schema(), 'CREATE')
+                   AND NOT has_database_privilege(current_database(), 'CREATE')
+                   AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles r
+                                    WHERE pg_has_role(r.oid, 'MEMBER') AND (r.rolsuper OR r.rolbypassrls
+                                        OR r.rolcreatedb OR r.rolcreaterole OR r.rolreplication))
+                   AND has_table_privilege('admin_user', 'SELECT')
                    AND has_table_privilege('admin_session', 'INSERT')
                    AND has_table_privilege('admin_session', 'UPDATE')
                    AND has_table_privilege('admin_menu_action', 'SELECT')
                    AND has_table_privilege('audit_event', 'INSERT')
+                   AND has_table_privilege('node_instance', 'INSERT')
+                   AND has_table_privilege('node_instance', 'UPDATE')
+                   AND has_table_privilege('node_cache_state', 'INSERT')
+                   AND has_table_privilege('node_cache_state', 'UPDATE')
+                   AND has_table_privilege('node_deployment_status', 'UPDATE')
+                   AND has_table_privilege('active_release', 'SELECT')
+                   AND has_table_privilege('release_snapshot', 'SELECT')
+                   AND has_column_privilege('release_snapshot', 'state', 'UPDATE')
+                   AND has_column_privilege('config_version', 'state', 'UPDATE')
+                   AND has_column_privilege('config_version', 'updated_by', 'UPDATE')
+                   AND has_column_privilege('config_version', 'updated_at', 'UPDATE')
+                   AND has_table_privilege('config_version', 'INSERT')
+                   AND has_table_privilege('config_reference', 'INSERT')
+                   AND has_table_privilege('config_change', 'INSERT')
                 """).query(Boolean.class).single();
         return of("DATABASE_PRIVILEGES", unsafe == 0 && access, "실행 계정의 테이블 권한",
                 "실행 계정의 테이블 권한이 설치 때와 다릅니다. 권한을 직접 바꾼 적이 있는지 확인하십시오.");

@@ -98,7 +98,7 @@ final class AdminErrorResponse {
         if (failure instanceof DataAccessException || failure instanceof TransactionException) {
             LOG.error("관리 API 저장소 오류 {} {}", safe.code(), failure.getClass().getSimpleName());
         } else if (safe.code().equals("API.INTERNAL")) {
-            LOG.error("관리 API 처리 오류", failure);
+            LOG.error("관리 API 처리 오류 {} {}", safe.code(), failure.getClass().getSimpleName());
         }
     }
 

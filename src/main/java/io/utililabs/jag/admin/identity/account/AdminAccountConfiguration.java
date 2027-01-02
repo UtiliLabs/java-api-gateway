@@ -50,6 +50,6 @@ public class AdminAccountConfiguration {
 
     @Bean
     AccountSetupLinks accountSetupLinks(JdbcClient db, ObjectProvider<SetupLinkDelivery> delivery) {
-        return new AccountSetupLinks(db, delivery.getIfAvailable(() -> SetupLinkDelivery.UNAVAILABLE));
+        return new AccountSetupLinks(db, delivery::getObject);
     }
 }

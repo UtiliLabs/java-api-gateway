@@ -1,4 +1,4 @@
-import type {RoleGrantPort, RoleGrants} from '../../../shared/api/contracts/role-grants';
+import type {OperatingChoices, RoleGrantPort, RoleGrants, RoleScope} from '../../../shared/api/contracts/role-grants';
 import {ApiFailure, route, type AdminHttp} from '../../../shared/api/http/admin-http';
 import {auditFields, flagOf, type ListSource} from '../../../shared/api/http/list-http';
 import {RecordPortError, type RecordPort, type RecordResult} from '../../../shared/api/record-port';
@@ -90,7 +90,25 @@ export function roleGroupApi(http: AdminHttp, environment: () => string) {
     }
   };
   const roleGrants: RoleGrantPort = {
+    choices: () => attempt(http.get<OperatingChoices>(route`operating-choices`)),
+    async saveChoices({revision, ...values}, reason) {
+      const changed = await attempt(http.send<OperatingChoices>('PUT', route`operating-choices`, {...values, reason},
+        {revision: requireRevision(revision)}));
+      if (!changed) throw new Error('저장 결과를 다시 조회해 주세요.');
+      return changed;
+    },
     list: async () => (await all()).map(display),
+    scopes: (group, q) => attempt(http.get<RoleScope[]>(route`role-groups/${group}/scopes`, new URLSearchParams({q}))),
+    async saveScope(group, target, reason, revision) {
+      const {keys, denies} = target;
+      await attempt(http.send('PUT', route`role-groups/${group}/scopes/${target.id}`, {keys, denies, reason},
+        {revision: requireRevision(revision)}));
+      try {
+        return display(await grants(group));
+      } catch {
+        throw new Error('범위를 저장했지만 최신 상태를 읽지 못했습니다. 새로 조회하세요.');
+      }
+    },
     async save(group, keys, denies, reason, revision) {
       await attempt(http.send('PUT', route`role-groups/${group}/grants`, {keys, denies, reason},
         {revision: requireRevision(revision)}));

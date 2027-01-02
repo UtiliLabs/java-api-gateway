@@ -41,7 +41,7 @@ final class DeploymentLedger {
 
     private Optional<Job> first(String environment, JobState state) {
         return db.sql("""
-                SELECT job_id, payload, expires_at < clock_timestamp() AS expired FROM operation_job
+                SELECT job_id, payload, expires_at <= clock_timestamp() AS expired FROM operation_job
                  WHERE kind = :kind AND scope = :env AND state = :state ORDER BY created_at, job_id LIMIT 1
                 """).param("kind", KIND).param("env", environment).param("state", state.name())
                 .query((row, n) -> new Job(row.getObject("job_id", UUID.class),
@@ -50,14 +50,15 @@ final class DeploymentLedger {
     }
 
     /** 설정을 적재하고 살아 있는 인스턴스다. 기동 중인 인스턴스는 운영 버전을 따라오므로 대상에 넣지 않는다. */
-    List<Target> targets(String environment) {
+    List<Target> targets(String environment, boolean gatewayOnly) {
         return db.sql("""
-                SELECT node_id, boot_id, service_port IS NOT NULL AS gateway FROM node_instance
+                SELECT node_id, boot_id FROM node_instance
                  WHERE environment = :env AND lease_until > clock_timestamp() AND applied_generation IS NOT NULL
-                   AND boot_id IS NOT NULL ORDER BY node_name
-                """).param("env", environment)
-                .query((row, n) -> new Target(row.getObject("node_id", UUID.class), row.getObject("boot_id", UUID.class),
-                        row.getBoolean("gateway"))).list();
+                   AND boot_id IS NOT NULL AND (NOT :gatewayOnly OR service_port IS NOT NULL)
+                 ORDER BY node_name FOR SHARE
+                """).param("env", environment).param("gatewayOnly", gatewayOnly)
+                .query((row, n) -> new Target(row.getObject("node_id", UUID.class),
+                        row.getObject("boot_id", UUID.class))).list();
     }
 
     void begin(UUID job, DeploymentPlan plan, byte[] digest, Collection<Target> targets, int seconds) {
@@ -83,8 +84,8 @@ final class DeploymentLedger {
     List<Result> results(UUID job) {
         return db.sql("""
                 SELECT s.node_id, min(s.status) AS status, min(s.reason_code) AS reason, min(s.safe_error) AS error,
-                       bool_or(n.boot_id IS DISTINCT FROM s.boot_id OR n.lease_until <= clock_timestamp()) AS gone
-                  FROM node_deployment_status s JOIN node_instance n ON n.node_id = s.node_id
+                       bool_or(n.boot_id IS DISTINCT FROM s.boot_id OR n.lease_until IS NULL OR n.lease_until <= clock_timestamp()) AS gone
+                  FROM node_deployment_status s LEFT JOIN node_instance n ON n.node_id = s.node_id
                  WHERE s.job_id = :job GROUP BY s.node_id
                 """).param("job", job)
                 .query((row, n) -> new Result(row.getObject("node_id", UUID.class), NodeResult.valueOf(row.getString("status")),
@@ -127,7 +128,7 @@ final class DeploymentLedger {
 
     record Job(UUID id, DeploymentPlan plan, boolean expired) {}
 
-    record Target(UUID node, UUID boot, boolean gateway) {}
+    record Target(UUID node, UUID boot) {}
 
     record Result(UUID node, NodeResult state, String reason, String error, boolean gone) {}
 }

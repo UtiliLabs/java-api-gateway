@@ -4,6 +4,7 @@ import io.utililabs.jag.admin.FirstAdministrator;
 import java.sql.SQLException;
 import java.util.Objects;
 import java.util.UUID;
+import javax.sql.DataSource;
 import org.postgresql.ds.PGSimpleDataSource;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.JdbcTransactionManager;
@@ -57,10 +58,29 @@ public final class PostgresInstallation implements AutoCloseable {
         }
     }
 
+    /** 중단 후 재개 시나리오에서 실제 migration을 지정 버전까지만 적용한다. */
+    void migrateThrough(String target) {
+        org.flywaydb.core.Flyway.configure().dataSource(source).schemas(schema).defaultSchema(schema)
+                .createSchemas(false).cleanDisabled(true).locations("classpath:db/migration")
+                .encoding(java.nio.charset.StandardCharsets.UTF_8)
+                .placeholders(java.util.Map.of("jagEnvironment", "TEST", "jagRuntimeRole", role))
+                .target(target).load().migrate();
+    }
+
+    /** 동일 스키마를 잘못 지정한 설치 환경으로 판정한다. */
+    SchemaInstallation installer(DeploymentEnvironment environment) {
+        return new SchemaInstallation(source, schema, environment, role);
+    }
+
     /** 설치·중단 후 재개·재실행을 같은 구현으로 수행한다. */
     public SchemaInstallation.State install(boolean optional, boolean handover, Runnable alongside) throws SQLException {
         var first = new FirstAdministrator(source);
         return installation.install(() -> first.create(DeploymentEnvironment.TEST, optional, handover, alongside));
+    }
+
+    /** 설치 계정과 같은 연결에서 DB 복구와 세션 폐기를 한 트랜잭션으로 실행한다. */
+    public DataSource installationSource() {
+        return source;
     }
 
     /** 설치 상태를 읽는다. */
@@ -71,6 +91,11 @@ public final class PostgresInstallation implements AutoCloseable {
     /** 시험용 초기 자료를 만들고 확인할 때만 쓰는 소유자 연결이다. */
     public JdbcClient owner() {
         return admin;
+    }
+
+    /** 제품과 같은 연결로 등록·재기동 트랜잭션을 분리한다. */
+    public TransactionTemplate transactions() {
+        return transaction;
     }
 
     /** 설치 소유자 권한으로 제품 코드를 시험하지 않도록 현재 트랜잭션 안에서 실행 역할로 바꾼다. */

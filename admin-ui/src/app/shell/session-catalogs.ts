@@ -16,26 +16,24 @@ export class SessionCatalogs {
   /** 세션이 바뀌거나 화면이 해제되면 진행 중인 모든 요청과 이전 사용자 표시 값을 폐기한다. */
   clear() {
     this.menuRequest++;
-    this.messageRequest++;
     this.codeRequest++;
     registerChannelIds([]);
     applyListPaging({});
   }
   private menuRequest = 0;
-  private messageRequest = 0;
   private codeRequest = 0;
-  /** 활성 공통 코드(선택 상자 값). 실패하면 이전 값을 유지하고, 처음부터 없으면 선택 상자가 사유와 함께 비활성된다. */
-  private reloadCodes = async () => {
+  /** 같은 세대의 선택 값과 문구를 함께 교체한다. 한쪽이라도 실패하면 직전 세대를 유지한다. */
+  reloadMessages = async () => {
     const ticket = ++this.codeRequest;
     try {
-      const codes = await this.port.catalog.activeCodes();
-      if (ticket === this.codeRequest && this.state().session) {
-        // 목록 건수 선택지·기본값(04 U78)도 공통 코드에서 온다: 이후 여는 모든 목록에 적용된다.
-        applyListPaging(codes);
-        this.update({codes});
-      }
+      const [codes, messages] = await Promise.all([
+        this.port.catalog.activeCodes(), this.port.catalog.activeMessages()
+      ]);
+      if (ticket !== this.codeRequest || !this.state().session) return;
+      applyListPaging(codes);
+      this.update({codes, messages});
     } catch {
-      /* 선택 상자가 missingCodeReason으로 사유를 보인다 */
+      /* 최초 적재 실패 시 공통 선택 상자가 사유를 보이고 문구는 안전 기본값을 쓴다. */
     }
     if (ticket === this.codeRequest && this.state().session) void this.reloadChannelIds(ticket);
   };
@@ -52,17 +50,6 @@ export class SessionCatalogs {
       }
     } catch {
       /* 권한이 없거나 일시 실패: 원래 참조 표시 */
-    }
-  };
-  /** 활성 카탈로그(문구·공통 코드)만 반영하고 세션 종료 후 지연 응답은 폐기한다. */
-  reloadMessages = async () => {
-    void this.reloadCodes();
-    const ticket = ++this.messageRequest;
-    try {
-      const messages = await this.port.catalog.activeMessages();
-      if (ticket === this.messageRequest && this.state().session) this.update({messages});
-    } catch {
-      /* 정상 활성 문구 또는 안전 기본 리소스 유지 */
     }
   };
   /** 인증 이후 권위 메뉴만 사용하며 지연 응답을 폐기한다. */

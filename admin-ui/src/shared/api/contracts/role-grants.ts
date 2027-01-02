@@ -17,8 +17,39 @@ export interface RoleGrants {
   readonly updatedAt: string;
 }
 
+/** 한 설정 대상에 한정된 예외다. 전체 범위 권한과 별도로 읽고 저장한다. */
+export interface RoleScope {
+  readonly id: string;
+  readonly code: string;
+  readonly menu: string;
+  readonly keys: readonly string[];
+  readonly denies: readonly string[];
+}
+
+/** 그룹 권한과 함께 적용되는 현재 설치의 운영 선택이다. */
+export interface OperatingChoices {
+  readonly revision: number;
+  readonly immediateApproval: boolean;
+  readonly realTest: boolean;
+  readonly sharedRestart: boolean;
+  readonly blockNode: boolean;
+}
+
+/** 새 설치 및 명시적 기본값 복귀의 표준이다. 저장 버전은 항상 마지막 조회 결과를 사용한다. */
+export const recommendedChoices = {
+  immediateApproval: false, realTest: false, sharedRestart: true, blockNode: false
+} as const;
+
 /** 권한 저장소 포트. 실제 서버와 검토 대역이 같은 계약을 구현한다. */
 export interface RoleGrantPort {
+  /** 권한 그룹별 값과 구분되는 환경 전체의 운영 선택을 읽는다. */
+  choices(): Promise<OperatingChoices>;
+  /** 같은 버전의 운영 선택만 저장하며 권한표는 수정하지 않는다. */
+  saveChoices(values: OperatingChoices, reason: string): Promise<OperatingChoices>;
+  /** 현재 환경에 등록된 대상과 예외를 그룹별로 조회한다. */
+  scopes(group: string, query: string): Promise<readonly RoleScope[]>;
+  /** 한 대상의 변경만 반영하고 최신 그룹 버전을 돌려준다. */
+  saveScope(group: string, target: RoleScope, reason: string, revision?: number): Promise<RoleGrants>;
   /** 모든 그룹의 권한(비교 보기에도 쓴다). */
   list(): Promise<readonly RoleGrants[]>;
   /**

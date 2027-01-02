@@ -4,6 +4,9 @@
  * 실제 제품에서는 서버의 config_version(후보) → 승인 → release/node ACK가 이 역할을 한다.
  */
 export const reviewEvents: {
+  /** 운영 선택을 변경한 직후 검토 명령 실행 직전에도 다시 읽는다. */
+  choices?: () => import('../src/shared/api/contracts/role-grants').OperatingChoices;
+  confirmChannel?: (password: string) => boolean;
   /** 변경 후보 저장 → 상세 '변경 중인 내용'과 승인·적용 메뉴에 후보로 등록. */
   stage?: (
     route: string,

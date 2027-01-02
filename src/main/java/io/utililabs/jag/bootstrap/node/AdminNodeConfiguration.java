@@ -1,9 +1,9 @@
 package io.utililabs.jag.bootstrap.node;
 
-import java.util.Set;
 import java.util.stream.Collectors;
 
 import io.utililabs.jag.admin.AdminModuleConfiguration;
+import io.utililabs.jag.admin.SetupLinkDelivery;
 import io.utililabs.jag.admin.AdminModuleSettings;
 import io.utililabs.jag.admin.AdminModuleSettings.Brand;
 import io.utililabs.jag.audit.AuditAction;
@@ -26,13 +26,20 @@ class AdminNodeConfiguration {
     /** 환경 코드는 설치할 때 정한 값과 같아야 한다. 생략하거나 잘못 적으면 기동을 멈춘다. */
     @Bean
     AdminModuleSettings adminModuleSettings(Environment env) {
-        var modules = FeatureModule.resolve(env.getProperty("jag.modules.enabled", "GATEWAY"), Set.of());
+        var modules = FeatureModule.configured(env);
         return new AdminModuleSettings(
                 DeploymentEnvironment.valueOf(env.getRequiredProperty("jag.environment")).name(),
                 modules.stream().map(Enum::name).collect(Collectors.toSet()), FeatureModule.disabledMenus(modules),
                 new Brand(env.getProperty("jag.instance.purpose", "Gateway"),
                         env.getProperty("jag.ui.theme.primary", "#2f5fe3"),
                         env.getProperty("jag.ui.theme.nav", "#0c1a33")));
+    }
+
+    /** 메일 전달을 처음 요청할 때만 설정을 읽는다. 직접 전달은 중계 서버가 필요 없다. */
+    @Bean
+    @org.springframework.context.annotation.Lazy
+    SetupLinkDelivery setupLinkDelivery(Environment env) {
+        return AccountMailDelivery.configured(env);
     }
 
     /** 감사 모듈은 설정 모듈보다 아래 단계라 조립하는 쪽에서 코드와 대조한다. */

@@ -10,6 +10,18 @@ public interface ManagementGuard {
     /** 설정 목록·상세를 조회한다. 권한이 회수되면 결과를 돌려주지 않는다. */
     <T> T read(String permission, Function<ManagementActor, T> query);
 
+    /** 등록 대상별 조회 범위를 목록 쿼리에 전달한다. 집계보다 먼저 범위를 적용해야 한다. */
+    <T> T readObjects(String permission, Function<ObjectActions, T> query);
+
+    /**
+     * 서버가 선택한 메뉴와 양식의 내려받기 권한을 조회 전과 전송 직전에 대조한다.
+     * 조회 함수는 허용된 행만 읽어 완성본을 반환한다. 함수 안에서 응답 스트림에 쓰지 않는다.
+     */
+    <T> T download(String menu, boolean editable, boolean sensitive, Function<ObjectActions, T> query);
+
+    /** 특정 대상의 변경이다. 호출자는 같은 트랜잭션에서 권위 ID를 조회하고 requireObject로 대조한다. */
+    <T> T changeObject(String permission, Function<ManagementActor, T> command);
+
     /** 로그인만 확인한다. 메뉴 권한과 무관하게 모두가 읽는 표시 자료와 본인 정보에 쓴다. */
     <T> T signedIn(Function<ManagementActor, T> query);
 

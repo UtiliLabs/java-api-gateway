@@ -46,11 +46,17 @@ public final class PersonalDataProtection {
         var ciphers = new HashMap<Integer, AesGcm>();
         var indexes = new HashMap<Integer, Hmac>();
         var material = ProtectionKeyStore.read(env, ProtectionPurpose.ADMIN_PRIVACY);
-        material.forEach((number, key) -> ciphers.put(number, AesGcm.of(AesKeySize.AES_256, key)));
-        ProtectionKeyStore.clear(material);
+        try {
+            material.forEach((number, key) -> ciphers.put(number, AesGcm.of(AesKeySize.AES_256, key)));
+        } finally {
+            ProtectionKeyStore.clear(material);
+        }
         var index = ProtectionKeyStore.read(env, ProtectionPurpose.ADMIN_INDEX);
-        index.forEach((number, key) -> indexes.put(number, Hmac.of(key)));
-        ProtectionKeyStore.clear(index);
+        try {
+            index.forEach((number, key) -> indexes.put(number, Hmac.of(key)));
+        } finally {
+            ProtectionKeyStore.clear(index);
+        }
         return new PersonalDataProtection(environment.name(), version, ciphers, indexes);
     }
 
@@ -98,6 +104,20 @@ public final class PersonalDataProtection {
     /** 검색어의 색인을 키 버전마다 만든다. 교체 중에는 이전 키로 저장된 행도 찾아야 한다. */
     public byte[][] candidates(Field field, String text) {
         return indexes.keySet().stream().map(version -> index(field, text, version)).toArray(byte[][]::new);
+    }
+
+    /** 기동 검사에서 기존 암호문과 같은 버전의 색인을 대조한다. 원문과 색인 값은 반환하지 않는다. */
+    public void requireReadable(Field field, UUID owner, byte[] stored, byte[] expectedIndex) {
+        String value = open(field, owner, stored);
+        if (value == null || expectedIndex == null) throw new IllegalStateException("개인정보 보호 값 누락");
+        byte[] calculated = index(field, value, ByteBuffer.wrap(stored).getInt());
+        try {
+            if (!java.security.MessageDigest.isEqual(calculated, expectedIndex)) {
+                throw new IllegalStateException("개인정보 색인 키를 확인하십시오.");
+            }
+        } finally {
+            Arrays.fill(calculated, (byte) 0);
+        }
     }
 
     private byte[] index(Field field, String value, int version) {

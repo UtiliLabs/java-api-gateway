@@ -18,7 +18,7 @@ interface Profile {
   revision: number;
 }
 const profileOf = (p: Profile): AccountProfile => ({
-  id: p.login, displayName: p.name ?? p.login, employeeNo: p.employeeNo ?? '', organization: p.organization ?? '',
+  id: p.login, displayName: p.name ?? '', employeeNo: p.employeeNo ?? '', organization: p.organization ?? '',
   email: p.email ?? '', phone: p.phone ?? '', role: p.role, status: '사용', lastLogin: p.lastLogin ?? '',
   passwordChanged: p.passwordChangedAt ?? '', passwordExpires: p.passwordExpiresAt ?? '', mfaEnabled: p.mfaEnabled,
   activeSessions: p.sessions, revision: p.revision
@@ -65,7 +65,9 @@ export function myAccountApi(http: AdminHttp): AccountPort {
     },
     async confirmMfa(pending, code) {
       const replaced = await call(http.send<{recoveryCodes: readonly string[]}>('POST', 'me/mfa/confirm', {pending, code}, {recorded: false}));
-      return replaced?.recoveryCodes ?? [];
+      if (!Array.isArray(replaced?.recoveryCodes) || !replaced.recoveryCodes.length)
+        throw new AccountError('CONFLICT', {}, '복구 코드를 받지 못했습니다. 다시 로그인해 추가 인증 등록 상태를 확인하세요.');
+      return replaced.recoveryCodes;
     }
   };
 }

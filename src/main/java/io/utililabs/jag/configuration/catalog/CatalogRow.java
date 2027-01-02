@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.utililabs.jag.shared.AdministratorDirectory;
 import io.utililabs.jag.shared.PageResult;
+import io.utililabs.jag.shared.ObjectActions;
 
 /**
  * 공통 코드나 공통 메시지 하나다. 두 메뉴가 같은 목록과 상세를 쓰므로 모양도 같다.
@@ -26,19 +27,22 @@ import io.utililabs.jag.shared.PageResult;
 public record CatalogRow(String id, String group, String groupName, String name, String text, boolean enabled, boolean locked,
                          int order, List<String> variables, long references, Content operating, boolean applied, long revision,
                          OffsetDateTime createdAt, @JsonIgnore UUID creator, String createdBy, OffsetDateTime updatedAt,
-                         @JsonIgnore UUID editor, String updatedBy) {
+                         @JsonIgnore UUID editor, String updatedBy, @JsonIgnore UUID object,
+                         boolean canEdit, boolean canChangeStatus) {
     /** 운영 중인 내용 가운데 바꿀 수 있는 값이다. */
     public record Content(String name, String text, boolean enabled) {}
 
-    private CatalogRow named(Map<UUID, String> names) {
+    private CatalogRow named(Map<UUID, String> names, ObjectActions scope) {
         return new CatalogRow(id, group, groupName, name, text, enabled, locked, order, variables, references, operating, applied,
-                revision, createdAt, creator, names.get(creator), updatedAt, editor, names.get(editor));
+                revision, createdAt, creator, creator == null ? null : names.get(creator), updatedAt,
+                editor, editor == null ? null : names.get(editor), object,
+                scope.edit().allows(object), scope.status().allows(object));
     }
 
     /** 등록자와 수정자의 이름을 한 번에 채운다. */
-    static PageResult<CatalogRow> named(PageResult<CatalogRow> page, AdministratorDirectory directory) {
+    static PageResult<CatalogRow> named(PageResult<CatalogRow> page, AdministratorDirectory directory, ObjectActions scope) {
         var names = directory.labels(page.items().stream().flatMap(row -> Stream.of(row.creator, row.editor))
                 .filter(Objects::nonNull).distinct().toList());
-        return page.map(row -> row.named(names));
+        return page.map(row -> row.named(names, scope));
     }
 }

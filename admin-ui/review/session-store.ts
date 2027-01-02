@@ -1,3 +1,4 @@
+import type {AccountAdminStore} from './account-admin-store';
 import {
   AccountError,
   validatePassword,
@@ -12,6 +13,8 @@ import {SignInError, type SignInPort, type SignInStep} from '../src/shared/api/c
 import type {Session} from '../src/shared/api/ui-port';
 
 interface Dependencies {
+  /** 순환 초기화를 피하고 로그인 이후에만 본인 정보를 읽는다. */
+  readonly accounts: () => AccountAdminStore;
   readonly rows: () => Record<string, string[][]>;
   /** 이 권한 그룹으로 쓸 수 있는 권한 키. 비어 있으면 로그인할 수 없다. */
   readonly permissions: (group: string) => readonly string[];
@@ -32,13 +35,9 @@ const sampleEnrollment = (login: string) => ({
  * 검토 대역의 로그인 단계와 본인 계정. 실제 인증이 아니고 새로고침하면 처음 상태로 돌아간다.
  * 주소에 `?signin=mfa`(추가 인증), `?signin=enroll`(최초 등록), `?signin=password`(비밀번호 변경)를 붙이면 그 단계를 거쳐 로그인한다.
  */
-export function createSessionStore({rows, permissions, modules, onReset}: Dependencies) {
+export function createSessionStore({accounts, rows, permissions, modules, onReset}: Dependencies) {
   let stage = typeof location === 'undefined' ? null : new URLSearchParams(location.search).get('signin');
   let password = START_PASSWORD,
-    name = '관리자',
-    email: string | null = 'admin@example.invalid',
-    phone: string | null = '010-0000-0000',
-    revision = 1,
     changed = '2026-12-16T00:00:00.000Z',
     lastLogin = '';
   /** 비밀번호까지 확인한 계정. 추가 인증을 마치기 전에는 업무 화면을 열지 않는다. */
@@ -57,7 +56,7 @@ export function createSessionStore({rows, permissions, modules, onReset}: Depend
     role: groupOf(current)![1],
     group: groupOf(current)![0],
     environment: '개발',
-    displayName: current === 'admin' ? name : accountOf(current)![1],
+    displayName: accountOf(current)![1],
     permissions: keys(),
     // 기능 모듈(04 U71). 대역은 전체 모듈을 켜고, 주소에 ?modules=GATEWAY,TCP 처럼 주면 그 설치를 흉내 낸다.
     modules
@@ -133,22 +132,26 @@ export function createSessionStore({rows, permissions, modules, onReset}: Depend
     onEnded: () => undefined
   };
 
-  const profile = () => ({
-    id: current,
-    displayName: name,
-    employeeNo: 'ADM-0001',
-    organization: '시스템 운영',
-    email: email || '',
-    phone: phone || '',
-    role: groupOf(current)?.[1] || '시스템 관리자',
-    status: '사용',
-    lastLogin,
-    passwordChanged: changed,
-    passwordExpires: new Date(Date.parse(changed) + 90 * 86400000).toISOString(),
-    mfaEnabled: true,
-    activeSessions: sessions.length,
-    revision
-  });
+  const profile = () => {
+    const own = accounts().security(current);
+    if (!own?.self) throw new AccountError('FORBIDDEN');
+    return {
+      id: current,
+      displayName: own.name,
+      employeeNo: own.employeeNo,
+      organization: own.department,
+      email: own.email,
+      phone: own.phone,
+      role: own.groupName,
+      status: '사용',
+      lastLogin,
+      passwordChanged: changed,
+      passwordExpires: new Date(Date.parse(changed) + 90 * 86400000).toISOString(),
+      mfaEnabled: own.mfa.startsWith('OTP'),
+      activeSessions: sessions.length,
+      revision: own.revision
+    };
+  };
   const account: AccountPort = {
     async profile() {
       signedIn();
@@ -158,11 +161,8 @@ export function createSessionStore({rows, permissions, modules, onReset}: Depend
       reauth(currentPassword);
       valid(validateProfile(change));
       if (Object.keys(change).some(k => !['name', 'email', 'phone'].includes(k))) throw new AccountError('FORBIDDEN');
-      if (known !== revision) throw new AccountError('CONFLICT');
-      name = change.name.trim();
-      if (change.email !== undefined) email = change.email;
-      if (change.phone !== undefined) phone = change.phone;
-      revision++;
+      if (known !== profile().revision) throw new AccountError('CONFLICT');
+      accounts().updateSelf(change);
       return profile();
     },
     async changePassword(change) {

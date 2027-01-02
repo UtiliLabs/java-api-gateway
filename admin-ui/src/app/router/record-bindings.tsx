@@ -69,7 +69,8 @@ export function bindRecordActions(
                 key={'perm:' + row[0]}
                 port={port.roleGrants!}
                 group={row[0]}
-                canEdit={permissions.can('role-groups', 'edit')}
+                canEdit={permissions.can('role-groups', 'grant')}
+                canScope={permissions.can('role-groups', 'scope')}
                 onGuard={guard}
               />
             )
@@ -89,10 +90,15 @@ export function bindRecordActions(
                     ? permissions.can(screenId, 'edit')
                     : a.route
                       ? permissions.can(routeTarget(a.route(row)).route, 'view')
-                      : permissions.can(screenId, actionPermission(screenId, a))
+                      : a.id === 'delete-draft'
+                        ? permissions.can(screenId === 'api-requests' ? 'apis' : screenId, 'delete-draft')
+                          && permissions.can(screenId === 'api-requests' ? 'apis' : screenId, 'edit')
+                        : permissions.can(screenId, actionPermission(screenId, a))
+                          && (a.id !== 'reprocess-approve' || permissions.can(screenId, 'request'))
                 }
                 onEdit={spec.editable && spec.form ? intent => openSpecForm({screen: screenId, intent, source: row[0]}) : undefined}
-                editWhy={change(row)?.editBlocked}
+                allowCopy={screenId !== 'role-groups' || (row[0] !== 'ADMIN' && permissions.can(screenId, 'grant'))}
+                editWhy={screenId === 'role-groups' && row[0] === 'ADMIN' ? '시스템 관리자 그룹은 변경할 수 없습니다.' : change(row)?.editBlocked}
                 onChanged={recordChanged}
                 onGuard={guard}
                 navigate={t => route(t.route, t.conditions, t.openId)}

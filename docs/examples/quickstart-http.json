@@ -1,0 +1,599 @@
+{
+  "sources": [
+    {
+      "id": "ADH-0001-IN01",
+      "name": "내부 업무 연계",
+      "examplePort": 8443
+    },
+    {
+      "id": "ADH-0001-IN02",
+      "name": "외부 기관 연계",
+      "examplePort": 9443
+    },
+    {
+      "id": "ADH-0002-IN01",
+      "name": "모바일 업무 연계",
+      "examplePort": 10443
+    },
+    {
+      "id": "ADH-0003-IN01",
+      "name": "배치 업무 연계",
+      "examplePort": 11443
+    },
+    {
+      "id": "ADH-0004-IN01",
+      "name": "제휴 업무 연계",
+      "examplePort": 12443
+    },
+    {
+      "id": "ADH-0005-IN01",
+      "name": "금융 기관 연계",
+      "examplePort": 13443
+    },
+    {
+      "id": "ADH-0006-IN01",
+      "name": "사내 모바일 연계",
+      "examplePort": 14443
+    },
+    {
+      "id": "ADH-0007-IN01",
+      "name": "물류 업무 연계",
+      "examplePort": 15443
+    },
+    {
+      "id": "ADH-0008-IN01",
+      "name": "관리 업무 연계",
+      "examplePort": 16443
+    },
+    {
+      "id": "ADH-0009-IN01",
+      "name": "공공 기관 연계",
+      "examplePort": 17443
+    }
+  ],
+  "targets": [
+    {
+      "id": "ADH-0010-OUT01",
+      "name": "주문 시스템",
+      "timeoutMillis": 8000
+    },
+    {
+      "id": "ADH-0011-OUT01",
+      "name": "전사 자원관리",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0012-OUT01",
+      "name": "결제 시스템",
+      "timeoutMillis": 5000
+    },
+    {
+      "id": "ADH-0013-OUT01",
+      "name": "재고 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0014-OUT01",
+      "name": "고객관리",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0015-OUT01",
+      "name": "배송 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0016-OUT01",
+      "name": "상품 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0017-OUT01",
+      "name": "정산 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0018-OUT01",
+      "name": "알림 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0019-OUT01",
+      "name": "문서 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0020-OUT01",
+      "name": "창고 관리",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0021-OUT01",
+      "name": "공급사 관리",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0022-OUT01",
+      "name": "회계 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0023-OUT01",
+      "name": "마케팅 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0024-OUT01",
+      "name": "포인트 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0025-OUT01",
+      "name": "쿠폰 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0026-OUT01",
+      "name": "반품 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0027-OUT01",
+      "name": "환불 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0028-OUT01",
+      "name": "정산 대사",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0029-OUT01",
+      "name": "세금계산서",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0030-OUT01",
+      "name": "상품 카탈로그",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0031-OUT01",
+      "name": "가격 관리",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0032-OUT01",
+      "name": "회원 시스템",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0033-OUT01",
+      "name": "고객 상담",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0034-OUT01",
+      "name": "문자 발송",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0035-OUT01",
+      "name": "메일 발송",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0036-OUT01",
+      "name": "파일 연계",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0037-OUT01",
+      "name": "업무 보고",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0038-OUT01",
+      "name": "업무 감사",
+      "timeoutMillis": 30000
+    },
+    {
+      "id": "ADH-0039-OUT01",
+      "name": "외부 기관 연계",
+      "timeoutMillis": 30000
+    }
+  ],
+  "trades": [
+    {
+      "id": "TRX-ORD-0001",
+      "name": "주문 등록",
+      "method": "POST",
+      "path": "/v1/orders",
+      "target": "ADH-0010-OUT01",
+      "destination": "/orders/create",
+      "sources": [
+        "ADH-0001-IN01",
+        "ADH-0001-IN02"
+      ],
+      "timeoutMillis": 3000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-ORD-0002",
+      "name": "주문 조회",
+      "method": "GET",
+      "path": "/v1/orders/{id}",
+      "target": "ADH-0010-OUT01",
+      "destination": "/orders/detail/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 8000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-ORD-0003",
+      "name": "주문 취소",
+      "method": "DELETE",
+      "path": "/v1/orders/{id}",
+      "target": "ADH-0010-OUT01",
+      "destination": "/orders/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 8000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-ERP-0001",
+      "name": "전표 등록",
+      "method": "POST",
+      "path": "/v1/erp/journals",
+      "target": "ADH-0011-OUT01",
+      "destination": "/journals",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-ERP-0002",
+      "name": "전표 조회",
+      "method": "GET",
+      "path": "/v1/erp/journals/{id}",
+      "target": "ADH-0011-OUT01",
+      "destination": "/journals/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-ERP-0003",
+      "name": "발주 조회",
+      "method": "GET",
+      "path": "/v1/erp/purchases/{id}",
+      "target": "ADH-0011-OUT01",
+      "destination": "/purchases/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-PAY-0001",
+      "name": "결제 승인",
+      "method": "POST",
+      "path": "/v1/payments",
+      "target": "ADH-0012-OUT01",
+      "destination": "/payments",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 5000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-PAY-0002",
+      "name": "결제 조회",
+      "method": "GET",
+      "path": "/v1/payments/{id}",
+      "target": "ADH-0012-OUT01",
+      "destination": "/payments/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 5000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-PAY-0003",
+      "name": "결제 취소",
+      "method": "DELETE",
+      "path": "/v1/payments/{id}",
+      "target": "ADH-0012-OUT01",
+      "destination": "/payments/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 5000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-INV-0001",
+      "name": "재고 조회",
+      "method": "GET",
+      "path": "/v1/inventory/{id}",
+      "target": "ADH-0013-OUT01",
+      "destination": "/inventory/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-INV-0002",
+      "name": "재고 조정",
+      "method": "POST",
+      "path": "/v1/inventory",
+      "target": "ADH-0013-OUT01",
+      "destination": "/inventory",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-CRM-0001",
+      "name": "고객 조회",
+      "method": "GET",
+      "path": "/v1/customers/{id}",
+      "target": "ADH-0014-OUT01",
+      "destination": "/customers/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-CRM-0002",
+      "name": "고객 등록",
+      "method": "POST",
+      "path": "/v1/customers",
+      "target": "ADH-0014-OUT01",
+      "destination": "/customers",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-SHP-0001",
+      "name": "배송 조회",
+      "method": "GET",
+      "path": "/v1/shipments/{id}",
+      "target": "ADH-0015-OUT01",
+      "destination": "/shipments/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-SHP-0002",
+      "name": "배송 요청",
+      "method": "POST",
+      "path": "/v1/shipments",
+      "target": "ADH-0015-OUT01",
+      "destination": "/shipments",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-PRD-0001",
+      "name": "상품 조회",
+      "method": "GET",
+      "path": "/v1/products/{id}",
+      "target": "ADH-0016-OUT01",
+      "destination": "/products/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-PRD-0002",
+      "name": "상품 등록",
+      "method": "POST",
+      "path": "/v1/products",
+      "target": "ADH-0016-OUT01",
+      "destination": "/products",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-BIL-0001",
+      "name": "정산 조회",
+      "method": "GET",
+      "path": "/v1/billing/{id}",
+      "target": "ADH-0017-OUT01",
+      "destination": "/billing/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-BIL-0002",
+      "name": "정산 요청",
+      "method": "POST",
+      "path": "/v1/billing",
+      "target": "ADH-0017-OUT01",
+      "destination": "/billing",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-NTF-0001",
+      "name": "알림 조회",
+      "method": "GET",
+      "path": "/v1/notifications/{id}",
+      "target": "ADH-0018-OUT01",
+      "destination": "/notifications/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-NTF-0002",
+      "name": "알림 발송",
+      "method": "POST",
+      "path": "/v1/notifications",
+      "target": "ADH-0018-OUT01",
+      "destination": "/notifications",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-DOC-0001",
+      "name": "문서 조회",
+      "method": "GET",
+      "path": "/v1/documents/{id}",
+      "target": "ADH-0019-OUT01",
+      "destination": "/documents/{id}",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-DOC-0002",
+      "name": "문서 등록",
+      "method": "POST",
+      "path": "/v1/documents",
+      "target": "ADH-0019-OUT01",
+      "destination": "/documents",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-DOC-0003",
+      "name": "문서 다운로드",
+      "method": "GET",
+      "path": "/v1/documents/{id}/file",
+      "target": "ADH-0019-OUT01",
+      "destination": "/documents/{id}/file",
+      "sources": [
+        "ADH-0001-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "DOWNLOAD"
+    },
+    {
+      "id": "TRX-WMS-0001",
+      "name": "창고 재고 조회",
+      "method": "GET",
+      "path": "/v1/warehouses/{id}",
+      "target": "ADH-0020-OUT01",
+      "destination": "/warehouses/{id}",
+      "sources": [
+        "ADH-0004-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-SUP-0001",
+      "name": "공급사 조회",
+      "method": "GET",
+      "path": "/v1/suppliers/{id}",
+      "target": "ADH-0021-OUT01",
+      "destination": "/suppliers/{id}",
+      "sources": [
+        "ADH-0005-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-ACC-0001",
+      "name": "회계 전표 조회",
+      "method": "GET",
+      "path": "/v1/accounting/{id}",
+      "target": "ADH-0022-OUT01",
+      "destination": "/accounting/{id}",
+      "sources": [
+        "ADH-0006-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-MKT-0001",
+      "name": "마케팅 캠페인 조회",
+      "method": "GET",
+      "path": "/v1/campaigns/{id}",
+      "target": "ADH-0023-OUT01",
+      "destination": "/campaigns/{id}",
+      "sources": [
+        "ADH-0007-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-PTS-0001",
+      "name": "포인트 조회",
+      "method": "GET",
+      "path": "/v1/points/{id}",
+      "target": "ADH-0024-OUT01",
+      "destination": "/points/{id}",
+      "sources": [
+        "ADH-0008-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    },
+    {
+      "id": "TRX-CPN-0001",
+      "name": "쿠폰 조회",
+      "method": "GET",
+      "path": "/v1/coupons/{id}",
+      "target": "ADH-0025-OUT01",
+      "destination": "/coupons/{id}",
+      "sources": [
+        "ADH-0009-IN01"
+      ],
+      "timeoutMillis": 30000,
+      "transfer": "GENERAL"
+    }
+  ]
+}

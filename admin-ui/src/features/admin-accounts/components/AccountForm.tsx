@@ -61,11 +61,11 @@ const blank = (): AccountDraft => ({
 /**
  * 관리자 계정 등록·수정·복사등록(02 ADM-09·10·14·COPY, UI-19-01·02).
  * 비밀번호는 입력받지 않는다. 신규 계정은 저장 후 일회용 설정 링크로 본인이 직접 정한다.
- * 복사등록은 권한 그룹·부서 등 비민감 기본값만 복사하고 개인정보·로그인 ID는 비워 둔다.
+ * 복사등록은 원본의 개인정보·권한 그룹을 조회하지 않고 새 계정의 기본값으로 시작한다.
  */
 export class AccountForm extends React.Component<Props, State> {
   state: State = {draft: null, revision: 0, groups: [], errors: {}, error: '', confirm: false, busy: false, locked: '', dirty: false};
-  /** 마스킹된 최초 표시값과 사용자가 변경한 값을 구분한다. 원문 조회 결과는 받지 않는다. */
+  /** 최초 표시값과 변경값을 구분한다. 타인의 가린 값은 저장 요청에서 제외한다. */
   private original?: AccountSecurity;
   private alive = false;
   private heading: HTMLHeadingElement | null = null;
@@ -81,7 +81,7 @@ export class AccountForm extends React.Component<Props, State> {
     try {
       const [groups, source, policy] = await Promise.all([
         this.props.port.groups(),
-        this.props.source ? this.props.port.read(this.props.source) : Promise.resolve(null),
+        this.props.intent === 'edit' && this.props.source ? this.props.port.read(this.props.source) : Promise.resolve(null),
         this.props.intent !== 'edit' ? this.props.port.policy?.() : undefined
       ]);
       if (!this.alive) return;
@@ -106,7 +106,7 @@ export class AccountForm extends React.Component<Props, State> {
           : source.lastAdministrator
             ? '마지막 시스템 관리자의 권한 그룹·사용 여부·기간은 변경할 수 없습니다.'
             : '';
-      } else if (source) draft = {...blank(), group: groups.some(g => g.id === source.group && g.enabled && g.assignable) ? source.group : '', department: source.department, validTo: source.validTo};
+      }
       this.setState({groups, draft, policy, revision: source?.revision || 0, locked}, () => this.heading?.focus());
     } catch (e) {
       if (this.alive) this.setState({error: e instanceof Error ? e.message : '입력 화면을 열지 못했습니다.'});
@@ -128,7 +128,7 @@ export class AccountForm extends React.Component<Props, State> {
       this.setState({error: '직접 전달에는 사용자 관리의 조치 권한이 필요합니다. 미사용으로 등록한 뒤 권한자에게 발급을 요청하세요.'});
       return;
     }
-    const errors = validateDraft(d, this.props.intent !== 'edit', this.original);
+    const errors = validateDraft(d, this.props.intent !== 'edit', this.original, this.state.policy?.handover);
     if (Object.keys(errors).length) this.setState({errors, error: '입력값을 확인하세요.'});
     else this.setState({confirm: true});
   };
@@ -202,6 +202,7 @@ export class AccountForm extends React.Component<Props, State> {
   }
   render() {
     const {draft: d, groups, busy, locked} = this.state;
+    const assignmentLocked = !!locked || (!!this.original && !this.original.permissions.includes('admin.role.assign'));
     if (this.state.setupToken && d)
       return <SetupLinkDialog login={d.loginId} token={this.state.setupToken}
         onClose={() => this.props.onExit(true, '사용자를 등록했습니다.')} />;
@@ -266,7 +267,8 @@ export class AccountForm extends React.Component<Props, State> {
               {this.input('name', '직원명', {required: true, max: 80})}
               {this.input('employeeNo', '사번', {required: true, hint: '중복 불가', max: 64, placeholder: 'E2026-0412'})}
               {this.input('department', '부서', {max: 80, placeholder: '주문플랫폼팀'})}
-              {this.input('email', '이메일', {required: true, hint: this.state.policy?.handover ? '관리자 연락처입니다.' : '비밀번호 설정 링크를 받습니다.', type: 'email', max: 254})}
+              {this.input('email', '이메일', {required: this.props.intent !== 'edit' && d.enabled && !direct,
+                hint: this.props.intent !== 'edit' && d.enabled && !direct ? '비밀번호 설정 링크를 받습니다.' : '연락처가 없으면 비워 두세요.', type: 'email', max: 254})}
               {this.input('phone', '휴대폰', {max: 32, placeholder: '010-1234-5678'})}
             </FormSection>
             <FormSection title="권한" note={locked || undefined}>
@@ -274,9 +276,9 @@ export class AccountForm extends React.Component<Props, State> {
                 권한 그룹
                 <select
                   aria-label="권한 그룹"
-                  aria-required={!locked}
+                  aria-required={!assignmentLocked}
                   value={d.group}
-                  disabled={busy || !!locked}
+                  disabled={busy || assignmentLocked}
                   onChange={e => this.set('group', e.target.value)}
                 >
                   <option value="">선택하세요</option>
@@ -301,8 +303,8 @@ export class AccountForm extends React.Component<Props, State> {
                   <CodeOptions group="USE_YN" />
                 </select>
               </label>
-              {this.input('validFrom', '권한 시작일', {required: true, type: 'date', disabled: !!locked})}
-              {this.input('validTo', '권한 종료일', {hint: '종료일 0시부터 권한이 만료됩니다. 비우면 종료일이 없습니다.', type: 'date', disabled: !!locked})}
+              {this.input('validFrom', '권한 시작일', {required: true, type: 'date', disabled: assignmentLocked})}
+              {this.input('validTo', '권한 종료일', {hint: '종료일 0시부터 권한이 만료됩니다. 비우면 종료일이 없습니다.', type: 'date', disabled: assignmentLocked})}
             </FormSection>
           </form>
         )}

@@ -27,7 +27,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public final class RoleGroupQuery {
     /** 항상 전체 권한을 갖고 바꿀 수 없는 그룹이다. 여기가 줄어들면 아무도 권한을 되돌릴 수 없다. */
     static final String ADMINISTRATORS = "ADMIN";
-    static final String ACCOUNTS = "(SELECT count(*) FROM admin_user_role ur JOIN admin_user u ON u.user_id = ur.user_id"
+    static final String ACCOUNTS = "(SELECT count(DISTINCT ur.user_id) FROM admin_user_role ur JOIN admin_user u ON u.user_id = ur.user_id"
             + " WHERE ur.role_id = r.role_id AND u.state = 'ACTIVE')";
     private static final ListSchema LIST = new ListSchema("id", "r.role_id",
             ListField.exact("id", "r.role_code"),
@@ -112,8 +112,17 @@ public final class RoleGroupQuery {
     /** 계정에 줄 수 있는 그룹 선택지다. 요청자의 권한보다 넓은 그룹은 표시하되 고를 수 없다. */
     public List<Option> options(ManagementActor actor) {
         Set<String> mine = access.granted(actor.userId());
-        return grants().stream().map(group -> new Option(group.group(), group.name(), group.enabled(),
-                mine.containsAll(group.keys().stream().filter(key -> !group.denies().contains(key)).toList()))).toList();
+        // 목록용 전체 범위 권한만 비교하면 개별 대상의 허용을 빠뜨린다. 저장 시와 같은 범위를 한 번에 조회한다.
+        return db.sql("""
+                SELECT r.role_code, r.name, r.enabled,
+                       NOT EXISTS (SELECT 1 FROM admin_role_permission p
+                                    WHERE p.role_id = r.role_id AND p.effect = 'ALLOW'
+                                      AND NOT (p.action_code = ANY(:mine))) AS assignable
+                  FROM admin_role r WHERE r.environment = :env AND r.state = 'ACTIVE'
+                 ORDER BY r.role_code
+                """).param("mine", mine.toArray(String[]::new)).param("env", environment)
+                .query((row, n) -> new Option(row.getString("role_code"), row.getString("name"),
+                        row.getBoolean("enabled"), row.getBoolean("assignable"))).list();
     }
 
     private Map<UUID, String> names(List<Row> rows) {

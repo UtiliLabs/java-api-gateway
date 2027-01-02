@@ -30,6 +30,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  */
 public final class AdminAccountService {
     private static final String EDIT = "admin-accounts:edit";
+    private static final String ASSIGN = "admin-accounts:grant";
     private static final String STOP = "admin-accounts:status";
     private static final String MENU = "admin-accounts";
     private static final Pattern LOGIN = Pattern.compile("[a-z][a-z0-9._-]{2,31}");
@@ -69,11 +70,12 @@ public final class AdminAccountService {
             }
         }
         Function<ManagementActor, Registered> command = actor -> {
+            actor.require(ASSIGN);
             var input = InputDocument.of(body);
             String login = input.matching("login", LOGIN, 32, "영문 소문자로 시작하고 소문자·숫자와 . _ - 로 3~32자 입력하세요.");
-            var person = Person.read(input, true);
             var access = Access.read(input);
             boolean direct = access.enabled() && links.check();
+            var person = Person.read(input, true, access.enabled() && !direct);
             if (direct != confirmed) {
                 throw SafeFailure.conflict("ACCOUNT.POLICY", "계정 등록 화면을 다시 열고 전달 방법을 확인하세요.");
             }
@@ -90,7 +92,7 @@ public final class AdminAccountService {
                     """).param("id", user).param("login", login).param("enabled", access.enabled())
                     .param("actor", actor.userId()).update();
             var entry = store(user, person, AuditEntry.of(AuditAction.SAVE, MENU, user, login).summary(direct ? "관리자 계정 등록 및 설정 링크 직접 전달 발급" : "관리자 계정 등록"));
-            assign(user, role, access);
+            assign(user, role, access, null);
             audit.record(actor, entry.change("group", null, access.group()).change("enabled", null, access.enabled())
                     .change("validFrom", null, access.from()).change("validTo", null, access.to()));
             // 사용 중지로 등록한 계정에는 링크를 만들지 않는다. 사용을 재개한 뒤 비밀번호 초기화로 보낸다.
@@ -110,11 +112,13 @@ public final class AdminAccountService {
                 throw SafeFailure.forbidden("ACCOUNT.BEYOND", AdminAccountAuthority.BEYOND);
             }
             var input = InputDocument.of(body);
-            var person = Person.read(input, false);
+            var person = Person.read(input, false, false);
             var access = Access.read(input);
-            boolean moved = !access.same(stored);
-            UUID role = !moved || Objects.equals(access.group(), stored.group()) ? stored.role()
-                    : role(actor, access.group(), input);
+            boolean reassigned = !access.sameAssignment(stored);
+            if (reassigned) actor.require(ASSIGN);
+            boolean moved = reassigned || access.enabled() != stored.enabled();
+            // 같은 그룹도 만료 기간 연장이나 재개로 권한을 다시 얻을 수 있으므로 부여 한도를 재검사한다.
+            UUID role = moved ? role(actor, access.group(), input) : stored.role();
             if (input.valid() && person.employeeNo() != null) {
                 uniqueEmployee(input, person.employeeNo(), stored.id());
             }
@@ -132,7 +136,7 @@ public final class AdminAccountService {
                     .param("enabled", access.enabled()).param("moved", moved).param("actor", actor.userId())
                     .param("id", stored.id()).update();
             if (moved) {
-                assign(stored.id(), role, access);
+                if (reassigned) assign(stored.id(), role, access, stored.assignment());
                 sessions.revokeAll(stored.id());
             }
             audit.record(actor, entry.change("group", stored.group(), access.group())
@@ -214,9 +218,16 @@ public final class AdminAccountService {
         return entry.change(column, before == null ? "없음" : "보호됨", value == null ? "삭제" : "변경됨");
     }
 
-    /** 계정마다 배정을 하나만 둔다. 화면에 보이지 않는 이전 배정이 권한을 계속 주지 않게 한다. */
-    private void assign(UUID user, UUID role, Access access) {
-        db.sql("DELETE FROM admin_user_role WHERE user_id = :user").param("user", user).update();
+    /** 현재 환경의 전체 범위 배정만 교체한다. 다른 환경과 대상별 배정은 유지한다. */
+    private void assign(UUID user, UUID role, Access access, UUID original) {
+        if (original != null) {
+            // 콘솔이 표시한 한 배정만 교체한다. 숨은 배정의 명시 거부·시작일을 잃지 않는다.
+            int removed = db.sql("""
+                    DELETE FROM admin_user_role WHERE user_id = :user AND assignment_id = :assignment
+                      AND scope_type = 'ALL' AND scope_id IS NULL
+                    """).param("user", user).param("assignment", original).update();
+            if (removed != 1) throw SafeFailure.conflict();
+        }
         db.sql("""
                 INSERT INTO admin_user_role (assignment_id, user_id, role_id, scope_type, valid_from, valid_to)
                 VALUES (:id, :user, :role, 'ALL', :from, :to)
@@ -228,35 +239,36 @@ public final class AdminAccountService {
     static Stored lock(JdbcClient db, String login, String environment) {
         var locked = db.sql("SELECT user_id FROM admin_user WHERE login_id = :login AND state = 'ACTIVE' FOR UPDATE")
                 .param("login", login).query(UUID.class).optional().orElseThrow(SafeFailure::missing);
-        return db.sql("SELECT u.enabled, u.locked_until > CURRENT_TIMESTAMP AS locked, g.role_id, g.role_code, "
+        return db.sql("SELECT u.enabled, u.locked_until > CURRENT_TIMESTAMP AS locked, g.assignment_id, g.role_id, g.role_code, "
                         + "g.valid_from, g.valid_to, " + RowRevision.column("u") + " AS revision FROM admin_user u "
                         + """
                         LEFT JOIN LATERAL (
-                            SELECT ur.role_id, r.role_code, ur.valid_from, ur.valid_to
+                            SELECT ur.assignment_id, ur.role_id, r.role_code, ur.valid_from, ur.valid_to
                               FROM admin_user_role ur JOIN admin_role r ON r.role_id = ur.role_id
-                             WHERE ur.user_id = u.user_id AND ur.scope_type = 'ALL' AND r.environment = :env
-                             ORDER BY ur.valid_from DESC, r.role_code LIMIT 1) g ON true
+                             WHERE ur.user_id = u.user_id AND ur.scope_type = 'ALL' AND ur.scope_id IS NULL AND r.environment = :env
+                             ORDER BY ur.valid_from DESC, r.role_code, ur.assignment_id LIMIT 1) g ON true
                          WHERE u.user_id = :id
                         """).param("env", environment).param("id", locked)
                 .query((r, n) -> new Stored(locked, r.getBoolean("enabled"), r.getBoolean("locked"),
-                        r.getObject("role_id", UUID.class), r.getString("role_code"),
+                        r.getObject("assignment_id", UUID.class), r.getObject("role_id", UUID.class), r.getString("role_code"),
                         r.getObject("valid_from", OffsetDateTime.class), r.getObject("valid_to", OffsetDateTime.class),
                         r.getLong("revision")))
                 .single();
     }
 
     /** 잠근 시점의 계정 상태다. */
-    record Stored(UUID id, boolean enabled, boolean locked, UUID role, String group, OffsetDateTime from,
+    record Stored(UUID id, boolean enabled, boolean locked, UUID assignment, UUID role, String group, OffsetDateTime from,
                   OffsetDateTime to, long revision) {}
 
-    /** 개인정보 입력이다. 등록에는 이름·사번·이메일이 모두 필요하고 수정에는 이름만 필요하다. */
+    /** 개인정보 입력이다. 등록에는 이름·사번이 필요하고 이메일 발급일 때만 주소도 필요하다. */
     private record Person(String name, String employeeNo, String email, boolean changesEmail, String phone,
                           boolean changesPhone, String organization, boolean changesOrganization) {
-        static Person read(InputDocument input, boolean registering) {
+        static Person read(InputDocument input, boolean registering, boolean emailRequired) {
             String employee = registering || input.has("employeeNo") ? input.text("employeeNo", 64) : null;
             String guide = "이메일 형식이 올바르지 않습니다.";
-            String email = registering || input.has("email")
-                    ? input.matching("email", MyAccountService.EMAIL, 254, guide) : null;
+            // 메일이 전혀 없는 설치에서는 연락처 없이도 발급·초기화할 수 있다.
+            String email = emailRequired ? input.matching("email", MyAccountService.EMAIL, 254, guide)
+                    : input.optionalMatching("email", MyAccountService.EMAIL, 254, guide);
             return new Person(input.text("name", 80), employee, email, registering || input.has("email"),
                     input.optionalMatching("phone", MyAccountService.PHONE, 32, "전화번호는 숫자와 + ( ) . - 로 3~32자 입력하세요."),
                     registering || input.has("phone"), input.optionalText("organization", 80),
@@ -277,8 +289,8 @@ public final class AdminAccountService {
             return access;
         }
 
-        boolean same(Stored stored) {
-            return enabled == stored.enabled() && Objects.equals(group, stored.group())
+        boolean sameAssignment(Stored stored) {
+            return Objects.equals(group, stored.group())
                     && Objects.equals(instant(from), instant(stored.from())) && Objects.equals(instant(to), instant(stored.to()));
         }
     }

@@ -29,7 +29,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
- * 관리자 계정을 읽는다. 이름을 뺀 개인정보는 항상 가려서 돌려주고, 보호한 칸은 정확히 일치할 때만 찾으며 정렬하지 않는다.
+ * 관리자 계정을 읽는다. 타인의 사번·이메일·휴대폰은 가려서 돌려주고, 보호한 칸은 정확히 일치할 때만 찾으며 정렬하지 않는다.
  * 삭제한 계정은 목록과 상세에 나오지 않는다.
  */
 public final class AdminAccountQuery {
@@ -41,8 +41,8 @@ public final class AdminAccountQuery {
             admin_user u LEFT JOIN LATERAL (
                 SELECT r.role_id, r.role_code, r.name, ur.valid_from, ur.valid_to
                   FROM admin_user_role ur JOIN admin_role r ON r.role_id = ur.role_id
-                 WHERE ur.user_id = u.user_id AND ur.scope_type = 'ALL' AND r.environment = :env
-                 ORDER BY ur.valid_from DESC, r.role_code LIMIT 1) g ON true
+                 WHERE ur.user_id = u.user_id AND ur.scope_type = 'ALL' AND ur.scope_id IS NULL AND r.environment = :env
+                 ORDER BY ur.valid_from DESC, r.role_code, ur.assignment_id LIMIT 1) g ON true
             """;
     private static final ListSchema LIST = new ListSchema("-updatedAt", "u.user_id",
             ListField.exact("login", "u.login_id"),
@@ -133,20 +133,24 @@ public final class AdminAccountQuery {
                         + "COALESCE(u.password_expires_at <= CURRENT_TIMESTAMP, false) OR u.password_hash IS NULL AS must_change, "
                         + RowRevision.column("u") + " AS revision FROM " + SOURCE
                         + " WHERE u.login_id = :login AND u.state = 'ACTIVE'")
-                .param("env", environment).param("login", login).query(this::detail).optional()
+                .param("env", environment).param("login", login).query((row, index) -> detail(row, actor.userId())).optional()
                 .orElseThrow(SafeFailure::missing);
         return found.judged(sessions.live(found.id()).size(), found.id().equals(actor.userId()),
                 authority.lastAdministrator(found.id()),
                 authority.covers(actor, found.id()) ? null : AdminAccountAuthority.BEYOND);
     }
 
-    private Detail detail(ResultSet r, int number) throws SQLException {
+    private Detail detail(ResultSet r, UUID viewer) throws SQLException {
         UUID id = r.getObject("user_id", UUID.class);
+        boolean own = id.equals(viewer);
+        String employee = personal.open(Field.EMPLOYEE_NO, id, r.getBytes("employee_no_enc"));
+        String email = personal.open(Field.EMAIL, id, r.getBytes("email_enc"));
+        String phone = personal.open(Field.PHONE, id, r.getBytes("phone_enc"));
         return new Detail(id, r.getString("login_id"), personal.open(Field.NAME, id, r.getBytes("employee_name_enc")),
-                PersonalMask.employeeNo(personal.open(Field.EMPLOYEE_NO, id, r.getBytes("employee_no_enc"))),
+                own ? employee : PersonalMask.employeeNo(employee),
                 personal.open(Field.ORGANIZATION, id, r.getBytes("org_enc")),
-                PersonalMask.email(personal.open(Field.EMAIL, id, r.getBytes("email_enc"))),
-                PersonalMask.phone(personal.open(Field.PHONE, id, r.getBytes("phone_enc"))),
+                own ? email : PersonalMask.email(email),
+                own ? phone : PersonalMask.phone(phone),
                 r.getString("role_code"), r.getString("role_name"), time(r, "valid_from"), time(r, "valid_to"),
                 r.getBoolean("enabled"), r.getBoolean("locked"), r.getInt("failed_count"), r.getBoolean("mfa_enabled"), 0,
                 time(r, "password_changed_at"), time(r, "password_expires_at"), r.getBoolean("must_change"),
@@ -165,7 +169,7 @@ public final class AdminAccountQuery {
     }
 
     /**
-     * 계정 상세다. 사번·이메일·전화번호는 가린 값이다.
+     * 계정 상세다. 타인의 사번·이메일·전화번호는 가린 값이다.
      *
      * @param mustChange 다음 로그인 때 비밀번호를 바꿔야 하는지
      * @param self 로그인한 본인의 계정인지
@@ -177,6 +181,12 @@ public final class AdminAccountQuery {
                          boolean enabled, boolean locked, int failures, boolean mfa, int sessions,
                          Instant passwordChangedAt, Instant passwordExpiresAt, boolean mustChange, Instant lastLogin,
                          boolean self, boolean lastAdministrator, String restricted, long revision) {
+        /** 본인 조회 시 포함하는 원문을 로그에 남기지 않는다. */
+        @Override
+        public String toString() {
+            return "Detail[protected]";
+        }
+
         private Detail judged(int active, boolean own, boolean last, String reason) {
             return new Detail(id, login, name, employeeNo, organization, email, phone, group, groupName, validFrom, validTo,
                     enabled, locked, failures, mfa, active, passwordChangedAt, passwordExpiresAt, mustChange, lastLogin,

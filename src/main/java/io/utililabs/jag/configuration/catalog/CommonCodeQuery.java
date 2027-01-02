@@ -11,6 +11,7 @@ import io.utililabs.jag.shared.AdministratorDirectory;
 import io.utililabs.jag.shared.ListField;
 import io.utililabs.jag.shared.ListSchema;
 import io.utililabs.jag.shared.PageResult;
+import io.utililabs.jag.shared.ObjectActions;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -32,7 +33,7 @@ public final class CommonCodeQuery {
             ListField.time("createdAt", "o.created_at"),
             ListField.external("updatedBy"),
             ListField.time("updatedAt", ConfigurationRows.TOUCHED_AT));
-    private static final String COLUMNS = "o.object_code, h.document ->> 'name' AS group_name, c.entry, c.position,"
+    private static final String COLUMNS = "o.object_id, o.object_code, h.document ->> 'name' AS group_name, c.entry, c.position,"
             + " CAST(h.document ->> 'locked' AS boolean) AS locked, " + USES + " AS uses, "
             + ConfigurationRows.APPLIED + " AS applied, CASE WHEN " + ConfigurationRows.APPLIED + " THEN NULL ELSE"
             + " (SELECT entry FROM jsonb_array_elements(a.document -> 'codes') AS e(entry) WHERE e.entry ->> 'code' = " + CODE + ")"
@@ -49,12 +50,12 @@ public final class CommonCodeQuery {
     }
 
     /** 조건에 맞는 코드 한 페이지를 읽는다. 아직 적용하지 못한 변경이 있으면 그 내용을 보이고 운영 중인 값을 함께 준다. */
-    public PageResult<CatalogRow> list(Map<String, List<String>> request) {
-        return CatalogRow.named(LIST.read(request).bind("env", environment)
+    public PageResult<CatalogRow> list(Map<String, List<String>> request, ObjectActions scope) {
+        return CatalogRow.named(scope.view().filterConfiguration(LIST.read(request)).bind("env", environment)
                 .bind("kind", CatalogContributor.CODES.kind().name()).and(ConfigurationRows.VISIBLE)
                 .administrator("createdBy", "o.created_by", "o.created_at", directory)
                 .administrator("updatedBy", "o.updated_by", "o.updated_at", directory)
-                .page(db, COLUMNS, SOURCE, CommonCodeQuery::row), directory);
+                .page(db, COLUMNS, SOURCE, CommonCodeQuery::row), directory, scope);
     }
 
     private static CatalogRow row(ResultSet r, int n) throws SQLException {
@@ -66,7 +67,7 @@ public final class CommonCodeQuery {
                 operating == null ? null : new CatalogRow.Content(operating.name(), operating.description(), operating.enabled()),
                 r.getBoolean("applied"), r.getLong("revision"), r.getObject("created_at", OffsetDateTime.class),
                 r.getObject("created_by", UUID.class), null, r.getObject("updated_at", OffsetDateTime.class),
-                r.getObject("updated_by", UUID.class), null);
+                r.getObject("updated_by", UUID.class), null, r.getObject("object_id", UUID.class), false, false);
     }
 
     private static CodeGroupDocument.Entry entry(String json) {

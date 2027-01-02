@@ -59,7 +59,7 @@ public final class MyAccountService {
         this.audit = audit;
     }
 
-    /** 본인 정보를 가려서 읽는다. 원문은 내 계정에서도 돌려주지 않는다. */
+    /** 서버 인증 주체의 정보만 원문으로 읽는다. 사용자 ID를 입력으로 받지 않는다. */
     public Profile profile() {
         return guard.signedIn(this::profile);
     }
@@ -74,11 +74,11 @@ public final class MyAccountService {
                 """ + RowRevision.column("u") + " AS revision FROM admin_user u WHERE user_id = :id")
                 .param("id", user)
                 .query((r, n) -> new Profile(actor.login(),
-                        PersonalMask.name(personal.open(Field.NAME, user, r.getBytes(1))),
-                        PersonalMask.employeeNo(personal.open(Field.EMPLOYEE_NO, user, r.getBytes(2))),
+                        personal.open(Field.NAME, user, r.getBytes(1)),
+                        personal.open(Field.EMPLOYEE_NO, user, r.getBytes(2)),
                         personal.open(Field.ORGANIZATION, user, r.getBytes(3)),
-                        PersonalMask.ownEmail(personal.open(Field.EMAIL, user, r.getBytes(4))),
-                        PersonalMask.ownPhone(personal.open(Field.PHONE, user, r.getBytes(5))),
+                        personal.open(Field.EMAIL, user, r.getBytes(4)),
+                        personal.open(Field.PHONE, user, r.getBytes(5)),
                         group.code(), group.name(), r.getBoolean(6), instant(r.getObject(7, OffsetDateTime.class)),
                         instant(r.getObject(8, OffsetDateTime.class)), instant(r.getObject(9, OffsetDateTime.class)),
                         active, r.getLong("revision")))
@@ -188,7 +188,7 @@ public final class MyAccountService {
     }
 
     /**
-     * 본인 정보다. 개인정보는 모두 가린 값이며 등록하지 않은 항목은 null이다.
+     * 본인 정보다. 본인에게만 원문을 돌려주며 등록하지 않은 항목은 null이다.
      *
      * @param group 대표 권한 그룹 ID
      * @param role 대표 권한 그룹 이름
@@ -197,7 +197,13 @@ public final class MyAccountService {
      */
     public record Profile(String login, String name, String employeeNo, String organization, String email, String phone,
                           String group, String role, boolean mfaEnabled, Instant lastLogin, Instant passwordChangedAt,
-                          Instant passwordExpiresAt, int sessions, long revision) {}
+                          Instant passwordExpiresAt, int sessions, long revision) {
+        /** 프로필에는 본인 원문이 있으므로 진단 출력에서 제외한다. */
+        @Override
+        public String toString() {
+            return "Profile[protected]";
+        }
+    }
 
     /** 접속 세션 하나다. 접속 주소와 기기 정보는 수집하지 않는다. */
     public record Connection(UUID id, Instant connectedAt, Instant lastActive, boolean current, String device) {}

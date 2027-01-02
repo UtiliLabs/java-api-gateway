@@ -56,8 +56,8 @@ public class CommonCatalogController {
 
     /** 조건에 맞는 코드 한 페이지를 돌려준다. */
     @GetMapping("/common-codes")
-    PageResult<CatalogRow> codes(@RequestParam MultiValueMap<String, String> request) {
-        return guard.read("common-codes:view", actor -> codes.list(request));
+    CatalogPage codes(@RequestParam MultiValueMap<String, String> request) {
+        return guard.readObjects("common-codes:view", scope -> new CatalogPage(codes.list(request, scope), scope.create()));
     }
 
     /** 업무 코드 그룹이나 새 사용자 그룹에 코드를 더한다. */
@@ -75,8 +75,8 @@ public class CommonCatalogController {
 
     /** 조건에 맞는 메시지 한 페이지를 돌려준다. */
     @GetMapping("/common-messages")
-    PageResult<CatalogRow> messages(@RequestParam MultiValueMap<String, String> request) {
-        return guard.read("common-messages:view", actor -> messages.list(request));
+    CatalogPage messages(@RequestParam MultiValueMap<String, String> request) {
+        return guard.readObjects("common-messages:view", scope -> new CatalogPage(messages.list(request, scope), scope.create()));
     }
 
     /** 설정에서 골라 쓸 메시지를 더한다. */
@@ -90,6 +90,13 @@ public class CommonCatalogController {
     Result editMessage(@PathVariable String id, @RequestHeader(name = "If-Match", required = false) String revision,
                        @RequestBody Map<String, Object> body) {
         return service.editMessage(id, RowRevision.parse(revision), body);
+    }
+
+    /** 개별 수정 권한이 신규 등록 권한으로 확대되지 않게 목록과 함께 판정한다. */
+    record CatalogPage(List<CatalogRow> items, long total, int page, int size, boolean canCreate) {
+        CatalogPage(PageResult<CatalogRow> page, boolean canCreate) {
+            this(page.items(), page.total(), page.page(), page.size(), canCreate);
+        }
     }
 
     /** 지금 적용된 표시 자료다. generation이 바뀌었을 때만 화면이 다시 그린다. */

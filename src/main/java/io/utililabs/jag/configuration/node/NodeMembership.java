@@ -29,7 +29,7 @@ public final class NodeMembership implements AutoCloseable {
     private final NodeRecordFile file;
     private volatile NodeRecord record;
 
-    /** 디스크 잠금을 먼저 잡는다. 이후 {@link #join()}이 성공해야 등록된 인스턴스가 된다. */
+    /** 디스크 잠금을 먼저 잡는다. 이후 {@link #join(String)}이 성공해야 등록된 인스턴스가 된다. */
     public NodeMembership(JdbcClient db, TransactionTemplate transaction, NodeSettings settings) {
         this.db = db;
         this.transaction = transaction;
@@ -54,10 +54,10 @@ public final class NodeMembership implements AutoCloseable {
      *
      * @throws NodeRefused 다른 호스트가 쓰는 ID이거나 여러 대에서 인스턴스 ID를 정하지 않았다
      */
-    public NodeIdentity join() {
+    public NodeIdentity join(String checkedVersion) {
         UUID boot = UUID.randomUUID();
         try {
-            transaction.executeWithoutResult(status -> register(boot));
+            transaction.executeWithoutResult(status -> register(boot, checkedVersion));
         } catch (DuplicateKeyException raced) {
             throw inUse();
         }
@@ -66,7 +66,17 @@ public final class NodeMembership implements AutoCloseable {
         return new NodeIdentity(record.node(), settings.name(), boot, record.generation());
     }
 
-    private void register(UUID boot) {
+    private void register(UUID boot, String checkedVersion) {
+        // 설치 명령과 같은 키를 공유 모드로 잡고, 사전 검사 후 스키마가 변경되었으면 등록하지 않는다.
+        boolean available = db.sql("""
+                SELECT pg_try_advisory_xact_lock_shared(hashtext(current_database()), hashtext(current_schema()))
+                """).query(Boolean.class).single();
+        if (!available || !db.sql("""
+                SELECT success AND version = :version FROM flyway_schema_history
+                 WHERE version IS NOT NULL ORDER BY installed_rank DESC LIMIT 1
+                """).param("version", checkedVersion).query(Boolean.class).optional().orElse(false)) {
+            throw new NodeRefused("SCHEMA_CHANGED", "설치가 진행 중이거나 스키마 버전이 바뀌었습니다. 설치 완료 후 다시 기동하십시오.");
+        }
         // 여러 대가 동시에 처음 기동해도 한 대씩 판정한다.
         db.sql("SELECT pg_advisory_xact_lock(hashtextextended('jag.node.join', 0))").query((row, n) -> true).single();
         refuseAnonymous();
@@ -141,7 +151,7 @@ public final class NodeMembership implements AutoCloseable {
 
     /**
      * 살아 있음과 현재 상태를 알리고 거래 ID 예약을 DB에도 남긴다. 다른 기동이 이 행을 가져갔으면 거짓이다.
-     * 백업으로 복구해 등록이 비워진 행은 지금 기동으로 다시 잇는다.
+     * 인수·복구로 등록이 비워진 행은 새 기동만 점유한다. 이전 기동의 늦은 보고는 거절한다.
      */
     public boolean beat(NodeIdentity identity, State state, boolean ready, String problem) {
         var current = record;
@@ -151,7 +161,7 @@ public final class NodeMembership implements AutoCloseable {
                        state = :state, ready = :ready AND applied_generation IS NOT NULL, last_error = :problem,
                        txid_hwm[CAST(:slot AS integer)] = GREATEST(txid_hwm[CAST(:slot AS integer)], :reserved),
                        heartbeat_at = clock_timestamp(), lease_until = clock_timestamp() + interval '20 seconds'
-                 WHERE node_id = :node AND (boot_id = :boot OR boot_id IS NULL)
+                 WHERE node_id = :node AND boot_id = :boot
                 """).param("state", state.name()).param("ready", ready).param("problem", problem, Types.VARCHAR)
                 .param("slot", current.slot() + 1).param("reserved", current.reserved()[current.slot()])
                 .param("generation", identity.generation()).param("node", identity.id()).param("boot", identity.boot())
@@ -177,8 +187,10 @@ public final class NodeMembership implements AutoCloseable {
     public long reserve(long millis) {
         synchronized (file) {
             long until = millis + RESERVE_MILLIS;
-            record = record.reserve(record.slot(), until);
-            file.write(record);
+            var next = record.reserve(record.slot(), until);
+            file.write(next);
+            // 디스크 확정 전의 값을 하트비트나 다른 예약 요청에서 관측하지 않게 한다.
+            record = next;
             return until;
         }
     }

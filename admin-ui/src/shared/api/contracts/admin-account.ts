@@ -1,3 +1,7 @@
+/** 일시 조회가 허용된 계정 필드와 상세 화면 표시명이다. */
+export const personalFields = {employeeNo: '사번', email: '이메일', phone: '휴대폰'} as const;
+export type PersonalField = keyof typeof personalFields;
+
 /**
  * 사용자 관리(02 A.26 ADM, UI-19) 화면 계약.
  * 제품 route/행위 권한 이름과 입력 검증을 한곳에 두고, 실제 서버 연결과 검토 대역이 같은 포트를 구현한다.
@@ -67,7 +71,7 @@ export const accountActions: Record<
   reveal: {
     label: '개인정보 조회',
     permission: 'sensitive.read',
-    help: '마스킹된 이메일·휴대폰을 업무 목적에 한해 일시 조회합니다. 조회 사유는 감사 이력에 남습니다.',
+    help: '가려진 사번·이메일·휴대폰 중 필요한 항목만 업무 목적에 한해 일시 조회합니다. 조회 사유는 감사 이력에 남습니다.',
     effect: '선택 항목의 원문을 이 화면에만 일시 표시하고, 화면을 닫으면 다시 마스킹합니다.'
   }
 };
@@ -78,7 +82,7 @@ export interface AccountSecurity {
   name: string;
   department: string;
   employeeNo: string;
-  /** 기본 마스킹 값. 원문은 reveal 조치로만 일시 조회한다. */
+  /** 본인은 원문, 타인은 가린 값이다. 타인의 원문은 선택한 항목만 일시 조회한다. */
   email: string;
   phone: string;
   group: string;
@@ -157,7 +161,7 @@ export interface AdminAccountPort {
   /** 등록 또는 수정. 수정은 revision 일치 시에만 저장한다. */
   save(previous: string | null, draft: AccountDraft, revision: number, original?: AccountSecurity, password?: string): Promise<AccountActionResult>;
   /** 계정 조치. reason은 1~500자, password는 조치하는 관리자 본인의 현재 비밀번호(재인증)다. */
-  act(loginId: string, action: AccountAction, reason: string, password: string, revision: number): Promise<AccountActionResult>;
+  act(loginId: string, action: AccountAction, reason: string, password: string, revision: number, fields?: readonly PersonalField[]): Promise<AccountActionResult>;
 }
 
 export class AdminAccountError extends Error {

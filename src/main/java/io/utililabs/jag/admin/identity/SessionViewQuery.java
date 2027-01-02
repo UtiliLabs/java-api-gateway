@@ -30,7 +30,7 @@ public final class SessionViewQuery {
     public SessionView view(UUID user, String login) {
         var group = access.primary(user).orElseThrow(SafeFailure::unauthenticated);
         String name = personal.open(Field.NAME, user, accounts.protectedName(user));
-        return new SessionView(login, PersonalMask.name(name), group.code(), group.name(), environment,
-                access.usable(user).stream().sorted().toList(), modules);
+        return new SessionView(login, name, group.code(), group.name(), environment,
+                access.visible(user).stream().sorted().toList(), modules);
     }
 }

@@ -9,6 +9,8 @@ import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
 import {
   AccountAction,
+  personalFields,
+  type PersonalField,
   AccountSecurity,
   AdminAccountPort,
   AdminAccountError,
@@ -32,6 +34,7 @@ interface State {
   error: string;
   /** 사유·본인 확인을 입력 중인 조치. */
   action: AccountAction | null;
+  fields: PersonalField[];
   reason: string;
   password: string;
   fieldError: string;
@@ -62,6 +65,7 @@ export class AccountActions extends React.Component<Props, State> {
     security: null,
     error: '',
     action: null,
+    fields: [],
     reason: '',
     password: '',
     fieldError: '',
@@ -73,28 +77,34 @@ export class AccountActions extends React.Component<Props, State> {
     uncertain: false
   };
   private alive = false;
+  private loadId = 0;
   componentDidMount() {
     this.alive = true;
     void this.load();
   }
   componentDidUpdate(prev: Props) {
-    if (prev.loginId !== this.props.loginId || prev.revision !== this.props.revision) void this.load();
+    if (prev.loginId !== this.props.loginId || prev.revision !== this.props.revision) {
+      // 상세 재조회 시 이전 권한으로 열린 원문은 즉시 폐기한다.
+      this.setState({revealed: null, result: ''});
+      void this.load();
+    }
   }
   componentWillUnmount() {
     this.alive = false;
     this.props.onGuard(false, false);
   }
   private load = async () => {
+    const id = ++this.loadId;
     try {
       const security = await this.props.port.read(this.props.loginId);
-      if (this.alive) this.setState({security, error: '', uncertain: false});
+      if (this.alive && id === this.loadId) this.setState({security, error: '', uncertain: false});
     } catch (e) {
-      if (this.alive) this.setState({security: null, error: e instanceof Error ? e.message : '계정 상태를 조회하지 못했습니다.'});
+      if (this.alive && id === this.loadId) this.setState({security: null, error: e instanceof Error ? e.message : '계정 상태를 조회하지 못했습니다.'});
     }
   };
   private start = (action: AccountAction) => {
     this.props.onGuard(false, false);
-    this.setState({action, reason: '', password: '', fieldError: '', result: '', delivery: '', revealed: null, error: ''});
+    this.setState({action, fields: [], reason: '', password: '', fieldError: '', result: '', delivery: '', revealed: null, error: ''});
   };
   private cancel = () => {
     this.props.onGuard(false, false);
@@ -102,7 +112,8 @@ export class AccountActions extends React.Component<Props, State> {
   };
   /** 입력을 확인한 뒤에만 확인창을 연다. 확인창의 [취소]는 입력값을 보존한다. */
   private review = () => {
-    const err = reasonError(this.state.reason) || (!this.state.password ? '본인 확인을 위해 현재 비밀번호를 입력하세요.' : '');
+    const err = (this.state.action === 'reveal' && !this.state.fields.length ? '조회할 개인정보 항목을 선택하세요.' : '') ||
+      reasonError(this.state.reason) || (!this.state.password ? '본인 확인을 위해 현재 비밀번호를 입력하세요.' : '');
     if (err) this.setState({fieldError: err});
     else this.setState({fieldError: '', confirm: true});
   };
@@ -112,7 +123,9 @@ export class AccountActions extends React.Component<Props, State> {
     this.props.onGuard(true, true);
     this.setState({busy: true, confirm: false});
     try {
-      const r = await this.props.port.act(security.loginId, action, reason.trim(), password, security.revision);
+      const revision = this.props.revision;
+      const r = await this.props.port.act(security.loginId, action, reason.trim(), password, security.revision,
+        action === 'reveal' ? this.state.fields : undefined);
       if (!this.alive) return;
       this.props.onGuard(false, false);
       this.setState({
@@ -123,7 +136,7 @@ export class AccountActions extends React.Component<Props, State> {
         result: r.message,
         setupToken: r.setupToken,
         delivery: r.delivery || '',
-        revealed: r.revealed || null
+        revealed: revision === this.props.revision ? r.revealed || null : null
       });
       // 갱신으로 상세가 닫혀도 발급 응답을 잃지 않도록 직접 전달 창을 닫은 뒤 갱신한다.
       if (r.setupToken) return;
@@ -249,6 +262,25 @@ export class AccountActions extends React.Component<Props, State> {
                   대상 계정
                   <input value={`${s.name} · ${s.loginId}`} disabled />
                 </label>
+                {action === 'reveal' && (
+                  <fieldset className="wide">
+                    <legend>조회 항목 (하나 이상 선택)</legend>
+                    {(Object.keys(personalFields) as PersonalField[]).map(field => (
+                      <label key={field}>
+                        <input type="checkbox" checked={this.state.fields.includes(field)}
+                          onChange={event => {
+                            const checked = event.target.checked;
+                            this.props.onGuard(true, false);
+                            this.setState(({fields}) => ({
+                              fields: checked ? [...fields, field] : fields.filter(item => item !== field),
+                              fieldError: ''
+                            }));
+                          }} />
+                        {personalFields[field]}
+                      </label>
+                    ))}
+                  </fieldset>
+                )}
                 <label className="wide">
                   처리 사유 <small>500자 이내</small>
                   <textarea
@@ -283,7 +315,7 @@ export class AccountActions extends React.Component<Props, State> {
         {this.state.confirm && meta && (
           <ConfirmDialog
             title={`${meta.label} 확인`}
-            message={`대상: ${s.name} (${s.loginId}) · ${meta.effect} 사유: ${this.state.reason.trim()}`}
+            message={`대상: ${s.name} (${s.loginId}) · ${action === 'reveal' ? this.state.fields.map(key => personalFields[key]).join(', ') + ' · ' : ''}${meta.effect} 사유: ${this.state.reason.trim()}`}
             confirmLabel={meta.label}
             busy={busy}
             onCancel={() => this.setState({confirm: false})}

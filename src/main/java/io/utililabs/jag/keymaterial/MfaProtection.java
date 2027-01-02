@@ -93,6 +93,12 @@ public final class MfaProtection {
         return ByteBuffer.allocate(Integer.BYTES + encrypted.length).putInt(current).put(encrypted).array();
     }
 
+    /** 기동 시 활성 자격의 키 일치만 확인한다. OTP를 생성하거나 사용 시각과 복구 코드를 바꾸지 않는다. */
+    public void requireReadable(UUID user, byte[] cipher) {
+        byte[] secret = open(cipher, user, null);
+        Arrays.fill(secret, (byte) 0);
+    }
+
     private byte[] open(byte[] cipher, UUID user, UUID session) {
         if (cipher == null || cipher.length <= Integer.BYTES || cipher.length > 4096) {
             throw new IllegalStateException("MFA 보호 값 형식 오류");

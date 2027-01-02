@@ -27,14 +27,13 @@ npm run typecheck     # 타입 검사
 npm run build         # 운영 번들 → dist/
 ```
 
-검토용 단일 파일을 다시 만들 때:
+화면을 수정하면 기존 디자인 표준과 공통 컴포넌트를 유지하고 다음 명령으로 검토 파일도 함께 갱신합니다.
 
 ```bash
-npx vite build --config tools/review-html.config.ts
-node tools/standalone-preview.cjs        # admin-ui/index.html 생성
+npm run review:html   # 서버 없이 여는 admin-ui/index.html 생성
 ```
 
-`index.html`은 브라우저로 바로 열 수 있습니다. 로그인 값은 화면에 채워져 있으며 예시 데이터만 보입니다. 새로고침하면 처음 상태로 돌아갑니다.
+`npm run review`도 서버 실행 전에 같은 파일을 갱신합니다. `index.html`은 브라우저로 바로 열 수 있습니다. 로그인 값은 화면에 채워져 있으며 예시 데이터만 보입니다. 새로고침하면 처음 상태로 돌아갑니다.
 
 > 검토용 로그인 값은 `review/`에만 있습니다. 문서, 운영 소스, 로그에 적지 마세요.
 

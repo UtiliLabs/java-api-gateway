@@ -27,12 +27,14 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 public final class RoleGroupService {
     private static final String MENU = "role-groups";
     private static final String EDIT = "role-groups:edit";
+    private static final String GRANT = "role-groups:grant";
     private static final String STATUS = "role-groups:status";
     private static final String DELETE = "role-groups:delete";
     private static final Pattern CODE = Pattern.compile("[A-Z][A-Z0-9_]{1,15}");
     /** 설치할 때 만드는 그룹이다. 새 계정의 기준이 되므로 삭제하지 않고 중지만 허용한다. */
     private static final Set<String> BUILT_IN = Set.of(RoleGroupQuery.ADMINISTRATORS, "OPS", "DEV");
     private static final int MAX_KEYS = 2_000;
+    private final RoleObjectScope scopes;
     private final ManagementGuard guard;
     private final JdbcClient db;
     private final AdminAccessQuery access;
@@ -42,6 +44,7 @@ public final class RoleGroupService {
 
     RoleGroupService(ManagementGuard guard, JdbcClient db, AdminAccessQuery access, AdminSessionService sessions,
                      AdministrationAudit audit, String environment) {
+        this.scopes = new RoleObjectScope(db);
         this.guard = guard;
         this.db = db;
         this.access = access;
@@ -50,7 +53,7 @@ public final class RoleGroupService {
         this.environment = environment;
     }
 
-    /** 그룹을 등록한다. 대시보드 조회만으로 시작하며, 복사 원본을 고르면 요청자가 줄 수 있는 권한만 가져온다. */
+    /** 그룹을 등록한다. 미부여 상태로 시작하며, 복사 원본을 고르면 요청자가 줄 수 있는 권한만 가져온다. */
     public String create(Map<String, Object> body) {
         return guard.change(EDIT, actor -> {
             var input = InputDocument.of(body);
@@ -64,12 +67,18 @@ public final class RoleGroupService {
                 input.reject("id", "이미 사용 중이거나 삭제된 그룹 ID입니다.");
             }
             input.finish();
-            var grants = new Grants(Set.of("dashboard:view"), Set.of());
+            var grants = new Grants(Set.of(), Set.of());
+            UUID originalId = null;
             if (source != null) {
                 // 복사 화면을 연 뒤 원본의 허용·거부가 바뀐 경우 다시 검토하게 한다.
+                actor.require(GRANT);
+                if (RoleGroupQuery.ADMINISTRATORS.equals(source)) {
+                    throw SafeFailure.rejected("ROLE.COPY_LOCKED", "시스템 관리자 그룹은 복사할 수 없습니다.");
+                }
                 var original = lock(source);
                 RowRevision.require(original.revision(), expected);
-                grants = copied(read(original.id()), access.granted(actor.userId()));
+                originalId = original.id();
+                grants = copied(read(originalId), access.granted(actor.userId()));
             }
             UUID id = UUID.randomUUID();
             db.sql("""
@@ -79,6 +88,7 @@ public final class RoleGroupService {
                     .param("description", description, Types.VARCHAR).param("enabled", enabled)
                     .param("actor", actor.userId()).update();
             store(id, grants);
+            if (originalId != null) scopes.copy(actor, originalId, id);
             audit.record(actor, AuditEntry.of(AuditAction.SAVE, MENU, id, code)
                     .summary(source == null ? "권한 그룹 등록" : "권한 그룹 복사 등록 (원본 " + source + ")")
                     .change("name", null, name).change("description", null, description).change("enabled", null, enabled)
@@ -97,7 +107,6 @@ public final class RoleGroupService {
     private static Grants copied(Grants source, Set<String> mine) {
         var allowed = source.keys().stream().filter(mine::contains)
                 .filter(key -> mine.contains(view(key)) && source.keys().contains(view(key))).collect(Collectors.toSet());
-        allowed.add("dashboard:view");
         allowed.removeAll(source.denies());
         return new Grants(allowed, source.denies());
     }
@@ -131,7 +140,7 @@ public final class RoleGroupService {
 
     /** 메뉴·버튼 권한을 통째로 바꾼다. 같은 권한을 한 그룹이라도 거부하면 다른 그룹의 허용보다 우선한다. */
     public void changeGrants(String code, long revision, Map<String, Object> body) {
-        guard.change(EDIT, actor -> {
+        guard.change(GRANT, actor -> {
             var stored = open(actor, code, revision);
             var input = InputDocument.of(body);
             var next = new Grants(Set.copyOf(input.texts("keys", MAX_KEYS, 128)),
@@ -162,6 +171,42 @@ public final class RoleGroupService {
                     .summary("메뉴·버튼 권한 변경 (종료한 세션 " + ended + "개)")
                     .change("allow", joined(minus(current.keys(), next.keys())), joined(minus(next.keys(), current.keys())))
                     .change("deny", joined(minus(current.denies(), next.denies())), joined(minus(next.denies(), current.denies()))));
+            return code;
+        });
+    }
+
+    /** 그룹 상세에서 등록된 대상의 권한 예외를 조회한다. */
+    public java.util.List<RoleObjectScope.Target> scopes(String code, String text) {
+        return guard.read("role-groups:view", actor -> scopes.search(actor, code, text));
+    }
+
+    /** 대상별 규칙의 변경은 전체 권한과 별도로 검사하고 보안 세대·감사를 함께 확정한다. */
+    public void changeScope(String code, long revision, UUID object, Map<String, Object> body) {
+        guard.change("role-groups:scope", actor -> {
+            actor.require(GRANT);
+            var stored = open(actor, code, revision);
+            var input = InputDocument.of(body);
+            var keys = Set.copyOf(input.texts("keys", 3, 128));
+            var denies = Set.copyOf(input.texts("denies", 3, 128));
+            String reason = input.text("reason", 500);
+            if (input.valid() && reason.length() < 2) input.reject("reason", "변경 사유를 입력하세요.");
+            input.finish();
+            var target = scopes.lock(actor, code, object);
+            if (keys.equals(target.keys()) && denies.equals(target.denies())) {
+                throw SafeFailure.rejected("ROLE.UNCHANGED", "바뀐 권한이 없습니다.");
+            }
+            // 거부 해제도 다른 그룹의 권한을 되살리므로 부여와 같은 한도를 적용한다.
+            if (!actor.permissions().containsAll(keys)
+                    || !actor.permissions().containsAll(minus(target.denies(), denies))) {
+                throw SafeFailure.forbidden("ROLE.GRANT_BEYOND", "내게 없는 권한은 다른 그룹에 줄 수 없습니다.");
+            }
+            scopes.store(stored.id(), target, keys, denies);
+            db.sql("UPDATE admin_role SET updated_by = :actor, updated_at = " + RowRevision.TOUCHED + " WHERE role_id = :id")
+                    .param("actor", actor.userId()).param("id", stored.id()).update();
+            int ended = sessions.revokeMembers(stored.id());
+            audit.record(actor, AuditEntry.of(AuditAction.PERMISSION, MENU, stored.id(), code).reason(reason)
+                    .summary("대상 범위 변경 (종료한 세션 " + ended + "개)").change("object", null, object.toString())
+                    .change("allow", joined(target.keys()), joined(keys)).change("deny", joined(target.denies()), joined(denies)));
             return code;
         });
     }
@@ -230,7 +275,7 @@ public final class RoleGroupService {
     private void requireUnused(Stored stored, boolean enabled) {
         if (!enabled && stored.accounts() > 0) {
             throw SafeFailure.rejected("ROLE.IN_USE", "계정 " + stored.accounts()
-                    + "개가 이 그룹을 사용 중입니다. [관리자 계정 관리]에서 계정의 권한 그룹을 먼저 바꾸세요.");
+                    + "개가 이 그룹을 사용 중입니다. [사용자 관리]에서 계정의 권한 그룹을 먼저 바꾸세요.");
         }
     }
 
@@ -269,7 +314,9 @@ public final class RoleGroupService {
 
     /** 권한 키가 속한 메뉴는 설치 자료에서 찾는다. 화면이 보낸 값으로 메뉴를 정하지 않는다. */
     private void store(UUID role, Grants grants) {
-        db.sql("DELETE FROM admin_role_permission WHERE role_id = :role").param("role", role).update();
+        // 이 편집기는 전체 범위만 읽는다. 개별 대상의 명시 거부까지 삭제하면 권한이 넓어진다.
+        db.sql("DELETE FROM admin_role_permission WHERE role_id = :role AND scope_kind = 'ALL' AND scope_ref IS NULL")
+                .param("role", role).update();
         insert(role, "ALLOW", grants.keys());
         insert(role, "DENY", grants.denies());
     }

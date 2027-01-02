@@ -10,7 +10,10 @@
              protocol="org.apache.coyote.http11.Http11NioProtocol" SSLEnabled="true"
              scheme="https" secure="true" maxConnections="1024" acceptCount="128"
              connectionTimeout="10000" keepAliveTimeout="15000" maxHttpRequestHeaderSize="16384">
-    <SSLHostConfig protocols="TLSv1.2,TLSv1.3">
+    <!-- 업무용 인증서 요청 기본값 none은 서버만 인증한다. 같은 포트에서 일반 HTTPS와 mTLS를
+         함께 받으면 optional, 호출자 인증서가 늘 필요하면 required를 쓰고 신뢰 저장소도 지정한다.
+         설정 예시는 certificateVerification="optional"이다. 신뢰 검증을 생략하는 값은 허용하지 않는다. -->
+    <SSLHostConfig protocols="TLSv1.2,TLSv1.3" certificateVerification="none">
       <Certificate certificateKeystoreFile="${catalina.base}/conf/business.p12"
                    certificateKeystorePasswordFile="${catalina.base}/conf/business.pass"
                    certificateKeystoreType="PKCS12" />

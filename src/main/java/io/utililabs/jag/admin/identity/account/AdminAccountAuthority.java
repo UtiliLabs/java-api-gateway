@@ -17,7 +17,7 @@ final class AdminAccountAuthority {
             SELECT EXISTS (SELECT 1 FROM admin_user u JOIN admin_user_role ur ON ur.user_id = u.user_id
                              JOIN admin_role r ON r.role_id = ur.role_id
                             WHERE r.role_code = 'ADMIN' AND r.environment = :env AND r.enabled AND r.state = 'ACTIVE'
-                              AND ur.scope_type = 'ALL' AND ur.valid_from <= CURRENT_TIMESTAMP AND ur.valid_to IS NULL
+                              AND ur.scope_type = 'ALL' AND ur.scope_id IS NULL AND ur.valid_from <= CURRENT_TIMESTAMP AND ur.valid_to IS NULL
                               AND u.enabled AND u.state = 'ACTIVE' AND
             """;
     private final JdbcClient db;
@@ -35,9 +35,7 @@ final class AdminAccountAuthority {
         return !db.sql("""
                 SELECT EXISTS (SELECT 1 FROM admin_user_role ur JOIN admin_role_permission p ON p.role_id = ur.role_id
                                 WHERE ur.user_id = :target AND (ur.valid_to IS NULL OR ur.valid_to > CURRENT_TIMESTAMP)
-                                  AND p.scope_kind = 'ALL' AND p.scope_ref IS NULL
-                                GROUP BY ur.role_id, p.action_code
-                               HAVING bool_and(p.effect = 'ALLOW') AND NOT p.action_code = ANY(:mine))
+                                  AND p.effect = 'ALLOW' AND NOT (p.action_code = ANY(:mine)))
                 """).param("target", target).param("mine", mine(actor)).query(Boolean.class).single();
     }
 

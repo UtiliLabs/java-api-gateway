@@ -51,7 +51,14 @@ public record NodeSettings(String name, String environment, String version, Path
      * Tomcat이 연 업무 수신 포트 하나다.
      *
      * @param scheme HTTP 또는 HTTPS
-     * @param clientCertificate 호출자 인증서 요청 방식(NONE, WANT, REQUIRED)
+     * @param clientCertificate 호출자 인증서 요청 방식(NONE, OPTIONAL, REQUIRED)
+     * @param maxConnections 노드의 동시 연결 상한. 내부 송신 감시 예산에만 쓰고 관리 선택 목록에는 넣지 않는다
      */
-    public record Connector(String host, int port, String scheme, String clientCertificate) {}
+    public record Connector(String host, int port, String scheme, String clientCertificate,
+                            @com.fasterxml.jackson.annotation.JsonIgnore int maxConnections) {
+        /** 무제한 연결은 업무 노드의 유한 자원 계약에 맞지 않는다. */
+        public Connector {
+            if (maxConnections < 1) throw new IllegalArgumentException("업무 Connector의 maxConnections를 양수로 지정하세요.");
+        }
+    }
 }

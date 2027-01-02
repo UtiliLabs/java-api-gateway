@@ -33,12 +33,15 @@ export const lifecycleMenus: ReadonlySet<string> = new Set([
 const sensitiveMenus = new Set(['transaction-logs', 'auth-history', 'tokens', 'admin-accounts', 'admin-audit']);
 /** 화면 전용 조치가 있는 메뉴의 추가 행위(명세 조치가 아닌 전용 화면 버튼). */
 const extraActions: Readonly<Record<string, readonly PermAction[]>> = {
-  'admin-accounts': ['edit', 'status', 'delete', 'operate'],
+  'admin-accounts': ['edit', 'status', 'delete', 'operate', 'grant'],
+  'role-groups': ['grant', 'scope'],
   'menu-management': ['edit'],
   'api-requests': ['approve'],
   'keys-certificates': ['status', 'delete'],
   notifications: ['status', 'delete'],
-  'service-controls': ['operate'],
+  'service-controls': ['operate', 'delete-draft'],
+  apis: ['delete-draft', 'test-real'],
+  'transaction-logs': ['recovery', 'request', 'approve'],
   // 04 U79: Adapter 상세 [통신 설정 운영]의 재접속·재구동은 설정 변경이 아니라 운영 명령이다.
   adapters: ['operate']
 };
@@ -52,6 +55,8 @@ const actionRights: Readonly<Record<string, PermAction>> = {
   'instances:log-files': 'export',
   // 04 U79: 접속 테스트는 입력 중인 설정을 검사하는 등록·수정 행위(저장·반영 없음, 상세 운영 표에서는 운영 조치 권한도 허용), 재접속·재구동은 운영 명령.
   'adapters:connection-test': 'edit', 'adapters:reconnect': 'operate', 'adapters:restart': 'operate',
+  'clients:unblock': 'unblock',
+  'transaction-logs:reprocess': 'request', 'transaction-logs:reprocess-approve': 'approve',
   disable: 'status', enable: 'status', block: 'status',
   delete: 'delete', retire: 'delete', 'delete-draft': 'edit',
   withdraw: 'edit', resubmit: 'edit', stage: 'edit',

@@ -1,5 +1,6 @@
 package io.utililabs.jag.bootstrap.web;
 
+import io.utililabs.jag.configuration.NodeReadiness;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.ServletException;
 import java.io.IOException;
@@ -35,9 +36,41 @@ class ConnectorBoundaryFilterTest {
         var env = new MockEnvironment().withProperty("jag.node.roles", roles);
         var response = new MockHttpServletResponse();
         var chain = new MockFilterChain();
-        new ConnectorBoundaryFilter(env).doFilter(request, response, chain);
+        var ready = new NodeReadiness();
+        ready.clear(NodeReadiness.CONFIGURATION);
+        new ConnectorBoundaryFilter(env, ready).doFilter(request, response, chain);
         assertEquals(allowed, chain.getRequest() == request);
         assertEquals(allowed ? 200 : 404, response.getStatus());
+    }
+
+    @Test
+    void admissionFollowsRoleWithoutHidingHealthOrLeakingRoutes() throws Exception {
+        var state = new NodeReadiness();
+        var filter = new ConnectorBoundaryFilter(new MockEnvironment(), state);
+        status(filter, 9443, API, 503);
+        status(filter, 8443, TRADE, 503);
+        status(filter, 8443, API, 404);
+        status(filter, 8443, "/jag/health/ready", 200);
+        state.clear(NodeReadiness.CONFIGURATION);
+        state.block(NodeReadiness.DRAINING, "업무 중지");
+        status(filter, 9443, API, 200);
+        status(filter, 8443, TRADE, 503);
+        state.clear(NodeReadiness.DRAINING);
+        state.authorityAvailable(false);
+        status(filter, 9443, API, 503);
+        status(filter, 8443, TRADE, 200);
+        state.authorityAvailable(true);
+        state.block(NodeReadiness.MEMBERSHIP, "기동 교체");
+        status(filter, 9443, API, 503);
+        status(filter, 8443, TRADE, 503);
+    }
+
+    private void status(ConnectorBoundaryFilter filter, int port, String path, int expected) throws Exception {
+        var response = new MockHttpServletResponse();
+        var chain = new MockFilterChain();
+        filter.doFilter(request(port, path), response, chain);
+        assertEquals(expected, response.getStatus());
+        assertEquals(expected == 200, chain.getRequest() != null);
     }
 
     @Test
@@ -78,9 +111,9 @@ class ConnectorBoundaryFilterTest {
     void rejectInvalidBootstrap() {
         for (String roles : List.of("", " ", "UNKNOWN", "ADMIN,", "ADMIN,ADMIN")) {
             var invalid = new MockEnvironment().withProperty("jag.node.roles", roles);
-            assertThrows(IllegalArgumentException.class, () -> new ConnectorBoundaryFilter(invalid));
+            assertThrows(IllegalArgumentException.class, () -> new ConnectorBoundaryFilter(invalid, new NodeReadiness()));
         }
         var conflict = new MockEnvironment().withProperty("jag.connector.gateway.port", "9443");
-        assertThrows(IllegalArgumentException.class, () -> new ConnectorBoundaryFilter(conflict));
+        assertThrows(IllegalArgumentException.class, () -> new ConnectorBoundaryFilter(conflict, new NodeReadiness()));
     }
 }

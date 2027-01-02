@@ -72,7 +72,8 @@ final class NodeRecordFile implements AutoCloseable {
     }
 
     /** 디스크에 확정한 뒤에만 돌아온다. */
-    void write(NodeRecord record) {
+    synchronized void write(NodeRecord record) {
+        if (!lock.isValid()) throw new NodeRefused("NODE_ID_IN_USE", "인스턴스 기록 잠금이 해제되었습니다.");
         try {
             var bytes = ByteBuffer.wrap(JsonMapper.shared().writeValueAsBytes(record));
             try (var channel = FileChannel.open(draft, StandardOpenOption.CREATE, StandardOpenOption.WRITE,
@@ -89,7 +90,8 @@ final class NodeRecordFile implements AutoCloseable {
     }
 
     @Override
-    public void close() {
+    public synchronized void close() {
+        if (!guard.isOpen()) return;
         try (guard) {
             lock.release();
         } catch (IOException ignored) {

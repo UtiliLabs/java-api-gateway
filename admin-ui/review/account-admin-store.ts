@@ -1,3 +1,4 @@
+import type {ProfileChange} from '../src/shared/api/account-contract';
 import {
   AccountAction,
   AccountDraft,
@@ -5,6 +6,7 @@ import {
   AdminAccountError,
   AdminAccountPort,
   accountActions,
+  personalFields,
   actionBlock,
   beyondMyRights,
   loginIdPattern,
@@ -19,8 +21,13 @@ import {
 type Rows = () => Record<string, string[][]>;
 const teams = ['주문플랫폼팀', '전사ERP팀', '결제서비스팀', '고객경험팀', '물류운영팀', '정보보호팀'];
 const hash = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-const mask = (email: string) => email.replace(/^(.{2})[^@]*/, '$1****');
-const maskPhone = (p: string) => (p ? p.replace(/-(\d{3,4})-/, '-****-') : '');
+const mask = (email: string) => email.replace(/^([^@]{0,2})[^@]*(?=@)/, '$1****');
+const maskPhone = (p: string) => {
+  if (!p) return '';
+  const parts = p.split('-');
+  return parts.length === 3 ? parts[0] + '-****-' + parts[2] : '***-****-' + (p.length > 4 ? p.slice(-4) : '****');
+};
+const maskEmployee = (id: string) => id ? id.slice(0, Math.max(1, id.indexOf('-') + 1)) + '***' : '';
 const nowText = () => {
   const d = new Date(),
     p = (n: number) => String(n).padStart(2, '0');
@@ -45,6 +52,8 @@ interface Record_ {
 export interface AccountAdminStore extends AdminAccountPort {
   /** 상세 읽기 모델(detail-store)이 같은 보안 상태를 표시하기 위한 조회. */
   security(loginId: string): AccountSecurity | null;
+  /** 로그인한 본인에게만 적용하는 프로필 변경. 계정 상세와 같은 저장소를 사용한다. */
+  updateSelf(change: ProfileChange): void;
   reset(): void;
 }
 export function createAccountAdminStore(
@@ -100,14 +109,15 @@ export function createAccountAdminStore(
     const r = list().find(x => x[0] === id),
       x = rec(id);
     if (!r || !x) return null;
+    const self = id === user();
     const g = groupRows().find(g => g[0] === r[2]);
     return {
       loginId: r[0],
       name: r[1],
       department: x.department,
-      employeeNo: x.employeeNo,
-      email: mask(x.email),
-      phone: maskPhone(x.phone),
+      employeeNo: self ? x.employeeNo : maskEmployee(x.employeeNo),
+      email: self ? x.email : mask(x.email),
+      phone: self ? x.phone : maskPhone(x.phone),
       group: r[2],
       groupName: g?.[1] || r[2],
       validFrom: x.validFrom,
@@ -121,7 +131,7 @@ export function createAccountAdminStore(
       passwordExpiresAt: x.passwordExpiresAt,
       mustChangePassword: x.mustChangePassword,
       lastLogin: r[4],
-      self: r[0] === user(),
+      self,
       lastAdministrator: r[2] === 'ADMIN' && admins().length <= 1 && r[3] !== '중지',
       restricted: covers(r[2]) ? '' : beyondMyRights,
       revision: x.revision,
@@ -138,6 +148,16 @@ export function createAccountAdminStore(
   };
   return {
     security,
+    updateSelf(change) {
+      const id = user();
+      const row = list().find(r => r[0] === id);
+      const target = rec(id);
+      if (!id || !row || !target) throw new AdminAccountError(403, '로그인이 필요합니다.');
+      row[1] = change.name.trim();
+      if (change.email !== undefined) target.email = change.email || '';
+      if (change.phone !== undefined) target.phone = change.phone || '';
+      target.revision++;
+    },
     reset() {
       extra = {};
     },
@@ -184,6 +204,7 @@ export function createAccountAdminStore(
           retired: false
         };
         recount();
+        if (!d.enabled) return {message: `${d.loginId} 계정을 사용 중지 상태로 등록했습니다.`};
         return {message: `${d.loginId} 계정을 등록했습니다.`, delivery: `${mask(d.email)}(으)로 비밀번호 설정 링크를 보냈습니다(30분 유효).`};
       }
       const r = all.find(x => x[0] === previous),
@@ -192,9 +213,9 @@ export function createAccountAdminStore(
       if (!r || !x || !s) throw new AdminAccountError(422, '계정을 찾을 수 없습니다.');
       if (s.restricted) throw new AdminAccountError(403, s.restricted);
       if (x.revision !== revision) throw new AdminAccountError(409, '다른 관리자가 먼저 수정했습니다. 상세를 다시 열어 최신 내용으로 수정하세요.');
-      if ((s.self || s.lastAdministrator) && (d.group !== r[2] || d.enabled !== s.enabled))
-        throw new AdminAccountError(422, '본인·마지막 시스템 관리자의 권한 그룹·사용 여부는 변경할 수 없습니다.');
-      if (d.group !== r[2] && !permissions().includes('admin.role.assign'))
+      if ((s.self || s.lastAdministrator) && (d.group !== r[2] || d.enabled !== s.enabled || d.validFrom !== s.validFrom || d.validTo !== s.validTo))
+        throw new AdminAccountError(422, '본인·마지막 시스템 관리자의 권한 그룹·사용 여부·권한 기간은 변경할 수 없습니다.');
+      if ((d.group !== r[2] || d.validFrom !== s.validFrom || d.validTo !== s.validTo) && !permissions().includes('admin.role.assign'))
         throw new AdminAccountError(403, '권한 그룹을 변경할 권한이 없습니다.');
       r[1] = d.name.trim();
       r[2] = d.group;
@@ -203,14 +224,15 @@ export function createAccountAdminStore(
         x.sessions = 0;
       } else if (r[3] === '중지') r[3] = '사용';
       // 마스킹 값을 그대로 저장하지 않는다(수정하지 않은 개인정보는 기존 원문 유지).
-      if (!d.email.includes('****')) x.email = d.email.trim();
-      if (d.phone && !d.phone.includes('****')) x.phone = d.phone.trim();
-      Object.assign(x, {employeeNo: d.employeeNo.trim(), department: d.department.trim(), validFrom: d.validFrom, validTo: d.validTo});
+      if (d.email !== s.email) x.email = d.email.trim();
+      if (d.phone !== s.phone) x.phone = d.phone.trim();
+      if (d.employeeNo !== s.employeeNo) x.employeeNo = d.employeeNo.trim();
+      Object.assign(x, {department: d.department.trim(), validFrom: d.validFrom, validTo: d.validTo});
       x.revision++;
       recount();
       return {message: `${previous} 계정을 저장했습니다.`};
     },
-    async act(id, action: AccountAction, reason, password, revision) {
+    async act(id, action: AccountAction, reason, password, revision, fields = []) {
       need(accountActions[action].permission);
       const r = list().find(x => x[0] === id),
         x = rec(id),
@@ -229,6 +251,7 @@ export function createAccountAdminStore(
           r[3] = '사용';
           return {message: `${id} 계정의 잠금을 해제했습니다. 바로 로그인할 수 있습니다.`};
         case 'password-reset':
+          if (!x.email) throw new Error('등록된 이메일이 없어 설정 링크를 보낼 수 없습니다. 이메일을 먼저 등록하세요.');
           x.mustChangePassword = true;
           x.sessions = 0;
           x.passwordChangedAt = nowText().slice(0, 10);
@@ -262,13 +285,11 @@ export function createAccountAdminStore(
           return {message: `${id} 계정을 삭제했습니다. 작업 이력은 보존됩니다.`};
         }
         case 'reveal':
+          if (!fields.length || new Set(fields).size !== fields.length || fields.some(key => !Object.hasOwn(personalFields, key)))
+            throw new AdminAccountError(422, '조회할 개인정보 항목을 선택하세요.');
           return {
-            message: '개인정보를 일시 표시합니다. 조회 사유가 관리자 작업 이력에 기록되었습니다.',
-            revealed: [
-              ['이메일', x.email],
-              ['휴대폰', x.phone || '미등록'],
-              ['사번', x.employeeNo]
-            ]
+            message: '선택한 개인정보를 일시 표시합니다.',
+            revealed: fields.map(key => [personalFields[key], x[key] || '미등록'] as const)
           };
       }
     }

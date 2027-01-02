@@ -76,8 +76,9 @@ public final class ActivationCoordinator {
 
     /** 대기 작업을 시작한다. 대상이 없으면 저장된 변경을 적용 대기로 남기고 끝낸다. 진행 중이 되면 참이다. */
     private boolean start(String environment, Job job) {
-        var targets = ledger.targets(environment);
-        if (targets.isEmpty() || job.plan().needsGateway() && targets.stream().noneMatch(DeploymentLedger.Target::gateway)) {
+        // 거래 자원을 열지 않는 관리 전용 노드는 거래 배포의 준비·전환 확인 대상이 아니다.
+        var targets = ledger.targets(environment, job.plan().needsGateway());
+        if (targets.isEmpty()) {
             ledger.finish(job.id(), JobState.FAILED, "NO_TARGET");
             return false;
         }
@@ -98,9 +99,9 @@ public final class ActivationCoordinator {
 
     private boolean prepare(String environment, Job job, Active active, List<Result> results) {
         var failed = results.stream().filter(result -> result.state() == NodeResult.FAILED).findFirst().orElse(null);
-        boolean waiting = results.stream().anyMatch(result -> result.state() == NodeResult.PENDING);
-        boolean lost = results.stream().anyMatch(Result::gone);
-        if (failed == null && !waiting && !lost) {
+        boolean ready = !results.isEmpty() && results.stream().allMatch(result -> result.state() == NodeResult.RUNNING);
+        boolean lost = results.isEmpty() || results.stream().anyMatch(Result::gone);
+        if (ready && !lost && !job.expired()) {
             releases.activate(environment, active, job.plan().release(), changes(job.plan()));
             ledger.extend(job.id(), SWITCH_SECONDS);
             wake(environment);

@@ -102,7 +102,7 @@
 | 스케줄 계산 | JOB(3) | Spring `CronExpression`, `ThreadPoolTaskScheduler` | Boot BOM | `next(ZonedDateTime)` | 회차 확보 `schedule_fire`·근무일 정책·누락 처리·다중 인스턴스 실행 소유권(`job_run` 임대·세대 번호, U74) | Quartz·db-scheduler·ShedLock(§2.3), camel-quartz·`timer:`·`scheduler:`(§2.5) |
 | 실행 소유권·멱등 | JOB(3) | PostgreSQL(`ON CONFLICT`, `FOR UPDATE SKIP LOCKED`) | — | 고유 키·임대 epoch | 청크 루프·레코드 결과 반영(§3.7) | Spring Batch(§2.3), 분산 락 서버 |
 | 근무일 | JOB(3) | JDK `java.time` | JDK | `LocalDate`, `DayOfWeek` | 공휴일 날짜 표·대체공휴일 규칙(제품 포함, 외부 접속 없음) | ICU4J(§3.7) |
-| 알림 Email | 공통(1) | `spring-boot-starter-mail`(Jakarta Mail·Eclipse Angus) | Boot BOM | `JavaMailSender` | 발송 실행기 상한·실패 버림 | Commons Email(같은 목적) |
+| 알림 Email | 공통(0 계정 전달, 1 알림) | `spring-boot-starter-mail`(Jakarta Mail·Eclipse Angus) | Boot BOM | `JavaMailSender` | 발송 실행기 상한·실패 버림 | Commons Email(같은 목적) |
 | 알림 Slack·Mattermost·Webhook | 공통(1) | 위 HTTP 송신 공통 | — | `RestClient`, JDK `Mac`(HmacSHA256) | 채널별 본문 형식 | 채널 SDK |
 | SFTP | FILE(4) | `org.apache.camel.springboot:camel-ftp-starter` — **`sftp:` 끝점만** | Camel SB BOM | `knownHosts`·`strictHostKeyChecking`, `streamDownload`, `tempFileName`, `doneFileName`, `readLock`, `move`·`preMove`·`moveFailed`, `idempotentRepository` | 경로 생성기·`IdempotentRepository` 구현(`job_run_file`) | MINA SSHD 직접 사용(SSH 라이브러리 이중화), FTP·FTPS(U72) |
 | 로컬 디렉터리 | FILE(4) | `camel-file`(Camel core) | Camel SB BOM | `file:` 끝점, 위와 같은 옵션 | 기준 디렉터리 밖 접근 거절 | `WatchService`, 자체 스캔 |
@@ -442,7 +442,7 @@ JAG가 만드는 스레드와 풀은 아래가 전부다. 표에 없는 스레�
    - `transaction_trace`: `INSERT … ON CONFLICT (tx_id) DO UPDATE` — 송신 확정 기록이 거래 루트와 시도를 만들고, 최종 기록이 **결과 열이 비어 있을 때만** 채운다. 거절·가상 응답처럼 최종 기록만 있는 거래는 최종 기록이 루트도 만든다. DB 통로 거래는 기존 루트·시도와 확정 결과를 덮어쓰지 않고 상세와 통계를 더한다. DB 결과가 없는 경우 실제 결과의 권위 확인 전 성공 처리하지 않는다.
    - `transaction_attempt`·`transaction_step`·`transaction_payload_log`·인증/차단 사건: `INSERT … ON CONFLICT (received_at, node_id, boot_id, record_seq) DO NOTHING`(파티션 테이블, 비파티션은 `(node_id, boot_id, record_seq)`, §5.9). DB 통로에서 먼저 만든 시도는 `attempt_id`로 비어 있는 열만 채운다.
    - 저널 쓰기 순서만으로는 FK 순서를 보장할 수 없다. 재전달 지연이나 보류 때문에 최종 기록이 먼저 도착하면 같은 거래 ID와 시도 ID로 선행 기록을 대조한다. 한 묶음은 루트 → 시도 → 상세 → 집계 순으로 적재한다. 필수 선행 행이 없으면 해당 거래의 적재와 집계만 보류하고 먼저 저장된 결과를 다시 보내지 않는다. 의도 기록이 필요 없는 거절·가상 응답은 예외다.
-   - `api_usage_hourly` upsert: 통계 활성 여부와 관계없이 최종 기록의 거래 ID마다 조건부 갱신(`WHERE result_loaded_at IS NULL RETURNING tx_id`)으로 이번에 선점한 거래만 통계 활성 시 더한다. 선점과 합산이 한 번에 commit되거나 함께 rollback된다. 응답 결과 열의 NULL 여부로 중복을 판별하면 먼저 DB에 확정한 결과가 통계에서 빠진다.
+   - `api_usage_hourly` upsert: 통계 활성 여부와 관계없이 최종·거절 기록의 순번은 `transaction_trace.result_record_seq`, 별도로 보낸 응답 완료 순번은 `response_record_seq`에 보존한다. 최종 기록의 거래 ID마다 조건부 갱신(`WHERE result_loaded_at IS NULL RETURNING tx_id`)으로 이번에 선점한 거래만 통계 활성 시 더한다. 선점과 합산이 한 번에 commit되거나 함께 rollback된다. 응답 결과 열의 NULL 여부로 중복을 판별하면 먼저 DB에 확정한 결과가 통계에서 빠진다.
 3. DB commit 성공 → JMS `session.commit()`(확인). Artemis가 확인된 메시지를 저널에서 정리한다(**DB 저장 확인 후 정리**).
 4. **DB commit 결과 불명 또는 JMS 확인 전 종료** → 같은 키로 재전달한다. 상세 행은 멱등 키로 중복을 막고 집계는 위 최초 적재 조건으로 중복을 막는다.
 5. DB 장애 → `session.rollback()`, backoff 1s→60s, 메시지는 Artemis에 내구 보존(page 포함). DB 권위가 필요 없는 기존 스냅샷 거래만 저장소 위험 임계 전까지 계속한다. 비동기 접수·엄격 전역 허가·멱등 선점 등 DB 권위가 필요한 경로는 신규 실행을 거절한다. **연결 오류(SQLSTATE 08·57P·53 계열)는 재전달 실패로 세지 않는다:** 적재기는 DB 연결 확인이 성공할 때까지 소비를 멈추고(backoff), 소비 → 롤백을 반복하지 않는다(04 U87 BE-08).
@@ -458,7 +458,7 @@ JAG가 만드는 스레드와 풀은 아래가 전부다. 표에 없는 스레�
 | 서버 재기동·OS 장애·전원 상실 | **유실 0**(fsync를 지키는 저장소 전제) | 위와 같음 |
 | DB 장애(분~시간) | **유실 0**, 적재 지연만 | 메모리 상한 초과분은 page 파일로 내구 보존, DB 복구 후 자동 적재. 지연 경보는 로그 설정의 경보 기준 |
 | 디스크 부족 | **유실 0** — 기록을 버리지 않고 거절 | 경고 임계: 알림. 위험 임계: 준비 상태 DOWN·신규 유입 제한. 이미 접수한 건은 §5.2에 따라 기록하고 503을 반환한다. 진행 중 거래의 send가 막히면 남은 deadline까지 대기 후 실패(송신 전이면 송신 포기) |
-| 저널 파일 손상 | 손상 범위만 영향, 범위 명시 | Artemis 로드 실패 시 노드 준비 상태 DOWN·경보. 해당 디렉터리를 격리(이름 변경)하고 새 저널로 기동, 격리본은 같은 버전 Artemis CLI `data exp`로 내보내 `jag journal import`로 적재. 회수 불가분은 `journal_gap(reason=CORRUPTED)` |
+| 저널 파일 손상 | 손상 범위만 영향, 범위 명시 | Artemis 로드 실패 시 노드 준비 상태 DOWN·경보. 해당 디렉터리를 격리(이름 변경)하고 새 저널로 기동, 격리본은 같은 버전의 Artemis 공식 도구로 내보내 별도 격리 저장소에 복원하고 `jag journal import --path <격리 저장소>`로 적재한다. 운영 WAR에는 도구를 포함하지 않는다. 회수 불가분은 `journal_gap(reason=CORRUPTED)` |
 | 서버 손실(디스크 보존) | **유실 0** | 저널 볼륨을 다른 호스트에 연결해 `jag journal recover --path <dir>`(적재 전용 모드로 내장 Artemis를 띄워 원 node_id로 비움) |
 | 서버와 디스크 동시 손실 | 이중화 저장소면 유실 0, 아니면 **마지막 적재 이후 미적재분 손실 가능**(RPO = 그 시점 backlog) | 설계 범위 밖. `journal_gap(reason=STORAGE_LOST)`과 client·TGT 원장 대조로 범위 확정. Artemis 복제(primary/backup JVM 쌍)는 노드마다 JVM·네트워크가 추가돼 제외하고 저장소 이중화로 보장 |
 | 대조(reconcile) | 결번 탐지 | 하루 한 번, 끝난 부팅 회차의 `record_seq`가 이어지는지 검사해 결번을 재전달 대기 · 보류 · 쓰지 못한 번호(`JOURNAL_WRITE_FAILED`) · 유실 구간으로 나눈다 |

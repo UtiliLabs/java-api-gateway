@@ -12,10 +12,13 @@ public interface SnapshotResource {
      */
     Prepared prepare(ConfigurationSnapshot current, ConfigurationSnapshot next) throws Exception;
 
-    /** 준비가 끝난 자원이다. 둘 중 하나만 한 번 부른다. */
+    /** 준비한 자원은 전환·게시 후 회수하거나, 게시하지 않고 폐기한다. */
     interface Prepared {
         /** 새 자원으로 바꾸고 이전 자원은 처리 중인 거래가 끝난 뒤 닫는다. 이미 준비했으므로 실패하지 않아야 한다. */
         void activate();
+
+        /** 새 구성을 게시한 직후에만 이전 세대의 신규 점유를 닫는다. 진행 중 거래는 계속 쓸 수 있다. */
+        default void published() {}
 
         /** 적용하지 않기로 한 자원을 닫는다. */
         void discard();

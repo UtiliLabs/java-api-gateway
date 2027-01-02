@@ -1,6 +1,7 @@
 package io.utililabs.jag.bootstrap.node;
 
 import java.util.EnumSet;
+import org.springframework.core.env.Environment;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -26,6 +27,11 @@ public enum FeatureModule {
     public static Set<String> disabledMenus(Set<FeatureModule> enabled) {
         return EnumSet.allOf(FeatureModule.class).stream().filter(module -> !enabled.contains(module))
                 .flatMap(module -> module.menus.stream()).collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** 설치 검사와 모든 실행 역할에서 같은 기본 모듈과 의존관계를 판정한다. */
+    public static Set<FeatureModule> configured(Environment env) {
+        return resolve(env.getProperty("jag.modules.enabled", "GATEWAY"), Set.of());
     }
 
     /** 잘못된 입력·필수 선행 누락을 조기에 차단한다. 이미 적용된 모듈은 선행을 포함해 보존한다. */

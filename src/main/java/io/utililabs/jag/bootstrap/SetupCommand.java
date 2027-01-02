@@ -20,16 +20,19 @@ public final class SetupCommand {
             jag setup <명령> [--json]
 
               check    [--tomcat 경로]            설치 전 점검. 아무것도 바꾸지 않습니다
-              init     [--profile quickstart]     테이블·기본 데이터·최초 관리자를 만듭니다
+              init     [--profile quickstart] [--tomcat 경로]  테이블·기본 데이터·최초 관리자를 만듭니다
                        [--mfa required|optional] 기본은 필수입니다. 인증 기기를 쓸 수 없는 망에서만 선택 설치합니다.
-                       [--setup-link email|handover] 기본은 이메일입니다. 메일이 없으면 재인증 후 직접 전달합니다.
+                       [--setup-link email|handover] 기본은 이메일입니다. 메일이 없으면 handover를 명시해 재인증 후 직접 전달합니다.
               status                              설치 상태와 남은 단계
               verify   [--host 이름] [--ca 파일]   배포한 서버가 실제로 응답하는지 확인
               upgrade  --backup-ref 백업 --drain-ref 중지근거
               takeover --instance ID --reason 사유 --operator 확인자    폐기한 서버의 인스턴스 ID를 새 서버가 이어 씁니다
               recover  --backup-ref 백업 --reason 사유 --operator 확인자  DB를 백업에서 복원한 뒤 한 번 실행합니다
 
-            init·upgrade·takeover·recover는 대상을 확인받고 실행합니다.
+            jag journal <recover|replay-held> --path 저널루트 --instance ID --reason 사유 --operator 확인자
+              recover는 중지한 노드의 기록만 적재합니다. replay-held는 보류한 기록을 원래 큐로 옮깁니다.
+
+            init·upgrade·takeover·recover와 저널 복구는 대상을 확인받고 실행합니다.
             무인 실행은 check가 알려 준 대상으로 --target 환경/DB/스키마 --approve <명령>을 함께 적습니다.
             비밀번호는 인자로 받지 않습니다. 보호된 설정 파일이나 환경 변수에 둡니다.
             """;

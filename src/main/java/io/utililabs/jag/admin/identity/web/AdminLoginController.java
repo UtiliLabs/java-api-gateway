@@ -129,17 +129,47 @@ public class AdminLoginController {
     record Opening(Brand brand, SessionView session) {}
 
     /** 한 단계를 마친 결과다. uri와 recoveryCodes는 한 번만 내려가며 다시 조회할 수 없다. */
-    record Step(Stage stage, String uri, List<String> recoveryCodes, SessionView session) {}
+    record Step(Stage stage, String uri, List<String> recoveryCodes, SessionView session) {
+        /** 인증 입력과 일회용 발급 값을 진단 문자열에서 제외한다. */
+        @Override
+        public String toString() {
+            return "Step[protected]";
+        }
+    }
 
     /** 로그인 입력이다. */
-    record Credentials(String login, char[] password) {}
+    record Credentials(String login, char[] password) {
+        /** 인증 입력과 일회용 발급 값을 진단 문자열에서 제외한다. */
+        @Override
+        public String toString() {
+            return "Credentials[protected]";
+        }
+    }
 
     /** 추가 인증 입력이다. recovery가 참이면 복구 코드로 확인한다. */
-    record Verification(String code, boolean recovery) {}
+    record Verification(String code, boolean recovery) {
+        /** 인증 입력과 일회용 발급 값을 진단 문자열에서 제외한다. */
+        @Override
+        public String toString() {
+            return "Verification[protected]";
+        }
+    }
 
     /** 비밀번호 변경 입력이다. */
-    record PasswordChange(char[] current, char[] next, char[] confirmation) {}
+    record PasswordChange(char[] current, char[] next, char[] confirmation) {
+        /** 인증 입력과 일회용 발급 값을 진단 문자열에서 제외한다. */
+        @Override
+        public String toString() {
+            return "PasswordChange[protected]";
+        }
+    }
 
     /** 설정 링크 입력이다. */
-    record Setup(String token, char[] next, char[] confirmation) {}
+    record Setup(String token, char[] next, char[] confirmation) {
+        /** 인증 입력과 일회용 발급 값을 진단 문자열에서 제외한다. */
+        @Override
+        public String toString() {
+            return "Setup[protected]";
+        }
+    }
 }

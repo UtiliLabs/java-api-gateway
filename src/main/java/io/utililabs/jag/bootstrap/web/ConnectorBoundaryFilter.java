@@ -1,6 +1,7 @@
 package io.utililabs.jag.bootstrap.web;
 
 import io.utililabs.jag.bootstrap.node.NodeRole;
+import io.utililabs.jag.configuration.NodeReadiness;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.Filter;
 import jakarta.servlet.FilterChain;
@@ -27,7 +28,10 @@ final class ConnectorBoundaryFilter implements Filter {
             "(?i)%2f|%5c|%25|%2e|%3b|%00|%0[ad]|//|\\\\|;|(?:^|/)\\.{1,2}(?:/|$)");
     private final List<Endpoint> endpoints = new ArrayList<>();
 
-    ConnectorBoundaryFilter(Environment env) {
+    private final NodeReadiness readiness;
+
+    ConnectorBoundaryFilter(Environment env, NodeReadiness readiness) {
+        this.readiness = readiness;
         var roles = NodeRole.read(env);
         if (NodeRole.ADMIN.port(env) == NodeRole.GATEWAY.port(env)) {
             throw new IllegalArgumentException("업무·관리 Connector의 포트를 분리하십시오.");
@@ -49,6 +53,16 @@ final class ConnectorBoundaryFilter implements Filter {
                 result.setHeader("Cache-Control", "no-store");
             }
             return;
+        }
+        // 상태 확인은 항상 컨트롤러가 답한다. 재진입한 거래는 유입 중지 뒤에도 마칠 수 있어야 한다.
+        if (http.getDispatcherType() == DispatcherType.REQUEST) {
+            String path = http.getRequestURI().substring(http.getContextPath().length());
+            if (!path.equals(HealthController.LIVE) && !path.equals(HealthController.READY)
+                    && !(http.getAttribute(ROLE) == NodeRole.ADMIN ? readiness.manageable() : readiness.ready())) {
+                result.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+                result.setHeader("Cache-Control", "no-store");
+                return;
+            }
         }
         chain.doFilter(http, result);
     }

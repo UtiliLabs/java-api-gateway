@@ -1,10 +1,12 @@
 package io.utililabs.jag.configuration.node;
 
+import java.time.Duration;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import io.utililabs.jag.configuration.LocalNode;
 import io.utililabs.jag.configuration.NodeReadiness;
 import io.utililabs.jag.configuration.NodeSettings;
+import io.utililabs.jag.configuration.RuntimeInstallation;
 import io.utililabs.jag.configuration.node.NodeMembership.State;
 import io.utililabs.jag.shared.TransactionIdGenerator;
 import org.slf4j.Logger;
@@ -26,6 +28,7 @@ public final class NodeKeeper implements SmartLifecycle {
     private static final long SKEW_WARNING = 1_000;
     private static final long SKEW_ALARM = 300_000;
     private static final String TRANSACTION_ID = "TRANSACTION_ID";
+    private final RuntimeInstallation installation;
     private final NodeMembership membership;
     private final NodeSettings settings;
     private final LocalNode node;
@@ -37,7 +40,9 @@ public final class NodeKeeper implements SmartLifecycle {
     private boolean skewed;
 
     /** 등록 전 준비된 잠금과 기록을 받는다. */
-    public NodeKeeper(NodeMembership membership, NodeSettings settings, LocalNode node, NodeReadiness readiness) {
+    public NodeKeeper(NodeMembership membership, NodeSettings settings, LocalNode node, NodeReadiness readiness,
+                      RuntimeInstallation installation) {
+        this.installation = installation;
         this.membership = membership;
         this.settings = settings;
         this.node = node;
@@ -63,18 +68,35 @@ public final class NodeKeeper implements SmartLifecycle {
             membership.close();
             throw refused;
         }
-        worker = Thread.ofVirtual().name("jag-node").start(this::run);
+        worker = Thread.ofVirtual().name("jag-node").start(() -> {
+            try {
+                run();
+            } finally {
+                // 늦게 끝난 등록·하트비트가 종료 보고를 덮지 않도록 작업 스레드가 직접 반납한다.
+                release();
+            }
+        });
     }
 
     private void join() {
-        var identity = membership.join();
-        long now = System.currentTimeMillis();
-        long start = membership.start(now);
-        if (start - now > SKEW_WARNING) {
-            LOG.warn("TXID_CLOCK_SKEW 거래 ID를 현재 시각보다 {}ms 뒤의 시각부터 발급합니다.", start - now);
+        var identity = membership.join(installation.requireInstalled());
+        try {
+            long now = System.currentTimeMillis();
+            long start = membership.start(now);
+            node.join(identity, new TransactionIdGenerator(identity.name(), identity.generation(), settings.zone(), start,
+                    System::currentTimeMillis, membership::reserve));
+            if (start - now > SKEW_WARNING) {
+                LOG.warn("TXID_CLOCK_SKEW 거래 ID를 현재 시각보다 {}ms 뒤의 시각부터 발급합니다.", start - now);
+            }
+        } catch (RuntimeException failed) {
+            // 등록 직후 예약 파일 쓰기에 실패하면 실행하지 못한 기동의 임대를 즉시 반납한다.
+            try {
+                membership.leave(identity);
+            } catch (RuntimeException unavailable) {
+                failed.addSuppressed(unavailable);
+            }
+            throw failed;
         }
-        node.join(identity, new TransactionIdGenerator(identity.name(), identity.generation(), settings.zone(), start,
-                System::currentTimeMillis, membership::reserve));
         readiness.clear(NodeReadiness.MEMBERSHIP);
         LOG.info("인스턴스를 등록했습니다. INST={} 기동 세대={}", identity.name(), identity.generation());
     }
@@ -82,8 +104,14 @@ public final class NodeKeeper implements SmartLifecycle {
     private void run() {
         try {
             while (!stopping.await(BEAT_SECONDS, TimeUnit.SECONDS)) {
-                refill();
-                beat();
+                try {
+                    refill();
+                    beat();
+                } catch (RuntimeException failed) {
+                    // 디스크 기록 또는 재등록 오류 하나로 임대 갱신 스레드가 사라지지 않게 한다.
+                    readiness.block(NodeReadiness.MEMBERSHIP, "인스턴스 등록과 거래 ID 예약을 확인하십시오.");
+                    LOG.error("인스턴스 상태 갱신에 실패했습니다. 다음 주기에 다시 확인합니다.", failed);
+                }
             }
         } catch (InterruptedException stopped) {
             Thread.currentThread().interrupt();
@@ -130,6 +158,7 @@ public final class NodeKeeper implements SmartLifecycle {
                 readiness.block(NodeReadiness.MEMBERSHIP, "다른 기동이 같은 인스턴스 ID를 쓰고 있습니다.");
                 LOG.error("NODE_ID_IN_USE 이 인스턴스의 등록이 다른 기동으로 바뀌어 새 거래를 받지 않습니다.");
             }
+            readiness.authorityAvailable(true);
             if (!reachable) {
                 reachable = true;
                 LOG.info("DB 하트비트를 다시 보냅니다.");
@@ -138,6 +167,7 @@ public final class NodeKeeper implements SmartLifecycle {
             readiness.block(NodeReadiness.MEMBERSHIP, refused.getMessage());
             LOG.error("{}", refused.getMessage());
         } catch (DataAccessException | TransactionException unreachable) {
+            readiness.authorityAvailable(false);
             // DB가 멈춰도 마지막 설정으로 거래를 계속 처리한다. 같은 경고를 5초마다 남기지 않는다.
             if (reachable) {
                 reachable = false;
@@ -148,29 +178,34 @@ public final class NodeKeeper implements SmartLifecycle {
 
     /** 새 거래를 받지 않는 상태로 바꾼다. 처리 중인 거래는 계속한다. */
     public void drain(boolean enabled) {
+        if (enabled) readiness.block(NodeReadiness.DRAINING, "신규 업무 요청을 받지 않습니다.");
+        else readiness.clear(NodeReadiness.DRAINING);
         draining = enabled;
     }
 
     @Override
     public void stop() {
+        readiness.block(NodeReadiness.MEMBERSHIP, "인스턴스가 종료 중입니다.");
         stopping.countDown();
         var running = worker;
         worker = null;
         if (running != null) {
             try {
-                running.join(TimeUnit.SECONDS.toMillis(BEAT_SECONDS));
+                if (!running.join(Duration.ofSeconds(BEAT_SECONDS))) running.interrupt();
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
             }
         }
-        if (node.joined()) {
-            try {
-                membership.leave(node.identity());
-            } catch (DataAccessException unreachable) {
-                LOG.warn("종료를 DB에 알리지 못했습니다. 하트비트가 만료되면 종료로 표시됩니다.");
-            }
+    }
+
+    private void release() {
+        try {
+            if (node.joined()) membership.leave(node.identity());
+        } catch (DataAccessException | TransactionException unreachable) {
+            LOG.warn("종료를 DB에 알리지 못했습니다. 하트비트가 만료되면 종료로 표시됩니다.");
+        } finally {
+            membership.close();
         }
-        membership.close();
     }
 
     @Override

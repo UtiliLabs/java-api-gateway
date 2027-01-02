@@ -19,26 +19,24 @@ import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.jar.JarFile;
 import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-import javax.xml.parsers.ParserConfigurationException;
 import io.utililabs.jag.bootstrap.node.NodeRole;
+import io.utililabs.jag.bootstrap.node.TomcatConnectors;
+
+import static io.utililabs.jag.bootstrap.node.TomcatConnectors.elements;
+import static io.utililabs.jag.bootstrap.node.TomcatConnectors.text;
 import io.utililabs.jag.configuration.InstallationFinding;
 import org.springframework.core.env.Environment;
 import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
-import org.xml.sax.SAXException;
 
 /**
  * 외부 Tomcat의 버전과 server.xml이 이 인스턴스의 역할과 맞는지 읽기만 한다. 파일을 고치지 않고 어느 값을 바꿀지 알린다.
  * 인증서는 유효 기간과 접속 이름이 있는지 확인하고, 비밀번호와 개인키는 결과에 넣지 않는다.
  */
 final class TomcatInspection {
-    private static final String VIRTUAL = "org.apache.catalina.core.StandardVirtualThreadExecutor";
     private static final Duration RENEWAL = Duration.ofDays(30);
     private final Environment env;
     private final Path home;
@@ -52,11 +50,11 @@ final class TomcatInspection {
 
     /** 위치를 모르면 경고 하나만 남긴다. 명령 인자가 환경 변수보다 먼저다. */
     static List<InstallationFinding> inspect(Environment env, String option) {
-        String base = option != null ? option : env.getProperty("CATALINA_BASE", env.getProperty("CATALINA_HOME", ""));
+        String base = option != null ? option : env.getProperty("catalina.base", env.getProperty("CATALINA_BASE", env.getProperty("CATALINA_HOME", "")));
         if (base.isBlank()) {
             return List.of(warned("TOMCAT", "Tomcat 설정은 확인하지 못했습니다. --tomcat에 CATALINA_BASE 경로를 적으면 포트와 인증서까지 확인합니다."));
         }
-        var inspection = new TomcatInspection(env, Path.of(option != null ? option : env.getProperty("CATALINA_HOME", base)), Path.of(base));
+        var inspection = new TomcatInspection(env, Path.of(env.getProperty("catalina.home", env.getProperty("CATALINA_HOME", base))), Path.of(base));
         var findings = new ArrayList<InstallationFinding>();
         findings.add(inspection.version());
         inspection.connectors(findings);
@@ -77,9 +75,10 @@ final class TomcatInspection {
     private void connectors(List<InstallationFinding> findings) {
         Element server;
         try {
-            server = parse(base.resolve("conf").resolve("server.xml"));
-        } catch (IOException | SAXException | ParserConfigurationException | RuntimeException broken) {
-            findings.add(failed("CONNECTOR", "conf/server.xml을 읽을 수 없습니다: " + base));
+            server = TomcatConnectors.read(base);
+            TomcatConnectors.validate(server, env);
+        } catch (IllegalArgumentException broken) {
+            findings.add(failed("CONNECTOR", broken.getMessage()));
             return;
         }
         var open = new ArrayList<>(elements(server, "Connector"));
@@ -92,8 +91,10 @@ final class TomcatInspection {
                 continue;
             }
             open.remove(connector.get());
-            findings.add(connector(server, connector.get(), role, label));
-            findings.add(certificate(connector.get(), label));
+            findings.add(passed("CONNECTOR", label + " 포트 " + port + " HTTPS"));
+            var certificates = elements(connector.get(), "Certificate");
+            if (certificates.isEmpty()) findings.add(failed("CERTIFICATE", label + " Connector에 Certificate 항목이 없습니다."));
+            certificates.forEach(item -> findings.add(certificate(item, label)));
             findings.add(available(role.address(env), port, label));
         }
         if (!open.isEmpty()) {
@@ -102,30 +103,18 @@ final class TomcatInspection {
         }
     }
 
-    private InstallationFinding connector(Element server, Element connector, NodeRole role, String label) {
-        InetAddress address = role.address(env);
-        String problem = null;
-        if (!"true".equalsIgnoreCase(text(connector, "SSLEnabled")) || !"true".equalsIgnoreCase(text(connector, "secure"))) {
-            problem = "SSLEnabled=\"true\"와 secure=\"true\"가 필요합니다.";
-        } else if (!text(connector, "address").equals(address.getHostAddress())) {
-            problem = "address를 설정의 주소 " + address.getHostAddress() + "와 같게 하십시오.";
-        } else if (role == NodeRole.GATEWAY && elements(server, "Executor").stream().noneMatch(executor ->
-                text(executor, "name").equals(text(connector, "executor")) && text(executor, "className").equals(VIRTUAL))) {
-            problem = "executor가 StandardVirtualThreadExecutor여야 합니다.";
-        }
-        return of("CONNECTOR", problem == null, label + " 포트 " + text(connector, "port") + " HTTPS", label + " Connector: " + problem);
-    }
-
     /** 이 계정이 읽을 수 없는 인증서는 실패로 단정하지 않는다. Tomcat 계정만 읽게 둔 정상 구성일 수 있다. */
-    private InstallationFinding certificate(Element connector, String label) {
-        var declared = elements(connector, "Certificate");
-        if (declared.isEmpty()) {
-            return failed("CERTIFICATE", label + " Connector에 Certificate 항목이 없습니다.");
-        }
+    private InstallationFinding certificate(Element item, String label) {
         try {
-            var certificate = read(declared.getFirst());
+            var certificate = read(item);
+            if (certificate == null) return failed("CERTIFICATE", label + " 인증서 별칭을 확인하십시오.");
+            if (certificate.getNotBefore().toInstant().isAfter(Instant.now())) {
+                return failed("CERTIFICATE", label + " 인증서 유효 기간이 시작되지 않았습니다.");
+            }
             Instant until = certificate.getNotAfter().toInstant();
-            if (certificate.getSubjectAlternativeNames() == null) {
+            var names = certificate.getSubjectAlternativeNames();
+            if (names == null || names.stream().noneMatch(name -> name.size() >= 2
+                    && (Integer.valueOf(2).equals(name.getFirst()) || Integer.valueOf(7).equals(name.getFirst())))) {
                 return failed("CERTIFICATE", label + " 인증서에 접속 이름(SAN)이 없습니다.");
             }
             if (until.isBefore(Instant.now())) {
@@ -133,8 +122,10 @@ final class TomcatInspection {
             }
             return until.isBefore(Instant.now().plus(RENEWAL)) ? warned("CERTIFICATE", label + " 인증서가 30일 안에 만료됩니다.")
                     : passed("CERTIFICATE", label + " 인증서");
-        } catch (IOException | GeneralSecurityException | RuntimeException unreadable) {
+        } catch (java.nio.file.AccessDeniedException | SecurityException unreadable) {
             return warned("CERTIFICATE", label + " 인증서를 읽지 못했습니다. Tomcat 계정으로 실행하면 유효 기간까지 확인합니다.");
+        } catch (IOException | GeneralSecurityException | RuntimeException invalid) {
+            return failed("CERTIFICATE", label + " 인증서 파일·형식·별칭·비밀번호 설정을 확인하십시오.");
         }
     }
 
@@ -148,13 +139,27 @@ final class TomcatInspection {
         String secret = text(certificate, "certificateKeystorePasswordFile");
         char[] password = (secret.isEmpty() ? text(certificate, "certificateKeystorePassword")
                 : Files.readString(path(secret), StandardCharsets.UTF_8).strip()).toCharArray();
-        String type = text(certificate, "certificateKeystoreType");
-        var store = KeyStore.getInstance(type.isEmpty() ? "PKCS12" : type);
-        try (var stream = Files.newInputStream(path(text(certificate, "certificateKeystoreFile")))) {
-            store.load(stream, password);
+        try {
+            String type = text(certificate, "certificateKeystoreType");
+            var store = KeyStore.getInstance(type.isEmpty() ? "PKCS12" : type);
+            try (var stream = Files.newInputStream(path(text(certificate, "certificateKeystoreFile")))) {
+                store.load(stream, password);
+            }
+            String alias = text(certificate, "certificateKeyAlias");
+            if (alias.isEmpty()) {
+                var aliases = store.aliases();
+                while (aliases.hasMoreElements()) {
+                    String candidate = aliases.nextElement();
+                    if (store.isKeyEntry(candidate)) {
+                        alias = candidate;
+                        break;
+                    }
+                }
+            }
+            return !alias.isEmpty() && store.isKeyEntry(alias) ? (X509Certificate) store.getCertificate(alias) : null;
+        } finally {
+            Arrays.fill(password, (char) 0);
         }
-        String alias = text(certificate, "certificateKeyAlias");
-        return (X509Certificate) store.getCertificate(alias.isEmpty() ? store.aliases().nextElement() : alias);
     }
 
     /** 잠깐 열었다 닫아 다른 프로그램과 겹치는지 본다. 이미 실행 중인 JAG도 같은 결과라 경고로 둔다. */
@@ -172,24 +177,4 @@ final class TomcatInspection {
         return path.isAbsolute() ? path : base.resolve(path);
     }
 
-    private static String text(Element element, String attribute) {
-        return element.getAttribute(attribute).strip();
-    }
-
-    private static List<Element> elements(Element root, String name) {
-        NodeList found = root.getElementsByTagName(name);
-        return IntStream.range(0, found.getLength()).mapToObj(index -> (Element) found.item(index)).toList();
-    }
-
-    /** 외부 엔티티와 DOCTYPE을 읽지 않는다. 설정 파일이 바뀌어도 점검 명령이 다른 파일을 열지 않게 한다. */
-    private static Element parse(Path file) throws IOException, SAXException, ParserConfigurationException {
-        var factory = DocumentBuilderFactory.newInstance();
-        factory.setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true);
-        factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
-        factory.setXIncludeAware(false);
-        factory.setExpandEntityReferences(false);
-        try (var stream = Files.newInputStream(file)) {
-            return factory.newDocumentBuilder().parse(stream).getDocumentElement();
-        }
-    }
 }

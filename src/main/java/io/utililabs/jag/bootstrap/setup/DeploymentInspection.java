@@ -54,6 +54,9 @@ final class DeploymentInspection {
             report.add(failed("DEPLOYMENT", "이 서버의 인스턴스 " + name + "가 실행 중이 아닙니다. WAR를 배포하고 Tomcat을 기동하십시오."));
             return;
         }
+        if (!here.get().ready() || !here.get().current()) {
+            report.add(failed("DEPLOYMENT", "현재 인스턴스의 준비 상태와 운영 설정 적용 세대가 일치하지 않습니다."));
+        }
         for (NodeRole role : NodeRole.read(env).stream().sorted().toList()) {
             connector(role, here.get().contextPath());
         }

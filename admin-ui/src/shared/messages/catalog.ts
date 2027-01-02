@@ -21,7 +21,6 @@ export const defaults = {
   'UI.SESSION_CHANGED': '이 브라우저에서 다른 계정으로 로그인했습니다. 다시 로그인하세요.',
   'UI.SERVER_UNREACHABLE': '서버에 연결하지 못했습니다. 잠시 후 다시 시도하세요.',
   'UI.RESULT_UNKNOWN': '처리 결과를 확인하지 못했습니다. 다시 조회해 결과를 확인하세요.',
-  'UI.NOT_SAVED': '처리되지 않았습니다. 다시 시도하세요.',
   'UI.CATALOG_LOAD_FAILED': '설정 정보를 조회하지 못했습니다. 다시 시도하세요.',
   'UI.CATALOG_VALIDATION': '입력값을 확인하세요.',
   'UI.CATALOG_UNCHANGED': '변경된 내용이 없습니다. 현재 설정이 유지됩니다.',

@@ -8,6 +8,7 @@ import io.utililabs.jag.admin.rbac.AdminAccessQuery;
 import io.utililabs.jag.admin.session.AdminSessionService;
 import io.utililabs.jag.admin.session.AdminSessionService.Hold;
 import io.utililabs.jag.shared.ManagementActor;
+import io.utililabs.jag.shared.ObjectActions;
 import io.utililabs.jag.shared.ManagementGuard;
 import io.utililabs.jag.shared.SafeFailure;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -65,6 +66,47 @@ final class AdminRequestGuard implements ManagementGuard {
         return guardedRead(request, permission, reading, query);
     }
 
+    /** 조회를 마친 직후 유효기간 만료 등으로 범위가 달라지면 이전 결과를 보내지 않는다. */
+    @Override
+    public <T> T readObjects(String permission, Function<ObjectActions, T> query) {
+        return scopedRead(permission, actor -> ObjectActions.of(actor, menu(permission)), query);
+    }
+
+    /** 수정 양식에 권한 밖의 행이 섞이면 호출자는 해당 행을 읽기 전용으로 내려야 한다. */
+    @Override
+    public <T> T download(String menu, boolean editable, boolean sensitive, Function<ObjectActions, T> query) {
+        var request = AdminRequest.current();
+        return limit.run(request.authentication().subject().user(), () -> scopedRead(menu + ":export", actor -> {
+            actor.require(menu + ":export");
+            if (sensitive) actor.require(menu + ":sensitive");
+            var actions = ObjectActions.of(actor, menu);
+            if (editable && !actions.edit().present()) throw SafeFailure.forbidden();
+            return actions;
+        }, query));
+    }
+
+    /** 응답 생성 전후 같은 정책으로 판정한다. 두 번째 조회는 새 트랜잭션에서 실행한다. */
+    private <T> T scopedRead(String permission, Function<ManagementActor, ObjectActions> evaluate,
+                             Function<ObjectActions, T> query) {
+        var request = AdminRequest.current();
+        record ScopedResult<V>(ObjectActions scope, V value) {}
+        var result = reading.execute(status -> {
+            var scope = evaluate.apply(objectActor(request, Hold.NONE, permission, request.trace()));
+            return new ScopedResult<>(scope, query.apply(scope));
+        });
+        reading.executeWithoutResult(status -> {
+            var current = evaluate.apply(objectActor(request, Hold.NONE, permission, request.trace()));
+            if (!result.scope().equals(current)) throw SafeFailure.forbidden();
+        });
+        return result.value();
+    }
+
+    /** 개별 허용을 일반 변경이나 위임에 사용하지 않도록 전용 경계로 구분한다. */
+    @Override
+    public <T> T changeObject(String permission, Function<ManagementActor, T> command) {
+        return execute(AdminRequest.current(), permission, command, true);
+    }
+
     @Override
     public <T> T signedIn(Function<ManagementActor, T> query) {
         return read(null, query);
@@ -90,7 +132,7 @@ final class AdminRequestGuard implements ManagementGuard {
 
     @Override
     public <T> T change(String permission, Function<ManagementActor, T> command) {
-        return execute(AdminRequest.current(), permission, command);
+        return execute(AdminRequest.current(), permission, command, false);
     }
 
     @Override
@@ -98,24 +140,31 @@ final class AdminRequestGuard implements ManagementGuard {
         var request = AdminRequest.current();
         try {
             // 권한이 없는 요청은 비밀번호 비교와 실패 횟수 기록까지 가지 않게 먼저 거절한다.
-            reading.executeWithoutResult(status -> actor(request, Hold.NONE, permission, request.trace()));
+            try {
+                reading.executeWithoutResult(status -> actor(request, Hold.NONE, permission, request.trace()));
+            } catch (SafeFailure refusal) {
+                // 실제 변경 트랜잭션에 도달하지 않은 권한 거절도 감사 대상이다.
+                if (refusal.kind() == SafeFailure.Kind.FORBIDDEN) ledger.rejected(request, permission, refusal);
+                throw refusal;
+            }
             var subject = request.authentication().subject();
             reauthentication.confirm(subject.user(), subject.login(), password, request.trace());
         } finally {
             // 사전 인가에서 실패하면 재인증기에 도달하지 않는다.
             if (password != null) java.util.Arrays.fill(password, '\0');
         }
-        return execute(request, permission, command);
+        return execute(request, permission, command, false);
     }
 
-    private <T> T execute(AdminRequest request, String permission, Function<ManagementActor, T> command) {
+    private <T> T execute(AdminRequest request, String permission, Function<ManagementActor, T> command, boolean scoped) {
         try {
             return writing.execute(status -> {
                 serialize(permission);
                 String key = request.idempotencyKey();
                 // 본인 계정 변경은 자기 행을 바꾸므로 처음부터 쓰기 잠금을 잡아 잠금 승격 교착을 막는다.
-                var actor = actor(request, permission == null ? Hold.UPDATE : Hold.SHARE, permission,
-                        key == null ? request.trace() : key);
+                String correlation = key == null ? request.trace() : key;
+                var actor = scoped ? objectActor(request, Hold.SHARE, permission, correlation)
+                        : actor(request, permission == null ? Hold.UPDATE : Hold.SHARE, permission, correlation);
                 if (key != null) {
                     ledger.claim(actor.userId(), key);
                 }
@@ -123,7 +172,7 @@ final class AdminRequestGuard implements ManagementGuard {
             });
         } catch (SafeFailure refusal) {
             switch (refusal.kind()) {
-                case FORBIDDEN, CONFLICT, REJECTED -> ledger.rejected(request, permission, refusal);
+                case FORBIDDEN, INVALID, CONFLICT, REJECTED, MISSING -> ledger.rejected(request, permission, refusal);
                 default -> { }
             }
             throw refusal;
@@ -136,6 +185,16 @@ final class AdminRequestGuard implements ManagementGuard {
             db.sql("SELECT pg_advisory_xact_lock(hashtextextended('jag.admin.authority', 0))")
                     .query((r, n) -> true).single();
         }
+    }
+
+    private ManagementActor objectActor(AdminRequest request, Hold hold, String permission, String correlation) {
+        var authenticated = actor(request, hold, null, correlation);
+        var actor = new ManagementActor(authenticated.userId(), authenticated.login(), authenticated.sessionId(),
+                environment, authenticated.permissions(), correlation, access.objectScopes(authenticated.userId()));
+        if (!actor.scope(permission).present() || !actor.scope(menu(permission) + ":" + VIEW).present()) {
+            throw SafeFailure.forbidden();
+        }
+        return actor;
     }
 
     private ManagementActor actor(AdminRequest request, Hold hold, String permission, String correlation) {

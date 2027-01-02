@@ -218,7 +218,7 @@ export class ApprovalRequestDetail extends React.Component<Props, State> {
             title={`${pending} 확인`}
             message={
               `${v.id} · ${v.api.name}(${v.api.id}) ${v.type} 신청을 ${pending}합니다.` +
-              (pending === '승인' ? ' 승인한 뒤 설정 적용을 거쳐 운영에 반영됩니다.' : '')
+              (pending === '승인' && v.type === '재처리' ? ' 원거래와 별도 ID로 처리되며 승인과 송신 결과는 구분됩니다.' : pending === '승인' ? ' 승인한 뒤 설정 적용을 거쳐 운영에 반영됩니다.' : '')
             }
             details={this.commentField(pending)}
             confirmLabel={pending}

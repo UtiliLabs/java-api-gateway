@@ -1,3 +1,4 @@
+import {reviewEvents} from './review-events';
 import {adapterSample} from './adapter-catalog';
 import {
   ApprovalChange,
@@ -32,6 +33,7 @@ const reasons: Record<ApprovalType, readonly string[]> = {
     '야간 배치 정산 작업에서 조회 권한 필요',
     '고객센터 상담 화면에서 이력 조회 필요'
   ],
+  재처리: ['거래 재처리 신청'],
   폐기: ['대체 거래 전환 완료로 미사용 거래 폐기']
 };
 const changeSets = [
@@ -96,10 +98,14 @@ export function createApprovalStore(
     const path = route?.[2] || '/';
     const domain = apiId.split('-')[1] || '';
     const kind = type as ApprovalType;
+    const retry = kind === '재처리';
+    const proof = data.reprocessEvidence?.find(item => item[0] === id);
+    if (retry && (!proof || !can('transaction-logs:view'))) throw new ApprovalError('FORBIDDEN');
     const clients = kind === '사용 권한' ? [(domainClients[domain] || ['CLI-EXT-001'])[n % (domainClients[domain]?.length || 1)]] : [];
     const scopeList = kind === '사용 권한' ? [`${domain.toLowerCase()}.${scopes[method] || 'read'}`] : [];
     const changes: ApprovalChange[] =
-      kind === '등록'
+      retry ? [{field: '거래 ID', before: row[4], after: '승인 후 신규 발급'},
+        {field: '처리 확인 근거', before: '', after: proof![2]}, {field: '중복 방지 근거', before: '', after: proof![3]}] : kind === '등록'
         ? [
             {field: 'SRC Endpoint', before: '없음 (신규)', after: methodUri},
             {field: 'SRC 통신 설정', before: '없음 (신규)', after: srcRef},
@@ -138,8 +144,13 @@ export function createApprovalStore(
       {at: iso(at), actor: `${requester} (${people[requester] || '미등록 사용자'})`, action: `${kind} 신청`},
       {at: iso(at, 2), actor: '시스템', action: pathError ? '사전 검증 실패 1건' : '사전 검증 완료'}
     ];
+    if (retry) {
+      checks.splice(0, checks.length, {name: '재처리 근거', level: '주의', detail: '신청자가 제공한 근거입니다. 대상 시스템의 처리 여부와 중복 방지 조건을 확인하세요.'});
+      history.splice(0, history.length, {at: iso(at), actor: requester, action: '재처리 신청'});
+    }
     const done = decided.get(id);
     if (done) history.push(done);
+    else if (retry && state === '승인 완료') history.push({at: iso(at), actor: requester, action: '즉시 승인'});
     else if (state === '승인 완료')
       history.push({at: iso(at, 1800), actor: '정하은 (ops05)', action: '승인', comment: '운영 반영 일정(야간 배포) 확인 후 승인'});
     else if (state === '반려')
@@ -154,9 +165,9 @@ export function createApprovalStore(
       type: kind,
       state: state as ApprovalRequestView['state'],
       requester,
-      requesterId: people[requester] || '미등록 사용자',
+      requesterId: retry ? requester : people[requester] || '미등록 사용자',
       requestedAt: iso(at),
-      reason: reasons[kind][n % reasons[kind].length],
+      reason: retry ? proof![1] : reasons[kind][n % reasons[kind].length],
       environment: '개발',
       api: {id: apiId, name: apiName, method, uri: uriParts.join(' ')},
       // 승인 화면도 거래가 고른 통신 설정을 'Adapter ID · 설정명'으로 보인다(04 U79).
@@ -194,7 +205,8 @@ export function createApprovalStore(
     async decide(id, decision: ApprovalDecision, comment) {
       const view = build(id);
       if (view.state !== '승인 대기') throw new ApprovalError('STATE_CHANGED');
-      if (!can('api-requests:approve')) throw new ApprovalError('FORBIDDEN');
+      if (view.type === '재처리' && decision === '승인' && view.requesterId === currentUser() && !reviewEvents.choices?.().immediateApproval) throw new ApprovalError('FORBIDDEN');
+      if (!can(view.type === '재처리' ? 'transaction-logs:approve' : 'api-requests:approve')) throw new ApprovalError('FORBIDDEN');
       if (decision === '반려' && comment.trim().length < 5) throw new ApprovalError('INVALID');
       if (decision === '승인' && view.checks.some(c => c.level === '실패')) throw new ApprovalError('INVALID');
       const data = rows();

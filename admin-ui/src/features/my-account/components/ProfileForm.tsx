@@ -17,8 +17,8 @@ interface Props extends AccountFormHooks {
  * 저장할 때 현재 비밀번호로 본인임을 확인한다. 바꾼 연락처만 보내고, 비우면 삭제로 보낸다.
  */
 export function ProfileForm({profile, onSave, ...hooks}: Props) {
-  // 가린 이름을 받았다면 그 문자열이 그대로 저장되지 않게 비워 둔다. 연락처는 바꾸지 않으면 보내지 않으므로 그대로 둔다.
-  const name = profile.displayName.includes('*') ? '' : profile.displayName;
+  // 서버가 확인한 본인 이름을 그대로 쓴다. 최초 관리자의 미등록 이름은 로그인 ID로 대체하지 않는다.
+  const name = profile.displayName;
   const form = useAccountForm(['name', 'email', 'phone', 'current'] as const, hooks, {name, email: profile.email, phone: profile.phone});
   const [confirm, setConfirm] = React.useState(false);
   const contact = (key: 'email' | 'phone') => {

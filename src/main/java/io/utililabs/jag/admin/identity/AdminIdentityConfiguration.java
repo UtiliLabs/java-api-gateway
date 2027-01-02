@@ -1,5 +1,6 @@
 package io.utililabs.jag.admin.identity;
 
+import io.utililabs.jag.admin.AdminKeyInspection;
 import io.utililabs.jag.admin.AdminModuleSettings;
 import io.utililabs.jag.admin.identity.account.AdminAccountConfiguration;
 import io.utililabs.jag.admin.identity.infrastructure.JdbcAdminAccountRepository;
@@ -32,6 +33,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Import({AdminAccountConfiguration.class, AdminLoginController.class, MyAccountController.class,
         AdminAccountController.class})
 public class AdminIdentityConfiguration {
+    @Bean
+    AdminKeyInspection adminKeyInspection(JdbcClient db, MfaProtection mfa, PersonalDataProtection personal) {
+        return new AdminKeyInspection(db, mfa, personal);
+    }
+
     @Bean
     JdbcAdminAccountRepository adminAccountRepository(JdbcClient db) {
         return new JdbcAdminAccountRepository(db);

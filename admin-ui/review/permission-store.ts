@@ -11,6 +11,8 @@ import {userMenus} from '../src/app/router/catalog';
 import type {RoleGrantPort, RoleGrants} from '../src/features/admin-accounts/model/role-grants';
 import {grantProblems} from '../src/features/admin-accounts/model/role-grants';
 
+import {recommendedChoices, type OperatingChoices, type RoleScope} from '../src/shared/api/contracts/role-grants';
+
 type Rows = () => Record<string, string[][]>;
 /** 운영자가 조회만 하는 관리 메뉴: 서버 자체(인스턴스)와 권한 체계. 시스템 관리자만 바꾼다. */
 const adminOnlyMenus = new Set(['instances', 'role-groups']);
@@ -26,27 +28,32 @@ export function seedGrants(group: string): string[] {
     case 'ADMIN':
       return allPermissionKeys();
     case 'OPS':
-      return pick((m, a) => !adminOnlyMenus.has(m.id) || a === 'view' || a === 'export');
+      return pick((m, a) => (!adminOnlyMenus.has(m.id) && a !== 'grant' && a !== 'scope' && a !== 'unblock') || a === 'view' || a === 'export');
     case 'DEV':
       // 업무 메뉴만 준다. 승인(approve)은 주지 않아 거래 등록·값 설정 저장은 항상 승인 신청이 된다.
       return pick((m, a) => {
         if (!userMenus.has(m.id)) return false;
-        if (devEditMenus.has(m.id)) return ['view', 'edit', 'status', 'request', 'export', 'import'].includes(a);
+        if (devEditMenus.has(m.id)) return ['view', 'edit', 'status', 'request', 'delete-draft', 'export', 'import'].includes(a);
         return a === 'view' || a === 'export';
       });
     default:
-      // 새 그룹은 대시보드 조회만으로 시작한다(기본 거부).
-      return ['dashboard:view'];
+      // 새 그룹은 미부여 상태로 시작한다.
+      return [];
   }
 }
 /** 그룹별 시작 거부(DENY) 예: 개발자 그룹은 거래 원문 보기를 명시 거부해, 다른 그룹을 함께 받아도 원문은 볼 수 없다. */
 export const seedDenies = (group: string): string[] => (group === 'DEV' ? ['transaction-logs:sensitive'] : []);
 
 export interface PermissionStore extends RoleGrantPort {
+  /** 그룹 복사등록 시 권한만 위임하고 사용자 배정은 복사하지 않는다. */
+  copy(source: string, group: string): void;
   /** 로그인 세션용 실효 권한: 사용 중인 그룹 허용의 합 − 거부(사용 중지 그룹은 제외). */
+  /** 현재 검토 계정의 그룹과 대상 예외를 함께 판정한다. */
+  permits(menu: string, action: string, code?: string): boolean;
   keysOf(groups: readonly string[]): readonly string[];
   /** 그룹 하나의 허용·거부(권한 미리보기). */
   grants(group: string): {keys: readonly string[]; denies: readonly string[]};
+  currentChoices(): OperatingChoices;
   reset(): void;
 }
 
@@ -54,6 +61,7 @@ export function createPermissionStore(rows: Rows, user: () => string): Permissio
   /** 요청자의 실효 권한(저장 직전 재판정용). */
   const myKeys = () => store.keysOf((rows()['admin-accounts'] || []).filter(a => a[0] === user()).map(a => a[2]));
   let saved: Record<string, {keys: string[]; denies: string[]; updatedBy: string; updatedAt: string}> = {};
+  const scopes = new Map<string, RoleScope>();
   const groups = () => rows()['role-groups'] || [];
   const entry = (g: string) => saved[g] ?? {keys: seedGrants(g), denies: seedDenies(g), updatedBy: '설치 시드', updatedAt: '2026-10-01 09:00:00'};
   const view = (r: string[]): RoleGrants => {
@@ -69,17 +77,66 @@ export function createPermissionStore(rows: Rows, user: () => string): Permissio
       updatedAt: e.updatedAt
     };
   };
+  let choices: OperatingChoices = {...recommendedChoices, revision: 1};
   const store: PermissionStore = {
+    async choices() {
+      if (!myKeys().includes('role-groups:view')) throw new Error('운영 선택 조회 권한이 없습니다.');
+      return {...choices};
+    },
+    async saveChoices(next, reason) {
+      const own = new Set(myKeys());
+      if (!own.has('role-groups:grant') || (next.realTest && !choices.realTest && !own.has('apis:test-real'))
+          || (next.immediateApproval && !choices.immediateApproval && !own.has('transaction-logs:approve'))
+          || (next.sharedRestart && !choices.sharedRestart && !own.has('adapters:operate'))
+          || (next.blockNode !== choices.blockNode && !own.has('instances:operate'))) throw new Error('운영 선택 변경 권한이 없습니다.');
+      if (next.revision !== choices.revision) throw new Error('다른 관리자가 먼저 변경했습니다. 다시 조회하세요.');
+      if (reason.trim().length < 2 || reason.length > 500) throw new Error('사유를 2~500자로 입력하세요.');
+      choices = {...next, revision: next.revision + 1};
+      return {...choices};
+    },
+    currentChoices: () => choices,
+    copy(source, group) {
+      const own = new Set(myKeys());
+      if (source === 'ADMIN' || !own.has('role-groups:grant') || !groups().some(r => r[0] === source))
+        throw new Error('이 그룹의 권한은 복사할 수 없습니다.');
+      const exceptions = [...scopes.entries()].filter(([id]) => id.startsWith(source + ':'));
+      if (exceptions.length && !own.has('role-groups:scope')) throw new Error('대상 범위 변경 권한이 필요합니다.');
+      const grants = entry(source);
+      const keys = grants.keys.filter(key => own.has(key) && own.has(key.split(':')[0] + ':view'));
+      saved[group] = {keys, denies: [...grants.denies], updatedBy: user(), updatedAt: new Date().toISOString()};
+      for (const [, item] of exceptions)
+        scopes.set(group + ':' + item.id, {...item, keys: item.keys.filter(k => own.has(k))});
+    },
     async list() {
       if (!user()) throw new Error('세션이 종료되었습니다. 다시 로그인하세요.');
       return groups().map(view);
+    },
+    async scopes(group, query) {
+      const own = new Set(myKeys());
+      if (!own.has('role-groups:view')) throw new Error('권한이 없습니다.');
+      return ['common-codes', 'common-messages'].filter(menu => own.has(menu + ':view')).flatMap(menu => {
+        const codes = new Set((rows()[menu] || []).map(r => menu === 'common-codes' ? r[1] : r[0]));
+        return [...codes].filter(code => code.toLowerCase().includes(query.toLowerCase())).map(code => {
+          const id = menu + ':' + code;
+          return scopes.get(group + ':' + id) ?? {id, menu, code, keys: [], denies: []};
+        });
+      }).slice(0, 100);
+    },
+    async saveScope(group, target, reason) {
+      const own = new Set(myKeys());
+      const row = groups().find(r => r[0] === group);
+      if (!row || group === 'ADMIN' || !own.has('role-groups:grant') || !own.has('role-groups:scope')
+          || target.keys.some(key => !own.has(key))) throw new Error('대상 범위를 바꿀 권한이 없습니다.');
+      if (reason.trim().length < 2) throw new Error('변경 사유를 입력하세요.');
+      scopes.set(group + ':' + target.id, target);
+      return view(row);
     },
     async save(group, keys, denies, reason) {
       const me = user();
       if (!me) throw new Error('세션이 종료되었습니다. 다시 로그인하세요.');
       // 서버처럼 저장 직전에 다시 판정한다. 화면 비활성은 안내일 뿐이다(AGENTS §3.4).
       const own = new Set(myKeys());
-      if (!own.has('role-groups:edit')) throw new Error('권한이 없습니다(권한 그룹 관리 · 등록·수정).');
+      if (!own.has('role-groups:grant')) throw new Error('권한이 없습니다(권한 그룹 관리 · 권한 부여).');
       if (keys.some(k => !own.has(k))) throw new Error('내게 없는 권한은 다른 그룹에 줄 수 없습니다.');
       const r = groups().find(x => x[0] === group);
       if (!r) throw new Error('권한 그룹을 찾을 수 없습니다.');
@@ -94,6 +151,15 @@ export function createPermissionStore(rows: Rows, user: () => string): Permissio
       };
       return view(r);
     },
+    permits(menu, action, code) {
+      const ids = rows()['admin-accounts'].filter(a => a[0] === user()).map(a => a[2]);
+      const active = groups().filter(r => ids.includes(r[0]) && r[3] === '사용').map(view);
+      const key = menu + ':' + action;
+      const rules = [...scopes].filter(([id, item]) => item.menu === menu && active.some(g => id === g.group + ':' + item.id)
+        && (code === undefined || item.code === code)).map(([, item]) => item);
+      if ([...active, ...rules].some(r => r.denies.includes(key))) return false;
+      return active.some(g => g.keys.includes(key)) || (code !== undefined && rules.some(r => r.keys.includes(key)));
+    },
     keysOf(ids) {
       const active = groups().filter(x => ids.includes(x[0]) && x[3] === '사용').map(view);
       const deny = new Set(active.flatMap(g => g.denies));
@@ -104,6 +170,8 @@ export function createPermissionStore(rows: Rows, user: () => string): Permissio
       return r ? view(r) : {keys: [], denies: []};
     },
     reset() {
+      choices = {...recommendedChoices, revision: 1};
+      scopes.clear();
       saved = {};
     }
   };

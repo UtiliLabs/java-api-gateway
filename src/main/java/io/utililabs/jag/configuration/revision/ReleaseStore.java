@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
  * 적용 구성(release)과 운영 버전 포인터를 저장한다. 구성은 한 번 만들면 항목을 바꾸지 않는다.
@@ -26,6 +27,10 @@ public final class ReleaseStore {
 
     /** 운영 버전을 읽고 커밋할 때까지 다른 저장·적용이 끼어들지 못하게 한다. */
     public Active lock(String environment) {
+        // 자동 커밋이면 조회 직후 잠금이 풀려 설정의 일부만 저장될 수 있다.
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("운영 버전 잠금에는 변경 트랜잭션이 필요합니다.");
+        }
         return pointer(environment, " FOR UPDATE");
     }
 

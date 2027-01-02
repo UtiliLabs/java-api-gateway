@@ -14,10 +14,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import io.utililabs.jag.admin.AdminKeyInspection;
 import io.utililabs.jag.bootstrap.node.FeatureModule;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import javax.sql.DataSource;
 import io.utililabs.jag.bootstrap.node.NodeRole;
 import io.utililabs.jag.bootstrap.node.NodeSettingsReader;
 import io.utililabs.jag.configuration.DeploymentEnvironment;
@@ -36,6 +38,8 @@ final class HostInspection {
             "jag.setup.migration.username", "jag.setup.migration.password");
     private static final List<String> KEYS = List.of("jag.keys.store", "jag.keys.password");
     private final Environment env;
+    private MfaProtection mfa;
+    private PersonalDataProtection personal;
     private final SetupReport report;
 
     HostInspection(Environment env, SetupReport report) {
@@ -52,6 +56,12 @@ final class HostInspection {
 
     /** 필수 설정이 모두 있고 환경 이름이 맞을 때만 다음 점검으로 넘어간다. */
     boolean settings() {
+        try {
+            NodeRole.read(env);
+        } catch (IllegalArgumentException invalid) {
+            report.add(failed("ROLES", "jag.node.roles에는 GATEWAY와 ADMIN을 중복 없이 지정하십시오."));
+            return false;
+        }
         var missing = missing(env);
         report.add(of("SETTINGS", missing.isEmpty(), "필수 설정", "설정이 없습니다: " + String.join(", ", missing)));
         if (!missing.isEmpty()) {
@@ -75,14 +85,14 @@ final class HostInspection {
         if (node != null) {
             report.add(journal(node.directory()));
         }
-        if (env.getProperty("jag.node.roles", "ADMIN").contains(NodeRole.ADMIN.name())) {
+        if (NodeRole.read(env).contains(NodeRole.ADMIN)) {
             report.add(keys(environment));
         }
     }
 
     private void modules() {
         try {
-            var modules = FeatureModule.resolve(env.getProperty("jag.modules.enabled", "GATEWAY"), Set.of());
+            var modules = FeatureModule.configured(env);
             report.add(passed("MODULES", "기능 모듈 " + modules.stream().map(Enum::name).sorted().collect(Collectors.joining(", "))));
         } catch (IllegalArgumentException invalid) {
             report.add(failed("MODULES", "jag.modules.enabled를 확인하십시오. FILE·JDBC에는 JOB, EDI에는 FILE이 필요합니다."));
@@ -140,10 +150,19 @@ final class HostInspection {
         }
     }
 
+    /** 기존 DB를 대상으로 할 때만 파일에서 읽은 버전과 DB의 보호 값을 함께 확인한다. */
+    void verifyStoredKeys(DataSource source, DeploymentEnvironment environment) {
+        if (!NodeRole.read(env).contains(NodeRole.ADMIN)) return;
+        if (mfa == null || personal == null) report.add(keys(environment));
+        if (mfa != null && personal != null) {
+            report.add(new AdminKeyInspection(JdbcClient.create(source), mfa, personal).inspect());
+        }
+    }
+
     private InstallationFinding keys(DeploymentEnvironment environment) {
         try {
-            MfaProtection.load(env, environment);
-            PersonalDataProtection.load(env, environment);
+            mfa = MfaProtection.load(env, environment);
+            personal = PersonalDataProtection.load(env, environment);
             return passed("KEYS", "관리자 보호 키");
         } catch (RuntimeException invalid) {
             return failed("KEYS", "키 파일을 읽을 수 없습니다. jag.keys.store 위치와 암호, 키 버전을 확인하십시오.");

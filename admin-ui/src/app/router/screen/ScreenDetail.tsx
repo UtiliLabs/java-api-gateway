@@ -119,7 +119,7 @@ export function ScreenDetail({props, state, update, load, loadDetail, detailKey,
                 port={port.approvals}
                 id={d.row[0]}
                 decidable={screen.id === 'approvals'}
-                canApprove={!!props.permissions?.can('api-requests', 'approve')}
+                canApprove={!!props.permissions?.can(d.row[5] === '재처리' ? 'transaction-logs' : 'api-requests', 'approve')}
                 user={props.user}
                 onDecided={() => void load()}
               />

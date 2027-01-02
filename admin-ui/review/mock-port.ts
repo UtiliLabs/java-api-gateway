@@ -79,6 +79,7 @@ export function createReviewPort(): UiPort {
   };
   // 로그인한 검토 계정(admin·ops01·dev01 등 사용 상태 계정). 권한은 그 계정의 권한 그룹 설정에서 매번 계산한다(04 U52).
   const signed = createSessionStore({
+    accounts: () => accounts,
     rows: () => rows,
     permissions: group => perms.keysOf([group]),
     modules: reviewModules(),
@@ -98,6 +99,8 @@ export function createReviewPort(): UiPort {
     if (!who()) throw new Error('세션이 종료되었습니다. 다시 로그인하세요.');
   };
   const has = (k: string) => keys().includes(k);
+  reviewEvents.choices = perms.currentChoices;
+  reviewEvents.confirmChannel = value => has('adapters:operate') && signed.confirms(value);
   reviewEvents.verifyControl = value => has('instances:operate') && signed.confirms(value);
   const menus = createMenuStore(assertSession, () => [
     'menu.read',
@@ -110,7 +113,8 @@ export function createReviewPort(): UiPort {
     signed.confirms,
     has,
     g => perms.grants(g),
-    () => catalog.activeCodes()
+    () => catalog.activeCodes(),
+    (source, group) => perms.copy(source, group)
   );
   bindAppliedStatus(() => rows);
   // 동기화 1회 = 설정 적용 이력 1건(새 설정 버전). 인스턴스별 결과·시각을 남기고, 적용된 게이트웨이 인스턴스의 설정 버전을 맞춘다.
@@ -198,9 +202,9 @@ export function createReviewPort(): UiPort {
     () =>
       [
         has('admin-accounts:view') && 'admin.read',
-        has('admin-accounts:edit') && 'admin.create',
+        has('admin-accounts:edit') && has('admin-accounts:grant') && 'admin.create',
         has('admin-accounts:edit') && 'admin.edit',
-        has('admin-accounts:edit') && 'admin.role.assign',
+        has('admin-accounts:grant') && 'admin.role.assign',
         has('admin-accounts:operate') && 'admin.unlock',
         has('admin-accounts:operate') && 'admin.password.reset',
         has('admin-accounts:operate') && 'admin.mfa',
@@ -215,11 +219,11 @@ export function createReviewPort(): UiPort {
       return g.keys.every(k => own.has(k) || g.denies.includes(k));
     }
   );
-  const catalog = createCatalogStore(assertSession, () => ({
-    read: true,
-    write: has('common-codes:edit') || has('common-messages:edit'),
-    apply: has('common-codes:sync') || has('common-messages:sync')
-  }));
+  const catalog = createCatalogStore(assertSession, (kind, code) => {
+    const menu = kind === 'code' ? 'common-codes' : 'common-messages';
+    const can = (action: string) => perms.permits(menu, action, code);
+    return {read: can('view'), write: can('edit'), status: can('status'), upload: can('import'), download: can('export')};
+  });
   const dbLog = createDbLogStore(assertSession, () => ['proc.read', ...(has('log-settings:edit') ? ['proc.edit'] : []), ...(has('log-settings:edit') ? ['proc.validate'] : [])]);
   const dbException = createDbExceptionStore(assertSession, dbLog, () => [
     ...rows.adapters.map(r => ({kind: 'ADAPTER' as const, id: r[0], label: r[0]})),

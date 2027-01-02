@@ -3,6 +3,7 @@ package io.utililabs.jag.admin.identity.account;
 import io.utililabs.jag.admin.SetupLinkDelivery;
 import io.utililabs.jag.admin.identity.PersonalMask;
 import io.utililabs.jag.shared.SafeFailure;
+import java.util.function.Supplier;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
@@ -11,9 +12,9 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  */
 public final class AccountSetupLinks {
     private final JdbcClient db;
-    private final SetupLinkDelivery mail;
+    private final Supplier<SetupLinkDelivery> mail;
 
-    AccountSetupLinks(JdbcClient db, SetupLinkDelivery mail) {
+    AccountSetupLinks(JdbcClient db, Supplier<SetupLinkDelivery> mail) {
         this.db = db;
         this.mail = mail;
     }
@@ -27,15 +28,15 @@ public final class AccountSetupLinks {
                    AND safe_value ->> 'mfa' IN ('REQUIRED', 'OPTIONAL')
                 """).query((r, n) -> new Policy("HANDOVER".equals(r.getString(1)),
                         "OPTIONAL".equals(r.getString(2)))).optional()
-                .orElseThrow(() -> SafeFailure.unavailable("ACCOUNT.POLICY", "설치 인증 정책을 확인하세요."));
+                .orElseThrow(() -> SafeFailure.unavailable("ACCOUNT.POLICY_UNAVAILABLE", "설치 인증 정책을 확인하세요."));
     }
 
     /** 사용자에게 전달할 수 있는지 계정 변경 전에 판정한다. */
     boolean check() {
         boolean direct = policy().handover();
-        if (!direct && !mail.available()) {
+        if (!direct && !mail.get().available()) {
             throw SafeFailure.unavailable("ACCOUNT.DELIVERY",
-                    "설정 링크를 보낼 수 없습니다. [알림 설정 관리]에서 메일 채널을 확인하세요.");
+                    "설정 링크를 보낼 수 없습니다. 관리 노드의 콘솔 주소와 메일 중계 설정을 확인하세요.");
         }
         return direct;
     }
@@ -46,7 +47,7 @@ public final class AccountSetupLinks {
         if (handover) return new Delivery(null, false, token);
         boolean accepted;
         try {
-            accepted = mail.send(login, email, token);
+            accepted = mail.get().send(login, email, token);
         } catch (RuntimeException failure) {
             // 메일 예외에는 받는 주소나 본문이 있을 수 있으므로 그대로 전파하지 않는다.
             accepted = false;

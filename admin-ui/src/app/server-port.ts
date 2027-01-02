@@ -17,7 +17,9 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
   let rights = new Set<string>();
   const allowed = (key: string) => rights.has(key);
   const preferences = new TablePreferenceApi(http);
+  let sessionEpoch = 0;
   const bind = async (user: Session | null) => {
+    sessionEpoch++;
     http.bindSession(!!user);
     environment = user?.environment ?? '';
     rights = new Set(user?.permissions);
@@ -56,7 +58,10 @@ export async function serverPort(http: AdminHttp, {brand, session}: Opening): Pr
         return step;
       },
       async current() {
+        const started = sessionEpoch;
         const current = await auth.current();
+        // 이전 탭 복귀 확인이 새 로그인보다 늦게 끝날 수 있다.
+        if (started !== sessionEpoch) throw new Error('이미 종료된 로그인입니다.');
         rights = new Set(current?.permissions);
         return current;
       },

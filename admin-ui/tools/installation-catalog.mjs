@@ -47,7 +47,7 @@ for (const screen of permissionMenus()) {
   if (!owner) throw new Error('권한 소유 화면 누락 ' + screen.id);
   for (const action of screen.actions) {
     const read = ['view', 'export'].includes(action);
-    const ops = read || !['instances', 'role-groups'].includes(screen.id);
+    const ops = read || (!['instances', 'role-groups'].includes(screen.id) && !['grant', 'scope'].includes(action));
     const dev = userMenus.has(screen.id)
       && (read || (edit.has(screen.id) && ['edit', 'status', 'request', 'import'].includes(action)));
     const deny = screen.id === 'transaction-logs' && action === 'sensitive';

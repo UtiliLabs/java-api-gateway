@@ -606,6 +606,8 @@ export const fixtures: Record<string, string[][]> = {
   ...executionFixtures
 };
 // 처리 단계 거래 실행도 거래 로그에 남는다(04 U76): 요청·메시지 거래와 한 목록에 합치고 요청 일시 역순(최신 먼저)으로 둔다.
+// 긴급 차단은 Client 사용 여부와 독립적이며 설정 재적용으로 해제되지 않는다.
+for (const client of fixtures.clients) client[6] = '미차단';
 fixtures['transaction-logs'] = [...batchTransactionLog.map(r => [...r]), ...fixtures['transaction-logs']].sort((a, b) =>
   (b[2] + ' ' + b[3]).localeCompare(a[2] + ' ' + a[3])
 );

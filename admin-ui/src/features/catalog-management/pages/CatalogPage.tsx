@@ -128,6 +128,7 @@ export class CatalogPage extends React.Component<Props, State> {
     const item = this.state.snapshot?.items.find(i => entryOf(i).id === this.state.selected);
     if (
       !this.state.snapshot?.canWrite ||
+      (mode === 'edit' ? item?.canEdit === false : this.state.snapshot?.canCreate === false) ||
       (mode !== 'create' && !item) ||
       (mode === 'copy' && item && entryOf(item).variables.length > 0)
     )
@@ -218,6 +219,10 @@ export class CatalogPage extends React.Component<Props, State> {
       noun = kind === 'code' ? '공통 코드' : '공통 메시지',
       modeName = s.mode === 'edit' ? '수정' : s.mode === 'copy' ? '복사등록' : '등록';
     const canWrite = !!s.snapshot?.canWrite;
+    const canImport = canWrite && !!s.snapshot?.canImport;
+    const canExport = !!s.snapshot?.canExport;
+    const canCreate = canWrite && s.snapshot?.canCreate !== false;
+    const canEdit = canWrite && item?.canEdit !== false;
     const route = kind === 'code' ? 'common-codes' : 'common-messages';
     const workbook = this.props.workbook?.supports(route) ? this.props.workbook : undefined;
     const rows = s.snapshot ? catalogRows(kind, s.snapshot) : [];
@@ -235,12 +240,12 @@ export class CatalogPage extends React.Component<Props, State> {
               <div className="toolbar-action-group">
                 {s.snapshot && !s.busy && (
                   <ExcelToolbar
-                    canWrite={canWrite}
+                    canWrite={canImport}
                     disabledReason={workbook?.available ? undefined : excelUnavailableReason}
                     onFile={file => this.openWorkbook({excelFile: file, workbookKind: null, workbookIds: rows.map(r => r[0])})}
                   />
                 )}
-                {canWrite && (
+                {canCreate && (
                   <button className="primary" onClick={() => this.start('create')}>
                     ＋ 신규 등록
                   </button>
@@ -252,22 +257,22 @@ export class CatalogPage extends React.Component<Props, State> {
             messages={this.props.messages}
             columns={catalogColumns}
             rows={rows}
-            onExport={(list, table) =>
+            onExport={!canExport ? undefined : (list, table) =>
               // 파일 행 집합 = 지금 검색 결과 전체(목록과 같은 원천).
               void this.props.excel
                 ?.exportList(kind === 'code' ? 'common-codes' : 'common-messages', table.columns, list.map(r => r[0]), '', table.values)
                 .then(
-                  r => this.setState({notice: `${r.fileName} (${r.count}건)을 내려받았습니다. 고친 뒤 [엑셀 업로드]로 올리면 검증한 뒤 변경으로 저장합니다.`, error: ''}),
+                  r => this.setState({notice: `${r.fileName} (${r.count}건)을 내려받았습니다. ${canImport ? '고친 뒤 [엑셀 업로드]로 올리면 검증한 뒤 변경으로 저장합니다.' : ''}`, error: ''}),
                   (e: Error) => this.setState({error: e.message})
                 )
             }
             exportHelp={excelDownloadHelp(route)}
             exportOptions={
-              workbook
+              canExport && canWrite && workbook
                 ? [
                     {label: '설정 전체', help: '항목 전체 · 고쳐서 [엑셀 업로드]', disabledReason: workbook.available ? undefined : excelUnavailableReason, onSelect: list => this.openWorkbook({workbookKind: 'EDIT', excelFile: null, workbookIds: list.map(r => r[0])})},
                     // 등록 권한이 없으면 신규 양식 선택지는 보이지 않는다(04 U88).
-                    ...(canWrite ? [{label: '신규 등록 양식', help: '빈 양식 · 여러 건을 한 번에 등록', disabledReason: workbook.available ? undefined : excelUnavailableReason, onSelect: (list: readonly (readonly string[])[]) => this.openWorkbook({workbookKind: 'NEW', excelFile: null, workbookIds: list.map(r => r[0])})}] : [])
+                    ...(canCreate ? [{label: '신규 등록 양식', help: '빈 양식 · 여러 건을 한 번에 등록', disabledReason: workbook.available ? undefined : excelUnavailableReason, onSelect: (list: readonly (readonly string[])[]) => this.openWorkbook({workbookKind: 'NEW', excelFile: null, workbookIds: list.map(r => r[0])})}] : [])
                   ]
                 : undefined
             }
@@ -288,8 +293,8 @@ export class CatalogPage extends React.Component<Props, State> {
             initialFile={s.excelFile}
             initialDownload={s.workbookKind}
             canEdit={canWrite}
-            canImport={canWrite}
-            canExport
+            canImport={canImport}
+            canExport={canExport}
             onGuard={this.props.onGuard}
             requestLeave={this.props.requestLeave}
             onClose={this.closeExcel}
@@ -316,8 +321,8 @@ export class CatalogPage extends React.Component<Props, State> {
                   <button disabled={s.busy} onClick={this.close}>
                     목록으로
                   </button>
-                  {canWrite && detail && !detail.variables.length && <button onClick={() => this.start('copy')}>복사등록</button>}
-                  {canWrite && detail && (
+                  {canCreate && detail && !detail.variables.length && <button onClick={() => this.start('copy')}>복사등록</button>}
+                  {canEdit && detail && (
                     <button className="primary" onClick={() => this.start('edit')}>
                       수정
                     </button>
@@ -337,7 +342,7 @@ export class CatalogPage extends React.Component<Props, State> {
                   confirm={s.confirm === 'save'}
                   uncertain={s.uncertain}
                   canValidate={!s.busy}
-                  canSave={canWrite}
+                  canSave={s.mode === 'edit' ? canEdit : canCreate}
                   unchanged={s.mode === 'edit' && !!detail && !s.edited}
                   cancelLabel="취소"
                   validateLabel="검증"
@@ -361,7 +366,8 @@ export class CatalogPage extends React.Component<Props, State> {
             {s.mode === 'detail' && item && current ? (
               <CatalogDetail kind={kind} item={item} current={current} />
             ) : editing && e ? (
-              <CatalogForm kind={kind} s={s} e={e} change={this.change} validate={this.validate} />
+              <CatalogForm kind={kind} s={s.mode === 'edit' && item?.canChangeStatus === false && s.snapshot
+                ? {...s, snapshot: {...s.snapshot, canChangeStatus: false}} : s} e={e} change={this.change} validate={this.validate} />
             ) : null}
             {s.error && <Feedback kind="error">{s.error}</Feedback>}
             {s.validated && !s.confirm && <Feedback kind="success">{this.msg('UI.CATALOG_PREVIEW', {name: e?.name || ''})}</Feedback>}

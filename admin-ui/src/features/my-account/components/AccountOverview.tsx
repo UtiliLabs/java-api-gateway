@@ -22,7 +22,7 @@ export function AccountOverview({profile: p, sessions, onEdit, onPassword, onMfa
     <RecordFrame
       label="내 계정"
       recordId={p.id}
-      title={`${p.displayName} · ${p.id}`}
+      title={p.displayName ? `${p.displayName} · ${p.id}` : p.id}
       actions={
         <>
           <button onClick={onPassword}>비밀번호 변경</button>
@@ -37,7 +37,7 @@ export function AccountOverview({profile: p, sessions, onEdit, onPassword, onMfa
         <DetailFields
           fields={[
             ['계정 ID', p.id],
-            ['직원명', p.displayName],
+            ['직원명', p.displayName || '미등록'],
             ['사번', p.employeeNo],
             ['부서', p.organization],
             ['이메일', p.email],

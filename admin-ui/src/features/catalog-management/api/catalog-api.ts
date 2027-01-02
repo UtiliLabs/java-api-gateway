@@ -1,13 +1,14 @@
 import {ApiFailure, route, type AdminHttp} from '../../../shared/api/http/admin-http';
 import {auditFields, flagOf, listAbility, listParams} from '../../../shared/api/http/list-http';
 import type {CodeBook} from '../../../shared/codes/code-book';
-import type {MessageMap} from '../../../shared/messages/catalog';
+import {messageText, type MessageMap} from '../../../shared/messages/catalog';
 import type {RecordAuditMetadata} from '../../../shared/ui/tables/audit-columns';
 import {CatalogError, validateEntry, type CatalogCommand, type CatalogItem, type CatalogKind, type CatalogPort,
   type Entry, type CatalogSaveResult} from '../model/catalog-contract';
 
 interface ActiveCatalog {generation: number; codes: CodeBook; messages: MessageMap}
 interface Row extends RecordAuditMetadata {
+  canEdit: boolean; canChangeStatus: boolean;
   id: string; group: string; name: string; text: string | null; enabled: boolean;
   locked: boolean; variables: string[]; references: number; revision: number;
   applied: boolean; operating: {name: string; text: string | null; enabled: boolean} | null;
@@ -29,7 +30,7 @@ function itemOf(row: Row): CatalogItem {
   };
   const {createdBy, createdAt, updatedBy, updatedAt} = row;
   const active = row.applied ? entry : row.operating ? {...entry, ...row.operating, text: row.operating.text ?? ''} : null;
-  return {revision: row.revision, active, candidate: row.applied ? null : entry, audit: {createdBy, createdAt, updatedBy, updatedAt}};
+  return {canEdit: row.canEdit, canChangeStatus: row.canChangeStatus, revision: row.revision, active, candidate: row.applied ? null : entry, audit: {createdBy, createdAt, updatedBy, updatedAt}};
 }
 
 /** 등록 시에만 식별 정보를 전송한다. 수정은 화면을 연 시점의 그룹 또는 메시지 버전으로 한정한다. */
@@ -67,7 +68,17 @@ async function save(http: AdminHttp, command: CatalogCommand): Promise<CatalogSa
 /** 목록은 필요할 때 한 페이지만 읽고 로그인용 공통 코드와 메시지는 같은 세대의 응답을 공유한다. */
 export function catalogApi(http: AdminHttp, allowed: (key: string) => boolean): CatalogPort {
   let loading: Promise<ActiveCatalog> | undefined;
-  const active = () => loading ??= http.get<ActiveCatalog>('active-catalog').finally(() => { loading = undefined; });
+  // 같은 화면 갱신에서만 응답을 공유한다. 저장 직후나 재로그인 때 이전 조회를 다시 쓰지 않는다.
+  let latest = 0;
+  const active = () => {
+    if (loading) return loading;
+    const ticket = ++latest;
+    queueMicrotask(() => { loading = undefined; });
+    return loading = http.get<ActiveCatalog>('active-catalog').then(result => {
+      if (ticket === latest) http.text = id => messageText(result.messages, id);
+      return result;
+    });
+  };
   return {
     ability: listAbility(fields),
     activeCodes: async () => (await active()).codes,
@@ -75,9 +86,10 @@ export function catalogApi(http: AdminHttp, allowed: (key: string) => boolean): 
     async read(kind, query, signal) {
       if (!query) throw new CatalogError('VALIDATION');
       const url = path(kind);
-      const page = await http.get<{items: Row[]; total: number}>(url, listParams(fields, query), signal);
+      const page = await http.get<{items: Row[]; total: number; canCreate: boolean}>(url, listParams(fields, query), signal);
       return {
-        items: page.items.map(itemOf), total: page.total, canWrite: allowed(url + ':edit'),
+        items: page.items.map(itemOf), total: page.total, canCreate: page.canCreate, canWrite: allowed(url + ':edit'),
+        canExport: allowed(url + ':export'), canImport: allowed(url + ':import'),
         canChangeStatus: allowed(url + ':status')
       };
     },

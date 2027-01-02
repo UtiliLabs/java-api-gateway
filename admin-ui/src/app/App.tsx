@@ -79,10 +79,20 @@ export class App extends React.Component<Props, State> {
     this.checking = true;
     try {
       const now = await this.props.port.signIn.current();
-      if (this.state.session !== held) return;
+      if (this.state.session !== held || this.saving || this.state.leaving) return;
       if (now?.name !== held.name) this.expire(messageText(this.state.messages, now ? 'UI.SESSION_CHANGED' : 'UI.SESSION_ENDED'));
-      else if (JSON.stringify([now.group, now.permissions, now.modules]) !== JSON.stringify([held.group, held.permissions, held.modules]))
-        this.setState({session: now}, () => void this.catalogs.reloadMenu());
+      else if (JSON.stringify([now.group, now.role, now.permissions, now.modules]) !==
+               JSON.stringify([held.group, held.role, held.permissions, held.modules])) {
+        // 기존 상세와 폼은 저장 당시의 권한을 보관하므로 새 권한으로 다시 열도록 한다.
+        this.guard(false, false);
+        this.setState({
+          ...sessionScopedReset, session: now, id: 'dashboard', menuNodes: null, confirmation: null,
+          error: '', design: false, dataRevision: this.state.dataRevision + 1
+        }, this.loadCatalogs);
+      } else {
+        if (now.displayName !== held.displayName) this.setState({session: now});
+        void this.catalogs.reloadMessages();
+      }
     } catch {
       /* 다음 요청이 같은 문제를 안내한다 */
     } finally {

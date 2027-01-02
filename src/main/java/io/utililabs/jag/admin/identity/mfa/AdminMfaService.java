@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.IntStream;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.jdbc.support.SqlArrayValue;
 
 /**
  * 추가 인증 수단의 등록·확인·교체를 맡는다. 계정 행을 잠근 트랜잭션 안에서만 호출하고 세션 발급·감사와 함께 확정한다.
@@ -108,7 +109,8 @@ public final class AdminMfaService {
                        recovery_hashes = :hashes, auth_epoch = auth_epoch + 1, failed_count = 0, locked_until = NULL
                  WHERE user_id = :id
                 """).param("cipher", mfa.activate(pending, user, session)).param("step", step)
-                .param("hashes", hashes).param("id", user).update();
+                // JDBC가 byte[][]를 단일 바이너리나 2차원 숫자 배열로 추론하지 않도록 원소 타입을 지정한다.
+                .param("hashes", new SqlArrayValue("bytea", (Object[]) hashes)).param("id", user).update();
         return codes;
     }
 

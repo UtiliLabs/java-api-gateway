@@ -95,9 +95,7 @@ public final class AdminSessionService {
      * 추가 인증이 끝났는지는 호출자가 {@link Subject#complete()}로 판정한다.
      */
     public Subject current(SessionCredential credential, Hold hold) {
-        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
-            throw new IllegalStateException("세션 권위 조회에 트랜잭션이 필요합니다.");
-        }
+        requireTransaction();
         return subject(credential, hold.clause).orElseThrow(SafeFailure::unauthenticated);
     }
 
@@ -109,6 +107,16 @@ public final class AdminSessionService {
                 .query((r, n) -> new Subject(r.getObject(1, UUID.class), r.getObject(2, UUID.class),
                         r.getString(3), r.getBoolean(4), r.getBoolean(5), r.getBoolean(6), r.getBoolean(7)))
                 .optional();
+    }
+
+    /** 계정 잠금 안에서 신규 등록 QR로 대체된 제한 세션만 폐기한다. 비밀번호 설정 링크는 유지한다. */
+    public void revokeOtherPending(UUID user, UUID current) {
+        requireTransaction();
+        db.sql("""
+                UPDATE admin_session SET revoked_at = clock_timestamp()
+                 WHERE user_id = :user AND kind = 'SESSION' AND session_id <> :current
+                   AND NOT mfa_verified AND NOT password_only AND revoked_at IS NULL
+                """).param("user", user).param("current", current).update();
     }
 
     /** 확인이 끝난 단일 세션을 현재 트랜잭션에서 폐기한다. 중복 폐기는 무시한다. */
@@ -134,6 +142,11 @@ public final class AdminSessionService {
                 UPDATE admin_session SET revoked_at = clock_timestamp()
                  WHERE user_id = :user AND kind = 'RESET' AND revoked_at IS NULL
                 """).param("user", user).update();
+        return revokeLogins(user);
+    }
+
+    /** 접속 종료 조치는 로그인 세션에만 적용하고 미사용 비밀번호 설정 링크를 보존한다. */
+    public int revokeLogins(UUID user) {
         return db.sql("""
                 UPDATE admin_session SET revoked_at = clock_timestamp()
                  WHERE user_id = :user AND kind = 'SESSION' AND revoked_at IS NULL
@@ -175,8 +188,18 @@ public final class AdminSessionService {
                 .list();
     }
 
+    private static void requireTransaction() {
+        if (!TransactionSynchronizationManager.isActualTransactionActive()) {
+            throw new IllegalStateException("세션 권위 확인과 변경은 같은 트랜잭션에서 실행해야 합니다.");
+        }
+    }
+
     /** 비밀번호를 정할 수 있는 일회용 링크 토큰을 만든다. 이전 링크는 폐기하고 30분 동안만 유효하다. */
     public String issueSetup(UUID user) {
+        requireTransaction();
+        // 동시 재발급도 계정 → 링크 순서로 잠가 마지막에 발급한 한 건만 유효하게 한다.
+        db.sql("SELECT user_id FROM admin_user WHERE user_id = :user AND enabled AND state = 'ACTIVE' FOR UPDATE")
+                .param("user", user).query(UUID.class).optional().orElseThrow(SafeFailure::conflict);
         db.sql("""
                 UPDATE admin_session SET revoked_at = clock_timestamp()
                  WHERE user_id = :user AND kind = 'RESET' AND revoked_at IS NULL
@@ -206,6 +229,7 @@ public final class AdminSessionService {
      * 만료·재사용·중지 계정을 구별하지 않고 비어 있는 결과를 돌려준다.
      */
     public Optional<UUID> consumeSetup(String raw) {
+        requireTransaction();
         byte[] hash = hash(raw);
         var user = db.sql("""
                 SELECT u.user_id FROM admin_user u JOIN admin_session s ON s.user_id = u.user_id
@@ -218,9 +242,13 @@ public final class AdminSessionService {
             return user;
         }
         int consumed = db.sql("""
-                UPDATE admin_session SET consumed_at = clock_timestamp()
-                 WHERE session_hash = :hash AND consumed_at IS NULL AND revoked_at IS NULL
-                """).param("hash", hash).update();
+                UPDATE admin_session s SET consumed_at = clock_timestamp()
+                  FROM admin_user u
+                 WHERE u.user_id = :user AND s.user_id = u.user_id AND s.auth_epoch = u.auth_epoch
+                   AND u.enabled AND u.state = 'ACTIVE' AND s.kind = 'RESET' AND s.purpose = 'PASSWORD'
+                   AND s.session_hash = :hash AND s.consumed_at IS NULL AND s.revoked_at IS NULL
+                   AND s.expires_at > clock_timestamp()
+                """).param("user", user.get()).param("hash", hash).update();
         return consumed == 1 ? user : Optional.empty();
     }
 

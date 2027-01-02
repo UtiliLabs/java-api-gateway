@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
-/** 관리자 계정 관리 경로. 계정은 로그인 ID로 가리키고 내부 식별자는 내보내지 않는다. */
+/** 사용자 관리 경로. 계정은 로그인 ID로 가리키고 내부 식별자는 내보내지 않는다. */
 @ManagementApi
 public class AdminAccountController {
     private static final String VIEW = "admin-accounts:view";

@@ -5,13 +5,17 @@ import java.util.Collection;
 import java.util.UUID;
 import io.utililabs.jag.configuration.NodeIdentity;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** 이 인스턴스가 써야 할 구성을 읽고 준비·전환 결과를 남긴다. 다른 기동의 기록은 바꾸지 않는다. */
 final class NodeAssignments {
     private final JdbcClient db;
     private final String environment;
 
-    NodeAssignments(JdbcClient db, String environment) {
+    private final TransactionTemplate transaction;
+
+    NodeAssignments(JdbcClient db, String environment, TransactionTemplate transaction) {
+        this.transaction = transaction;
         this.db = db;
         this.environment = environment;
     }
@@ -20,10 +24,13 @@ final class NodeAssignments {
     Assignment read(NodeIdentity node) {
         return db.sql("""
                 SELECT a.snapshot_id, a.generation, j.job_id, CAST(j.payload ->> 'release' AS uuid) AS candidate, s.status,
-                       COALESCE(j.expires_at < clock_timestamp(), false) AS expired,
+                       n.node_id IS NOT NULL AS owner,
+                       COALESCE(n.applied_generation = a.generation AND n.applied_snapshot_id = a.snapshot_id, false) AS confirmed,
+                       COALESCE(j.expires_at <= clock_timestamp(), false) AS expired,
                        COALESCE((SELECT CAST(CAST(safe_value AS text) AS bigint) FROM system_setting
                                   WHERE setting_key = 'recovery.epoch'), 0) AS epoch
                   FROM active_release a
+                  LEFT JOIN node_instance n ON n.environment = a.environment AND n.node_id = :node AND n.boot_id = :boot
                   LEFT JOIN operation_job j ON j.kind = 'SYNC' AND j.scope = a.environment AND j.state = 'RUNNING'
                   LEFT JOIN LATERAL (SELECT min(status) AS status FROM node_deployment_status
                                       WHERE job_id = j.job_id AND node_id = :node AND boot_id = :boot) s ON true
@@ -32,7 +39,7 @@ final class NodeAssignments {
                 .query((row, n) -> new Assignment(row.getObject("snapshot_id", UUID.class), row.getLong("generation"),
                         row.getLong("epoch"), row.getObject("job_id", UUID.class), row.getObject("candidate", UUID.class),
                         row.getString("status") == null ? null : NodeResult.valueOf(row.getString("status")),
-                        row.getBoolean("expired"))).single();
+                        row.getBoolean("expired"), row.getBoolean("owner"), row.getBoolean("confirmed"))).single();
     }
 
     /** 후보를 준비했다. 전환할 때까지 지금 구성을 계속 쓴다. */
@@ -51,19 +58,39 @@ final class NodeAssignments {
                    SET status = :state, reason_code = :reason, safe_error = :error, started_at = clock_timestamp(),
                        acked_at = CASE WHEN :failed THEN clock_timestamp() END
                  WHERE job_id = :job AND node_id = :node AND boot_id = :boot AND status = 'PENDING'
+                   AND EXISTS (SELECT 1 FROM node_instance WHERE node_id = :node AND boot_id = :boot
+                               AND lease_until > clock_timestamp())
+                   AND EXISTS (SELECT 1 FROM operation_job WHERE job_id = :job AND state = 'RUNNING'
+                               AND expires_at > clock_timestamp())
                 """).param("state", state.name()).param("reason", reason, Types.VARCHAR).param("error", error, Types.VARCHAR)
                 .param("failed", state == NodeResult.FAILED).param("job", job).param("node", node.id())
                 .param("boot", node.boot()).update();
     }
 
     /** 실제로 전환한 뒤에만 부른다. 진행 중인 적용 작업이 이 구성이면 그 결과도 함께 확정한다. */
-    void applied(NodeIdentity node, UUID release, long generation, String digest, Collection<String> menus) {
-        db.sql("""
-                UPDATE node_instance SET applied_snapshot_id = :release, applied_generation = :generation,
-                       last_sync_attempt_at = clock_timestamp(), last_sync_success_at = clock_timestamp()
-                 WHERE node_id = :node AND boot_id = :boot
-                """).param("release", release).param("generation", generation).param("node", node.id())
-                .param("boot", node.boot()).update();
+    boolean applied(NodeIdentity node, UUID release, long generation, String digest, Collection<String> menus) {
+        // 운영 세대, 다음 노드 순서로 잠가 전환과 교착하지 않는다. 세 기록은 함께 확정하거나 함께 취소한다.
+        return Boolean.TRUE.equals(transaction.execute(status -> {
+            boolean active = db.sql("""
+                    SELECT true FROM active_release a JOIN release_snapshot r ON r.snapshot_id = a.snapshot_id
+                     WHERE a.environment = :env AND a.snapshot_id = :release AND a.generation = :generation
+                       AND r.manifest_hash = decode(:digest, 'hex') FOR SHARE OF a
+                    """).param("env", environment).param("release", release).param("generation", generation)
+                    .param("digest", digest).query(Boolean.class).optional().orElse(false);
+            if (!active) return false;
+            int updated = db.sql("""
+                    UPDATE node_instance SET applied_snapshot_id = :release, applied_generation = :generation,
+                           last_sync_attempt_at = clock_timestamp(), last_sync_success_at = clock_timestamp()
+                     WHERE node_id = :node AND boot_id = :boot AND environment = :env
+                    """).param("release", release).param("generation", generation).param("node", node.id())
+                    .param("env", environment).param("boot", node.boot()).update();
+            if (updated != 1) return false;
+            confirm(node, release, generation, digest, menus);
+            return true;
+        }));
+    }
+
+    private void confirm(NodeIdentity node, UUID release, long generation, String digest, Collection<String> menus) {
         for (String menu : menus) {
             db.sql("""
                     INSERT INTO node_cache_state (node_id, boot_id, domain_code, desired_generation, applied_generation,
@@ -84,6 +111,7 @@ final class NodeAssignments {
                        acked_at = clock_timestamp()
                   FROM operation_job j
                  WHERE j.job_id = s.job_id AND j.kind = 'SYNC' AND CAST(j.payload ->> 'release' AS uuid) = :release
+                   AND s.target_generation = :generation AND s.target_digest = decode(:digest, 'hex')
                    AND s.node_id = :node AND s.boot_id = :boot AND s.status IN ('RUNNING', 'UNKNOWN')
                 """).param("generation", generation).param("digest", digest).param("release", release)
                 .param("node", node.id()).param("boot", node.boot()).update();
@@ -110,6 +138,9 @@ final class NodeAssignments {
      * @param candidate 준비할 구성. 진행 중인 작업이 없으면 null이다
      * @param state 그 작업에서 이 인스턴스의 상태. 대상이 아니면 null이다
      * @param expired 작업의 제한 시간이 지났는지
+     * @param owner 현재 기동이 노드의 등록을 보유하는지
+     * @param confirmed 노드가 운영 세대와 구성의 적용을 DB에 확정했는지
      */
-    record Assignment(UUID release, long generation, long epoch, UUID job, UUID candidate, NodeResult state, boolean expired) {}
+    record Assignment(UUID release, long generation, long epoch, UUID job, UUID candidate, NodeResult state, boolean expired,
+                      boolean owner, boolean confirmed) {}
 }

@@ -21,7 +21,8 @@ export const builtInCodes: Readonly<Record<CodeGroupId, readonly (readonly [code
     ['SCHEDULED', '예약'], ['CANCELLED', '예약 취소'], ['ROLLED_BACK', '롤백 완료'], ['UNKNOWN', '상태 미확인']
   ],
   APPROVAL_STATE: [['PENDING', '승인 대기'], ['APPROVED', '승인 완료'], ['REJECTED', '반려'], ['WITHDRAWN', '철회']],
-  REQUEST_TYPE: [['CREATE', '등록'], ['CHANGE', '변경'], ['GRANT', '사용 권한'], ['RETIRE', '폐기']],
+  REQUEST_TYPE: [['CREATE', '등록'], ['CHANGE', '변경'], ['GRANT', '사용 권한'], ['RETIRE', '폐기'], ['REPROCESS', '재처리']],
+  CLIENT_BLOCK: [['OPEN', '미차단'], ['BLOCKED', '차단']],
   PROTOCOL: [['HTTP', 'HTTP'], ['HTTPS', 'HTTPS'], ['KAFKA', 'Kafka'], ['RABBITMQ', 'RabbitMQ'], ['TCP', 'TCP'], ['JDBC', 'JDBC'], ['SFTP', 'SFTP'], ['LOCAL_FILE', '로컬 디렉터리']],
   VIRTUAL_STATE: [['ON', '사용'], ['OFF', '미사용'], ['CANDIDATE', '변경 후 사용']],
   AUTH_POLICY_TYPE: [['AUTH_SERVER', '인증 서버'], ['TOKEN', '토큰 정책'], ['BUSINESS_IDP', '업무 IdP']],

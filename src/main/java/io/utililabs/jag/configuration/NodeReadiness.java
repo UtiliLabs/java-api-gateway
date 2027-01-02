@@ -14,6 +14,9 @@ public final class NodeReadiness {
     public static final String CONFIGURATION = "CONFIGURATION";
     /** 등록이 끝나지 않았거나 다른 기동이 같은 인스턴스 ID를 쓴다. */
     public static final String MEMBERSHIP = "MEMBERSHIP";
+    /** 업무 유입만 중지하고 관리 화면과 이미 수신한 업무는 유지한다. */
+    public static final String DRAINING = "DRAINING";
+    private volatile boolean authorityAvailable = true;
     private final Map<String, String> causes = new ConcurrentHashMap<>();
 
     /** 설정을 적재하기 전에는 준비되지 않은 상태로 시작한다. */
@@ -36,9 +39,14 @@ public final class NodeReadiness {
         return causes.isEmpty();
     }
 
-    /** 거래를 받지 못해도 설정을 적재했으면 관리 화면은 열어 둔다. 원인을 화면에서 확인하고 고칠 수 있어야 한다. */
+    /** 관리 DB 접속 상태다. 일시 장애가 발생해도 이미 적용한 거래 설정은 유지한다. */
+    public void authorityAvailable(boolean available) {
+        authorityAvailable = available;
+    }
+
+    /** 관리 기능은 권위 DB·기동 소유권·설정 적재가 필요하다. 업무 유입 중지는 관리 기능에 영향을 주지 않는다. */
     public boolean manageable() {
-        return !causes.containsKey(CONFIGURATION);
+        return authorityAvailable && !causes.containsKey(CONFIGURATION) && !causes.containsKey(MEMBERSHIP);
     }
 
     /** 막는 이유를 원인 코드 순서로 돌려준다. */

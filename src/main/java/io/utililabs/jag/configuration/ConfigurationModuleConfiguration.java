@@ -45,8 +45,9 @@ public class ConfigurationModuleConfiguration {
     }
 
     @Bean
-    NodeKeeper nodeKeeper(NodeMembership membership, NodeSettings settings, LocalNode node, NodeReadiness readiness) {
-        return new NodeKeeper(membership, settings, node, readiness);
+    NodeKeeper nodeKeeper(NodeMembership membership, NodeSettings settings, LocalNode node, NodeReadiness readiness,
+                          RuntimeInstallation installation) {
+        return new NodeKeeper(membership, settings, node, readiness, installation);
     }
 
     @Bean
@@ -92,11 +93,12 @@ public class ConfigurationModuleConfiguration {
     }
 
     @Bean
-    NodeReconciler nodeReconciler(DataSource source, JdbcClient db, NodeSettings settings, ReleaseReader reader,
+    NodeReconciler nodeReconciler(DataSource source, JdbcClient db, TransactionTemplate transaction,
+                                  NodeSettings settings, ReleaseReader reader,
                                   SnapshotCompiler compiler, SnapshotRegistry registry, ObjectProvider<SnapshotResource> resources,
                                   ActivationCoordinator coordinator, LocalNode node, NodeReadiness readiness,
                                   ObjectProvider<SecurityAuthorityObserver> observers) {
-        return new NodeReconciler(source, db, settings.environment(), reader, compiler, registry,
+        return new NodeReconciler(source, db, transaction, settings.environment(), reader, compiler, registry,
                 resources.orderedStream().toList(), coordinator, node, readiness, collect(observers));
     }
 

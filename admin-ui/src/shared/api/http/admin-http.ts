@@ -43,7 +43,7 @@ export const route = (parts: TemplateStringsArray, ...values: readonly string[])
 const ENTRANCE = /^(?:session|login|logout)(?:\/|$)/;
 const READ_LIMIT = 20_000;
 const CHANGE_LIMIT = 30_000;
-/** 서버가 변경 하나에 쓰는 최대 시간(15초)에 여유를 둔 값. 이보다 늦게 확인해도 기록이 없으면 저장되지 않은 것이다. */
+/** 저장 이력을 대조할 시간 예산이다. 시간이 지나도 지연된 커밋이나 응답 유실을 미저장으로 단정하지 않는다. */
 const CHANGE_SETTLED = 18_000;
 const delay = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 /** 인증 단계마다 값이 바뀌므로 보관하지 않고 요청 직전에 읽는다. */
@@ -74,6 +74,7 @@ export class AdminHttp {
   /** 새로 로그인하거나 기존 로그인 복원이 끝났을 때만 갱신한다. 로그인 단계에서는 보호 요청을 보내지 않는다. */
   bindSession(active: boolean) {
     this.binding = active ? csrfToken() : null;
+    this.text = id => messageText({}, id);
   }
 
   private checkSession(expected: string | null) {
@@ -104,6 +105,7 @@ export class AdminHttp {
    * @throws ApiFailure 거절되었거나 저장되지 않은 것이 확인된 경우. status 0이면 저장 여부를 확인하지 못했다
    */
   async send<T = void>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body?: unknown, options: ChangeOptions = {}): Promise<T | undefined> {
+    const expected = this.binding;
     const key = crypto.randomUUID();
     const headers: Record<string, string> = {'Idempotency-Key': key, 'X-JAG-CSRF': csrfToken()};
     if (body !== undefined) headers['Content-Type'] = 'application/json';
@@ -113,8 +115,8 @@ export class AdminHttp {
       return this.accept<T>(path, await this.request(method, path, CHANGE_LIMIT, {body, headers}));
     } catch (e) {
       if (!(e instanceof ApiFailure) || (e.status > 0 && e.status < 500)) throw e;
-      if (options.recorded === false) throw e.trace ? e : this.failed(0, 'UI.RESULT_UNKNOWN');
-      return this.settle(key, e, started);
+      if (options.recorded === false || ENTRANCE.test(path)) throw e.trace ? e : this.failed(0, 'UI.RESULT_UNKNOWN');
+      return this.settle(key, e, started, expected);
     }
   }
 
@@ -122,10 +124,12 @@ export class AdminHttp {
    * 끝난 것을 확인하지 못한 변경이 저장됐는지 작업 이력으로 확인한다.
    * 서버가 직접 실패를 답했으면 처리가 끝난 뒤이므로 한 번만 묻고, 응답이 끊겼으면 서버 제한 시간이 지날 때까지 묻는다.
    */
-  private async settle(key: string, failure: ApiFailure, started: number): Promise<undefined> {
+  private async settle(key: string, failure: ApiFailure, started: number, expected: string | null): Promise<undefined> {
     const answered = !!failure.trace;
     for (const wait of answered ? [0] : [1000, 2000, 4000, 5000, 7000]) {
       await delay(wait);
+      // 대기 중 로그인 주체가 바뀌면 새 계정으로 이전 작업을 조회하지 않는다.
+      this.checkSession(expected);
       let done: boolean;
       try {
         done = (await this.get<{done: boolean}>(route`changes/${key}`)).done;
@@ -133,10 +137,9 @@ export class AdminHttp {
         if (e instanceof ApiFailure && e.status === 401) throw e;
         continue;
       }
-      if (done) return undefined;
+      if (done === true) return undefined;
       if (answered) throw failure;
-      if (performance.now() - started >= CHANGE_SETTLED)
-        throw this.failed(503, 'UI.NOT_SAVED');
+      if (performance.now() - started >= CHANGE_SETTLED) break;
     }
     throw this.failed(0, 'UI.RESULT_UNKNOWN');
   }
@@ -177,7 +180,11 @@ export class AdminHttp {
       if (Number.isFinite(at)) this.skew = at - Date.now();
       const text = await response.text();
       if (protectedCall) this.checkSession(session);
-      return {status: response.status, body: text ? parse(text) : undefined};
+      const parsed = text ? parse(text) : undefined;
+      if (response.ok && text && parsed === undefined) {
+        throw this.failed(0, method === 'GET' ? 'UI.SERVER_UNREACHABLE' : 'UI.RESULT_UNKNOWN');
+      }
+      return {status: response.status, body: parsed};
     } catch (e) {
       if (e instanceof ApiFailure) throw e;
       if (signal?.aborted) throw new DOMException('조회를 취소했습니다.', 'AbortError');

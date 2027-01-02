@@ -1,6 +1,7 @@
 package io.utililabs.jag.shared;
 
 import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -15,10 +16,28 @@ import java.util.UUID;
  * @param correlation 요청 추적 값. 화면 오류와 감사 기록을 잇는다
  */
 public record ManagementActor(UUID userId, String login, UUID sessionId, String environment,
-                              Set<String> permissions, String correlation) {
+                              Set<String> permissions, String correlation, Map<String, ObjectAccess> scopes) {
+    /** 범위를 지정하지 않은 내부 호출은 명시된 전체 권한만 가진다. */
+    public ManagementActor(UUID userId, String login, UUID sessionId, String environment,
+                           Set<String> permissions, String correlation) {
+        this(userId, login, sessionId, environment, permissions, correlation, Map.of());
+    }
+
     /** 권한 집합을 바꿀 수 없게 복사한다. */
     public ManagementActor {
         permissions = Set.copyOf(permissions);
+        scopes = Map.copyOf(scopes);
+    }
+
+    /** 개별 설정 권한이다. 다른 API의 전체 권한 검사에는 개별 허용을 쓰지 않는다. */
+    public ObjectAccess scope(String permission) {
+        return scopes.getOrDefault(permission, new ObjectAccess(can(permission), Set.of()));
+    }
+
+    /** 같은 대상의 조회와 요청 행위가 모두 허용되어야 한다. */
+    public void requireObject(String permission, UUID object) {
+        String view = permission.substring(0, permission.indexOf(':')) + ":view";
+        if (!scope(view).allows(object) || !scope(permission).allows(object)) throw SafeFailure.forbidden();
     }
 
     /** 해당 행위를 할 수 있는지 확인한다. 역할 이름으로 판정하지 않는다. */

@@ -31,7 +31,7 @@ class HealthController {
         return answer(true);
     }
 
-    /** 업무 포트는 거래를 받을 수 있을 때만, 관리 포트는 설정을 적재했을 때 준비된 것으로 답한다. */
+    /** 업무 포트는 거래를 받을 수 있을 때만, 관리 포트는 설정·기동 소유권과 권위 DB를 확인했을 때 준비된 것으로 답한다. */
     @GetMapping(READY)
     ResponseEntity<Map<String, String>> ready(@RequestAttribute(ConnectorBoundaryFilter.ROLE) NodeRole role) {
         return answer(role == NodeRole.ADMIN ? readiness.manageable() : readiness.ready());

@@ -14,17 +14,17 @@ import org.springframework.core.env.Environment;
 final class SettingsFile {
     private static final String NAME = "application.properties";
     private static final Map<String, String> NOTES = Map.ofEntries(
-            Map.entry("jag.environment", "환경. DEV 개발, TEST 검증, PROD 운영. 설치한 DB의 환경과 같아야 한다."),
-            Map.entry("jag.node.roles", "이 서버의 역할. 겸용 GATEWAY,ADMIN, 업무 전용 GATEWAY, 관리 전용 ADMIN."),
-            Map.entry("jag.instance.id", "인스턴스 ID. 거래 ID에 들어간다. 2대 이상이면 서버마다 다르게 정한다."),
-            Map.entry("jag.modules.enabled", "켠 기능 모듈. 같은 환경의 모든 서버가 같은 값을 쓴다."),
-            Map.entry("spring.datasource.url", "DB 주소. 서버 인증서에 있는 호스트 이름을 쓴다."),
-            Map.entry("jag.setup.schema", "JAG 전용 스키마."),
-            Map.entry("jag.setup.root-certificate", "DB 서버 인증서를 발급한 CA 파일의 절대 경로."),
-            Map.entry("spring.datasource.username", "실행 계정. 테이블을 만들 권한이 없어야 한다."),
-            Map.entry("spring.datasource.password", "실행 계정 비밀번호. 비밀 저장소를 쓰면 이 줄을 지우고 환경 변수로 주입한다."),
-            Map.entry("jag.keys.store", "관리자 정보를 보호하는 키 파일. DB와 다른 곳에 백업한다."),
-            Map.entry("jag.keys.password", "키 파일의 암호. 비밀 저장소를 쓰면 이 줄을 지우고 환경 변수로 주입한다."));
+            Map.entry("jag.environment", "설치 DB와 같은 환경을 지정한다. 개발은 DEV, 통합 검증은 TEST, 운영은 PROD다.\n# jag.environment=TEST"),
+            Map.entry("jag.node.roles", "겸용은 GATEWAY,ADMIN이다. 역할을 분리하면 server.xml에서도 쓰지 않는 포트를 제거한다.\n# 업무 전용 jag.node.roles=GATEWAY\n# 관리 전용 jag.node.roles=ADMIN"),
+            Map.entry("jag.instance.id", "영문·숫자로 시작하는 1~32자 ID. 단독은 DEFAULT, 여러 대는 서로 다른 ID와 저널 디렉터리를 쓴다.\n# jag.instance.id=JAG01"),
+            Map.entry("jag.modules.enabled", "같은 환경의 모든 서버에 동일하게 지정한다. 사용 중인 모듈은 끌 수 없다.\n# HTTP 단독\n# jag.modules.enabled=GATEWAY\n# TCP·메시징 연계\n# jag.modules.enabled=GATEWAY,TCP,KAFKA,RABBITMQ\n# 파일·DB·EDI 처리 시 JOB이 필요하고 EDI는 FILE도 필요하다.\n# jag.modules.enabled=GATEWAY,JOB,FILE,JDBC,EDI"),
+            Map.entry("spring.datasource.url", "PostgreSQL 17 주 서버 주소. 인증서에 포함된 호스트를 지정하고 접속 옵션이나 비밀번호를 붙이지 않는다.\n# spring.datasource.url=jdbc:postgresql://db.example.invalid:5432/jag"),
+            Map.entry("jag.setup.schema", "실행 계정에 USAGE만 부여한 전용 스키마. public·공유 스키마는 쓰지 않는다.\n# jag.setup.schema=jag"),
+            Map.entry("jag.setup.root-certificate", "DB 서버 인증서의 CA 파일 절대 경로. CA 변경 시 주 서버와 대기 서버를 함께 확인한다.\n# jag.setup.root-certificate=/etc/jag/db-ca.pem"),
+            Map.entry("spring.datasource.username", "테이블 생성 권한이 없는 실행 계정이다. 설치 계정은 설치 명령에만 별도로 주입한다.\n# spring.datasource.username=jag_runtime"),
+            Map.entry("spring.datasource.password", "실행 계정 비밀번호. 외부 주입 시 아래 키를 제거하고 SPRING_DATASOURCE_PASSWORD로 제공한다."),
+            Map.entry("jag.keys.store", "관리자 정보를 보호하는 키 파일. 관리 역할에 필요하며 DB와 다른 곳에 백업한다.\n# jag.keys.store=/etc/jag/keys.p12"),
+            Map.entry("jag.keys.password", "키 파일 암호. 외부 주입 시 아래 키를 제거하고 JAG_KEYS_PASSWORD로 제공한다."));
 
     private SettingsFile() {}
 
@@ -42,6 +42,10 @@ final class SettingsFile {
 
     /** 값마다 용도를 적은 새 파일을 만든다. 같은 이름이 있으면 바꾸지 않고 예외를 던진다. */
     static void write(Path file, Map<String, String> values) throws IOException {
+        // 설치 계정 등 실행 서버에 보관하면 안 되는 값은 호출자가 잘못 넘겨도 파일에 쓰지 않는다.
+        if (!NOTES.keySet().containsAll(values.keySet())) {
+            throw new IllegalArgumentException("실행 설정 파일에 저장할 수 없는 항목입니다.");
+        }
         String body = values.entrySet().stream()
                 .map(entry -> "# " + NOTES.getOrDefault(entry.getKey(), "") + "\n" + line(entry.getKey(), entry.getValue()) + "\n")
                 .collect(Collectors.joining("\n"));

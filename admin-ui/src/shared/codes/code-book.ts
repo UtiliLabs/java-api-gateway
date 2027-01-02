@@ -32,6 +32,7 @@ export const codeGroups = {
   INSTANCE_APPLY: {label: '인스턴스 적용', protected: true},
   DEPLOY_STATE: {label: '설정 적용 상태', protected: true},
   APPROVAL_STATE: {label: '승인 상태', protected: true},
+  CLIENT_BLOCK: {label: '긴급 차단', protected: true},
   REQUEST_TYPE: {label: '신청 유형', protected: true},
   PROTOCOL: {label: '프로토콜', protected: true},
   VIRTUAL_STATE: {label: '가상 응답 상태', protected: true},

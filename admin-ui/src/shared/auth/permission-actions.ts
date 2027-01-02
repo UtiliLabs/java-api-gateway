@@ -2,6 +2,12 @@
 export type PermAction =
   | 'view'
   | 'edit'
+  | 'test-real'
+  | 'unblock'
+  | 'delete-draft'
+  | 'recovery'
+  | 'grant'
+  | 'scope'
   | 'status'
   | 'delete'
   | 'request'
@@ -17,10 +23,16 @@ export type PermAction =
 export const permActions: readonly {readonly id: PermAction; readonly label: string; readonly buttons: string}[] = [
   {id: 'view', label: '조회', buttons: '메뉴 보기 · 목록 · 상세 · 점검·미리보기'},
   {id: 'edit', label: '등록·수정', buttons: '＋ 신규 등록 · 수정 · 복사 등록 · 신청 취소·재신청'},
+  {id: 'test-real', label: '실호출 시험', buttons: '운영 선택이 허용된 경우에만 실제 업무 서버 호출'},
+  {id: 'unblock', label: '차단 해제', buttons: '긴급 차단한 Client의 새 접속 허용 · 폐기 토큰 유지'},
+  {id: 'delete-draft', label: '초안 삭제', buttons: '본인의 미신청·미사용 초안 삭제'},
+  {id: 'recovery', label: '복구 조회', buttons: '상세 기록을 끈 거래의 제한 운영 상태 조회'},
+  {id: 'grant', label: '권한 부여', buttons: '메뉴·버튼 권한 부여 및 회수 · 사용자 권한 그룹 배정'},
+  {id: 'scope', label: '범위 변경', buttons: '권한이 적용되는 대상 범위 편집'},
   {id: 'status', label: '사용 중지', buttons: '사용 중지 · 사용 재개 · 차단'},
   {id: 'delete', label: '삭제', buttons: '삭제 · 폐기'},
   {id: 'request', label: '승인 신청', buttons: '검증 · 승인 신청'},
-  {id: 'approve', label: '승인', buttons: '승인 · 반려 — 본인 신청은 시스템 관리자만 승인'},
+  {id: 'approve', label: '승인', buttons: '승인 · 반려 — 해당 메뉴의 승인 권한으로 처리'},
   {id: 'sync', label: '적용', buttons: '적용 · 재적용 · 롤백'},
   {id: 'operate', label: '운영 조치', buttons: 'Drain·복귀 · 재처리 · 재접속·재구동(통신 설정) · 시험 발송 · 키 교체 · 토큰 폐기 · 잠금 해제 등'},
   // 04 U69: 처리 단계 거래를 실제로 실행·중지·재처리하는 권한은 설정 변경·운영 조치와 분리한다(배치 운영자만 부여).

@@ -16,6 +16,9 @@ export interface Entry {
   references: number;
 }
 export interface CatalogItem {
+  /** 개별 대상의 수정·사용 여부 변경 권한이다. 검토 대역에서 생략하면 메뉴 기본값을 쓴다. */
+  canEdit?: boolean;
+  canChangeStatus?: boolean;
   audit?: RecordAuditMetadata;
   active: Entry | null;
   candidate: Entry | null;
@@ -26,6 +29,10 @@ export interface CatalogSnapshot {
   generation?: number;
   items: CatalogItem[];
   canWrite: boolean;
+  /** 파일 입출력은 메뉴 수정과 별도 권한이다. */
+  canExport: boolean;
+  canImport: boolean;
+  canCreate?: boolean;
   canChangeStatus: boolean;
   total?: number;
 }

@@ -76,7 +76,7 @@ public final class AdminAuthenticationService {
             throw rejected();
         }
         var user = account.get();
-        var progress = matched && user.available() ? transaction.execute(status -> begin(user, login, csrf, trace, device))
+        var progress = user.hash() != null && matched && user.available() ? transaction.execute(status -> begin(user, login, csrf, trace, device))
                 : Optional.<Progress>empty();
         return progress.orElseThrow(() -> {
             failures.record(user.id(), login, AuditAction.LOGIN, matched ? "AUTH.STATE" : "AUTH.PASSWORD", trace);
@@ -104,6 +104,8 @@ public final class AdminAuthenticationService {
         if (current.get().expired()) {
             return Optional.of(new Progress(Stage.CHANGE_PASSWORD, ticket, null, List.of(), null));
         }
+        // 등록 중인 자격은 계정마다 한 건이다. 다른 탭의 이전 QR로 새 자격을 열지 못하게 한다.
+        sessions.revokeOtherPending(user.id(), ticket.id());
         return Optional.of(new Progress(Stage.ENROLL, ticket, mfa.enroll(user.id(), login, ticket.id()), List.of(), null));
     }
 
@@ -170,7 +172,9 @@ public final class AdminAuthenticationService {
             throw SafeFailure.invalid("current", "현재 비밀번호를 확인하세요.");
         }
         transaction.executeWithoutResult(status -> {
-            sessions.current(credential, Hold.UPDATE);
+            if (!subject.equals(sessions.current(credential, Hold.UPDATE))) {
+                throw SafeFailure.unauthenticated();
+            }
             // 확인한 뒤 다른 요청이 먼저 바꿨으면 지금 확인한 비밀번호는 더 이상 근거가 아니다.
             if (!stored.equals(accounts.passwordHash(subject.user()))) {
                 throw SafeFailure.conflict();

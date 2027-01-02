@@ -11,6 +11,7 @@ import io.utililabs.jag.shared.AdministratorDirectory;
 import io.utililabs.jag.shared.ListField;
 import io.utililabs.jag.shared.ListSchema;
 import io.utililabs.jag.shared.PageResult;
+import io.utililabs.jag.shared.ObjectActions;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -30,7 +31,7 @@ public final class CommonMessageQuery {
             ListField.time("createdAt", "o.created_at"),
             ListField.external("updatedBy"),
             ListField.time("updatedAt", ConfigurationRows.TOUCHED_AT));
-    private static final String COLUMNS = "o.object_code, " + GROUP + " AS group_code, h.document, " + USES + " AS uses, "
+    private static final String COLUMNS = "o.object_id, o.object_code, " + GROUP + " AS group_code, h.document, " + USES + " AS uses, "
             + ConfigurationRows.APPLIED + " AS applied, CASE WHEN " + ConfigurationRows.APPLIED
             + " THEN NULL ELSE a.document END AS operating, h.revision, o.created_at, o.created_by, o.updated_at, o.updated_by";
     private final JdbcClient db;
@@ -45,12 +46,12 @@ public final class CommonMessageQuery {
     }
 
     /** 조건에 맞는 메시지 한 페이지를 읽는다. */
-    public PageResult<CatalogRow> list(Map<String, List<String>> request) {
-        return CatalogRow.named(LIST.read(request).bind("env", environment)
+    public PageResult<CatalogRow> list(Map<String, List<String>> request, ObjectActions scope) {
+        return CatalogRow.named(scope.view().filterConfiguration(LIST.read(request)).bind("env", environment)
                 .bind("kind", CatalogContributor.MESSAGES.kind().name()).and(ConfigurationRows.VISIBLE)
                 .administrator("createdBy", "o.created_by", "o.created_at", directory)
                 .administrator("updatedBy", "o.updated_by", "o.updated_at", directory)
-                .page(db, COLUMNS, ConfigurationRows.SOURCE, CommonMessageQuery::row), directory);
+                .page(db, COLUMNS, ConfigurationRows.SOURCE, CommonMessageQuery::row), directory, scope);
     }
 
     private static CatalogRow row(ResultSet r, int n) throws SQLException {
@@ -61,7 +62,7 @@ public final class CommonMessageQuery {
                 operating == null ? null : new CatalogRow.Content(operating.name(), operating.text(), operating.enabled()),
                 r.getBoolean("applied"), r.getLong("revision"), r.getObject("created_at", OffsetDateTime.class),
                 r.getObject("created_by", UUID.class), null, r.getObject("updated_at", OffsetDateTime.class),
-                r.getObject("updated_by", UUID.class), null);
+                r.getObject("updated_by", UUID.class), null, r.getObject("object_id", UUID.class), false, false);
     }
 
     private static MessageDocument message(String json) {

@@ -24,7 +24,7 @@ public final class AdminPasswordEncoder {
 
     /** 원문과 저장된 검증값을 대조한다. 검증값이 없는 계정은 거절한다. */
     public boolean matches(char[] input, String hash) {
-        return hash != null && limited(() -> encoder.matches(CharBuffer.wrap(input), hash));
+        return hash != null && comparable(input) && limited(() -> encoder.matches(CharBuffer.wrap(input), hash));
     }
 
     /** 비교할 수 있는 길이의 입력인지 먼저 확인해 불필요한 계산을 막는다. */

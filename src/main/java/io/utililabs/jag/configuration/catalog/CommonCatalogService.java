@@ -90,8 +90,9 @@ public final class CommonCatalogService {
 
     /** 코드 하나의 이름·설명·사용 여부·순서를 고친다. 순서를 바꾸면 같은 그룹의 나머지 코드가 밀린다. */
     public Result editCode(String group, String code, long revision, Map<String, Object> body) {
-        return guard.change(CODE_EDIT, actor -> {
+        return guard.changeObject(CODE_EDIT, actor -> {
             var stored = reader.latest(actor.environment(), CatalogContributor.CODES, group).orElseThrow(SafeFailure::missing);
+            actor.requireObject(CODE_EDIT, stored.id());
             var codes = new ArrayList<>(stored.document().codes());
             int position = codes.stream().map(Entry::code).toList().indexOf(code);
             if (position < 0) {
@@ -101,7 +102,7 @@ public final class CommonCatalogService {
             var input = InputDocument.of(body);
             var content = content(input, before.enabled());
             int order = Math.toIntExact(input.has("order") ? input.number("order", 1, codes.size() + 1L) : position + 1L);
-            status(actor, "common-codes:status", input, stored.document().locked(), before.enabled(), content.enabled());
+            status(actor, stored.id(), "common-codes:status", input, stored.document().locked(), before.enabled(), content.enabled());
             input.finish();
             codes.add(order - 1, new Entry(code, content.name(), content.text(), content.enabled()));
             var change = ConfigurationChange.edit(CatalogContributor.CODES, group, revision,
@@ -129,12 +130,13 @@ public final class CommonCatalogService {
 
     /** 메시지의 이름·문구·사용 여부를 고친다. 바꿔 넣는 자리는 등록할 때 정한 것을 모두 써야 한다. */
     public Result editMessage(String id, long revision, Map<String, Object> body) {
-        return guard.change(MESSAGE_EDIT, actor -> {
+        return guard.changeObject(MESSAGE_EDIT, actor -> {
             var stored = reader.latest(actor.environment(), CatalogContributor.MESSAGES, id).orElseThrow(SafeFailure::missing);
+            actor.requireObject(MESSAGE_EDIT, stored.id());
             var before = stored.document();
             var input = InputDocument.of(body);
             var content = message(input, before.enabled(), before.variables());
-            status(actor, "common-messages:status", input, before.locked(), before.enabled(), content.enabled());
+            status(actor, stored.id(), "common-messages:status", input, before.locked(), before.enabled(), content.enabled());
             input.finish();
             return save(actor, ConfigurationChange.edit(CatalogContributor.MESSAGES, id, revision,
                     new MessageDocument(content.name(), content.text(), content.enabled(), before.locked(), before.variables())),
@@ -158,12 +160,12 @@ public final class CommonCatalogService {
     }
 
     /** 사용 여부는 등록·수정과 다른 권한이다. 프로그램이 쓰는 항목은 권한이 있어도 중지하지 않는다. */
-    private static void status(ManagementActor actor, String permission, InputDocument input, boolean locked, boolean before,
+    private static void status(ManagementActor actor, UUID object, String permission, InputDocument input, boolean locked, boolean before,
                                boolean after) {
         if (before == after) {
             return;
         }
-        actor.require(permission);
+        actor.requireObject(permission, object);
         if (locked) {
             input.reject("enabled", "프로그램이 쓰는 항목은 사용 중지할 수 없습니다.");
         }

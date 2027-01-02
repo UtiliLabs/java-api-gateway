@@ -39,13 +39,20 @@ public final class TransactionIdGenerator {
      */
     public TransactionIdGenerator(String node, int generation, ZoneOffset zone, long start, LongSupplier clock,
                                   LongUnaryOperator reservation) {
+        if (generation < 0 || start < 0 || start >= Long.MAX_VALUE / SEQUENCES) {
+            throw new IllegalArgumentException("거래 ID 기동 세대와 시작 시각을 확인하십시오.");
+        }
         this.node = Objects.requireNonNull(node);
         this.generation = (char) ('0' + generation % 10);
         this.zone = Objects.requireNonNull(zone);
         this.clock = Objects.requireNonNull(clock);
         this.reservation = Objects.requireNonNull(reservation);
         this.last = new AtomicLong(start * SEQUENCES - 1);
-        this.reserved = reservation.applyAsLong(Math.max(start, clock.getAsLong()));
+        long first = Math.max(start, clock.getAsLong());
+        this.reserved = reservation.applyAsLong(first);
+        if (reserved < first) {
+            throw new IllegalStateException("거래 ID 최초 예약 범위가 부족합니다.");
+        }
     }
 
     /**
@@ -58,6 +65,26 @@ public final class TransactionIdGenerator {
         if (millis > reserved) {
             reserve(millis);
         }
+        return format(value);
+    }
+
+    /**
+     * 로그 출력 중에는 디스크 오류를 다시 기록하다가 재귀 호출될 수 있어 예약을 늘리지 않는다.
+     * 예약이 소진되면 다음 배경 갱신까지 null을 반환한다. 거래와 같은 순번을 원자적으로 소비한다.
+     */
+    public String reservedEvent() {
+        long previous;
+        long candidate;
+        do {
+            previous = last.get();
+            candidate = Math.max(previous + 1, clock.getAsLong() * SEQUENCES);
+            if (candidate / SEQUENCES > reserved) return null;
+        } while (!last.compareAndSet(previous, candidate));
+        return "EVT-" + format(candidate);
+    }
+
+    private String format(long value) {
+        long millis = value / SEQUENCES;
         String sequence = Long.toString(value % SEQUENCES);
         var text = new StringBuilder(24 + node.length()).append(prefix(Math.floorDiv(millis, 1000)));
         pad(text, Long.toString(Math.floorMod(millis, 1000)), 3);

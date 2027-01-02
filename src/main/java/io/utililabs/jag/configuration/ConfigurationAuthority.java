@@ -2,6 +2,7 @@ package io.utililabs.jag.configuration;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -51,6 +52,14 @@ public final class ConfigurationAuthority {
      */
     public Receipt apply(ManagementActor actor, String reason, List<? extends ConfigurationChange<?>> changes) {
         String environment = actor.environment();
+        // 엑셀과 이관에서 같은 대상을 두 번 변경하면 마지막 행이 앞선 행을 덮어쓸 수 있다.
+        record Key(ConfigurationKind kind, String code) {}
+        var keys = new HashSet<Key>();
+        for (var change : changes) {
+            if (!keys.add(new Key(change.type().kind(), change.code()))) {
+                throw SafeFailure.rejected("CONFIG.DUPLICATE", "한 요청에서 같은 설정을 두 번 변경할 수 없습니다.");
+            }
+        }
         var pointer = releases.lock(environment);
         var base = base(pointer);
         var items = new HashMap<>(base.items());
@@ -89,7 +98,7 @@ public final class ConfigurationAuthority {
         ConfigurationItem<T> item;
         if (change.revision() == null) {
             UUID object = revisions.register(actor.environment(), type.kind(), change.code(), actor.userId())
-                    .orElseThrow(() -> SafeFailure.conflict("CONFIG.DUPLICATE", "이미 등록되었거나 폐기된 ID입니다: " + change.code()));
+                    .orElseThrow(() -> SafeFailure.conflict("CONFIG.ID_TAKEN", "이미 등록되었거나 폐기된 ID입니다."));
             item = revisions.append(type, object, change.code(), 1, document, change.secret(), VersionState.APPROVED, actor.userId());
         } else {
             var head = head(actor, change);

@@ -32,6 +32,11 @@ public class AdminRbacConfiguration {
     }
 
     @Bean
+    OperatingChoiceService operatingChoiceService(ManagementGuard guard, JdbcClient db, AdministrationAudit audit) {
+        return new OperatingChoiceService(guard, db, audit);
+    }
+
+    @Bean
     RoleGroupService roleGroupService(ManagementGuard guard, JdbcClient db, AdminAccessQuery access,
                                       AdminSessionService sessions, AdministrationAudit audit, AdminModuleSettings settings) {
         return new RoleGroupService(guard, db, access, sessions, audit, settings.environment());

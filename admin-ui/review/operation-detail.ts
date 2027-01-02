@@ -148,7 +148,7 @@ export function accountDetail(r: Row, d: Rows, sec: AccountSecurity | null, gran
         fields: [
           ['로그인 ID', id],
           ['직원명', name],
-          ['사번', sec ? sec.employeeNo.replace(/\d{3}$/, '***') : '—'],
+          ['사번', sec?.employeeNo || '—'],
           ['부서', sec?.department || '—'],
           ['이메일', sec?.email || '—'],
           ['휴대폰', sec?.phone || '미등록']

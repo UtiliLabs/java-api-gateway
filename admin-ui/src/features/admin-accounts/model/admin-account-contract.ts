@@ -1,6 +1,8 @@
 
 import {type AccountAction, accountActions, type AccountSecurity, type AccountDraft} from '../../../shared/api/contracts/admin-account';
 export {
+  personalFields,
+  type PersonalField,
   type AccountAction,
   accountActions,
   type AccountSecurity,
@@ -19,14 +21,14 @@ export const beyondMyRights = '내 권한보다 넓은 권한을 가진 계정�
 export const loginIdPattern = /^[a-z][a-z0-9._-]{2,31}$/;
 
 /** 입력 사전 검증. 필드별 오류 문구를 돌려주며 서버 검증을 대체하지 않는다. */
-export function validateDraft(d: AccountDraft, creating: boolean, original?: AccountSecurity): Partial<Record<keyof AccountDraft, string>> {
+export function validateDraft(d: AccountDraft, creating: boolean, original?: AccountSecurity, handover = false): Partial<Record<keyof AccountDraft, string>> {
   const e: Partial<Record<keyof AccountDraft, string>> = {};
   if (creating && !loginIdPattern.test(d.loginId))
     e.loginId = '영문 소문자로 시작하는 3~32자(소문자·숫자·. _ -)로 입력하세요.';
   if (!d.name.trim() || d.name.trim().length > 80) e.name = '직원명은 1~80자로 입력하세요.';
   if (d.employeeNo !== original?.employeeNo && (!d.employeeNo.trim() || d.employeeNo.length > 64 || d.employeeNo.includes("*"))) e.employeeNo = '사번은 가림 문자 없이 1~64자로 입력하세요.';
-  if (d.email !== original?.email && !d.email.trim()) e.email = '일회용 비밀번호 설정 링크를 받을 이메일을 입력하세요.';
-  else if (d.email !== original?.email && (d.email.includes("*") || d.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))) e.email = '이메일 형식이 올바르지 않습니다.';
+  if (creating && d.enabled && !handover && !d.email.trim()) e.email = '일회용 비밀번호 설정 링크를 받을 이메일을 입력하세요.';
+  else if (d.email.trim() && d.email !== original?.email && (d.email.includes("*") || d.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))) e.email = '이메일 형식이 올바르지 않습니다.';
   if (d.phone && d.phone !== original?.phone && !/^[0-9+\-(). ]{3,32}$/.test(d.phone)) e.phone = '휴대폰 번호는 숫자와 - 로 3~32자 입력하세요.';
   if (!d.group) e.group = '권한 그룹을 선택하세요.';
   if (!d.validFrom) e.validFrom = '권한 시작일을 입력하세요.';
@@ -70,6 +72,6 @@ export function actionBlock(a: AccountAction, s: AccountSecurity): string {
           ? '먼저 [사용 중지]한 계정만 삭제할 수 있습니다.'
           : '';
     case 'reveal':
-      return '';
+      return s.self ? '본인 정보는 상세에 그대로 표시됩니다.' : '';
   }
 }

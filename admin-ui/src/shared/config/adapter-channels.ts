@@ -81,10 +81,10 @@ export function adapterHealth(states: readonly string[]): ChannelHealth {
 }
 
 /** 통신 설정 운영 명령: 재구동(수신 리스너·구독 소비자를 닫고 다시 연다) · 재접속(송신 연결 풀·세션을 새 연결로 교체). */
-export type ChannelCommand = 'RESTART' | 'RECONNECT';
+export type ChannelCommand = 'RESTART' | 'RECONNECT' | 'SHARED_RESTART';
 /**
  * 프로토콜·기능별 실제 연결 자원에 맞춘 운영 명령(04 U81). 연결 자원이 없는 설정에는 명령을 제공하지 않는다(null).
- * - HTTP Server: 업무 Connector(Tomcat)를 모든 HTTP 수신 설정이 함께 쓰므로 설정별 재구동이 없다. 경로 변경은 설정 반영으로 교체된다.
+ * - HTTP Server: 같은 업무 Connector의 설정 전체가 영향을 받으므로 재인증과 공유 범위 확인이 필수다.
  * - TCP Server: 설정마다 자기 포트의 Netty 리스너 → 재구동.
  * - Kafka·RabbitMQ Consumer: 설정마다 Camel 소비 경로 → 재구동(그룹 재참여·채널 재생성).
  * - 송신 계열(HTTP·TCP Client, Producer, SFTP, JDBC)과 SFTP 수집·JDBC 조회: 연결 풀·세션 → 재접속.
@@ -93,7 +93,7 @@ export type ChannelCommand = 'RESTART' | 'RECONNECT';
  */
 export function channelOperation(family: AdapterFamily | null | undefined, fn: ChannelFunction): ChannelCommand | null {
   if (!family || family === 'LOCAL_FILE') return null;
-  if (fn === 'SERVER') return family === 'TCP' ? 'RESTART' : null;
+  if (fn === 'SERVER') return family === 'TCP' ? 'RESTART' : family === 'HTTP' ? 'SHARED_RESTART' : null;
   if (fn === 'CONSUMER') return 'RESTART';
   return 'RECONNECT';
 }

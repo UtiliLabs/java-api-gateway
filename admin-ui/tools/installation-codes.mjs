@@ -4,7 +4,8 @@
  * 배포한 migration은 고치지 않는다. 배포한 뒤에 늘어난 코드와 문구는 별도 버전 SQL로 더한다.
  *
  * 사용: node tools/installation-codes.mjs        파일을 새로 만든다. 이미 있으면 거절한다
- *       node tools/installation-codes.mjs --check  현재 파일이 원천과 같은지 비교한다
+ *       node tools/installation-codes.mjs --check  누적 설치 자료와 원천을 비교한다
+ *       node tools/installation-codes.mjs --messages V0_011  새 메시지만 별도 버전으로 만든다
  */
 import {runnerImport} from 'vite';
 import {fileURLToPath} from 'node:url';
@@ -98,9 +99,73 @@ INSERT INTO active_release (environment, snapshot_id, generation, updated_at)
 SELECT '\${jagEnvironment}', snapshot_id, 1, CURRENT_TIMESTAMP FROM opened;
 `;
 const total = `코드 그룹 ${groups.size}개, 코드 ${[...groups.values()].reduce((n, g) => n + g.codes.length, 0)}개, 메시지 ${messages.size}개`;
-if (process.argv.includes('--check')) {
-  if ((await readFile(target, 'utf8')).replaceAll('\r\n', '\n') !== sql) throw new Error('설치 자료가 원천과 다릅니다.');
-  console.info('설치 자료 일치', total);
+const checking = process.argv.includes('--check');
+const append = process.argv.indexOf('--messages');
+if (checking || append >= 0) {
+  const directory = new URL('.', target);
+  const files = (await readdir(directory)).filter(f => /^V\d+_\d+__common_messages\.sql$/.test(f));
+  const installed = new Set();
+  for (const file of [target, ...files.map(f => new URL(f, directory))]) {
+    const contents = await readFile(file, 'utf8');
+    for (const row of contents.matchAll(/^    \('COMMON_(?:CODE|MESSAGE)', .+ AS jsonb\)\)/gm)) {
+      if (installed.has(row[0])) throw new Error('중복 설치 항목 ' + row[0].slice(0, 65));
+      installed.add(row[0]);
+    }
+  }
+  const missing = [];
+  for (const row of sql.matchAll(/^    \('COMMON_(?:CODE|MESSAGE)', .+ AS jsonb\)\)/gm)) {
+    if (installed.has(row[0])) continue;
+    if (checking || !row[0].startsWith("    ('COMMON_MESSAGE'")) throw new Error('설치 자료 누락 또는 불일치 ' + row[0].slice(0, 65));
+    missing.push(row[0]);
+  }
+  if (checking) console.info('설치 자료 일치', total);
+  else {
+    const version = process.argv[append + 1];
+    if (!/^V\d+_\d+$/.test(version) || !missing.length) throw new Error('버전 또는 신규 메시지가 없습니다.');
+    const output = new URL(version + '__common_messages.sql', directory);
+    // 기존 구성의 승인된 버전만 이어받고 관리자가 편집 중인 후보는 포함하지 않는다.
+    const migration = `-- 설치·업그레이드 시 공통 메시지를 새 세대로 추가한다. 기존 설정과 과거 구성은 그대로 둔다.
+WITH seed(kind, code, menu, document) AS (
+    VALUES
+${missing.join(',\n')}
+),
+${sql.slice(sql.indexOf('items AS MATERIALIZED'), sql.indexOf('opened AS ('))}base AS (
+    SELECT snapshot_id, generation + 1 AS next_generation
+      FROM active_release WHERE environment = '\${jagEnvironment}' FOR UPDATE
+),
+combined AS (
+    SELECT r.object_id, r.to_version_id AS version_id, v.digest
+      FROM base b JOIN config_reference r ON r.snapshot_id = b.snapshot_id
+      JOIN config_version v ON v.version_id = r.to_version_id
+    UNION ALL SELECT object_id, version_id, digest FROM items
+),
+opened AS (
+    INSERT INTO release_snapshot (snapshot_id, environment, snapshot_no, manifest_hash, state)
+    SELECT gen_random_uuid(), '\${jagEnvironment}',
+           (SELECT MAX(snapshot_no) + 1 FROM release_snapshot WHERE environment = '\${jagEnvironment}'),
+           sha256(convert_to(string_agg(CAST(object_id AS text) || encode(digest, 'hex'), '' ORDER BY object_id), 'UTF8')),
+           'ACTIVE'
+      FROM combined
+    RETURNING snapshot_id
+),
+members AS (
+    INSERT INTO config_reference (snapshot_id, object_id, to_version_id, relation_kind, slot)
+    SELECT o.snapshot_id, i.object_id, i.version_id, 'ITEM', '' FROM combined i CROSS JOIN opened o
+),
+changes AS (
+    INSERT INTO config_change (environment, generation, object_id, new_version_id, domain_code, operation_code, digest)
+    SELECT '\${jagEnvironment}', b.next_generation, i.object_id, i.version_id, i.menu, 'UPSERT', i.digest
+      FROM items i CROSS JOIN base b
+),
+retired AS (
+    UPDATE release_snapshot SET state = 'RETIRED' WHERE snapshot_id = (SELECT snapshot_id FROM base)
+)
+UPDATE active_release SET snapshot_id = o.snapshot_id, generation = b.next_generation, updated_at = CURRENT_TIMESTAMP
+  FROM opened o CROSS JOIN base b WHERE active_release.snapshot_id = b.snapshot_id;
+`;
+    await writeFile(output, migration, {encoding: 'utf8', flag: 'wx'});
+    console.info('신규 메시지 설치 자료 생성', missing.length);
+  }
 } else {
   await writeFile(target, sql, {encoding: 'utf8', flag: 'wx'});
   console.info('설치 자료 생성', total);
