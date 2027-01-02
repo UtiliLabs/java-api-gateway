@@ -7,6 +7,7 @@ export interface MenuNode {
   order: number;
   visible: boolean;
   route: string | null;
+  columnDefaults?: readonly string[];
   /** 제품 카탈로그에서 받은 사용 대상 코드다. 탐색 그룹에는 표시하지 않는다. */
   audience?: string;
   root: boolean;
@@ -35,6 +36,7 @@ export interface MenuFields {
 }
 export type MenuCommand =
   | {kind: 'create' | 'place' | 'edit'; fields: MenuFields; version: number}
+  | {kind: 'columns'; id:string; defaults:readonly string[]; version:number}
   | {kind: 'visibility'; id: string; visible: boolean; version: number}
   | {kind: 'delete'; id: string; version: number};
 export interface MenuPort {

@@ -1,3 +1,4 @@
+import {mainList} from '../list-layout';
 import {usePendingDeployment} from '../../../features/deployment-history/components/usePendingDeployment';
 import {codeName} from '../../../shared/codes/built-in-codes';
 import type {ListQuery} from '../../../shared/api/list-query';
@@ -18,8 +19,8 @@ import {LinkedRangePicker} from '../../../features/history-query/components/Link
 import {historyExtraFields} from '../../../features/history-query/model/history-search-fields';
 import {type SearchSlot} from '../../../shared/ui/search/search-conditions';
 import {eventDisplay, historyRows, isHistory, HistoryQuery} from '../../../features/history-query/model/history-query';
-import {transactionColumns, transactionListHidden, transactionDisplay, transactionCellClass, transactionIdentity} from '../../../features/history-query/model/transaction-display';
-import {DeploymentEvidence, deploymentColumns, deploymentDisplay, deploymentListHidden} from '../../../features/deployment-history/model/deployment-display';
+import {transactionInfoColumns, transactionDisplay, transactionCellClass, transactionIdentity} from '../../../features/history-query/model/transaction-display';
+import {DeploymentEvidence, deploymentDisplay} from '../../../features/deployment-history/model/deployment-display';
 import {deploymentSearchFields} from '../../../features/deployment-history/model/deployment-search';
 import {excelDownloadHelp, excelMode} from '../../../shared/config/excel-policy';
 import {excelUnavailableReason} from '../../../shared/api/excel-port';
@@ -75,7 +76,8 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
         : shown;
   const candidates = screen.id === 'apis' && port.trades;
   const instances=screen.id==='instances' && !!port.instanceSettings;
-  const displayColumns = instances ? [...screen.columns,'목표 버전','상태 보고일시','관리 대상'] : applying ? ['신청 ID','메뉴','설정 ID','이름','승인 구분','변경 사유','승인일시','상태'] : candidates ? [...screen.columns, '사용 상태', '진행 단계'] : trade ? transactionColumns : deployment ? deploymentColumns : screen.columns;
+  const layout=mainList(screen,port);
+  const displayColumns=layout.columns;
   // 이력 화면의 추가 조건은 표시 열 + DB 저장 등록일시 열(마지막)에 결박한다.
   const historyFields = isHistory(screen.id) ? historyExtraFields(screen.id, [...displayColumns, '등록일시']) : undefined;
   const metadataFor = (row: Row) =>
@@ -102,7 +104,7 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
         )}
         {batch.feedback}{pending.feedback}
         <RecordsTable selection={pending.selection??batch.selection}
-          // 기간 필수 이력 화면(거래 로그 조회·인증 이력·작업 이력)도 다른 목록과 같은 자리(목록 패널 맨 위 검색 줄)에
+          // 기간 필수 이력 화면(거래 로그·인증 이력·작업 이력)도 다른 목록과 같은 자리(목록 패널 맨 위 검색 줄)에
           // 검색 조건을 둔다. 따로 떨어진 '검색 조건' 패널을 만들지 않는다(04 U90).
           searchControls={
             history && query ? (
@@ -219,20 +221,8 @@ export function ScreenList({props, state, update, open, can, load, applyHistory,
             {column: 7, label: '사용 상태', kind: 'select', codeGroup: 'USE_STATE'},
             {column: 8, label: '진행 단계', kind: 'select', codeGroup: 'CANDIDATE_STAGE'}]
             : historyFields || (deployment ? deploymentSearchFields : screen.filters)}
-          defaultHidden={
-            deployment
-              ? deploymentListHidden
-              : trade
-                ? transactionListHidden
-                : screen.id === 'common-codes' || screen.id === 'common-messages'
-                  ? ['그룹']
-                  : screen.id === 'executions'
-                    ? ['거래 코드', '실행 인스턴스']
-                    : screen.id === 'schedules'
-                      ? // 다음 실행이 캘린더를 반영한 결과라 캘린더·수정자는 [컬럼 설정]·상세에서 본다(한 화면에 들어오게, 04 U80).
-                        ['캘린더', '수정자']
-                      : undefined
-          }
+          addedHidden={trade ? {'외부 거래 ID(EID)':4,GID:4,'GID 출처':3,...Object.fromEntries(transactionInfoColumns.map(c=>[c,3]))} : undefined}
+          defaultHidden={layout.hidden}
           unsortableColumns={screen.id === 'admin-accounts' ? ['직원명'] : undefined}
           columns={displayColumns}
           rows={displayRows}

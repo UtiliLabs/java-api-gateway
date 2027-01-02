@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.utililabs.jag.configuration.ConfigurationDocument;
 import io.utililabs.jag.configuration.ConfigurationKind;
+import io.utililabs.jag.configuration.ConfigurationLink;
 import io.utililabs.jag.configuration.ConfigurationType;
 import java.util.HashSet;
 import java.util.List;
@@ -51,7 +52,20 @@ public record AdapterDocument(String name, boolean enabled, Protocol protocol, L
         this(name,enabled,protocol,channels,List.of());
     }
 
-    /** 이름과 키의 중복 및 활성 설정이 없는 Adapter 적용을 막는다. */
+    /** 추출 항목 변경도 수신 설정과 함께 검증·동기화한다. */
+    @Override public List<ConfigurationLink> links() {
+        var links=new java.util.ArrayList<ConfigurationLink>();
+        for (var channel:channels) {
+            if (!(channel instanceof HttpServerChannel receiver)) continue;
+            for (var binding:receiver.traceBindings()) {
+                links.add(new ConfigurationLink("LOG_FIELD",Integer.toString(links.size()),
+                        ConfigurationKind.VALUE_ITEM,binding.item(),binding.field().name()));
+            }
+        }
+        return List.copyOf(links);
+    }
+
+    /** 설정 내부의 통신 키와 비활성 대시보드 항목을 함께 확인한다. */
     public AdapterDocument {
         channels = List.copyOf(channels);
         // 화면 표시 정보는 연결 풀·통신 설정의 동등성에 포함하지 않는다.

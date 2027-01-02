@@ -1,6 +1,8 @@
 package io.utililabs.jag.adapter;
 
+import io.utililabs.jag.configuration.TraceBinding;
 import java.util.List;
+import com.fasterxml.jackson.annotation.JsonInclude;
 
 /**
  * Tomcat이 보고한 업무 Connector를 가리키는 수신 설정이다. 신규 포트를 열지 않는다.
@@ -8,11 +10,26 @@ import java.util.List;
  */
 public record HttpServerChannel(String key, String name, boolean enabled, String host, int port,
                                 String scheme, String clientCertificate, String httpVersion,
-                                long maxBodyBytes, int maxHeaderBytes, List<String> allowedNetworks)
+                                long maxBodyBytes, int maxHeaderBytes, List<String> allowedNetworks,
+                                @JsonInclude(JsonInclude.Include.NON_EMPTY) List<TraceBinding> traceBindings)
         implements AdapterDocument.Channel {
+    /** 추적 매핑이 없는 설치·기존 버전은 미수집 상태로 읽고 승인 해시를 유지한다. */
+    public HttpServerChannel(String key,String name,boolean enabled,String host,int port,String scheme,
+                             String clientCertificate,String httpVersion,long maxBodyBytes,int maxHeaderBytes,
+                             List<String> allowedNetworks) {
+        this(key,name,enabled,host,port,scheme,clientCertificate,httpVersion,maxBodyBytes,maxHeaderBytes,
+                allowedNetworks,List.of());
+    }
+
     /** 전송 방식과 인증서 요청 정책은 설치된 Connector와 적용 직전에 다시 대조한다. */
     public HttpServerChannel {
         allowedNetworks = List.copyOf(allowedNetworks);
+        traceBindings=traceBindings==null?List.of():List.copyOf(traceBindings);
+        var occupied=new java.util.HashSet<String>();
+        for (var binding:traceBindings) {
+            var slot=binding.field()==TraceBinding.Field.GID?"GID:"+binding.item():binding.field().name();
+            if (!occupied.add(slot)) throw new IllegalArgumentException("GID 후보, EID 또는 INFO 저장 열이 중복되었습니다.");
+        }
         if (host.isBlank() || port < 1 || port > 65535 || maxBodyBytes < 0 || maxHeaderBytes < 1
                 || !List.of("HTTP", "HTTPS").contains(scheme)
                 || !List.of("NONE", "OPTIONAL", "REQUIRED").contains(clientCertificate)

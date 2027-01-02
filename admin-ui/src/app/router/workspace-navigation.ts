@@ -14,7 +14,7 @@ export function createNavigation(
   requestLeave: (run: () => void) => void,
   featureOn: (id: string) => boolean
 ) {
-  /** 거래 통계의 행에서 같은 거래 코드·조건·기간으로 거래 로그 조회를 연다(24시간 초과 기간은 거래 로그가 마지막 24시간으로 줄이고 알린다). */
+  /** 거래 통계의 행에서 같은 거래 코드·조건·기간으로 거래 로그를 연다(24시간 초과 기간은 거래 로그가 마지막 24시간으로 줄이고 알린다). */
   const openLogs = (conditions: readonly {label: string; value: string}[]) => route('transaction-logs', conditions);
   /** openId: 이동한 목록에서 바로 열 상세 키(알림 종의 처리할 일, 04 U61). */
   const route: RouteTo = (id, linkConditions, openId) => {

@@ -343,7 +343,7 @@ Netty 4.2를 **Camel Netty Component로 감싸 쓴다.** 디코더·`SslHandler`
 | 알림 | Email = **Spring Boot Mail**(Jakarta Mail/Eclipse Angus Mail), Slack·Mattermost·Webhook = 기존 **`RestClient`**(HC5) | Boot 표준. Webhook 서명은 JDK `Mac`(HmacSHA256) | 채널별 SDK(Slack SDK 등, 발송만 하는데 의존성 과다) |
 | 파일 로그 | **Logback**(Boot 기본): `SiftingAppender`(MDC `adapter`별 파일), `AsyncAppender`(`neverBlock`, 유한 대기열), `SizeAndTimeBasedRollingPolicy`(`totalSizeCap`), `DuplicateMessageFilter`. 수준 변경은 Boot `LoggingSystem.setLogLevel("jag.adapter.<ID>")` | 표준 기능만으로 Adapter별 파일·수준·회전·폭주 방지가 된다 | Log4j2 추가(로깅 백엔드 이중화) |
 | 거래 문맥 전파 | **Micrometer context-propagation**(Boot BOM) + Spring `TaskDecorator` | 가상 스레드·실행 풀·메시징 컨테이너에서 MDC 자동 전파 | 스레드마다 수동 복사 |
-| 거래 ID 생성 | **JDK `AtomicLong`**(자체, 수십 줄) | 형식이 `YYYYMMDDHH24MISSsss-{인스턴스 ID}-{SEQ5}`로 정해져 있어 라이브러리 형식과 맞지 않는다 | UUIDv7·ULID·Snowflake 라이브러리(형식 불일치) |
+| 거래 ID 생성 | **JDK `AtomicLong`**(자체, 수십 줄) | 형식이 `YYYYMMDDHH24MISSsss-{거래용 서버 코드 6자}-{SEQ5}`로 정해져 있어 라이브러리 형식과 맞지 않는다 | UUIDv7·ULID·Snowflake 라이브러리(형식 불일치) |
 | 실행 소유권·멱등 | **PostgreSQL** 고유 키·`ON CONFLICT`·`FOR UPDATE SKIP LOCKED`·임대 epoch | JAG DB에 이미 있는 기능 | 분산 락 서버(Redis·ZooKeeper, 운영 필수 서버 추가 금지) |
 
 **자원 배치:** 처리 단계 거래 실행 풀(노드당 기본 4, 상한 16)·파일 전송 풀·JDBC 풀(통신 설정별)·스케줄 tick 스레드 1개·알림 발송 실행기(유한)는 실시간 업무 Connector·Netty 이벤트 루프·메시징 컨테이너와 분리한다(§4 표).

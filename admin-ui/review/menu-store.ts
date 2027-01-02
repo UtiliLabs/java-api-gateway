@@ -43,7 +43,7 @@ export function initialMenus(): MenuNode[] {
   const nodes = [
     base('DASHBOARD', '대시보드', null, 10, 'dashboard', true),
     // 매일 보는 거래 로그를 대시보드 바로 아래에 둔다(04 U33).
-    base('TRANSACTION-LOGS', '거래 로그 조회', null, 20, 'transaction-logs', true),
+    base('TRANSACTION-LOGS', '거래 로그', null, 20, 'transaction-logs', true),
     // 거래 통계(04 U55)는 보호 메뉴가 아니다: 수집을 끄거나 쓰지 않으면 메뉴 관리에서 숨길 수 있다.
     base('STATISTICS', '거래 통계', null, 25, 'statistics', true, false),
     base('API', '거래 연계 관리', null, 30, null, true),
@@ -131,7 +131,7 @@ export function candidate(s: MenuSnapshot, c: MenuCommand): MenuSnapshot {
   function fail(status: 403 | 409 | 422, msg: string): never {
     throw new MenuError(status, msg);
   }
-  if (!c || !['create', 'place', 'edit', 'visibility', 'delete'].includes(c.kind))
+  if (!c || !['create', 'place', 'edit', 'columns', 'visibility', 'delete'].includes(c.kind))
     fail(422, '허용되지 않은 메뉴 명령입니다.');
   if (c.kind === 'visibility' && typeof c.visible !== 'boolean') fail(422, '메뉴 표시 여부 형식 오류');
   if (
@@ -168,6 +168,10 @@ export function candidate(s: MenuSnapshot, c: MenuCommand): MenuSnapshot {
     )
       fail(422, '자식·권한 참조가 없는 사용자 탐색 그룹만 삭제할 수 있습니다.');
     next.nodes = nodes.filter(n => n.id !== id);
+  } else if (c.kind === 'columns') {
+    if (!old || old.kind !== 'screen') fail(422,'업무 화면을 선택하세요.');
+    old.columnDefaults=[...c.defaults];
+    touch(old);
   } else if (c.kind === 'visibility') {
     // 보호되지 않은 최상위 화면(거래 통계)은 숨김·표시만 허용한다. 최상위 그룹·보호 메뉴는 거절한다.
     if (!old || old.protected || (old.root && old.kind !== 'screen')) fail(422, '보호 메뉴의 표시 상태는 변경할 수 없습니다.');

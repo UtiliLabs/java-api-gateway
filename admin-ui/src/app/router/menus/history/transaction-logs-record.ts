@@ -12,7 +12,7 @@ const reprocessFields = [
 ] as const;
 const canRequest = (r: Row) => /결과 불명|결과 미확인|실패/.test(outcome(r)) && !/전달 실패/.test(outcome(r));
 
-/** 거래 로그 조회의 입력·조치 명세. 실행 권한과 대상 상태는 저장 시 서버에서 다시 확인한다. */
+/** 거래 로그의 입력·조치 명세. 실행 권한과 대상 상태는 저장 시 서버에서 다시 확인한다. */
 export const transactions: ScreenSpec = {
   actions: [
     {id: 'reveal', label: '민감 Header·Body 조회', group: '조회', content: true, reauth: true, help: '마스킹된 개인정보·인증값의 원문을 업무 목적에 한해 일시 조회합니다.', effect: '원문을 이 화면에만 일시 표시하며 조회 사유는 감사 이력에 남습니다.', fields: [{key: 'purpose', label: '조회 목적', kind: 'select', required: true, codeGroup: 'REVEAL_PURPOSE'}]},

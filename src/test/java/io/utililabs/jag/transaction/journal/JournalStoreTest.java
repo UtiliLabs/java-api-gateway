@@ -42,7 +42,11 @@ class JournalStoreTest {
             var route = new DispatchLedger.Route(object, version, "API", "적재 시험", "GENERAL",
                     object, "SRC", "IN", object, "TGT", "OUT", version);
             var now = Instant.now();
-            var receipt = new DispatchLedger.Receipt(UUID.randomUUID(), "it1", now, "GET", "TEST", snapshot, generation, route);
+            var receipt = new DispatchLedger.Receipt(UUID.randomUUID(), "20261213002955123-JAG-01-00001",
+                    now, "GET", "TEST", snapshot, generation, route)
+                    .withFlow(new io.utililabs.jag.transaction.FlowId("G".repeat(100),
+                            io.utililabs.jag.transaction.FlowId.Source.SRC_HEADER),
+                            new io.utililabs.jag.transaction.TraceInfo("E".repeat(100),"한".repeat(100),null,null,null,null));
             var other = new DispatchLedger.Receipt(UUID.randomUUID(), "it2", now, "GET", "TEST", snapshot, generation, null);
             var attempt = new DispatchLedger.Attempt(UUID.randomUUID(), 1, UUID.randomUUID(), now);
             var start = new JournalRecord(1, node, "test1", boot, 1, JournalRecord.Kind.CONFIRM, receipt, attempt, null);
@@ -60,6 +64,8 @@ class JournalStoreTest {
             pg.runtime(_ -> store.load(List.of(end, start)));
             pg.runtime(_ -> store.load(List.of(delivery, start, end)));
             pg.runtime(_ -> store.load(List.of(delivery)));
+            assertEquals(1,db.sql("SELECT count(*) FROM transaction_trace WHERE length(tid)=30 AND length(eid)=100"
+                    +" AND length(gid)=100 AND length(info1)=100").query(Integer.class).single());
             assertEquals(2L, db.sql("SELECT result_record_seq FROM transaction_trace").query(Long.class).single());
             assertEquals(4L, db.sql("SELECT response_record_seq FROM transaction_trace").query(Long.class).single());
             for (var row : List.of(end, delivery)) {

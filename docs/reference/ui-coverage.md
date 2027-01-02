@@ -9,7 +9,7 @@
 | 메뉴 | route ID | 주요 기능 | 소스 |
 |---|---|---|---|
 | 대시보드 | `dashboard` | 현황판 | `features/dashboard` |
-| 거래 로그 조회 | `transaction-logs` | 기간 조회 · 4구간 상세 · 조치 | `features/history-query` |
+| 거래 로그 | `transaction-logs` | 기간 조회 · 4구간 상세 · 조치 | `features/history-query` |
 | 거래 통계 | `statistics` | 시간·일·월·연별 통계 | `features/statistics` |
 | Adapter 관리 | `adapters` | 목록·등록·편집 · 통신 설정(수신·송신 계열 0..N) · 접속 테스트 · 통신 설정 운영(재접속·재구동) · TLS · TCP · 메시징 · 파일·DB | `features/configuration-management` + `review/DesignWorkspace, AdapterChannelEditor, connection-test, TlsPolicyFields, TcpFields, MessagingFields, BatchAdapterFields` |
 | 거래 등록 관리 | `apis` | 목록·등록·편집 · 경로 · 가상 응답 | 위와 같음 + `review/ApiRouteReview, VirtualResponseEditor` |

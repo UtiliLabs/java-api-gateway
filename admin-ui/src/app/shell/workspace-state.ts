@@ -51,6 +51,7 @@ export interface ReviewViewProps {
   excel?: ExcelPort;
 }
 export interface ReviewDesign {
+  columnList?:(id:string)=>import('../../shared/ui/tables/column-layout').ColumnList|undefined;
   integrated?: (id: string) => boolean;
   /** 입력 화면(신규 등록·수정·복사등록)을 제공하는 메뉴. */
   editable?: (id: string) => boolean;
@@ -63,7 +64,7 @@ export interface ReviewDesign {
 }
 /** 로그인 세션이 끝날 때 함께 폐기하는 화면·탐색·입력 상태다. */
 export interface WorkspaceState {
-  /** 다른 화면에서 넘겨받은 거래 로그 추가 조건(거래 통계 → 거래 로그 조회). 다음 이동에서 지운다. */
+  /** 다른 화면에서 넘겨받은 거래 로그 추가 조건(거래 통계 → 거래 로그). 다음 이동에서 지운다. */
   linkConditions?: readonly {label: string; value: string}[];
   /** 알림 설정 관리로 이동할 때 열 탭(링크 대상에 따라). */
   notificationTab?: 'recipients' | 'rules';

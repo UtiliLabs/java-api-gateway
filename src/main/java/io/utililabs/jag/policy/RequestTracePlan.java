@@ -1,0 +1,78 @@
+package io.utililabs.jag.policy;
+
+import io.utililabs.jag.configuration.*;
+import io.utililabs.jag.transaction.FlowId;
+import io.utililabs.jag.transaction.TraceInfo;
+import java.util.*;
+
+/** 승인된 수신 설정 하나에 연결된 불변 추출 계획이다. 거래 실행 중에는 DB를 읽거나 경로를 컴파일하지 않는다. */
+public final class RequestTracePlan {
+    /** 경로 해석기의 메모리 증폭을 제한하는 구조 한도다. 개별 수신·거래 상한이 더 작으면 그 값을 따른다. */
+    public static final int MAX_BODY_BYTES=64*1024;
+
+    private record Step(TraceBinding binding,int limit,boolean header,RequestValueReader.Reader reader) {}
+    private final List<Step> steps;
+    private final boolean body;
+
+    private RequestTracePlan(List<Step> steps) {
+        this.steps=List.copyOf(steps);
+        this.body=steps.stream().anyMatch(step->!step.header());
+    }
+
+    /** 연결이 없으면 거래 본문이나 헤더를 추가로 읽지 않는다. */
+    public static final RequestTracePlan EMPTY=new RequestTracePlan(List.of());
+
+    /** 추출 항목이 사라지거나 사용 목적이 맞지 않으면 새 설정 세대의 적용을 차단한다. */
+    public static RequestTracePlan compile(SnapshotDraft draft,List<TraceBinding> bindings) {
+        if (bindings.isEmpty()) return EMPTY;
+        var steps=new ArrayList<Step>();
+        for (var binding:bindings) {
+            if (binding.storage()==TraceBinding.Storage.OFF) continue;
+            var item=draft.find(ValueItemDocument.TYPE,binding.item())
+                    .orElseThrow(()->new IllegalArgumentException("등록된 추출 항목을 확인하세요.")).document();
+            var link=new ConfigurationLink("LOG_FIELD","",ConfigurationKind.VALUE_ITEM,binding.item(),binding.field().name());
+            if (!item.selectable(ConfigurationKind.ADAPTER,link))
+                throw new IllegalArgumentException("활성 요청 항목의 허용 용도와 보호 설정을 확인하세요.");
+            for (var selector:item.selectors()) {
+                steps.add(new Step(binding,item.maxLength(),selector.format()==ValueItemDocument.Format.HEADER,
+                        RequestValueReader.compile(selector)));
+            }
+        }
+        return steps.isEmpty()?EMPTY:new RequestTracePlan(steps);
+    }
+
+    /** 본문 항목이 없으면 원본 스트림을 모으지 않는다. */
+    public boolean needsBody() { return body; }
+
+    /** 원문을 보유하지 않는 저널용 결과다. */
+    public record Captured(FlowId gid,TraceInfo info) {}
+
+    /** 입력 헤더는 대소문자를 구분하지 않는 전송 경계의 맵이다. 본문이 없는 경우 null을 허용한다. */
+    public Captured capture(Map<String,List<String>> headers,byte[] bytes,FlowId fallback) {
+        var input=new RequestValueReader(headers,bytes);
+        var fields=new EnumMap<TraceBinding.@org.jspecify.annotations.NonNull Field,String>(TraceBinding.Field.class);
+        var gid=fallback;
+        for (var step:steps) {
+            var field=Objects.requireNonNull(step.binding().field());
+            if (fields.containsKey(field)) continue;
+            var value=step.reader().read(input);
+            if (value==null || value.isBlank() || value.codePointCount(0,value.length())>step.limit()) continue;
+            if (field==TraceBinding.Field.GID) {
+                if (fallback.source()==FlowId.Source.INHERITED || !FlowId.valid(value)) continue;
+                gid=new FlowId(value,step.header()?FlowId.Source.SRC_HEADER:FlowId.Source.SRC_BODY);
+            } else if (field==TraceBinding.Field.EID) {
+                if (!FlowId.valid(value)) continue;
+            } else if (step.binding().storage()==TraceBinding.Storage.MASKED) {
+                value="****";
+            }
+            fields.put(field,value);
+        }
+        return new Captured(gid,info(fields));
+    }
+
+    private static TraceInfo info(Map<TraceBinding.@org.jspecify.annotations.NonNull Field,String> fields) {
+        if (fields.isEmpty() || fields.size()==1 && fields.containsKey(TraceBinding.Field.GID)) return null;
+        return new TraceInfo(fields.get(TraceBinding.Field.EID),fields.get(TraceBinding.Field.INFO1),fields.get(TraceBinding.Field.INFO2),
+                fields.get(TraceBinding.Field.INFO3),fields.get(TraceBinding.Field.INFO4),fields.get(TraceBinding.Field.INFO5));
+    }
+}

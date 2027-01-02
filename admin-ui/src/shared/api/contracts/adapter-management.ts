@@ -1,7 +1,12 @@
 /** Adapter 설정의 공통 식별 정보다. 운영 명령이나 인증 비밀은 전달하지 않는다. */
 export interface Connector {host: string; port: number; scheme: string; clientCertificate: string}
 interface ChannelBase {dashboardDefault?: boolean; key: string; name: string; enabled: boolean}
+/** 추출 위치는 값 추출 관리에서 한 번만 지정한다. */
+export interface TraceOption {code: string; name: string; gid: boolean; info: boolean}
+/** 미연결은 미수집이다. */
+export interface TraceBinding {field: string; item: string; storage: string}
 export interface Receiver extends ChannelBase, Connector {
+  traceBindings?: readonly TraceBinding[];
   function: 'SERVER'; httpVersion: string; maxBodyBytes: number; maxHeaderBytes: number; allowedNetworks: string[];
 }
 export interface Endpoint {id: string; enabled: boolean; base: string; priority: number; weight: number}
@@ -21,6 +26,7 @@ export interface AdapterReceipt {items: {revision: number; changed: boolean}[]; 
 export interface AdapterPort {
   read(code: string): Promise<AdapterDetail>;
   connectors(): Promise<Connector[]>;
+  traceOptions(): Promise<TraceOption[]>;
   validate(code: string, document: Adapter, revision?: number): Promise<AdapterValidation>;
   save(code: string, document: Adapter, reason: string, original: AdapterDetail | null, validation: AdapterValidation): Promise<AdapterReceipt>;
   retire(original: AdapterDetail, reason: string): Promise<AdapterReceipt>;

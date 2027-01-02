@@ -1,3 +1,4 @@
+import {ColumnSettingsDialog} from '../../../shared/ui/tables/ColumnSettingsDialog';
 import * as React from 'react';
 import {Feedback} from '../../../shared/ui/feedback/Feedback';
 import {Section} from '../../../shared/ui/pages/Section';
@@ -252,6 +253,7 @@ export class MenuPage extends React.Component<Props, State> {
       group
     } = this.state;
     const nodes = s?.nodes || [];
+    const lists=this.props.lists(nodes.find(n=>n.id===this.state.selected)?.route??'');
     const selectedRows = nodes.filter(n => !group || n.parent === group);
     const unplaced = nodes.filter(n => !n.root && n.kind === 'screen' && n.parent === null);
     const active = !!s && !busy && !uncertain;
@@ -310,9 +312,9 @@ export class MenuPage extends React.Component<Props, State> {
               error=""
               filters={menuSearchFields}
               onOpen={this.open}
-              onExport={rows =>
+              onExport={(rows,table) =>
                 void this.props.excel
-                  ?.exportList('menu-management', menuColumns, rows.map(r => r[0]), '')
+                  ?.exportList('menu-management', table.columns, rows.map(r => r[0]), '',table.values)
                   .then(
                     r => this.setState({placed: false, notice: `${r.fileName} (${r.count}건)을 내려받았습니다.`, error: ''}),
                     (e: Error) => this.setState({error: e.message})
@@ -323,12 +325,15 @@ export class MenuPage extends React.Component<Props, State> {
             />
             </div>
           </div>
-          <MenuDetail state={this.state} focus={this.setFocus} load={this.load} disabled={disabled}
+          <MenuDetail hasList={lists.length>0} state={this.state} focus={this.setFocus} load={this.load} disabled={disabled}
             start={this.start} close={this.close} ask={this.ask} />
           <MenuEditor state={this.state} focus={this.setFocus} load={this.load} disabled={disabled}
             cancel={this.cancel} field={this.field} validate={this.validate} tree={this.tree} />
         </div>
-        {confirm && (
+        {confirm?.kind==='columns' ? <ColumnSettingsDialog key={confirm.id} admin lists={lists}
+          initial={confirm.defaults} busy={saving} cancel={()=>this.setState({confirm:null})}
+          save={defaults=>this.setState({confirm:{...confirm,defaults}},()=>void this.apply())}/>
+        : confirm && (
           <ConfirmDialog
             messages={this.props.messages}
             title={caption + ' 확인'}

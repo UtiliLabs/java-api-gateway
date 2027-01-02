@@ -30,13 +30,15 @@ public final class MenuQuery {
 
     MenuTree tree() {
         return new MenuTree(db.sql("SELECT menu_code, parent_code, display_name, sort_order, enabled, route_key,"
-                + " created_by IS NOT NULL AS custom, revision,root_screen,protected_menu,audience FROM admin_menu ORDER BY menu_code").query(MenuQuery::node).list());
+                + " created_by IS NOT NULL AS custom, revision,root_screen,protected_menu,audience,column_defaults::text AS defaults FROM admin_menu ORDER BY menu_code").query(MenuQuery::node).list());
     }
 
     private static MenuNode node(ResultSet r, int number) throws SQLException {
         return new MenuNode(r.getString("menu_code"), r.getString("parent_code"), r.getString("display_name"),
                 r.getInt("sort_order"), r.getBoolean("enabled"), r.getString("route_key"), r.getBoolean("custom"),
-                r.getLong("revision"),r.getBoolean("root_screen"),r.getBoolean("protected_menu"),r.getString("audience"));
+                r.getLong("revision"),r.getBoolean("root_screen"),r.getBoolean("protected_menu"),r.getString("audience"),
+                List.copyOf(java.util.Arrays.asList(tools.jackson.databind.json.JsonMapper.shared()
+                        .readValue(r.getString("defaults"),String[].class))));
     }
 
     /** 메뉴 관리 화면이 쓰는 전체 트리와 버전이다. 숨긴 메뉴도 들어 있다. */
@@ -63,7 +65,7 @@ public final class MenuQuery {
         return new Item(node.id(), node.name(), node.group() ? "group" : "screen", node.parent(), node.order(), node.visible(),
                 node.route(), node.audience(), node.root(), node.custom(), locked, mark.references(), node.revision(), mark.createdAt(),
                 mark.creator() == null ? null : names.get(mark.creator()), mark.updatedAt(),
-                mark.editor() == null ? null : names.get(mark.editor()));
+                mark.editor() == null ? null : names.get(mark.editor()),node.columnDefaults());
     }
 
     private static Instant time(ResultSet r, int column) throws SQLException {
@@ -107,5 +109,5 @@ public final class MenuQuery {
      */
     public record Item(String id, String name, String kind, String parent, int order, boolean visible, String route, String audience,
                        boolean root, boolean user, boolean locked, int references, long revision, Instant createdAt, String createdBy,
-                       Instant updatedAt, String updatedBy) {}
+                       Instant updatedAt, String updatedBy,List<String> columnDefaults) {}
 }

@@ -9,7 +9,7 @@ import java.util.Set;
 import org.jspecify.annotations.NonNull;
 
 /** 설정 메뉴별 편집 양식이다. 업무 모듈은 열·행 변환과 목록 선택만 제공하고 저장은 공통 엔진이 수행한다. */
-public interface SettingsTemplate<T extends ConfigurationDocument> {
+public interface SettingsTemplate<T extends ConfigurationDocument> extends WorkbookShape<T> {
     /** 엑셀의 열 키, 표시 이름, 표시 폭이다. */
     record Column(String key,String title,int width,boolean numeric) {
         /** 코드·식별자와 주소는 숫자로 보이더라도 텍스트로 보존한다. */
@@ -83,9 +83,6 @@ public interface SettingsTemplate<T extends ConfigurationDocument> {
     /** 유형이 여러 개인 메뉴도 권한·승인·자료형이 같은 정의만 한 양식으로 다룬다. */
     default ConfigurationType<T> typeFor(Row row) { return type(); }
 
-    /** 같은 양식에서 부모와 자식을 묶는 업무 키다. 저장용 내부 코드와 표시 코드를 분리할 수 있다. */
-    default String parentKey(Row row) { return row.get("id"); }
-
     /** 검증 요청마다 권한을 확인한 운영 참조를 고정한다. 공유 Bean에 사용자별 상태를 저장하지 않는다. */
     default SettingsTemplate<T> forWorkbook(ManagementActor actor) { return this; }
 
@@ -99,17 +96,8 @@ public interface SettingsTemplate<T extends ConfigurationDocument> {
     /** 조회한 저장 유형과 업무 ID를 함께 유지한다. 업무 ID 접두사로 저장 유형을 추측하지 않는다. */
     record Selection<T extends ConfigurationDocument>(ConfigurationType<T> type,String code) {}
 
-    /** 양식에 표시하는 한글 메뉴 이름이다. */
-    String title();
-    /** 부모 및 자식의 표 정의를 순서대로 제공한다. */
-    List<Tab> tabs();
     /** 내려받을 수 있는 설정만 기존 화면과 같은 검색·정렬로 선택한다. */
     List<Selection<T>> select(ManagementActor actor,ObjectAccess scope,Map<String,List<String>> query,int limit);
-    /** 비밀·내부 권한을 포함하지 않는 편집용 행을 만든다. */
-    Map<String,List<List<String>>> flatten(String id,T document);
-    /** ID 하나에 속한 모든 행을 단건과 동일한 설정 문서로 조립한다. */
-    T assemble(Row parent, Map<String,List<Row>> children);
-
     /** 수정 양식에 공개하지 않는 필드가 있으면 서버에서 읽은 같은 revision의 값만 유지한다. */
     default T mergeProtected(T incoming,T current) { return incoming; }
 

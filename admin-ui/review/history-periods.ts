@@ -1,34 +1,51 @@
-// 02 §4.13 approved Word image95.png: directly transcribed first-page historical display values.
+// 거래 ID는 요청 시각·서버 코드·순번으로 구성하며 연결된 상세와 같은 값을 사용한다.
 // Not inferred from today's API/Adapter config; rows outside the image remain unconfirmed.
 /** 가상 응답으로 처리된 개발 환경 거래 표본(TGT를 호출하지 않음). */
-export const virtualTransactions: ReadonlySet<string> = new Set(['INV202612130011']);
+export const virtualTransactions: ReadonlySet<string> = new Set(['20261213002945123-JAG-01-00014']);
 export const approvedTransactionRows: readonly [string, string, string, string, string | null][] = [
-  ['ORD202612130001', 'JAG-01', '주문 등록', 'ADH-0001 · 내부 업무 수신', 'ADH-0010 · 운영 서버군'],
-  ['ORD202612130002', 'JAG-02', '주문 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0010 · 운영 서버군'],
-  ['ORD202612130003', 'JAG-01', '주문 등록', 'ADH-0001 · 내부 업무 수신', null],
-  ['NTF202612130004', 'JAG-02', '알림 발송', 'ADH-0001 · 내부 업무 수신', 'ADH-0018 · 운영 서버군'],
-  ['e628aab1-deb2-5c8b-8d4a-478e1a338d0f', 'JAG-01', '전표 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0011 · 운영 서버군'],
-  ['ERP202612130006', 'JAG-02', '발주 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0011 · 운영 서버군'],
-  ['PAY202612130007', 'JAG-01', '결제 승인', 'ADH-0001 · 내부 업무 수신', 'ADH-0012 · 운영 서버군'],
-  ['PAY202612130008', 'JAG-02', '결제 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0012 · 운영 서버군'],
-  ['PAY202612130009', 'JAG-01', '결제 취소', 'ADH-0001 · 내부 업무 수신', 'ADH-0012 · 운영 서버군'],
-  ['INV202612130010', 'JAG-02', '재고 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0013 · 운영 서버군'],
-  ['INV202612130011', 'JAG-01', '재고 조정', 'ADH-0001 · 내부 업무 수신', 'ADH-0013 · 운영 서버군'],
-  ['CRM202612130012', 'JAG-02', '고객 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0014 · 운영 서버군'],
-  ['CRM202612130013', 'JAG-01', '고객 등록', 'ADH-0001 · 내부 업무 수신', 'ADH-0014 · 운영 서버군'],
-  ['SHP202612130014', 'JAG-02', '배송 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0015 · 운영 서버군'],
-  ['SHP202612130015', 'JAG-01', '배송 요청', 'ADH-0001 · 내부 업무 수신', 'ADH-0015 · 운영 서버군'],
-  ['PRD202612130016', 'JAG-02', '상품 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0016 · 운영 서버군'],
-  ['PRD202612130017', 'JAG-01', '상품 등록', 'ADH-0001 · 내부 업무 수신', 'ADH-0016 · 운영 서버군'],
-  ['BIL202612130018', 'JAG-02', '정산 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0017 · 운영 서버군'],
-  ['BIL202612130019', 'JAG-01', '정산 요청', 'ADH-0001 · 내부 업무 수신', 'ADH-0017 · 운영 서버군'],
-  ['NTF202612130020', 'JAG-02', '알림 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0018 · 운영 서버군'],
+  ['20261213002955123-JAG-01-00001', 'JAG-01', '주문 등록', 'ADH-0001 · 내부 업무 수신', 'ADH-0010 · 운영 서버군'],
+  ['20261213002954123-JAG-02-00003', 'JAG-02', '주문 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0010 · 운영 서버군'],
+  ['20261213002953123-JAG-01-00004', 'JAG-01', '주문 등록', 'ADH-0001 · 내부 업무 수신', null],
+  ['20261213002952123-JAG-02-00007', 'JAG-02', '알림 발송', 'ADH-0001 · 내부 업무 수신', 'ADH-0018 · 운영 서버군'],
+  ['20261213002951123-JAG-01-00008', 'JAG-01', '전표 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0011 · 운영 서버군'],
+  ['20261213002950123-JAG-02-00009', 'JAG-02', '발주 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0011 · 운영 서버군'],
+  ['20261213002949123-JAG-01-00010', 'JAG-01', '결제 승인', 'ADH-0001 · 내부 업무 수신', 'ADH-0012 · 운영 서버군'],
+  ['20261213002948123-JAG-02-00011', 'JAG-02', '결제 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0012 · 운영 서버군'],
+  ['20261213002947123-JAG-01-00012', 'JAG-01', '결제 취소', 'ADH-0001 · 내부 업무 수신', 'ADH-0012 · 운영 서버군'],
+  ['20261213002946123-JAG-02-00013', 'JAG-02', '재고 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0013 · 운영 서버군'],
+  ['20261213002945123-JAG-01-00014', 'JAG-01', '재고 조정', 'ADH-0001 · 내부 업무 수신', 'ADH-0013 · 운영 서버군'],
+  ['20261213002944123-JAG-02-00015', 'JAG-02', '고객 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0014 · 운영 서버군'],
+  ['20261213002943123-JAG-01-00016', 'JAG-01', '고객 등록', 'ADH-0001 · 내부 업무 수신', 'ADH-0014 · 운영 서버군'],
+  ['20261213002942123-JAG-02-00017', 'JAG-02', '배송 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0015 · 운영 서버군'],
+  ['20261213002941123-JAG-01-00018', 'JAG-01', '배송 요청', 'ADH-0001 · 내부 업무 수신', 'ADH-0015 · 운영 서버군'],
+  ['20261213002940123-JAG-02-00019', 'JAG-02', '상품 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0016 · 운영 서버군'],
+  ['20261213002939123-JAG-01-00020', 'JAG-01', '상품 등록', 'ADH-0001 · 내부 업무 수신', 'ADH-0016 · 운영 서버군'],
+  ['20261213002938123-JAG-02-00021', 'JAG-02', '정산 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0017 · 운영 서버군'],
+  ['20261213002937123-JAG-01-00022', 'JAG-01', '정산 요청', 'ADH-0001 · 내부 업무 수신', 'ADH-0017 · 운영 서버군'],
+  ['20261213002936123-JAG-02-00023', 'JAG-02', '알림 조회', 'ADH-0001 · 내부 업무 수신', 'ADH-0018 · 운영 서버군'],
   // 04 U66 TCP 표본(이미지 전사 아님): 응답 코드 열은 HTTP 상태 대신 응답 전문 코드(응답 없음은 —)이며 뜻은 프로토콜 열로 읽는다.
-  ['COR202612130001', 'JAG-01', tcpSampleApi.name, tcpSampleApi.src, tcpSampleApi.tgt],
-  ['COR202612130002', 'JAG-01', tcpSampleApi.name, tcpSampleApi.src, tcpSampleApi.tgt]
+  ['20261213002952900-JAG-01-00005', 'JAG-01', tcpSampleApi.name, tcpSampleApi.src, tcpSampleApi.tgt],
+  ['20261213002952500-JAG-01-00006', 'JAG-01', tcpSampleApi.name, tcpSampleApi.src, tcpSampleApi.tgt]
 ];
 /** TCP 표본 거래인가(수신 프로토콜 기록 = TCP). */
-export const isTcpTransaction = (id: string) => id.startsWith('COR2026');
+const sampleFlows = new Map<string, {gid: string; eid?: string; gidSource: string; info?: readonly string[]}>();
+
+/** 검토 대역은 한 실행의 목록·검색·상세에 같은 표본을 쓴다. 실제 서버에서는 저널 값을 읽는다. */
+export function sampleFlow(id: string) {
+  const known = sampleFlows.get(id);
+  if (known) return known;
+  const generated = !!batchRunOfTx(id) || !approvedTransactionRows.some(row=>row[0]===id);
+  const flow = {
+    gid: generated ? id.slice(0,17)+'JAG'+id.slice(22,24).padStart(7,'0')+id.slice(-5) : crypto.randomUUID(),
+    eid: id === '20261213002955123-JAG-01-00001' ? 'ORD202612130001' : undefined,
+    info: id === '20261213002955123-JAG-01-00001' ? ['MBR-****-1234', '주문'] : undefined,
+    gidSource: generated ? 'JAG 발급' : isTcpTransaction(id) ? '수신 본문' : '수신 헤더'
+  };
+  sampleFlows.set(id, flow);
+  return flow;
+}
+
+export const isTcpTransaction = (id: string) => ['20261213002952900-JAG-01-00005', '20261213002952500-JAG-01-00006'].includes(id);
 /**
  * 기록 당시 수신 프로토콜. TCP 표본은 TCP, 나머지는 SRC Adapter 원천 행의 연결 방식(HTTPS·HTTP)이다.
  * 현재 설정을 다시 읽어 과거 거래를 추정하지 않도록 표본 원천 값만 쓴다.
@@ -101,6 +118,7 @@ export function historyContext(screen: string, rows = fixtures): HistoryContext 
           [...approvedTransactionRows, ...batchTransactionMeta.map(m => [m[0], m[1], m[2], m[3], m[4]] as const)].map(([id, nodeId, apiName, srcAdapter, tgtAdapter]) => [
             id,
             {
+              ...sampleFlow(id),
               nodeId,
               apiName,
               srcAdapter,
@@ -123,6 +141,7 @@ export function historyContext(screen: string, rows = fixtures): HistoryContext 
     const run = recordedRun(row);
     if (!run) continue;
     transactionMetadata[run.tx] = {
+      ...sampleFlow(run.tx),
       nodeId: run.node, apiName: run.name, srcAdapter: run.src, tgtAdapter: run.tgt || null,
       trigger: run.trigger, actor: run.actor, clientId: '—', protocol: run.protocol, origin: '실제'
     };

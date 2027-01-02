@@ -41,6 +41,11 @@ public class AdapterManagementController {
         return query.list(params);
     }
 
+    @GetMapping("/adapters/options/trace-items")
+    List<AdapterManagementService.TraceOption> traceOptions() {
+        return service.traceOptions();
+    }
+
     @GetMapping("/adapters/options/connectors")
     List<AdapterManagementQuery.Connector> connectors() {
         return query.connectors();

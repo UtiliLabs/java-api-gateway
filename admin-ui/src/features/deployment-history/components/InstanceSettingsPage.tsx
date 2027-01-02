@@ -1,3 +1,4 @@
+import {GidSettings} from './GidSettings';
 import {useEffect,useState} from 'react';
 import type {InstanceSettingsPort,InstanceStatus} from '../../../shared/api/contracts/instance-settings';
 import {ApiFailure} from '../../../shared/api/http/admin-http';
@@ -96,6 +97,8 @@ export function InstanceSettingsPage({name,port,close,history,pending}:Props) {
         ['업무 포트',String(row.servicePort??'해당 없음')],['관리 포트',String(row.managementPort??'해당 없음')],
         ['소프트웨어 버전',row.software],['기동 ID',detail.evidence.boot??'미확인']
       ]}/></Section>
+      {row.role!=='ADMIN' && <GidSettings detail={detail} port={port} disabled={busy || !!unknown}
+        uncertain={setUnknown} saved={()=>{fail('');notify('GID 발급 설정을 저장했습니다. 새로고침으로 반영 여부를 확인하세요.');update(v=>v+1);}}/>}
       {row.role==='ADMIN' ? <Section title="관리 전용">
         <p>업무 설정 재적재 대상이 아닙니다.</p>
       </Section> : <Section title="설정 적용"><DetailFields fields={[

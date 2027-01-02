@@ -4,6 +4,7 @@ import {type ExcelPort} from '../../../shared/api/excel-port';
 import {MenuCommand, MenuFields, MenuPort, MenuSnapshot} from './menu-contract';
 
 export interface MenuPageProps {
+  lists:(route:string)=>readonly import('../../../shared/ui/tables/column-layout').ColumnList[];
   preferences?: TablePreferenceContextValue;
   messages?: MessageMap;
   port: MenuPort;

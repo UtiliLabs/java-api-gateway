@@ -14,7 +14,7 @@ import {initialDbLog} from './db-log-store';
 import {fmt, num, pick, type Row, type Rows} from './detail-parts';
 import {batchRunOfTx, type RunSample} from './execution-fixture';
 import {recordedRun} from './execution-store';
-import {approvedTransactionRows, isTcpTransaction, recordedClient, virtualTransactions} from './history-periods';
+import {sampleFlow, approvedTransactionRows, isTcpTransaction, recordedClient, virtualTransactions} from './history-periods';
 import {tcpSampleApi} from './tcp-model';
 
 /** 모든 거래에 공통인 기본 정보. 목록 열과 같은 이름을 쓰고, 처리시간은 요청시간 바로 다음에 둔다(거래 로그 목록과 같은 순서). */
@@ -26,6 +26,9 @@ function basics(r: Row, name: string, more: readonly DetailField[]): DetailSecti
     fields: [
       ['거래 ID', id],
       ['처리 결과', {status: resultLabel(state.join(' / '))}],
+      ['외부 거래 ID(EID)', sampleFlow(id).eid || '미기록'],
+      ['GID', sampleFlow(id).gid],
+      ['GID 출처', sampleFlow(id).gidSource],
       ['거래 코드', trade],
       ['거래 이름', name],
       ['요청시간', `${date} ${req}`],

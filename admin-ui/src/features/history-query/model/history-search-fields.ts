@@ -1,3 +1,4 @@
+import {transactionInfoColumns} from './transaction-display';
 import type {SearchField} from '../../../shared/ui/search/search-conditions';
 import type {HistoryScreen} from './history-query';
 
@@ -23,6 +24,10 @@ const definitions: Record<HistoryScreen, readonly Omit<SearchField, 'column'>[]>
     {label: '거래 이름', kind: 'text', primary: true},
     {label: '처리 결과', kind: 'select', codeGroup: 'TX_RESULT', primary: true},
     {label: '거래 ID', kind: 'text', match: 'prefix'},
+    {label: '외부 거래 ID(EID)', kind: 'text', match: 'exact'},
+    {label: 'GID', kind: 'text', match: 'exact', placeholder: 'GID 전체 입력'},
+    {label: 'GID 출처', kind: 'text', match: 'exact'},
+    ...transactionInfoColumns.map(label => ({label, kind: 'text' as const, match: 'exact' as const})),
     {label: '인스턴스 ID', kind: 'reference'},
     {label: '거래 코드', kind: 'text'},
     {label: '프로토콜', kind: 'select', codeGroup: 'PROTOCOL'},

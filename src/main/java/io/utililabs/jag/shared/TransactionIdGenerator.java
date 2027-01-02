@@ -10,7 +10,7 @@ import java.util.function.LongSupplier;
 import java.util.function.LongUnaryOperator;
 
 /**
- * 모든 거래가 함께 쓰는 거래 ID를 만든다. 형식은 {@code 시각 17자리-인스턴스 ID-기동 세대 1자리와 순번 4자리}다.
+ * 모든 거래가 함께 쓰는 거래 ID를 만든다. 형식은 {@code 시각 17자리-서버 코드 6자리-기동 세대 1자리와 순번 4자리}다.
  * DB를 쓰지 않고 원자 변수 하나로 채번하며 여러 스레드가 함께 쓴다.
  *
  * <p>시각은 미리 예약한 범위 안에서만 쓴다. 예약은 디스크와 DB에 남으므로 갑자기 종료해도 다시 쓰지 않는 값을 알 수 있다.
@@ -27,6 +27,27 @@ public final class TransactionIdGenerator {
     /** 마지막으로 발급한 값이다. 밀리초에 10,000을 곱하고 순번을 더한다. */
     private final AtomicLong last;
     private volatile long reserved;
+    private volatile GidFormat gid;
+
+    /** DB 확정 후 상태 보고 스레드가 검증한 발급 규격을 한 번에 교체한다. */
+    public void configureGid(GidFormat format) { gid = Objects.requireNonNull(format); }
+
+    /** 규격 적재가 끝나지 않은 기동은 업무 접수를 시작할 수 없다. */
+    public long gidRevision() { return Objects.requireNonNull(gid).revision(); }
+
+    /** 같은 원자 예약으로 만든 표시 ID와 흐름 시작용 GID 후보이다. */
+    public record Issued(String transaction, String gid) {
+        @Override public String toString() { return transaction; }
+    }
+
+    /** 동시 갱신 중에도 한 거래에는 같은 규격을 적용한다. DB 조회나 별도 시계는 사용하지 않는다. */
+    public Issued issue() {
+        var format = Objects.requireNonNull(gid);
+        long value = last.updateAndGet(previous -> format.align(Math.max(previous + 1, clock.getAsLong() * SEQUENCES)));
+        if (value / SEQUENCES > reserved) reserve(value / SEQUENCES);
+        var id = format(value);
+        return new Issued(id, format.render(id, value, generation));
+    }
     private volatile Second second = new Second(Long.MIN_VALUE, "");
 
     /**
@@ -39,8 +60,8 @@ public final class TransactionIdGenerator {
      */
     public TransactionIdGenerator(String node, int generation, ZoneOffset zone, long start, LongSupplier clock,
                                   LongUnaryOperator reservation) {
-        if (generation < 0 || start < 0 || start >= Long.MAX_VALUE / SEQUENCES) {
-            throw new IllegalArgumentException("거래 ID 기동 세대와 시작 시각을 확인하십시오.");
+        if (!node.matches("[A-Z0-9_-]{6}") || generation < 0 || start < 0 || start >= Long.MAX_VALUE / SEQUENCES) {
+            throw new IllegalArgumentException("거래 ID 서버 코드·기동 세대와 시작 시각을 확인하십시오.");
         }
         this.node = Objects.requireNonNull(node);
         this.generation = (char) ('0' + generation % 10);

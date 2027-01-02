@@ -25,12 +25,22 @@ public final class SettingsWorkbookService {
     private final CommonCodeQuery codes;
     private final CommonMessageQuery messages;
     private final Map<String,SettingsTemplate<?>> templates;
+    private final Map<String,DraftWorkbook<?>> drafts;
+    private final ConfigurationAuthority authority;
+    private final io.utililabs.jag.configuration.revision.ReleaseStore releases;
+    private final org.springframework.jdbc.core.simple.JdbcClient db;
     private final Semaphore parsing = new Semaphore(1);
 
     /** 관리 노드에서만 등록한다. 단건과 동일한 승인·적용·감사 경계를 사용한다. */
     public SettingsWorkbookService(ManagementGuard guard, ActiveConfiguration active, ReleaseReader reader,
             ConfigurationBatch batch, ConfigurationBatch.Submission submission, AdministrationAudit audit,
-            CommonCodeQuery codes, CommonMessageQuery messages,List<SettingsTemplate<?>> templates) {
+            CommonCodeQuery codes, CommonMessageQuery messages,List<SettingsTemplate<?>> templates,
+            List<DraftWorkbook<?>> drafts,ConfigurationAuthority authority,
+            io.utililabs.jag.configuration.revision.ReleaseStore releases,org.springframework.jdbc.core.simple.JdbcClient db) {
+        this.drafts=drafts.stream().collect(java.util.stream.Collectors.toUnmodifiableMap(d->d.menu(),d->d));
+        this.authority=authority;
+        this.releases=releases;
+        this.db=db;
         this.guard=guard;
         this.active=active;
         this.reader=reader;
@@ -43,7 +53,7 @@ public final class SettingsWorkbookService {
     }
 
     private SettingsTemplate<?> template(String menu) {
-        if ("common-codes".equals(menu) || "common-messages".equals(menu)) return null;
+        if (drafts.containsKey(menu) || "common-codes".equals(menu) || "common-messages".equals(menu)) return null;
         var template = templates.get(menu);
         if (template==null) throw SafeFailure.missing();
         return template;
@@ -58,6 +68,14 @@ public final class SettingsWorkbookService {
     public Layout layout(String menu) {
         var template = template(menu);
         boolean code = "common-codes".equals(menu);
+        if (drafts.containsKey(menu)) return guard.readScoped(menu+":view",actor->{
+            var shape=drafts.get(menu).shape(actor,authority.operating(actor));
+            return new Layout(menu,shape.title(),CatalogForm.VERSION,
+                    shape.tabs().stream().<Sheet>map(tab->new Sheet(tab.name(),tab.name(),tab.guide(),
+                            tab.columns().getFirst().title(),RelatedSheets.fields(tab,true).size(),
+                            RelatedSheets.fields(tab,false).size())).toList(),
+                    List.of("실행·예약·승인 내역은 편집 양식에서 제외합니다."),limits().bytes());
+        });
         if (template!=null) return guard.readScoped(menu+":view",_ -> new Layout(menu,template.title(),
                 CatalogForm.VERSION,template.tabs().stream().<Sheet>map(tab -> new Sheet(tab.name(),tab.name(),tab.guide(),
                 tab.columns().getFirst().title()+("DATA".equals(tab.name())?"":" + 행 키"),
@@ -117,6 +135,8 @@ public final class SettingsWorkbookService {
             var environment = actor.environment();
             var policy = limits();
             if (!edit && !scope.create()) throw SafeFailure.forbidden();
+            if (drafts.containsKey(menu)) return new Generated(scope,DraftSheets.download(drafts.get(menu),actor,
+                    authority.operating(actor),edit,query,policy,output()));
             if (template!=null) {
                 SettingsTemplate<?> bound=edit ? template.forWorkbook(actor) : template;
                 return new Generated(scope,RelatedSheets.generate(bound,edit,actor,scope.view(),
@@ -142,7 +162,27 @@ public final class SettingsWorkbookService {
 
     /** 원본 파일을 보관하지 않고 현재 로그인과 검증 결과에 묶인 확인값을 준다. */
     public Review validate(String menu,Upload upload) {
+        if (drafts.containsKey(menu)) return draft(menu,upload,null).review();
         return review(menu,upload).review();
+    }
+
+    private DraftSheets.Result draft(String menu,Upload upload,String reason) {
+        var store=drafts.get(menu);
+        // 압축 파일은 환경 잠금을 잡기 전에 처리한다. 잠금 이후 원본·권한·시각은 다시 읽는다.
+        var owner=guard.readScoped(menu+":import",actor->actor);
+        var form=RelatedSheets.parse(store.shape(owner,active.current()),menu,upload.file(),limits(),owner.environment());
+        java.util.function.Function<ManagementActor,DraftSheets.Result> run=actor->{
+            if (!owner.environment().equals(actor.environment()) || !owner.sessionId().equals(actor.sessionId())
+                    || !owner.userId().equals(actor.userId())) throw SafeFailure.forbidden();
+            if (reason!=null) releases.lock(actor.environment());
+            var base=authority.operating(actor);
+            var now=db.sql("SELECT clock_timestamp()").query(java.time.OffsetDateTime.class).single().toInstant();
+            var result=DraftSheets.process(store,actor,base,form,upload,now,reason!=null);
+            if (reason!=null) audit.record(actor,AuditEntry.of(AuditAction.IMPORT,menu,null,menu)
+                    .reason(reason).summary("편집 자료 "+result.ids().size()+"건 저장"));
+            return result;
+        };
+        return reason==null?guard.readScoped(menu+":import",run):guard.changeObject(menu+":import",run);
     }
 
     private Prepared review(String menu,Upload upload) {
@@ -180,7 +220,7 @@ public final class SettingsWorkbookService {
         });
     }
 
-    private static String binding(ManagementActor actor,String menu,byte[] file,ConfigurationBatch.Evidence evidence) {
+    static String binding(ManagementActor actor,String menu,byte[] file,Object evidence) {
         try {
             var hash = MessageDigest.getInstance("SHA-256");
             hash.update(file);
@@ -210,6 +250,7 @@ public final class SettingsWorkbookService {
         var reason = upload.reason()==null ? "" : upload.reason().strip();
         if (reason.isBlank() || reason.length()>500 || reason.chars().anyMatch(Character::isISOControl))
             throw SafeFailure.invalid("reason","사유를 제어 문자 없이 1~500자로 입력하세요.");
+        if (drafts.containsKey(menu)) return new Saved(draft(menu,upload,reason).ids(),null,null);
         var prepared = review(menu,upload);
         if (!prepared.review().issues().isEmpty() || prepared.evidence()==null || !prepared.review().validationId().equals(upload.validationId()))
             throw SafeFailure.conflict("EXCEL.STALE","파일이나 설정이 변경되었습니다. 다시 검증하세요.");

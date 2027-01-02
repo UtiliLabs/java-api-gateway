@@ -50,6 +50,10 @@ public final class TablePreferenceService {
         var input = InputDocument.of(body);
         var value = new LinkedHashMap<String, Object>();
         value.put("v", input.number("v", 1, 99));
+        var order=input.texts("order",128,160);
+        if (order.stream().anyMatch(v->!ColumnLayout.valid(v))) input.reject("order","컬럼 설정을 확인하세요.");
+        value.put("order",order);
+        value.put("followColumns",input.flag("followColumns",false));
         value.put("hidden", input.texts("hidden", 128, 80));
         value.put("size", input.number("size", 0, 100));
         value.put("conditions", input.texts("conditions", 5, 80));

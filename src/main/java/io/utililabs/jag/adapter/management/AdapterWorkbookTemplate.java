@@ -3,6 +3,7 @@ package io.utililabs.jag.adapter.management;
 import org.jspecify.annotations.NonNull;
 import io.utililabs.jag.adapter.*;
 import io.utililabs.jag.configuration.ConfigurationType;
+import io.utililabs.jag.configuration.TraceBinding;
 import io.utililabs.jag.configuration.SettingsTemplate;
 import io.utililabs.jag.shared.ManagementActor;
 import io.utililabs.jag.shared.ObjectAccess;
@@ -30,6 +31,10 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<@NonNull 
             new Column("networks","허용 네트워크",46)),
             List.of("ADH-0001","in","localhost","8443","HTTPS","REQUIRED","HTTP1","65536","4096","127.0.0.1/32"),
             Set.of("id","key"),Set.of("networks")),
+        new Tab("TRACE","수신 설정의 추출 항목을 GID, EID 또는 INFO1~INFO5에 연결합니다. OFF 미수집, MASKED 마스킹, PLAIN 원문입니다. GID와 EID는 마스킹할 수 없습니다.",List.<Column>of(
+            ID,KEY,new Column("rank","순위",12,true),new Column("item","추출 항목 ID",32),
+            new Column("field","저장 열",16),new Column("storage","저장 방식",20)),
+            List.of("ADH-0001","in","1","GLOBAL_ID","GID","PLAIN"),Set.of("id","key","item","field"),Set.of()),
         new Tab("CLIENT","송신 설정당 한 행입니다. 분산 방식은 ROUND_ROBIN 또는 FAILOVER입니다. 대상은 ENDPOINT에서 지정합니다.",List.<Column>of(
             ID,KEY,new Column("balance","분산 방식",22),new Column("connect","연결(ms)",18,true),new Column("read","읽기(ms)",18,true),
             new Column("total","전체(ms)",18,true),new Column("wait","풀 대기(ms)",18,true),new Column("connections","서버당 연결 수",22,true)),
@@ -57,6 +62,11 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<@NonNull 
             rows.get("CHANNEL").add(List.of(id,key,channel.name(),channel instanceof HttpServerChannel ? "SERVER" : "CLIENT",
                     flag(channel.enabled()),flag(!doc.dashboardHidden().contains(key))));
             if (channel instanceof HttpServerChannel s) {
+                int position=0;
+                for (var binding:s.traceBindings()) {
+                    rows.get("TRACE").add(List.of(id,key,Integer.toString(++position),binding.item(),
+                            binding.field().name(),binding.storage().name()));
+                }
                 rows.get("SERVER").add(List.of(id,key,s.host(),String.valueOf(s.port()),s.scheme(),s.clientCertificate(),
                         s.httpVersion(),String.valueOf(s.maxBodyBytes()),String.valueOf(s.maxHeaderBytes()),String.join(",",s.allowedNetworks())));
             } else if (channel instanceof HttpClientChannel c) {
@@ -76,6 +86,21 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<@NonNull 
         for (String sheet : List.of("SERVER","CLIENT")) {
             for (var row : children.getOrDefault(sheet,List.of())) {
                 if (details.put(row.required("key"),row)!=null) throw row.error("key","통신 상세가 중복되었습니다.");
+            }
+        }
+        var traces=new HashMap<String,SortedMap<Integer,TraceBinding>>();
+        for (var row:children.getOrDefault("TRACE",List.of())) {
+            var key=row.required("key");
+            if (!details.containsKey(key) || !"SERVER".equals(details.get(key).sheet()))
+                throw row.error("key","수신 설정 키를 선택하세요.");
+            var rank=row.integer("rank");
+            var byRank=traces.computeIfAbsent(key,_->new TreeMap<>());
+            if (rank<1 || byRank.containsKey(rank)) throw row.error("rank","양의 정수로 중복 없이 입력하세요.");
+            try {
+                byRank.put(rank,new TraceBinding(row.required("item"),row.choice("field",TraceBinding.Field.class),
+                        row.choice("storage",TraceBinding.Storage.class)));
+            } catch (IllegalArgumentException invalid) {
+                throw row.error("storage","저장 열과 저장 방식 조합을 확인하세요.");
             }
         }
         var endpoints = new HashMap<String,List<HttpClientChannel.Endpoint>>();
@@ -99,7 +124,8 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<@NonNull 
             if (detail==null || !detail.sheet().equals(row.required("function")))
                 throw row.error("key","같은 키와 기능의 통신 상세 한 행이 필요합니다.");
             if (!row.flag("dashboard")) hidden.add(key);
-            channels.add(channel(row,detail,endpoints.getOrDefault(key,List.of())));
+            channels.add(channel(row,detail,endpoints.getOrDefault(key,List.of()),
+                    traces.containsKey(key)?List.copyOf(traces.get(key).values()):List.of()));
         }
         if (!details.isEmpty()) throw details.values().iterator().next().error("key","CHANNEL 시트에 없는 통신 설정입니다.");
         return new AdapterDocument(parent.required("name"),parent.flag("enabled"),
@@ -128,7 +154,8 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<@NonNull 
         }
     }
 
-    private static AdapterDocument.Channel channel(Row row,Row detail,List<HttpClientChannel.Endpoint> endpoints) {
+    private static AdapterDocument.Channel channel(Row row,Row detail,List<HttpClientChannel.Endpoint> endpoints,
+                                                  List<TraceBinding> traces) {
         String key=row.required("key"), name=row.required("name");
         try {
             if ("SERVER".equals(detail.sheet())) {
@@ -136,7 +163,7 @@ public final class AdapterWorkbookTemplate implements SettingsTemplate<@NonNull 
                 return new HttpServerChannel(key,name,row.flag("enabled"),detail.required("host"),detail.integer("port"),
                         detail.required("scheme"),detail.required("certificate"),detail.required("version"),
                         detail.bytes("body"),detail.integer("header"),networks.isBlank()?List.of():
-                                Arrays.stream(networks.split(",",-1)).map(text -> text.strip()).toList());
+                                Arrays.stream(networks.split(",",-1)).map(text -> text.strip()).toList(),traces);
             }
             return new HttpClientChannel(key,name,row.flag("enabled"),detail.choice("balance",HttpClientChannel.Balance.class),
                     detail.integer("connect"),detail.integer("read"),detail.integer("total"),detail.integer("wait"),

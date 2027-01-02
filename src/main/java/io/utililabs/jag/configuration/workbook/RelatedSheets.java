@@ -51,6 +51,11 @@ final class RelatedSheets {
                 }
             }
         }
+        return render(template,edit,tabs,all,Math.min(maxBytes,limits.bytes()),keys.size());
+    }
+
+    static CatalogExport.File render(WorkbookShape<?> template,boolean edit,List<ExcelTable.SheetData<?>> tabs,
+                                     Map<String,List<List<String>>> all,int bytes,int count) {
         for (var tab : template.tabs()) {
             var columns = fields(tab,edit);
             var lines = new ArrayList<List<String>>();
@@ -65,7 +70,7 @@ final class RelatedSheets {
             }
             tabs.add(new ExcelTable.SheetData<>(tab.name(),excelColumns,lines,2));
         }
-        return new CatalogExport.File(ExcelTable.workbook(tabs,Math.min(maxBytes,limits.bytes())),keys.size());
+        return new CatalogExport.File(ExcelTable.workbook(tabs,bytes),count);
     }
 
     /** Excel은 유효 숫자 15자리까지만 보장한다. 더 긴 정수는 원문을 보존한다. */
@@ -91,10 +96,14 @@ final class RelatedSheets {
     }
 
     static Parsed parse(SettingsTemplate<?> template,byte[] file,ExcelInput.Limits limits,String environment) {
+        return parse(template,template.type().menu(),file,limits,environment);
+    }
+
+    static Parsed parse(WorkbookShape<?> template,String menu,byte[] file,ExcelInput.Limits limits,String environment) {
         var names = template.tabs().stream().map(element -> element.name()).collect(Collectors.toSet());
         names.addAll(List.of("META","GUIDE"));
         var sheets = ExcelInput.read(file,names,limits);
-        var kind = CatalogForm.kind(sheets,template.type().menu(),environment);
+        var kind = CatalogForm.kind(sheets,menu,environment);
         var parents = new ArrayList<Row>();
         var issues = new ArrayList<WorkbookRows.Issue>();
         var children = new LinkedHashMap<String,Map<String,List<Row>>>();

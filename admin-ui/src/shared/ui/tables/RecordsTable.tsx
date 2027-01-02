@@ -9,7 +9,8 @@ import type {RecordsTableProps as Props, TableViewState} from './records-table-c
 import {RecordsGrid} from './RecordsGrid';
 import {RecordsToolbar} from './RecordsToolbar';
 import {TablePagination} from './TablePagination';
-import {hiddenByDefault, matchedRows, queryOf, rowValues, searchFieldsOf, sortedRows, tableColumns, unsortable} from './table-rows';
+import {columnState,visibleIndices,choices,encodeColumns,tableList} from './column-layout';
+import {matchedRows, queryOf, rowValues, searchFieldsOf, sortedRows, tableColumns, unsortable} from './table-rows';
 export {paginationItems} from './TablePagination';
 export type {ColumnFilter, TableViewState} from './records-table-contract';
 
@@ -20,12 +21,17 @@ export type {ColumnFilter, TableViewState} from './records-table-contract';
 export class RecordsTable extends React.Component<Props, TableViewState> {
   state: TableViewState = this.props.initialView
     ? {...this.props.initialView, columnOpen: false}
-    : {page: 1, size: defaultPageSize, sort: -1, asc: true, hidden: hiddenByDefault(this.props), columnOpen: false, conditions: [...(this.props.initialConditions || [])]};
+    : {page: 1, size: defaultPageSize, ...columnState(this.props), columnOpen: false, conditions: [...(this.props.initialConditions || [])]};
   /** 목록 엑셀: 보이는 열 = 파일 열, 검색 결과 전체 = 파일 행(04 U82). */
   private exportList = (rows: readonly Row[]) => {
-    const columns = tableColumns(this.props);
+    const all = tableColumns(this.props);
+    const visible = visibleIndices(this.props,this.state);
+    const columns = visible.map(i => all[i]);
     // 파일 값 = 목록 표시 규칙(일시는 날짜까지, 요청시간처럼 날짜가 다른 열에 있는 값은 그대로).
-    const values = rows.map(r => rowValues(this.props, r).map((v, i) => displayTimestamp(String(v ?? ''), columns[i])));
+    const values = rows.map(r => {
+      const cells = rowValues(this.props, r);
+      return visible.map(i => displayTimestamp(String(cells[i] ?? ''), all[i]));
+    });
     this.props.onExport!(rows, {columns, values});
   };
   private prefKey: string | null = null;
@@ -36,16 +42,21 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
     else this.ask();
   }
   /** 사용자가 저장한 열·건수. 읽지 못하면 화면 기본 구성을 쓴다. */
-  private storedPreference(): Pick<TableViewState, 'hidden' | 'size'> | null {
+  private storedPreference(): (ReturnType<typeof columnState> & {size:number}) | null {
     const c = this.props.preferences;
     if (!c) return null;
     this.prefPort = c.port;
     this.prefKey = tablePreferenceKey(c, this.props.preferenceScreen, this.props.preferenceEnvironment);
     try {
-      const pref = decodePreference(c.port.read(this.prefKey), tableColumns(this.props), this.props.identityColumn ?? 0);
+      const saved=c.port.read(this.prefKey);
+      const pref = decodePreference(saved, tableColumns(this.props), this.props.identityColumn ?? 0, this.props.addedHidden);
       if (!pref) return null;
       this.sizeChosen = pref.sizeChosen;
-      return {hidden: pref.hidden, size: pref.size};
+      if (saved?.followColumns) return {...columnState(this.props),size:pref.size};
+      const list=tableList(this.props);
+      const order=Array.isArray(saved?.order) && saved.order.length ? saved.order :
+        encodeColumns(list.route,choices(list).map((item,i)=>({...item,visible:!pref.hidden.includes(i)})));
+      return {...columnState(this.props,order),size:pref.size};
     } catch {
       return null;
     }
@@ -56,7 +67,7 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
     if (!this.prefKey || !this.prefPort) return;
     try {
       this.prefPort.write(this.prefKey, {
-        v: PREFERENCE_VERSION,
+        v: PREFERENCE_VERSION,order:this.state.followColumns?[]:this.state.order,followColumns:this.state.followColumns,
         size: this.sizeChosen ? this.state.size : 0,
         hidden: this.state.hidden.map(i => tableColumns(this.props)[i]).filter(Boolean)
       });
@@ -143,7 +154,7 @@ export class RecordsTable extends React.Component<Props, TableViewState> {
         )}
         <RecordsToolbar props={this.props} state={this.state} update={this.setState.bind(this)} shown={shown}
           columns={columns} identity={identity} pickable={pickable} rows={rows} total={total}
-          defaultHidden={() => hiddenByDefault(this.props)} exportList={this.exportList}
+          exportList={this.exportList}
           chooseSize={size => {
             this.sizeChosen = true;
             this.setState({size, page: 1});

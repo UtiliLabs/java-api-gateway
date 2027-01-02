@@ -1,3 +1,4 @@
+import {configurationHidden,stateColumns} from '../model/configuration-list';
 import type {TablePreferenceContextValue} from '../../../shared/ui/tables/table-preferences';
 import * as React from 'react';
 import type {CodeGroupId} from '../../../shared/codes/code-book';
@@ -13,15 +14,6 @@ const stateGroups: Readonly<Record<string, CodeGroupId>> = {
   '처리 방식': 'TRADE_KIND',
   '가상 응답': 'VIRTUAL_STATE'
 };
-/** 업무 열 뒤에 붙는 공통 상태 열. 처리 방식·가상 응답은 거래 등록 관리(모든 거래 한 목록)에서만 표시한다. */
-const stateColumns = (virtual: boolean) => [
-  ...(virtual ? ['처리 방식'] : []),
-  '프로토콜',
-  '사용 상태',
-  '진행 단계',
-  '노드 적용',
-  ...(virtual ? ['가상 응답'] : [])
-];
 /** 거래 목록 행: 상태 열 앞에 처리 방식(동기 요청·응답·비동기·메시지 수신·처리 단계, 04 U89)을 넣는다. 처리 단계 거래 키는 `jobs|ID`다. */
 const withKind = (r: ConfigurationListRow): readonly string[] => {
   const d = displayRow(r);
@@ -129,7 +121,7 @@ export function ConfigurationList({
       // 흐름 열이 많은 거래 목록은 한 화면에 들어오도록 수정자를 기본 숨김으로 둔다(수정일시는 보인다).
       // 변경 후보·실효 제한·인스턴스 적용·가상 응답·등록자·수정자는 확인용이라 [컬럼 설정]에서 켜고 상세에서 늘 확인한다.
       // 등록일시·수정일시는 기본 표시(04 U82). 등록자·수정자는 상세 '등록 및 수정 정보'에서 보고 목록에서는 숨긴다(04 U83, 목록 단순화).
-      defaultHidden={['노드', '응답 제한 시간', '진행 단계', '노드 적용', '가상 응답', '등록자', '수정자']}
+      defaultHidden={configurationHidden}
       cellFlags={(column, r) => {
         const row = column === '사용 상태' ? byId.get(r[0]) : undefined;
         return row ? flags(row) : [];

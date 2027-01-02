@@ -27,7 +27,7 @@ import {ConfigurationList} from '../src/features/configuration-management/compon
 import type {SettingsWorkbookPort, WorkbookKind} from '../src/shared/api/settings-workbook-port';
 import type {ExcelPort} from '../src/shared/api/excel-port';
 import {excelMode} from '../src/shared/config/excel-policy';
-import {isConfigurationRoute} from '../src/features/configuration-management/model/configuration-list';
+import {configurationHidden,stateColumns,isConfigurationRoute} from '../src/features/configuration-management/model/configuration-list';
 import {virtualClientAllowed} from './virtual-response-model';
 import {projectConfiguration} from './configuration-projection';
 import {DetailSections} from '../src/shared/ui/pages/DetailSections';
@@ -2668,7 +2668,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
             )
           }
           identityColumn={1}
-          columns={['메뉴', '설정 ID', '이름', '변경 구분', '변경 내용', '변경 사유', '신청자', '진행 단계', '결정']}
+          columns={approvalColumns}
           filters={[
             {column: 0, label: '메뉴', kind: 'select', primary: true},
             {column: 1, label: '설정 ID', kind: 'text', primary: true},
@@ -2830,7 +2830,7 @@ export class DesignWorkspace extends React.Component<Props, State> {
           preferences={this.props.preferences}
           preferenceEnvironment={s.env}
           identityColumn={1}
-          columns={['메뉴', '설정 ID', '이름', '변경 구분', '변경 내용', '진행 단계', '현재 운영 반영']}
+          columns={pendingColumns}
           filters={[
             {column: 0, label: '메뉴', kind: 'select', primary: true},
             {column: 1, label: '설정 ID', kind: 'text', primary: true},
@@ -3018,7 +3018,18 @@ export class DesignWorkspace extends React.Component<Props, State> {
 const screenPageRoutes = new Set(['clients', 'common-codes', 'common-messages']);
 /** 공통 코드·메시지는 전용 화면(CatalogPage)이 변경·적용을 직접 처리하므로 겹쳐 두지 않는다. */
 const catalogRoutes = new Set(['common-codes', 'common-messages']);
+const approvalColumns=['메뉴', '설정 ID', '이름', '변경 구분', '변경 내용', '변경 사유', '신청자', '진행 단계', '결정'];
+const pendingColumns=['메뉴', '설정 ID', '이름', '변경 구분', '변경 내용', '진행 단계', '현재 운영 반영'];
 export const reviewDesign = {
+  columnList(id:string) {
+    const spec=screens.find(s=>s.id===id);
+    if (!spec) return;
+    if (isConfigurationRoute(id)) return {route:id,title:spec.title,identity:0,
+      columns:[...spec.columns,...stateColumns(id==='apis'),...auditColumns],hidden:configurationHidden,blocked:[]};
+    if (id==='sync-management'||id==='change-approvals') return {route:id,title:spec.title,identity:1,
+      columns:id==='sync-management'?pendingColumns:approvalColumns,hidden:[],blocked:[]};
+    return undefined;
+  },
   // 화면 전체를 이 시안이 그리는 메뉴.
   integrated: (id: string) => isConfigurationRoute(id) || id === 'sync-management' || id === 'change-approvals',
   // 정책형 메뉴만 전용 입력 화면이 있다. 나머지 설정 메뉴는 명세 기반 입력 화면을 쓴다.

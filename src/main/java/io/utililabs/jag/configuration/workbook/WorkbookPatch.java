@@ -18,12 +18,21 @@ final class WorkbookPatch {
     static <T extends ConfigurationDocument> @NonNull T apply(SettingsTemplate<T> template,Row parent,
             Map<String,List<Row>> children,ConfigurationItem<T> latest) {
         var original = latest==null ? Map.<String,List<List<String>>>of() : template.flatten(latest.code(),latest.document());
+        if (latest!=null && !latest.code().equals(template.storageCode(parent)))
+            throw parent.error("id","대상 ID를 확인하세요.");
+        var assembled=mergeRows(template,parent,children,original,latest==null?null:latest.version());
+        return requireNonNull(latest==null?assembled:template.mergeProtected(assembled,latest.document()));
+    }
+
+    /** 저장소에 관계없이 같은 행 키·명시적 삭제·빈 셀 유지 규칙을 적용한다. */
+    static <T> T mergeRows(WorkbookShape<T> template,Row parent,Map<String,List<Row>> children,
+                           Map<String,List<List<String>>> original,UUID version) {
         var combined = new HashMap<String,List<Row>>();
         for (var tab : template.tabs()) {
             var old = original.getOrDefault(tab.name(),List.of());
             if ("DATA".equals(tab.name())) {
-                if (latest!=null) {
-                    if (!latest.code().equals(template.storageCode(parent)) || !latest.version().toString().equals(parent.required("baseVersion")))
+                if (version!=null) {
+                    if (!version.toString().equals(parent.required("baseVersion")))
                         throw parent.error("baseVersion","대상 ID와 기준 버전을 확인하세요.");
                     parent = merge(tab,parent,old.getFirst());
                 }
@@ -31,8 +40,8 @@ final class WorkbookPatch {
             }
             var rows = new LinkedHashMap<String,Row>();
             for (int i=0;i<old.size();i++) {
-                if (latest==null) throw parent.error("baseVersion","기존 행의 기준 버전이 없습니다.");
-                String key = key(latest.version(),tab,i);
+                if (version==null) throw parent.error("baseVersion","기존 행의 기준 버전이 없습니다.");
+                String key = key(version,tab,i);
                 rows.put(key,merge(tab,new Row(tab.name(),parent.number(),Map.of()),old.get(i)));
             }
             var added = new TreeMap<String,Row>();
@@ -71,8 +80,7 @@ final class WorkbookPatch {
             rows.putAll(added);
             combined.put(tab.name(),List.copyOf(rows.values()));
         }
-        var assembled=template.assemble(parent,combined);
-        return requireNonNull(latest==null?assembled:template.mergeProtected(assembled,latest.document()));
+        return template.assemble(parent,combined);
     }
 
     private static Row merge(Tab tab,Row row,List<String> original) {

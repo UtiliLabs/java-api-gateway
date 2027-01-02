@@ -34,6 +34,7 @@ public final class ExchangeContext implements AutoCloseable {
     HttpChannels.Lease lease;
     HttpTarget.Response target;
     BoundedBodyStream request;
+    TraceBody traceBody;
     BoundedBodyStream response;
     CollectedBody collected;
     Integer targetStatus;
@@ -108,6 +109,7 @@ public final class ExchangeContext implements AutoCloseable {
         } finally {
             release(target);
             target = null;
+            release(traceBody);
             release(request);
             release(lease);
             lease = null;

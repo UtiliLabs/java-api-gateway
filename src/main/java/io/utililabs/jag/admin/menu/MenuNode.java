@@ -10,7 +10,15 @@ import java.util.Objects;
  * @param custom 관리자가 만든 메뉴인지. 설치할 때 만든 메뉴는 false다
  */
 record MenuNode(String id, String parent, String name, int order, boolean visible, String route, boolean custom,
-                long revision, boolean rootScreen, boolean protectedMenu, String audience) {
+                long revision, boolean rootScreen, boolean protectedMenu, String audience, java.util.List<String> columnDefaults) {
+    MenuNode(String id,String parent,String name,int order,boolean visible,String route,boolean custom,
+             long revision,boolean rootScreen,boolean protectedMenu,String audience) {
+        this(id,parent,name,order,visible,route,custom,revision,rootScreen,protectedMenu,audience,java.util.List.of());
+    }
+
+    MenuNode columns(java.util.List<String> defaults) {
+        return new MenuNode(id,parent,name,order,visible,route,custom,revision,rootScreen,protectedMenu,audience,defaults);
+    }
     boolean group() {
         return route == null;
     }
@@ -25,15 +33,15 @@ record MenuNode(String id, String parent, String name, int order, boolean visibl
     }
 
     MenuNode moved(String newId, String newParent) {
-        return new MenuNode(newId, newParent, name, order, visible, route, custom, revision, rootScreen, protectedMenu, audience);
+        return new MenuNode(newId, newParent, name, order, visible, route, custom, revision, rootScreen, protectedMenu, audience, columnDefaults);
     }
 
     MenuNode with(String newName, int newOrder, boolean shown) {
-        return new MenuNode(id, parent, newName, newOrder, shown, route, custom, revision, rootScreen, protectedMenu, audience);
+        return new MenuNode(id, parent, newName, newOrder, shown, route, custom, revision, rootScreen, protectedMenu, audience, columnDefaults);
     }
 
     boolean sameContent(MenuNode other) {
         return Objects.equals(parent, other.parent) && name.equals(other.name) && order == other.order
-                && visible == other.visible;
+                && visible == other.visible && columnDefaults.equals(other.columnDefaults);
     }
 }

@@ -84,8 +84,10 @@ public final class NodeKeeper implements SmartLifecycle {
             long now = System.currentTimeMillis();
             long start = membership.start(now);
             drain(settings.gateway() && membership.drained(identity));
-            node.join(identity, new TransactionIdGenerator(identity.name(), identity.generation(), settings.zone(), start,
-                    System::currentTimeMillis, membership::reserve));
+            var generator = new TransactionIdGenerator(membership.transactionCode(), identity.generation(), settings.zone(), start,
+                    System::currentTimeMillis, membership::reserve);
+            generator.configureGid(membership.gid());
+            node.join(identity,generator);
             if (start - now > SKEW_WARNING) {
                 LOG.warn("TXID_CLOCK_SKEW 거래 ID를 현재 시각보다 {}ms 뒤의 시각부터 발급합니다.", start - now);
             }
@@ -154,6 +156,7 @@ public final class NodeKeeper implements SmartLifecycle {
             boolean ready = readiness.ready() && !draining;
             var state = draining ? State.DRAINING : ready ? State.READY : State.NOT_READY;
             if (membership.beat(node.identity(), state, ready, String.join(" / ", readiness.reasons()))) {
+                node.transactions().configureGid(membership.gid());
                 readiness.clear(NodeReadiness.MEMBERSHIP);
             } else {
                 readiness.block(NodeReadiness.MEMBERSHIP, "다른 기동이 같은 인스턴스 ID를 쓰고 있습니다.");

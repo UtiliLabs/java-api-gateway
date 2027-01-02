@@ -161,7 +161,7 @@ export class SpecForm extends React.Component<Props, State> {
     // 수정은 어느 대상을 고치는지 제목에서 바로 보이게 ID를 붙인다(상세 제목과 같은 ID).
     const heading = intent === 'edit' ? `${subject} · ${this.props.source}` : subject;
     const policy = this.props.approval;
-    const guidance = !policy ? '현재 결재 조건을 확인하세요.' : policy.required
+    const gidance = !policy ? '현재 결재 조건을 확인하세요.' : policy.required
       ? '승인 후 적용해야 운영에 반영됩니다.' : policy.separateApply
         ? '저장 후 동기화 권한에 따라 반영을 요청합니다.' : '저장하면 모든 인스턴스에 바로 반영됩니다.';
     const saveLabel = spec.approval ? '저장' : variant?.label || '저장';
@@ -171,7 +171,7 @@ export class SpecForm extends React.Component<Props, State> {
     const note = [
       this.props.continuing ? '진행 중인 변경을 이어서 고칩니다.' : '',
       spec.description,
-      spec.approval ? guidance : ''
+      spec.approval ? gidance : ''
     ]
       .filter(Boolean)
       .join(' ');
@@ -253,7 +253,7 @@ export class SpecForm extends React.Component<Props, State> {
                 .filter(f => f.kind === 'select' && this.isReference(f) && values[f.key])
                 .map(f => `${f.label}: ${values[f.key]}${describeReference(this.state.lists, values[f.key]) ? ' · ' + describeReference(this.state.lists, values[f.key]) : ''}. `)
                 .join('') +
-              (spec.approval ? guidance : '저장 즉시 반영됩니다.')
+              (spec.approval ? gidance : '저장 즉시 반영됩니다.')
             }
             confirmLabel={confirmLabel}
             busy={busy}

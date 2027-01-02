@@ -1,3 +1,7 @@
+import {ReportColumns,reportColumns} from '../../../shared/ui/tables/ReportColumns';
+import {columnStyle} from '../../../shared/ui/tables/column-layout';
+import {compareDisplayValues} from '../../../shared/ui/timestamp-display';
+import {statusList} from '../model/status-columns';
 import {tableAlign} from '../../../shared/ui/tables/column-align';
 import * as React from 'react';
 import {channelDisplayId} from '../../../shared/config/adapter-channels';
@@ -6,6 +10,7 @@ import type {DashboardProps as Props, DashboardState as State} from '../model/da
 import {time} from '../model/observation-time';
 
 interface StatusProps {
+  preferences:Props['preferences'];
   refreshSeconds:number;
   s: Readonly<State>;
   can: (id: string,ref?:string) => boolean;
@@ -19,8 +24,15 @@ interface StatusProps {
 }
 
 /** 수집 시점의 상태를 표시하고 접근 가능한 관련 화면만 연결한다. */
-export function DashboardStatusTable({refreshSeconds,s, can, open, adapter, update, route, loadStatus, rows, statusCols}: StatusProps) {
+export function DashboardStatusTable({preferences,refreshSeconds,s, can, open, adapter, update, route, loadStatus, rows, statusCols}: StatusProps) {
   const v = s.status;
+  const list=statusList(statusCols,s.view==='adapter');
+  const items=reportColumns(list,preferences).filter(c=>c.visible);
+  const sorted=items.find(c=>c.sort);
+  const column=sorted?statusCols.indexOf(sorted.name):-1;
+  const shown=sorted?[...rows].sort((a,b)=>compareDisplayValues(a[column],b[column],sorted.name,sorted.sort==='A')):rows;
+  const align=tableAlign(statusCols,rows);
+  const indices=items.map(item=>({item,i:statusCols.indexOf(item.name),style:columnStyle(item)}));
   return (
     <section className="panel mon-status">
       <div className="mon-status-head">
@@ -45,6 +57,7 @@ export function DashboardStatusTable({refreshSeconds,s, can, open, adapter, upda
           />
           자동 갱신 ({refreshSeconds}초)
         </label>
+        <ReportColumns key={list.route} list={list} prefs={preferences} refresh={()=>update({view:s.view})}/>
         <button disabled={s.statusBusy} onClick={() => void loadStatus()}>
           새로고침
         </button>
@@ -67,18 +80,18 @@ export function DashboardStatusTable({refreshSeconds,s, can, open, adapter, upda
         <table>
           <thead>
             <tr>
-              {statusCols.map((c, j) => (
-                <th key={c} className={tableAlign(statusCols, rows)[j]}>
-                  {c}
+              {indices.map(({item,i,style}) => (
+                <th key={i} style={style} className={align[i]}>
+                  {item.name}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {rows.map(r => (
+            {shown.map(r => (
               <tr key={r[0]}>
-                {r.map((c, i) => (
-                  <td key={i} className={tableAlign(statusCols, rows)[i]}>
+                {indices.map(({i,style}) => {const c=r[i];return (
+                  <td key={i} style={style} className={align[i]}>
                     {i === 0 && !can('adapters',r[0]) ? (
                       // Adapter 관리 조회 권한이 없으면 상태 팝업 링크 없이 ID만 보인다(04 U88).
                       <span title={c}>{channelDisplayId(c)}</span>
@@ -104,7 +117,7 @@ export function DashboardStatusTable({refreshSeconds,s, can, open, adapter, upda
                       c
                     )}
                   </td>
-                ))}
+                );})}
               </tr>
             ))}
           </tbody>

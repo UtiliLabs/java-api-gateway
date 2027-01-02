@@ -23,7 +23,7 @@ $token = (Invoke-RestMethod -Method Post "https://<서버>:8443/oauth2/token" `
 Invoke-WebRequest "https://<서버>:8443/gateway/v1/orders/100?channel=WEB" -Headers @{Authorization = "Bearer $token"}
 ```
 
-**거래 로그 조회**에서 거래 이름과 시간으로 방금 보낸 거래를 찾을 수 있습니다.
+**거래 로그**에서 거래 이름과 시간으로 방금 보낸 거래를 찾을 수 있습니다.
 
 ## 2. 업무 서버 3대 + 관리 서버 1대
 

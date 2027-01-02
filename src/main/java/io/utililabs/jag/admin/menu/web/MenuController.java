@@ -67,6 +67,13 @@ public class MenuController {
         return new Saved(service.apply(RowRevision.parse(version), MenuCommand.edit(id, body)));
     }
 
+    /** 보호 메뉴도 위치·사용 여부를 유지한 채 목록의 기본 컬럼만 바꿀 수 있다. */
+    @PostMapping("/menus/{id}/columns")
+    Saved columns(@PathVariable String id,@RequestHeader(name="If-Match",required=false) String version,
+                  @RequestBody Map<String,Object> body) {
+        return new Saved(service.apply(RowRevision.parse(version),MenuCommand.columns(id,body)));
+    }
+
     /** 표시 여부만 바꾼다. */
     @PostMapping("/menus/{id}/visibility")
     Saved visibility(@PathVariable String id, @RequestHeader(name = "If-Match", required = false) String version,

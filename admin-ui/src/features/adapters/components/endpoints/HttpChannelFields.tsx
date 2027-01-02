@@ -1,6 +1,7 @@
 import * as React from 'react';
+import {TraceFields} from './TraceFields';
 import {CodeOptions} from '../../../../shared/codes/CodeOptions';
-import type {Channel, Connector, Endpoint, Receiver, Sender} from '../../../../shared/api/contracts/adapter-management';
+import type {Channel, Connector, Endpoint, Receiver, Sender, TraceOption} from '../../../../shared/api/contracts/adapter-management';
 
 const address = (v: Connector) => v.host + ':' + v.port + ' · ' + v.scheme + ' · ' + v.clientCertificate;
 
@@ -8,8 +9,8 @@ const address = (v: Connector) => v.host + ':' + v.port + ' · ' + v.scheme + ' 
 export const newEndpoint = (): Endpoint => ({id: crypto.randomUUID(), enabled: true, base: '', priority: 1, weight: 1});
 
 /** 수신은 서버가 제공한 Connector에서만 고르고 송신은 통신 설정별 한도와 대상을 따로 관리한다. */
-export function HttpChannelFields({channel: c, connectors, update, status, allowOffline}: {
-  channel: Channel; connectors: Connector[]; update: (next: Channel) => void; status: boolean; allowOffline: boolean;
+export function HttpChannelFields({channel: c, connectors, traceOptions, update, status, allowOffline}: {
+  channel: Channel; connectors: Connector[]; traceOptions: TraceOption[]; update: (next: Channel) => void; status: boolean; allowOffline: boolean;
 }) {
   if (c.function === 'SERVER') {
     const change = (fields: Partial<Receiver>) => update({...c, ...fields});
@@ -33,6 +34,7 @@ export function HttpChannelFields({channel: c, connectors, update, status, allow
         <textarea rows={3} placeholder="한 줄에 하나씩 입력합니다. 비우면 IP 제한을 적용하지 않습니다."
           value={c.allowedNetworks.join('\n')} onChange={e => change({allowedNetworks: e.target.value.split('\n')})}/>
       </label>
+      <TraceFields options={traceOptions} value={c.traceBindings ?? []} onChange={traceBindings => change({traceBindings})}/>
     </>;
   }
   const change = (fields: Partial<Sender>) => update({...c, ...fields});

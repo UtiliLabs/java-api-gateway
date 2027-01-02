@@ -85,7 +85,7 @@ import {tabParent} from '../../shared/config/menu-policy';
 export {userMenus, approvalTarget, menuAudience, tabParent} from '../../shared/config/menu-policy';
 
 /**
- * 메뉴 표시 순서(04 U33). 원칙: ① 매일 보는 화면을 위에(대시보드 → 거래 로그 조회), ② 설정 그룹은 실제 등록 순서
+ * 메뉴 표시 순서(04 U33). 원칙: ① 매일 보는 화면을 위에(대시보드 → 거래 로그), ② 설정 그룹은 실제 등록 순서
  * (Adapter → 거래 → 거래 정책 → 인증·보안), ③ 거래 정책은 거래 처리 순서(수신 제어 → 값 추출 → 검증 → 설정 → 송신 통신 → 응답 변환),
  * ④ 인증·보안은 참조 순서(키 → 인증 정책 → Scope → Client → 토큰 → 이력), ⑤ 시스템 관리는 사용 빈도(운영 → 승인·적용 → 권한 → 공통 설정),
  * ⑥ 같은 그룹 안에서 이력·조회 화면은 맨 뒤, ⑦ 거래 실행 관리(04 U69·U76)는 거래 관리 다음(스케줄 → 실행 현황 조회). 처리 단계 거래도 [거래 등록 관리] 한 목록에서 등록한다. 메뉴 이름은 등록·설정 화면 'OO 관리', 기록 화면 'OO 이력/내역', 조회 화면 'OO 조회'로 끝낸다.
@@ -151,7 +151,7 @@ export const navOwner = (id: string) => tabParent[id] ?? id;
  */
 export const menuAliases: Readonly<Record<string, readonly string[]>> = {
   dashboard: ['홈', '모니터링', '현황'],
-  'transaction-logs': ['로그', '전문', '추적', 'UID', '오류 조회', '실패 거래'],
+  'transaction-logs': ['거래 로그 조회', '로그', '전문', '추적', 'UID', '오류 조회', '실패 거래'],
   statistics: ['통계', '건수', 'TPS', '처리량'],
   adapters: ['어댑터', '통신 설정', '연결', 'Endpoint', '엔드포인트', '접속 테스트', '재접속', '재구동', 'SRC', 'TGT', '포트'],
   apis: ['API', '거래', '라우팅', '실시간 거래', '배치 거래', '처리 단계', 'Job', '잡'],

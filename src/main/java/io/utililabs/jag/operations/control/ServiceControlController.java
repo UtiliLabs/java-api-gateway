@@ -1,6 +1,9 @@
 package io.utililabs.jag.operations.control;
 
 import io.utililabs.jag.shared.ManagementApi;
+import java.util.UUID;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -8,17 +11,65 @@ import org.springframework.web.bind.annotation.RequestBody;
 @ManagementApi
 public class ServiceControlController {
     private final MaintenancePreview preview;
+    private final MaintenanceDraftActions drafts;
 
     private final MaintenanceReservations reservations;
+    private final MaintenanceCancellation cancellation;
 
-    ServiceControlController(MaintenancePreview preview,MaintenanceReservations reservations) {
+    ServiceControlController(MaintenancePreview preview,MaintenanceReservations reservations,
+                             MaintenanceCancellation cancellation,MaintenanceDraftActions drafts) {
+        this.drafts=drafts;
+        this.cancellation=cancellation;
         this.reservations=reservations;
         this.preview=preview;
     }
 
+    @GetMapping("/service-controls/maintenance/drafts/{group}")
+    io.utililabs.jag.configuration.DraftWorkbook.Original<MaintenanceDraft> draft(@PathVariable UUID group) {
+        return drafts.detail(group);
+    }
+
+    @PostMapping("/service-controls/maintenance/drafts/{group}/preview")
+    MaintenancePreview.Result previewDraft(@PathVariable UUID group,@RequestBody UUID version) {
+        return drafts.inspect(group,version);
+    }
+
+    @PostMapping("/service-controls/maintenance/drafts/{group}/schedule")
+    MaintenanceReservations.Receipt scheduleDraft(@PathVariable UUID group,
+                                                   @RequestBody MaintenanceDraftActions.Confirmation request) {
+        return drafts.schedule(group,request);
+    }
+
+    @PostMapping("/service-controls/maintenance/drafts/{group}/delete")
+    UUID deleteDraft(@PathVariable UUID group,@RequestBody MaintenanceDraftActions.Deletion request) {
+        return drafts.delete(group,request);
+    }
+
+    @GetMapping("/service-controls/maintenance/{group}")
+    MaintenanceSchedule.Detail status(@PathVariable UUID group) {
+        return cancellation.inspect(group);
+    }
+
+    @PostMapping("/service-controls/maintenance/{group}/cancel")
+    MaintenanceSchedule.Status cancel(@PathVariable UUID group,@RequestBody MaintenanceCancellation.Request request) {
+        return cancellation.cancel(group,request);
+    }
+
     @PostMapping("/service-controls/maintenance")
     MaintenanceReservations.Receipt schedule(@RequestBody MaintenanceReservations.Request request) {
-        return reservations.schedule(request);
+        return reservations.schedule(request,null);
+    }
+
+    @PostMapping("/service-controls/maintenance/{group}/revisions/{revision}/preview")
+    MaintenancePreview.Result checkChange(@PathVariable UUID group,@PathVariable long revision,
+                                          @RequestBody MaintenanceDraft draft) {
+        return preview.replacement(new MaintenanceSchedule.Previous(group,revision),draft);
+    }
+
+    @PostMapping("/service-controls/maintenance/{group}/revisions/{revision}")
+    MaintenanceReservations.Receipt change(@PathVariable UUID group,@PathVariable long revision,
+                                           @RequestBody MaintenanceReservations.Request request) {
+        return reservations.schedule(request,new MaintenanceSchedule.Previous(group,revision));
     }
 
     @PostMapping("/service-controls/maintenance/preview")

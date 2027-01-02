@@ -31,7 +31,7 @@ export interface ScreenProps {
   /** 로그인 ID(본인 신청 승인 금지 판정). */
   user?: string;
   /**
-   * 다른 화면에서 넘어올 때 미리 채울 이력 추가 조건(예: 거래 통계 → 거래 로그 조회, 04 U55).
+   * 다른 화면에서 넘어올 때 미리 채울 이력 추가 조건(예: 거래 통계 → 거래 로그, 04 U55).
    * 조건 이름은 검색 항목 표시 이름이며, 없는 항목은 무시한다. 기간은 기본(최대 24시간) 그대로 둔다.
    */
   initialConditions?: readonly {label: string; value: string}[];

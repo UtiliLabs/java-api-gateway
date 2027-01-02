@@ -14,6 +14,7 @@ import * as React from 'react';
 import {TlsPolicyFields} from './TlsPolicyFields';
 import {businessConnectors, connectorOf} from './tls-policy';
 import {TcpFields} from './TcpFields';
+import {TraceFields} from '../src/features/adapters/components/endpoints/TraceFields';
 import {HttpFields} from './HttpFields';
 import {defaultHttp, normalizedHttp, type HttpFields as HttpValues} from './http-model';
 import {MessagingFields} from './MessagingFields';
@@ -41,6 +42,7 @@ export interface ChannelDraft extends AdapterChannel {
 export function toDraft(c: AdapterChannel, copy = false): ChannelDraft {
   return {
     ...c,
+    traceBindings: c.traceBindings,
     dashboardDefault: c.dashboardDefault !== false,
     tls: c.tls ? (copy ? {...c.tls, serverKey: '', trustCa: '', clientKey: ''} : c.tls) : undefined,
     http: c.http ? {...defaultHttp(), ...c.http, ...(copy ? {secretRef: ''} : {})} : defaultHttp(),
@@ -59,6 +61,7 @@ export function fromDraft(p: AdapterProtocol, d: ChannelDraft): AdapterChannel {
     name: d.name.trim(),
     fn: d.fn,
     enabled: d.enabled,
+    traceBindings: src ? d.traceBindings : undefined,
     dashboardDefault: isProtocol(p) && !!d.dashboardDefault,
     endpoint: d.endpoint.trim(),
     // 설정 단위 전체 제한 시간은 HTTP Client만 쓴다(TCP는 TCP 고급 설정의 응답 대기 제한 시간 하나만 쓴다).
@@ -248,6 +251,9 @@ export class AdapterChannelEditor extends React.Component<Props, State> {
             대시보드 기본 표시
             <input type="checkbox" checked={!!c.dashboardDefault} onChange={e => this.patch(c.key,{dashboardDefault:e.target.checked})}/>
           </label>}
+          {src && isProtocol(p) && <TraceFields value={c.traceBindings ?? []}
+            options={this.props.extractions.map(code => ({code, name: code, gid: true, info: true}))}
+            onChange={traceBindings => this.patch(c.key, {traceBindings})}/>}
           <label className="wide">
             {epLabel}
             {src && p === 'HTTP' ? (

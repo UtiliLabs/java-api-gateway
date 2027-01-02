@@ -3,6 +3,8 @@ export interface TablePreference {
   /** 표 설정 형식 버전. 없거나 낮으면 예전 기본 숨김(등록일시)을 새 기본값으로 옮긴다. */
   v?: number;
   hidden: readonly string[];
+  order?: readonly string[];
+  followColumns?: boolean;
   /** 사용자가 직접 고른 페이지당 건수. 0 = 공통 코드의 기본 건수를 따름(04 U78). */
   size: number;
   /** 사용자가 정한 기본 검색 항목(표시 이름, 04 U61). 값은 저장하지 않는다(오래된 조건으로 조회되는 일 방지). */
@@ -19,6 +21,7 @@ export interface TablePreferenceContextValue {
   environment: string;
   role: string;
   screen: string;
+  columnDefaults?: readonly string[];
 }
 /**
  * 목록 페이지당 건수(04 U78). 선택지와 기본값은 화면 코드가 아니라 공통 코드가 정한다.
@@ -48,8 +51,8 @@ export let chartPageSize = fallbackChartPageSize;
 const compactTradeSize = initial('LIST_PAGE_POLICY','TRADE_EXTRA');
 export let tradeSizes: readonly number[] = [compactTradeSize, ...fallbackSizes];
 export let tradePageSize = compactTradeSize;
-/** 표 설정 형식 버전(2 = 등록일시 기본 표시). */
-export const PREFERENCE_VERSION = 2;
+/** 표 설정 형식 버전(2 = 등록일시 기본 표시, 3 = 신규 선택 열 기본 숨김 반영). */
+export const PREFERENCE_VERSION = 4;
 /** 서버 페이지 상한(모든 목록·이력 API 공통, 03 §6.8 조회 부하 보호와 같은 값). */
 export const serverPageCap = 100;
 const sizeOf = (v: unknown) => {
@@ -89,7 +92,8 @@ export function tablePreferenceKey(c: TablePreferenceContextValue, screen?: stri
 export function decodePreference(
   value: unknown,
   columns: readonly string[],
-  identity: number
+  identity: number,
+  addedHidden: Readonly<Record<string,number>> = {}
 ): {hidden: number[]; size: number; sizeChosen: boolean} | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const v = value as TablePreference;
@@ -104,9 +108,9 @@ export function decodePreference(
   const chosen = !followsDefault(v.size) && preferenceSizes.includes(v.size);
   // 버전 1(이전 형식)은 등록일시를 공통 기본으로 숨겼다. 사용자가 직접 숨겼는지 구별할 수 없으므로 등록일시만 새 기본(표시)으로
   // 옮기고, 다른 열·건수 선택은 그대로 둔다(다시 숨기면 버전 2로 저장되어 존중된다).
-  const hidden = (v.v ?? 1) < PREFERENCE_VERSION ? v.hidden.filter(x => x !== '등록일시') : v.hidden;
+  const hidden = (v.v ?? 1) < 2 ? v.hidden.filter(x => x !== '등록일시') : v.hidden;
   return {
-    hidden: columns.map((c, i) => (hidden.includes(c) && i !== identity ? i : -1)).filter(i => i >= 0),
+    hidden: columns.map((c, i) => ((hidden.includes(c) || ((v.v ?? 1) < (addedHidden[c]??0))) && i !== identity ? i : -1)).filter(i => i >= 0),
     size: chosen ? v.size : defaultPageSize,
     sizeChosen: chosen
   };

@@ -750,8 +750,7 @@ p,
   padding: 3px 4px;
   background: transparent;
 }
-.account-menu,
-.column-menu {
+.account-menu {
   position: absolute;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -854,17 +853,6 @@ p,
 }
 .column-control {
   position: relative;
-}
-.column-menu {
-  min-width: 220px;
-  max-height: 65vh;
-  overflow: auto;
-}
-.column-menu label {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  font-weight: 500;
 }
 .list-meta {
   display: flex;
@@ -1911,7 +1899,9 @@ input[aria-invalid='true'] {
   --tx-opt-e: 0px;
   --tx-opt-f: 0px;
   width: 100%;
-  min-width: calc(34ch + 16px + 1102px + var(--tx-opt-a) + var(--tx-opt-b) + var(--tx-opt-c) + var(--tx-opt-d) + var(--tx-opt-e) + var(--tx-opt-f));
+  min-width: calc(34ch + 16px + 1102px + var(--tx-opt-a) + var(--tx-opt-b) + var(--tx-opt-c) + var(--tx-opt-d) + var(--tx-opt-e) + var(--tx-opt-f)
+    + var(--tx-eid, 0px) + var(--tx-gid, 0px) + var(--tx-source, 0px)
+    + var(--tx-info1, 0px) + var(--tx-info2, 0px) + var(--tx-info3, 0px) + var(--tx-info4, 0px) + var(--tx-info5, 0px));
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
@@ -1944,9 +1934,10 @@ input[aria-invalid='true'] {
   width: 73px;
   text-align: right;
 }
-/* 거래 ID는 34자까지 잘림 없이 보인다(W3C Trace ID 32자 포함). 더 긴 값(UUID 36자 등)은 말줄임 + 마우스 올리면 전체. */
+/* JAG 거래 ID는 고정 30자다. 머리글과 본문은 같은 중심선에 맞춘다. */
 .transaction-table [data-field='거래 ID'] {
   width: calc(34ch + 16px);
+  text-align: center;
   font-variant-numeric: tabular-nums;
   position: sticky;
   left: 0;
@@ -2026,6 +2017,19 @@ input[aria-invalid='true'] {
   color: #b54708;
   font-weight: 600;
 }
+.transaction-table table:has(th[data-field='외부 거래 ID(EID)']) { --tx-eid: 220px; }
+.transaction-table [data-field='외부 거래 ID(EID)'] { width: var(--tx-eid); }
+/* GID는 기본 32자와 UUID 전체를 표시한다. 긴 외부 ID와 INFO는 공통 셀의 전체 값 도움말을 쓴다. */
+.transaction-table table:has(th[data-field='GID']) { --tx-gid: 312px; }
+.transaction-table [data-field='GID'] { width: var(--tx-gid); }
+.transaction-table table:has(th[data-field='GID 출처']) { --tx-source: 110px; }
+.transaction-table [data-field='GID 출처'] { width: var(--tx-source); }
+.transaction-table [data-field^='INFO'] { width: 150px; }
+.transaction-table table:has(th[data-field='INFO1']) { --tx-info1: 150px; }
+.transaction-table table:has(th[data-field='INFO2']) { --tx-info2: 150px; }
+.transaction-table table:has(th[data-field='INFO3']) { --tx-info3: 150px; }
+.transaction-table table:has(th[data-field='INFO4']) { --tx-info4: 150px; }
+.transaction-table table:has(th[data-field='INFO5']) { --tx-info5: 150px; }
 .transaction-table [data-field='등록일시'] {
   width: 163px;
 }
@@ -5432,7 +5436,7 @@ button:disabled {
   stroke: var(--line);
 }
 
-/* 기간 필수 이력 화면(거래 로그 조회·인증 이력·관리자 작업 이력)의 검색 줄: 일반 목록 검색 줄과 같은 모양(별도 패널·제목 없음). */
+/* 기간 필수 이력 화면(거래 로그·인증 이력·작업 이력)의 검색 줄: 일반 목록 검색 줄과 같은 모양(별도 패널·제목 없음). */
 .list-search > .history-search {
   flex: 1 1 100%;
   min-width: 0;
@@ -7263,3 +7267,27 @@ dl.details > div.wide {
 .list-region:has(> .tabs) {
   row-gap: 0;
 }
+
+/* 공통 목록의 개인 설정과 메뉴 기본 설정은 같은 편집 창과 색상 토큰을 사용한다. */
+.confirm-modal:has(.column-layout) { width: min(710px, 95vw); }
+.column-layout { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;margin-top:14px; }
+.column-picker,.column-options { min-width:0;border:1px solid var(--line);border-radius:10px;overflow:hidden; }
+.column-heading,.column-options label { display:flex;gap:8px;align-items:center;justify-content:space-between; }
+.column-heading { min-height:48px;padding:6px 12px;border-bottom:1px solid var(--line); }
+.column-heading strong { overflow-wrap:anywhere; }
+.column-heading > div { display:flex;gap:6px; }
+.column-layout button { min-height:30px;padding:4px 10px;font-size:13px;box-shadow:none; }
+.column-scroll { height:clamp(220px,39vh,352px);overflow:auto; }
+.column-scroll > div { display:flex;align-items:center;gap:8px;padding:1px 12px; }
+.column-scroll button { text-align:left;background:transparent;border:0;flex:1;padding:6px;min-height:36px;overflow-wrap:anywhere; }
+.column-scroll small { float:right; }
+.column-scroll .is-current,.column-switch button[aria-pressed=true] { background:color-mix(in srgb,var(--brand) 11%,var(--surface)); }
+.column-scroll .is-current button,.column-switch button[aria-pressed=true] { color:var(--brand);font-weight:700; }
+.column-options { display:flex;flex-direction:column;gap:12px;padding:0 16px 16px; }
+.column-options .column-heading { margin:0 -16px; }
+.column-options input { width:105px; }
+.column-switch { display:flex;gap:5px;flex-wrap:wrap; }
+.column-switch button { flex:1;white-space:nowrap; }
+.column-layout > .column-switch { grid-column:1/-1; }
+.column-layout small { color:var(--brand-nav); }
+@media (max-width:680px) { .column-layout { grid-template-columns:1fr; } .column-scroll {height:175px;} }

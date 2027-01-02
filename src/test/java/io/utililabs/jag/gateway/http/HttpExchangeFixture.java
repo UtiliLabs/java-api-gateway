@@ -27,8 +27,9 @@ final class HttpExchangeFixture {
     static LocalNode node() {
         var node = new LocalNode();
         node.join(new NodeIdentity(UUID.randomUUID(), "test1", UUID.randomUUID(), 1),
-                new TransactionIdGenerator("test1", 1, ZoneOffset.UTC, System.currentTimeMillis(),
+                new TransactionIdGenerator("000001", 1, ZoneOffset.UTC, System.currentTimeMillis(),
                         System::currentTimeMillis, time -> time + 60_000));
+        node.transactions().configureGid(new io.utililabs.jag.shared.GidFormat("JAG0000001","{yyyyMMddHHmmssSSS}{CODE}{SEQ:5}",1));
         return node;
     }
 

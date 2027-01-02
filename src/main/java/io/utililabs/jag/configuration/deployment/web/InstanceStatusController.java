@@ -31,6 +31,11 @@ public class InstanceStatusController {
         return query.detail(name);
     }
 
+    @PostMapping("/instances/{name}/gid")
+    boolean gid(@PathVariable String name,@RequestBody InstanceMembership.GidCommand command) {
+        return membership.configureGid(name,command);
+    }
+
     @PostMapping("/instances/{name}/membership")
     boolean membership(@PathVariable String name,@RequestBody InstanceMembership.Command command) {
         return membership.change(name,command);

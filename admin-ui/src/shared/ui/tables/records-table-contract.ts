@@ -15,6 +15,8 @@ export interface TableViewState {
   sort: number;
   asc: boolean;
   hidden: number[];
+  order?: readonly string[];
+  followColumns?: boolean;
   columnOpen: boolean;
   /** 엑셀 다운로드 선택 메뉴 열림. */
   exportOpen?: boolean;
@@ -81,6 +83,8 @@ export interface RecordsTableProps {
   unsortableColumns?: readonly string[];
   /** 기본 숨김 열(원본 열 이름). 목록은 식별·핵심 상태 위주로 보이고, 나머지는 컬럼 설정과 상세에서 확인한다. */
   defaultHidden?: readonly string[];
+  /** 기존 개인 설정에 없던 신규 선택 열만 첫 전환 때 숨긴다. */
+  addedHidden?: Readonly<Record<string,number>>;
   /** 값에 따라 셀을 강조할 추가 클래스(예: 오류 응답 코드·느린 처리시간). 색 외에 값 자체도 함께 표시된다. */
   /** 셀 강조 클래스. cell(열 이름)로 같은 행의 다른 열 값(숨긴 열 포함)을 읽을 수 있다. */
   cellClass?: (column: string, value: string, cell: (name: string) => string | undefined) => string | undefined;

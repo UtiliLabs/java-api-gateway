@@ -34,7 +34,7 @@ export function createTablePreferenceStore(): TablePreferencePort {
     },
     write(key, value) {
       if (key.length > 1024 || !valid(value)) return;
-      const v: TablePreference = {hidden: [...value.hidden], size: value.size, ...(value.conditions ? {conditions: [...value.conditions]} : {})};
+      const v: TablePreference = {v:value.v, order:value.order, followColumns:value.followColumns, hidden: [...value.hidden], size: value.size, ...(value.conditions ? {conditions: [...value.conditions]} : {})};
       memory.delete(key);
       memory.set(key, v);
       while (memory.size > 256) memory.delete(memory.keys().next().value!);

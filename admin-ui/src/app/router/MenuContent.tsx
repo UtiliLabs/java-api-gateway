@@ -1,3 +1,4 @@
+import {menuLists} from './list-layout';
 import {RecordActions} from '../../shared/ui/pages/RecordActions';
 import {manualRun} from './menus/execution/manual-run';
 import {dashboardPolicy} from '../../shared/api/contracts/dashboard-policy';
@@ -78,6 +79,7 @@ export function MenuContent({context, current, account, permissions: perms, pref
         />
       ) : current.id === 'menu-management' ? (
         <MenuPage
+          lists={route=>menuLists(route,port,design?.columnList)}
           preferences={preferences}
           messages={state.messages}
           key={current.id + ':' + (state.navigationRevision || 0)}
@@ -115,6 +117,8 @@ export function MenuContent({context, current, account, permissions: perms, pref
           transactionLogs={() => (
             <ScreenPage
               screen={screen('transaction-logs')}
+              preferences={preferences && {...preferences,screen:'transaction-logs',
+                columnDefaults:state.menuNodes?.find(n=>n.route==='transaction-logs')?.columnDefaults}}
               port={port}
               route={navigation.route}
               onGuard={() => {}}
@@ -128,7 +132,7 @@ export function MenuContent({context, current, account, permissions: perms, pref
           route={navigation.route}
         />
       ) : current.id === 'statistics' && port.statistics ? (
-        <StatisticsPage
+        <StatisticsPage preferences={preferences}
           key={current.id + ':' + (state.navigationRevision || 0)}
           port={port.statistics}
           today={new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10)}

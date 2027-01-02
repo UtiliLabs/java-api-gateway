@@ -49,10 +49,10 @@ class TraceConfigurationTest {
         var node = new LocalNode();
         context.putObject(TraceFieldConverter.NODE, node);
         var now = new AtomicLong(1000);
-        var ids = new TransactionIdGenerator("J1", 1, ZoneOffset.UTC, 1000, now::get, n -> n);
+        var ids = new TransactionIdGenerator("000001", 1, ZoneOffset.UTC, 1000, now::get, n -> n);
         node.join(new NodeIdentity(UUID.randomUUID(), "J1", UUID.randomUUID(), 1), ids);
-        assertEquals("INST=J1 EVT=EVT-19700101000001000-J1-10000", converter.convert(event));
-        assertEquals("19700101000001000-J1-10001", ids.next());
+        assertEquals("INST=J1 EVT=EVT-19700101000001000-000001-10000", converter.convert(event));
+        assertEquals("19700101000001000-000001-10001", ids.next());
         now.incrementAndGet();
         assertEquals("INST=J1 ID_STATE=RESERVATION_EXHAUSTED", converter.convert(event));
         var linked = new LoggingEvent();

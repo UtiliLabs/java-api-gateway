@@ -277,7 +277,7 @@ export class DashboardPage extends React.Component<Props, State> {
       <div className="product-dashboard mon-dashboard">
         <DashboardCharts display={this.props.display} refreshSeconds={this.props.refreshSeconds} s={s} download={this.props.port.exportDashboard?.bind(this.props.port)} maximum={this.props.maximum} historyMaximum={this.props.historyMaximum} legendCount={this.props.legendCount} months={this.props.months} exportAllowed={this.props.exportAllowed} can={this.can} open={this.open} adapter={this.adapter} update={update}
           node={this.node} loadChart={this.loadChart} selectChart={this.selectChart} />
-        <DashboardStatusTable refreshSeconds={this.props.statusSeconds} s={s} can={this.can} open={this.open} adapter={this.adapter} update={update}
+        <DashboardStatusTable preferences={this.props.preferences} refreshSeconds={this.props.statusSeconds} s={s} can={this.can} open={this.open} adapter={this.adapter} update={update}
           route={this.props.route} loadStatus={this.loadStatus} rows={rows} statusCols={statusCols} />
         {s.popup && <DashboardDialog s={s} props={this.props} rows={rows} statusCols={statusCols} can={this.can}
           close={this.close} update={update} selectChart={this.selectChart} />}

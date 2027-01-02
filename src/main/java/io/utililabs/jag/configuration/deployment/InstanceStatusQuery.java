@@ -14,7 +14,7 @@ import static io.utililabs.jag.shared.excel.ListReport.column;
 public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery.Row> {
     private static final String VIEW="instances:view";
     private static final String SOURCE="""
-            (SELECT n.node_id AS object_id,n.node_name,n.boot_id,n.software_version,n.environment,
+            (SELECT n.node_id AS object_id,n.tx_code,n.gid_code,n.gid_format,n.gid_revision,n.gid_applied,n.node_name,n.boot_id,n.software_version,n.environment,
                     host(n.advertised_ip) AS address,n.service_port,n.management_port,n.state,n.ready,n.drain_state,
                     n.applied_generation,n.last_sync_success_at,n.heartbeat_at,n.last_sync_attempt_at,
                     n.boot_id IS NOT NULL AND COALESCE(n.lease_until>statement_timestamp(),false) AS alive,
@@ -67,7 +67,9 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
     /** 현재 기동과 구별해 표시할 실제 배정 당시의 작업 번호·기동·목표 세대·요청 시각이다. */
     public record Application(UUID job,UUID boot,Long generation,OffsetDateTime requested) {}
     /** 적용 상태와 조치 가능 여부는 해당 노드의 최신 자료로 계산한다. */
-    public record Detail(Row row,Evidence evidence,boolean allowed,boolean resyncAllowed,String blocked,UUID lastJob,String lastState,String membershipBlock,Application application,List<Domain> domains) {}
+    public record Detail(Row row,Evidence evidence,boolean allowed,boolean resyncAllowed,String blocked,UUID lastJob,String lastState,String membershipBlock,Application application,List<Domain> domains,GidSettings gid) {}
+    /** 관리자가 저장한 발급 규격과 현재 기동의 보고 여부다. */
+    public record GidSettings(String transactionCode,String code,String format,long revision,boolean applied) {}
     /** 현재 운영본이 있고 해당 메뉴 전체를 확인·동기화할 수 있는 기능이다. */
     public record Domain(String menu,String name) {}
 
@@ -85,7 +87,7 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
                 .toList();
     }
 
-    private record Status(UUID id,Row row,Evidence evidence,boolean alive) {}
+    private record Status(UUID id,Row row,Evidence evidence,boolean alive,GidSettings gid) {}
 
     /** 설정 적용에 필요한 운영 상태와 관측 시각만 노출한다. */
     public PageResult<Row> list(Map<String,List<String>> parameters) {
@@ -117,7 +119,7 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
             boolean resync = actor.scope("instances:resync").allows(status.id());
             return new Detail(status.row(),status.evidence(),allowed,resync,resync ? blocked(actor,status) : null,
                     JdbcRows.nullable(result.map(entry->entry.getKey())),result.map(value -> value.getValue()).orElse(null),allowed?membershipBlock(status):null,
-                    actor.can("deployment-history:view")?latest(actor.environment(),status.id()):null,resync?domains(actor,status):List.of());
+                    actor.can("deployment-history:view")?latest(actor.environment(),status.id()):null,resync?domains(actor,status):List.of(),status.gid());
         });
     }
 
@@ -149,7 +151,9 @@ public final class InstanceStatusQuery implements ListReport<InstanceStatusQuery
                 r.getObject("heartbeat_at",OffsetDateTime.class),r.getObject("last_sync_success_at",OffsetDateTime.class),
                 r.getString("software_version"),r.getObject("service_port",Integer.class),r.getObject("management_port",Integer.class),!"EXCLUDED".equals(r.getString("state")));
         return new Status(r.getObject("object_id",UUID.class),row,new Evidence(r.getObject("boot_id",UUID.class),
-                row.target(),r.getString("digest"),row.generation(),r.getString("actual_digest")),r.getBoolean("alive"));
+                row.target(),r.getString("digest"),row.generation(),r.getString("actual_digest")),r.getBoolean("alive"),
+                new GidSettings(r.getString("tx_code"),r.getString("gid_code"),r.getString("gid_format"),r.getLong("gid_revision"),
+                        r.getBoolean("alive") && r.getLong("gid_applied")==r.getLong("gid_revision")));
     }
 
     private String membershipBlock(Status s) {

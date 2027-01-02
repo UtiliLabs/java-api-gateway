@@ -1,7 +1,7 @@
 import * as React from 'react';
 import {codeName} from '../../../shared/codes/built-in-codes';
 import {idError} from '../../../shared/config/id-standards';
-import type {Adapter, AdapterDetail, AdapterPort, Connector, AdapterValidation} from '../../../shared/api/contracts/adapter-management';
+import type {Adapter, AdapterDetail, AdapterPort, Connector, TraceOption, AdapterValidation} from '../../../shared/api/contracts/adapter-management';
 import {ApiFailure} from '../../../shared/api/http/admin-http';
 import {RecordFrame} from '../../../shared/ui/pages/RecordFrame';
 import {DetailFields} from '../../../shared/ui/pages/DetailFields';
@@ -22,6 +22,7 @@ export function AdapterPage({port, id, syncItem, canCreate, close, guard, leave}
   const [loaded, setLoaded] = React.useState<AdapterDetail>();
   const [doc, update] = React.useState<Adapter>({name: '', enabled: false, protocol: 'HTTP', channels: []});
   const [code, setCode] = React.useState(id ?? '');
+  const [traceOptions, setTraceOptions] = React.useState<TraceOption[]>([]);
   const [connectors, setConnectors] = React.useState<Connector[]>([]);
   const [editing, edit] = React.useState(!id);
   const [copy, setCopy] = React.useState(false);
@@ -42,6 +43,8 @@ export function AdapterPage({port, id, syncItem, canCreate, close, guard, leave}
   React.useEffect(() => {
     if (!editing) return;
     let current = true;
+    void port.traceOptions().then(list => {if (current) setTraceOptions(list);},
+      () => {if (current) fail('거래 로그 추출 항목을 조회하지 못했습니다.');});
     void port.connectors().then(list => {if (current) setConnectors(list);},
       () => {if (current) fail('수신 Connector를 조회하지 못했습니다. 업무 노드 상태를 확인하세요.');});
     return () => {current = false;};
@@ -121,7 +124,7 @@ export function AdapterPage({port, id, syncItem, canCreate, close, guard, leave}
       <fieldset disabled={busy || !!pending} style={{border: 0, margin: 0, padding: 0, minWidth: 0}}>
       <AdapterForm code={code} setCode={value => {setCode(value); setChecked(undefined);}} document={doc}
         update={next => {setChecked(undefined); update(next); guard(true,false);}}
-        existing={item?.document} connectors={connectors} status={!item || item.status}/>
+        existing={item?.document} traceOptions={traceOptions} connectors={connectors} status={!item || item.status}/>
       </fieldset>
     </form> : item ? <>
       <Section title="기본 정보"><DetailFields fields={[[ 'Adapter ID',code],['Adapter 이름',doc.name],

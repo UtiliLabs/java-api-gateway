@@ -53,13 +53,13 @@
 | admin_menu_action | admin | 메뉴 / 권한 그룹 상세 | 읽기 전용; 제품 migration | 불변 행위 계약 |
 | config_change | configuration | 설정 적용 이력 | 증분 manifest 조회 | release |
 | node_cache_state | configuration | 인스턴스 / 설정 적용 이력 | 영역별 세대·digest·상태 조회 | 권위 ACK |
-| journal_gap | transaction | 거래 로그 조회 / 인스턴스 관리 | 회수 불가 범위·사유 조회 | I2 · 노드·부팅 세대·저널 순번 구간 |
+| journal_gap | transaction | 거래 로그 / 인스턴스 관리 | 회수 불가 범위·사유 조회 | I2 · 노드·부팅 세대·저널 순번 구간 |
 | api_usage_hourly | transaction | 거래 통계 | 시간별·시간대별 집계 조회 | I7 · 최초 결과 확정과 같은 적재 트랜잭션 |
 | api_usage_daily | operations | 거래 통계 | 일별 집계 조회 | I7 · 날짜별 단일 집계와 지연 적재 재집계 |
 | api_usage_monthly | operations | 거래 통계 | 월별·연별 집계 조회 | I7 · 일 집계 보정 후 해당 월 재집계 |
 | api_usage_gap | transaction | 거래 통계 | 누락 구간·사유 조회 | I7 · journal_gap의 시간 구간 투영 |
 | schedule_fire | asyncjob | 스케줄 관리 / 실행 현황 조회 | 회차·누락 확인 | J3 · 스케줄과 예정 시각으로 회차 중복 차단 |
-| job_run | asyncjob | 실행 현황 조회 / 거래 로그 조회 | 실행·중지·취소·재처리 | J3 · 실행 키·슬롯·임대·세대 검증 |
+| job_run | asyncjob | 실행 현황 조회 / 거래 로그 | 실행·중지·취소·재처리 | J3 · 실행 키·슬롯·임대·세대 검증 |
 | job_run_event | asyncjob | 실행 현황 조회 | 소유권·인계 이력 조회 | J3 · 실행 ID와 세대별 불변 사건 |
 | job_run_file | asyncjob | 실행 현황 조회 | 파일 결과 확인·승인된 범위 재처리 | J4 · 파일 중복 수집 방지와 완료 확인 |
 | job_run_record | asyncjob | 실행 현황 조회 | 레코드 결과·대사·재처리 | J5 · TGT 결과와 SRC 갱신 분리 |
@@ -171,7 +171,7 @@ MSG-07/09/10의 기존 필수 조건을 구체화한다. 기존 48개 물리 원
 
 **원천 완료의 논리 상태 및 키 (M03/M04/M09 공통):** 대상 `NOT_SENT/CONFIRMED/FAILED/UNKNOWN`과 원천 `SOURCE_PENDING/SOURCE_UNKNOWN/SOURCE_UNOBSERVABLE/SOURCE_CONFIRMED`를 독립 projection으로 유지한다. HTTP 원천에는 broker 원천 완료 상태를 적용하지 않는다. 원천 완료 호출 조건은 `(environment, source namespace/identity, digest, transaction UID, attempt ID, active generation, current source owner epoch)` 일치 및 대상 또는 승인 격리의 필수 내구 결과 확정이다. Kafka의 실제 record 순서/next offset·Rabbit의 정확 delivery tag는 해당 owner 수명에 귀속한다. source 완료 명령은 target 송신/새 attempt를 생성하지 않는다. ACK/commit 미확정은 조회/운영 확인만으로 보류 가능하며 성공 강제 변경 조작은 제공하지 않는다. 정확한 논리 타입: UID/참조는 기존 ID 형식, digest는 기존 불변 digest 형식, offset/sequence/delivery tag는 프로토콜의 정수 범위를 손실 없이 보존(브라우저 부동소수점 수로 변환 금지), epoch는 현재 권위의 불투명 식별자. 기록 시점과 조회 cursor는 기존 UTC/안정 키 계약 유지. DB 물리 제약/권위 선점의 전체 수용 및 기존 컬럼 대응은 아직 미종결이며 새 테이블을 추가하지 않는다.
 
-공통 명령 결과는 기존 멱등 namespace와 request digest에 결박한다. 403이면 보호 상세·조치 버튼 제거, 422이면 오류 필드·사유 및 입력 보존, 409이면 최신 revision/epoch/outcome 재조회, 응답 유실이면 동일 request key로 권위 상태 조회. 실제 실행 중 duplicate 요청은 기존 작업으로 귀결되고 독립 attempt를 생성하지 않는다. 조회/재처리/노드 제어/민감 조회 권한은 각각 별도이며 감사·보안 회수는 기존 공통 계약을 적용한다. 가정 데이터는 DB 원천, 작업 요청 또는 운영 결과로 이관하지 않는다. M09의 표적 UX는 Adapter 상세의 통신 설정 운영과 [거래 로그 조회]에 연결한다. 전체 RBAC/실제 거래/DDL 및 재전달 경합은 개발 인수에 남긴다.
+공통 명령 결과는 기존 멱등 namespace와 request digest에 결박한다. 403이면 보호 상세·조치 버튼 제거, 422이면 오류 필드·사유 및 입력 보존, 409이면 최신 revision/epoch/outcome 재조회, 응답 유실이면 동일 request key로 권위 상태 조회. 실제 실행 중 duplicate 요청은 기존 작업으로 귀결되고 독립 attempt를 생성하지 않는다. 조회/재처리/노드 제어/민감 조회 권한은 각각 별도이며 감사·보안 회수는 기존 공통 계약을 적용한다. 가정 데이터는 DB 원천, 작업 요청 또는 운영 결과로 이관하지 않는다. M09의 표적 UX는 Adapter 상세의 통신 설정 운영과 [거래 로그]에 연결한다. 전체 RBAC/실제 거래/DDL 및 재전달 경합은 개발 인수에 남긴다.
 
 
 C259의 거래/환경/Client typed revision, node 모드 권위, 가상 거래 원천·캐시/점유 구분은 [VR-05](virtual-response-contract.md#vr-05-dbapi-및-정합성)를 적용한다. 기존 48개 물리 원천 유지.

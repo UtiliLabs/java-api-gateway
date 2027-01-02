@@ -47,10 +47,12 @@ public final class DefaultExchangeEngine {
         var reservation = ledger.reserve();
         if (reservation == null) return null;
         try {
-            var id = node.transactions().next();
+            var issued = node.transactions().issue();
+            var id = issued.transaction();
             var trace = TransactionContext.received(id, node.identity().name());
             var receipt = new DispatchLedger.Receipt(TimeOrderedId.next(), id, arrival.at(), arrival.method(),
-                    environment, snapshot.release(), snapshot.generation(), plan == null ? null : route(snapshot, plan));
+                    environment, snapshot.release(), snapshot.generation(), plan == null ? null : route(snapshot, plan),
+                    null, io.utililabs.jag.transaction.FlowId.start(null,null,issued.gid()), null);
             return new ExchangeContext(reservation, arrival.startedNanos(), snapshot, plan, receipt, trace);
         } catch (RuntimeException | Error failure) {
             reservation.close();
@@ -92,8 +94,15 @@ public final class DefaultExchangeEngine {
         try {
             uri = destination.apply(endpoint.base());
             if (input != null) context.request = new BoundedBodyStream(input, arrival.length(), plan.requestLimit(), context.deadline);
-        } catch (BodyFailure tooLarge) {
-            return reject(context, 413, "REQUEST_TOO_LARGE");
+            TraceBody.capture(context,headers,arrival.length(),budget);
+        } catch (BodyFailure failure) {
+            return switch (failure.reason()) {
+                case TOO_LARGE -> reject(context,413,"REQUEST_TOO_LARGE");
+                case TIMEOUT,CANCELLED -> reject(context,408,"REQUEST_TIMEOUT");
+                default -> reject(context,400,"REQUEST_BODY");
+            };
+        } catch (IOException failure) {
+            return reject(context,400,"REQUEST_BODY");
         } catch (IllegalArgumentException invalid) {
             return reject(context, 400, "REQUEST_URI");
         }
@@ -111,7 +120,9 @@ public final class DefaultExchangeEngine {
         if (context.deadline.remainingNanos() == 0) return failure(context, 503, State.FAILED, "NOT_SENT_TIMEOUT");
         try {
             context.target = sender.send(new HttpTarget.Request(endpoint, uri, arrival.method(), headers,
-                    context.request, arrival.length(), context::permitted), context.deadline::remainingNanos);
+                    context.traceBody==null?context.request:context.traceBody.replay(),
+                    arrival.length(), context::permitted), context.deadline::remainingNanos);
+            if (context.traceBody!=null) context.traceBody.close();
             return receive(context);
         } catch (HttpTarget.Withdrawn stopped) {
             return failure(context, 503, State.REJECTED, "NOT_SENT_ACCESS");

@@ -183,7 +183,7 @@ jag setup verify
    curl -i https://<서버>:8443/v1/orders -H "Authorization: Bearer <토큰>"
    ```
 
-5. **거래 로그 조회**에서 방금 보낸 거래를 확인합니다.
+5. **거래 로그**에서 방금 보낸 거래를 확인합니다.
 
 ### 설정은 최소한으로
 

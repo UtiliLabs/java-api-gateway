@@ -7,8 +7,6 @@ import io.utililabs.jag.shared.ManagementActor;
 import io.utililabs.jag.shared.ManagementGuard;
 import io.utililabs.jag.shared.SafeFailure;
 import io.utililabs.jag.shared.TimeOrderedId;
-import java.sql.Types;
-import java.time.ZoneOffset;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.json.JsonMapper;
@@ -19,8 +17,11 @@ final class MaintenanceReservations {
     private final MaintenancePreview preview;
     private final JdbcClient db;
     private final AdministrationAudit audit;
+    private final MaintenanceWriter writer;
 
-    MaintenanceReservations(ManagementGuard guard,MaintenancePreview preview,JdbcClient db,AdministrationAudit audit) {
+    MaintenanceReservations(ManagementGuard guard,MaintenancePreview preview,JdbcClient db,AdministrationAudit audit,
+                            MaintenanceWriter writer) {
+        this.writer=writer;
         this.guard=guard;
         this.preview=preview;
         this.db=db;
@@ -35,20 +36,33 @@ final class MaintenanceReservations {
     /** DB 접수만 확인한다. 노드의 실행·해제를 보장하는 응답으로 쓰지 않는다. */
     record Receipt(UUID controlGroup,UUID decision,MaintenanceWindow period) {}
 
-    Receipt schedule(Request request) {
+    Receipt schedule(Request request,MaintenanceSchedule.Previous previous) {
         return guard.confirmedObject("service-controls:edit",request.password(),actor->{
             var draft=request.draft();
             if (draft==null) throw SafeFailure.invalid("draft","점검 설정을 입력하세요.");
-            var checked=preview.confirm(actor,draft,request.validationId());
-            var group=TimeOrderedId.next();
-            var decision=TimeOrderedId.next();
-            var targets=JsonMapper.shared().writeValueAsString(checked.preview().impact().targets());
-            recordDecision(actor,group,decision,draft,checked,targets);
-            reserve(actor,group,decision,draft,checked.preview(),targets);
-            audit.record(actor,AuditEntry.of(AuditAction.SAVE,"service-controls",group,group.toString())
-                    .linked(decision,null,null).reason(draft.reason()).summary("계획 점검 예약"));
-            return new Receipt(group,decision,checked.preview().period());
+            var checked=preview.confirm(actor,draft,request.validationId(),previous);
+            return register(actor,draft,checked,previous);
         });
+    }
+
+    /** 호출자가 같은 관리 트랜잭션에서 재인증·환경 잠금·확인값 검사를 마친 경우에만 호출한다. */
+    Receipt register(ManagementActor actor,MaintenanceDraft draft,MaintenancePreview.Result checked,
+                     MaintenanceSchedule.Previous previous) {
+        var group=TimeOrderedId.next();
+        var decision=TimeOrderedId.next();
+        var targets=JsonMapper.shared().writeValueAsString(checked.preview().impact().targets());
+        recordDecision(actor,group,decision,draft,checked,targets);
+        writer.insert(actor,group,decision,draft,checked.preview(),targets);
+        var entry=AuditEntry.of(AuditAction.SAVE,"service-controls",group,group.toString())
+                .linked(decision,null,null).reason(draft.reason());
+        if (previous!=null) {
+            entry=entry.change("기존 예약",previous.group(),group);
+            audit.record(actor,AuditEntry.of(AuditAction.SAVE,"service-controls",previous.group(),previous.group().toString())
+                    .linked(decision,null,null).reason(draft.reason()).summary("점검 예약 교체")
+                    .change("예약 ID",previous.group(),group));
+        }
+        audit.record(actor,entry.summary(previous==null ? "계획 점검 예약" : "계획 점검 예약 변경"));
+        return new Receipt(group,decision,checked.preview().period());
     }
 
     private void recordDecision(ManagementActor actor,UUID group,UUID decision,MaintenanceDraft draft,
@@ -72,35 +86,5 @@ final class MaintenanceReservations {
                 .param("generation",checked.preview().impact().generation()).param("targets",targets)
                 .param("reason",draft.reason()).param("validation",checked.validationId()).update();
         if (count!=1) throw SafeFailure.conflict();
-    }
-
-    private void reserve(ManagementActor actor,UUID group,UUID decision,MaintenanceDraft draft,
-                         MaintenanceDraft.Preview checked,String targets) {
-        var period=checked.period();
-        var response=draft.response();
-        // ALL은 명시한 경우만 한 행으로 만든다. 일반 대상의 빈 목록을 전체 차단으로 바꾸지 않는다.
-        int rows=db.sql("""
-                WITH chosen AS (
-                    SELECT reference,version FROM jsonb_to_recordset(CAST(:targets AS jsonb))
-                        AS t(reference jsonb,version uuid)
-                    UNION ALL SELECT NULL,NULL WHERE :kind='ALL'
-                )
-                INSERT INTO operational_override(override_id,control_group_id,environment,target_kind,target_id,
-                    target_version_id,channel_key,endpoint_id,mode,start_at,end_at,timezone,priority,
-                    response_mode,response_status,content_type,charset,response_body,state,reason,
-                    created_by,approval_id,epoch)
-                SELECT gen_random_uuid(),:groupId,:env,:kind,CAST(reference->>'object' AS uuid),
-                    version,reference->>'channel',CAST(reference->>'endpoint' AS uuid),'PLANNED',
-                    :begin,:finish,:zone,0,:mode,:status,:content,:charset,:body,'SCHEDULED',:reason,
-                    :actor,:decision,:epoch
-                FROM chosen WHERE statement_timestamp()<:begin
-                """).param("targets",targets).param("kind",draft.selection().kind().name()).param("groupId",group)
-                .param("env",actor.environment()).param("actor",actor.userId()).param("decision",decision)
-                .param("begin",period.start().atOffset(ZoneOffset.UTC)).param("finish",period.end().atOffset(ZoneOffset.UTC))
-                .param("zone",period.zone()).param("epoch",checked.impact().generation()).param("reason",draft.reason())
-                .param("mode",response.mode().name()).param("status",response.status(),Types.SMALLINT)
-                .param("content",response.contentType(),Types.VARCHAR).param("charset",response.charset(),Types.VARCHAR)
-                .param("body",response.body(),Types.VARCHAR).update();
-        if (rows!=Math.max(1,checked.impact().targets().size())) throw SafeFailure.conflict();
     }
 }

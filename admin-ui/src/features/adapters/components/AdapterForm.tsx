@@ -1,7 +1,7 @@
 import {CodeBookContext,newChannelVisible} from '../../../shared/codes/code-book';
 import * as React from 'react';
 import {idAdvice} from '../../../shared/config/id-standards';
-import type {Adapter, Channel, Connector} from '../../../shared/api/contracts/adapter-management';
+import type {Adapter, Channel, Connector, TraceOption} from '../../../shared/api/contracts/adapter-management';
 import {Section} from '../../../shared/ui/pages/Section';
 import {HttpChannelFields, newEndpoint} from './endpoints/HttpChannelFields';
 
@@ -15,11 +15,11 @@ function createChannel(server: boolean): Channel {
 
 interface Props {
   code: string; setCode: (value: string) => void; document: Adapter; update: (next: Adapter) => void;
-  existing?: Adapter; connectors: Connector[]; status: boolean;
+  existing?: Adapter; traceOptions: TraceOption[]; connectors: Connector[]; status: boolean;
 }
 
 /** 수신 설정을 먼저 묶어 보여 준다. 기존 통신 설정 키를 편집해서 다른 거래의 참조를 바꿀 수 없다. */
-export function AdapterForm({code, setCode, document: doc, existing, connectors, status, update}: Props) {
+export function AdapterForm({code, setCode, document: doc, existing, connectors, traceOptions, status, update}: Props) {
   const channels = doc.channels;
   const visible = newChannelVisible(React.useContext(CodeBookContext));
   const change = (rows: Channel[]) => update({...doc,channels:rows});
@@ -62,7 +62,7 @@ export function AdapterForm({code, setCode, document: doc, existing, connectors,
           </label>
           {(status || !original) && <div><button type="button" className="danger"
             onClick={() => change(channels.filter((_,j) => j !== i))}>통신 설정 삭제</button></div>}
-          <HttpChannelFields allowOffline={!!original && (!doc.enabled || !c.enabled)} channel={c} connectors={connectors} status={status || !original} update={replace}/>
+          <HttpChannelFields traceOptions={traceOptions} allowOffline={!!original && (!doc.enabled || !c.enabled)} channel={c} connectors={connectors} status={status || !original} update={replace}/>
         </div>
       </Section>;
     })}

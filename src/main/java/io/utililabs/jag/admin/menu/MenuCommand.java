@@ -16,6 +16,30 @@ public sealed interface MenuCommand {
     /** 이름·위치·순서·표시 여부를 바꾼다. 배치하지 않은 화면은 이 명령으로 배치한다. */
     record Edit(String id, Fields fields) implements MenuCommand {}
 
+    /** 표시 예외만 받는다. 경로나 SQL, 권한 정보로 해석하지 않는다. */
+    record Columns(String id,java.util.List<String> defaults) implements MenuCommand {
+        private static Columns read(String id,InputDocument input) {
+            var values=input.texts("defaults",256,160);
+            var labels=new java.util.HashSet<String>();
+            for (var value:values) {
+                if (value.length()<4 || !ColumnLayout.valid(value) || "+-".indexOf(value.charAt(0))<0 || value.substring(1).isBlank()
+                        || !labels.add(ColumnLayout.key(value))) {
+                    input.reject("defaults","중복된 컬럼이나 표시 형식을 확인하세요.");
+                    break;
+                }
+            }
+            return new Columns(id,java.util.List.copyOf(values));
+        }
+    }
+
+    /** 저장과 사전 검증에 같은 열 목록 검사를 적용한다. */
+    static MenuCommand columns(String id,Map<String,Object> body) {
+        var input=InputDocument.of(body);
+        var command=Columns.read(id,input);
+        input.finish();
+        return command;
+    }
+
     /** 표시 여부만 바꾼다. */
     record Show(String id, boolean visible) implements MenuCommand {}
 
@@ -62,14 +86,16 @@ public sealed interface MenuCommand {
     /** 저장하기 전에 결과를 미리 볼 명령을 읽는다. kind가 명령 종류를 정한다. */
     static MenuCommand preview(Map<String, Object> body) {
         var input = InputDocument.of(body);
-        String kind = input.choice("kind", java.util.List.of("create", "edit", "visibility", "delete"));
+        String kind = input.choice("kind", java.util.List.of("create", "edit", "visibility", "delete", "columns"));
         String id = kind.equals("create") ? null : input.matching("id", ID, 64, "메뉴를 다시 선택하세요.");
         var fields = kind.equals("create") || kind.equals("edit") ? Fields.read(input) : null;
+        var columns = kind.equals("columns") ? Columns.read(id,input) : null;
         boolean visible = kind.equals("visibility") && input.flag("visible");
         input.finish();
         return switch (kind) {
             case "create" -> new Create(fields);
             case "edit" -> new Edit(id, fields);
+            case "columns" -> columns;
             case "visibility" -> new Show(id, visible);
             default -> new Remove(id);
         };

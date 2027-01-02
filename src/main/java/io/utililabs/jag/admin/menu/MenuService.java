@@ -52,6 +52,7 @@ public final class MenuService {
             String origin = switch (command) {
                 case MenuCommand.Create _ -> null;
                 case MenuCommand.Edit edit -> edit.id();
+                case MenuCommand.Columns columns -> columns.id();
                 case MenuCommand.Show show -> show.id();
                 case MenuCommand.Remove remove -> remove.id();
             };
@@ -89,10 +90,11 @@ public final class MenuService {
             return;
         }
         db.sql("UPDATE admin_menu SET menu_code = :id, parent_code = :parent, display_name = :name, sort_order = :order,"
-                        + " enabled = :visible, revision = revision + 1, updated_by = :actor, updated_at = " + RowRevision.TOUCHED
+                        + " column_defaults=CAST(:defaults AS jsonb), enabled = :visible, revision = revision + 1, updated_by = :actor, updated_at = " + RowRevision.TOUCHED
                         + " WHERE menu_code = :old")
                 .param("id", next.id()).param("parent", next.parent(), Types.VARCHAR).param("name", next.name())
                 .param("order", next.order()).param("visible", next.visible()).param("actor", actor)
+                .param("defaults",tools.jackson.databind.json.JsonMapper.shared().writeValueAsString(next.columnDefaults()))
                 .param("old", old.id()).update();
     }
 
@@ -104,6 +106,7 @@ public final class MenuService {
                 .change("id", origin, target).change("name", old == null ? null : old.name(), next.name())
                 .change("parent", old == null ? null : old.parent(), next.parent())
                 .change("order", old == null ? null : old.order(), next.order())
-                .change("visible", old == null ? null : old.visible(), next.visible());
+                .change("visible", old == null ? null : old.visible(), next.visible())
+                .change("columnDefaults",old==null?null:String.join(", ",old.columnDefaults()),String.join(", ",next.columnDefaults()));
     }
 }

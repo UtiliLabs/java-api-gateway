@@ -12,7 +12,16 @@ import java.util.UUID;
  */
 public record ExecutionPlan(String code, UUID version, TradeDocument trade, TradeDocument.ChannelRef source,
                             UUID sourceVersion, HttpServerChannel receiver, SourceNetworks networks,
-                            UUID targetVersion, HttpClientChannel sender) {
+                            UUID targetVersion, HttpClientChannel sender,io.utililabs.jag.policy.RequestTracePlan tracePlan) {
+    /** 일반 수신 경로와 같은 실행 계약을 사용하는 매핑 없는 호출이다. */
+    public ExecutionPlan(String code,UUID version,TradeDocument trade,TradeDocument.ChannelRef source,
+                         UUID sourceVersion,HttpServerChannel receiver,SourceNetworks networks,
+                         UUID targetVersion,HttpClientChannel sender) {
+        this(code,version,trade,source,sourceVersion,receiver,networks,targetVersion,sender,
+                io.utililabs.jag.policy.RequestTracePlan.EMPTY);
+        if (!receiver.traceBindings().isEmpty()) throw new IllegalArgumentException("수신 추출 계획이 필요합니다.");
+    }
+
     /** 업무 Connector와 거래 중 더 작은 입력 상한을 사용한다. */
     public long requestLimit() {
         return Math.min(receiver.maxBodyBytes(), trade.requestBytes());

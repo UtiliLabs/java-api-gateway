@@ -33,3 +33,14 @@ export function displayRow(row: ConfigurationListRow): readonly string[] {
     ...(row.virtualStatus !== undefined ? [row.virtualStatus] : [])
   ];
 }
+
+/** 업무 열 뒤에 붙는 공통 상태 열. 처리 방식·가상 응답은 거래 등록 관리(모든 거래 한 목록)에서만 표시한다. */
+export const stateColumns = (virtual: boolean) => [
+  ...(virtual ? ['처리 방식'] : []),
+  '프로토콜',
+  '사용 상태',
+  '진행 단계',
+  '노드 적용',
+  ...(virtual ? ['가상 응답'] : [])
+];
+export const configurationHidden=['노드','응답 제한 시간','진행 단계','노드 적용','가상 응답','등록자','수정자'];

@@ -32,8 +32,10 @@ const uiOnly = {
 for (const dir of ['src', 'review'])
   for (const f of walk(path.join(root, dir)).filter(f => /\.tsx$/.test(f))) {
     const s = fs.readFileSync(f, 'utf8');
+    // 등록 대상의 빈 선택은 저장 코드가 아니다. 업무 값이 붙으면 같은 문구라도 계속 검사한다.
+    const emptyReference = m => /\svalue=""(?=\s|>)/.test(m[0]) && /^(미지정|운영 설정 전체|원본 참조 유지)$/.test(m[1]);
     for (const m of s.matchAll(/<option(?:\s[^>]*)?>\s*([^<{]+?)\s*<\/option>/g))
-      if (!guide.test(m[1]) && !uiOnly[path.basename(f)]?.test(m[1]))
+      if (!guide.test(m[1]) && !emptyReference(m) && !uiOnly[path.basename(f)]?.test(m[1]))
         problems.push(`${path.relative(root, f)}:${lineOf(s, m.index)} <option> 값 하드코딩: ${m[1]} → <CodeOptions group=…>`);
     for (const m of s.matchAll(/\{\[('[^'\n]*'(?:, )?)+\]\.map\([^\n]*\n\s*<option/g))
       if (!uiOnly[path.basename(f)]?.test('')) problems.push(`${path.relative(root, f)}:${lineOf(s, m.index)} 배열 하드코딩 선택 상자`);

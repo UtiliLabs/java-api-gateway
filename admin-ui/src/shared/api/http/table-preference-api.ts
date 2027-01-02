@@ -47,7 +47,7 @@ export class TablePreferenceApi implements TablePreferencePort {
   write(key: string, value: TablePreference) {
     const screen = this.screen(key);
     if (!screen) return;
-    const next = {v: PREFERENCE_VERSION, size: value.size, hidden: value.hidden, conditions: value.conditions ?? []};
+    const next = {v: PREFERENCE_VERSION, size: value.size, order:value.order ?? [], followColumns:value.followColumns ?? false, hidden: value.hidden, conditions: value.conditions ?? []};
     this.values.set(screen, next);
     const pending = this.queue.has(screen);
     this.queue.set(screen, next);

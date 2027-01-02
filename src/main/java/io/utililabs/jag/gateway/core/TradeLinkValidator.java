@@ -9,6 +9,7 @@ import io.utililabs.jag.apicatalog.TradeDocument;
 import io.utililabs.jag.apicatalog.TradeDocument.ChannelRef;
 import io.utililabs.jag.configuration.ConfigurationItem;
 import io.utililabs.jag.configuration.SnapshotDraft;
+import io.utililabs.jag.policy.RequestTracePlan;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -21,6 +22,7 @@ import java.util.Set;
 public final class TradeLinkValidator {
     private static final int MAX_DEPTH = 8;
     private final SnapshotDraft draft;
+    private final Map<HttpServerChannel,RequestTracePlan> traces=new HashMap<>();
     private final Map<HttpServerChannel, SourceNetworks> networks = new HashMap<>();
 
     /** 스냅샷 준비 작업마다 하나를 생성한다. 다른 후보와 공유하지 않는다. */
@@ -50,7 +52,8 @@ public final class TradeLinkValidator {
             }
             plans.add(new ExecutionPlan(item.code(), item.version(), trade, ref, origin.version(),
                     receiver, networks.computeIfAbsent(receiver, key -> new SourceNetworks(key.allowedNetworks())),
-                    destination.version(), sender));
+                    destination.version(), sender,traces.computeIfAbsent(receiver,
+                    key->RequestTracePlan.compile(draft,key.traceBindings()))));
         }
         return plans;
     }

@@ -30,6 +30,13 @@ public final class BodyBudget {
         }
     }
 
+    /** 부가 정보 추출은 본문 예산을 기다리지 않는다. 한 요청이 전체 예산을 점유할 수 없다. */
+    int tryCapture(long length) {
+        if (length<=0 || length>Integer.MAX_VALUE) return 0;
+        int blocks=(int)((length+BLOCK-1)/BLOCK);
+        return blocks<capacity && available.tryAcquire(blocks)?blocks:0;
+    }
+
     void release(int blocks) {
         available.release(blocks);
     }

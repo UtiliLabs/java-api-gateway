@@ -28,6 +28,22 @@ public final class NodeMembership implements AutoCloseable {
     private final NodeSettings settings;
     private final NodeRecordFile file;
     private volatile NodeRecord record;
+    private String txCode;
+
+    /** 서버 표시명과 별개로 DB에서 한 번 배정한 고정 길이 코드를 쓴다. */
+    public String transactionCode() { return java.util.Objects.requireNonNull(txCode); }
+    private volatile io.utililabs.jag.shared.GidFormat gid;
+
+    /** 기동 또는 직전 상태 보고에서 확정된 형식이다. */
+    public io.utililabs.jag.shared.GidFormat gid() { return java.util.Objects.requireNonNull(gid); }
+
+    private boolean loadGid(java.sql.ResultSet row) throws java.sql.SQLException {
+        long revision = row.getLong("gid_revision");
+        if (gid == null || gid.revision() != revision) {
+            gid = new io.utililabs.jag.shared.GidFormat(row.getString("gid_code"),row.getString("gid_format"),revision);
+        }
+        return true;
+    }
 
     /** 디스크 잠금을 먼저 잡는다. 이후 {@link #join(String)}이 성공해야 등록된 인스턴스가 된다. */
     public NodeMembership(JdbcClient db, TransactionTemplate transaction, NodeSettings settings) {
@@ -134,20 +150,23 @@ public final class NodeMembership implements AutoCloseable {
         db.sql("""
                 UPDATE node_instance
                    SET boot_id = :boot, boot_generation = :generation, txid_hwm = CAST(:reserved AS bigint[]),
-                       software_version = :version, state = 'STARTING', ready = false,
+                       gid_applied = NULL, software_version = :version, state = 'STARTING', ready = false,
                        last_sync_attempt_at = NULL, last_sync_success_at = NULL,
                        applied_snapshot_id = NULL, applied_generation = NULL, last_error = NULL,
                        advertised_ip = CAST(:address AS inet), service_port = :gateway, management_port = :admin,
                        context_path = :context, business_connectors = CAST(:connectors AS jsonb),
                        reserved_db_connections = :connections,
                        heartbeat_at = clock_timestamp(), lease_until = clock_timestamp() + interval '20 seconds'
-                 WHERE node_id = :node
+                 WHERE node_id = :node RETURNING tx_code,gid_code,gid_format,gid_revision
                 """).param("boot", boot).param("generation", record.generation()).param("reserved", literal(record.reserved()))
                 .param("version", settings.version()).param("address", settings.address(), Types.VARCHAR)
                 .param("gateway", settings.gatewayPort(), Types.INTEGER).param("admin", settings.adminPort(), Types.INTEGER)
                 .param("context", settings.contextPath())
                 .param("connectors", JsonMapper.shared().writeValueAsString(settings.connectors()))
-                .param("connections", settings.databaseConnections()).param("node", record.node()).update();
+                .param("connections", settings.databaseConnections()).param("node", record.node()).query((r,_) -> {
+                    txCode = r.getString("tx_code");
+                    return loadGid(r);
+                }).single();
     }
 
     /**
@@ -158,15 +177,15 @@ public final class NodeMembership implements AutoCloseable {
         var current = record;
         return db.sql("""
                 UPDATE node_instance
-                   SET boot_id = :boot, boot_generation = :generation,
+                   SET boot_id = :boot, boot_generation = :generation, gid_applied = :applied,
                        state = :state, ready = :ready AND applied_generation IS NOT NULL, last_error = :problem,
                        txid_hwm[CAST(:slot AS integer)] = GREATEST(txid_hwm[CAST(:slot AS integer)], :reserved),
                        heartbeat_at = clock_timestamp(), lease_until = clock_timestamp() + interval '20 seconds'
-                 WHERE node_id = :node AND boot_id = :boot
-                """).param("state", state.name()).param("ready", ready).param("problem", problem, Types.VARCHAR)
+                 WHERE node_id = :node AND boot_id = :boot RETURNING gid_code,gid_format,gid_revision
+                """).param("applied",gid().revision()).param("state", state.name()).param("ready", ready).param("problem", problem, Types.VARCHAR)
                 .param("slot", current.slot() + 1).param("reserved", current.reserved()[current.slot()])
                 .param("generation", identity.generation()).param("node", identity.id()).param("boot", identity.boot())
-                .update() == 1;
+                .query((r,_) -> loadGid(r)).optional().orElse(false);
     }
 
     /** 중지 상태에서 재기동한 업무 서버는 명시적으로 복귀하기 전까지 신규 유입을 받지 않는다. */

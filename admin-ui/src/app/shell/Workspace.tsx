@@ -1,3 +1,4 @@
+import {navOwner} from '../router/catalog';
 import {CodeBookContext, type CodeBook} from '../../shared/codes/code-book';
 import {ProtectionButton} from '../../features/traffic-control/components/ProtectionPanel';
 import {Feedback} from '../../shared/ui/feedback/Feedback';
@@ -76,6 +77,7 @@ const recordLinker = (perms: Permissions): RecordLinker => to =>
         account: session.name,
         environment: session.environment,
         role: session.role,
+        columnDefaults: state.menuNodes?.find(n=>n.route===navOwner(current.id))?.columnDefaults,
         screen: current.id
       }
     : undefined;

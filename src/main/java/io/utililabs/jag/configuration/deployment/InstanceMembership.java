@@ -25,6 +25,43 @@ public final class InstanceMembership {
         this.audit=audit;
     }
 
+    /** 기존 발급 코드와 형식은 서버에서 다시 읽는다. 사용자가 확인한 개정 번호로 덮어쓰기를 방지한다. */
+    public record GidCommand(String code,String format,long revision,String reason) {}
+
+    /** 승인된 인스턴스 조치 범위 안에서만 코드를 예약한다. 상태 보고 전까지 새 형식을 적용으로 표시하지 않는다. */
+    public boolean configureGid(String name,GidCommand command) {
+        return guard.changeObject("instances:operate",actor->{
+            if (command==null) throw SafeFailure.invalid("format","GID 발급 형식을 입력하세요.");
+            try {
+                new GidFormat(command.code(),command.format(),command.revision());
+            } catch (IllegalArgumentException invalid) {
+                throw SafeFailure.invalid("format",invalid.getMessage());
+            }
+            var fields=InputDocument.of(Map.of("reason",Objects.toString(command.reason(),"")));
+            var reason=fields.text("reason",500);
+            fields.finish();
+            var id=JdbcRows.existing(db.sql("""
+                    SELECT node_id FROM node_instance WHERE environment=:env AND node_name=:name FOR UPDATE
+                    """).param("env",actor.environment()).param("name",name).query(UUID.class).optional());
+            actor.requireObject("instances:operate",id);
+            actor.requireObject("instances:view",id);
+            db.sql("INSERT INTO node_gid_code(code,node_id) VALUES (:code,:id) ON CONFLICT DO NOTHING")
+                    .param("code",command.code()).param("id",id).update();
+            if (!db.sql("SELECT EXISTS (SELECT 1 FROM node_gid_code WHERE code=:code AND node_id=:id)")
+                    .param("code",command.code()).param("id",id).query(Boolean.class).single())
+                throw SafeFailure.invalid("code","다른 인스턴스가 사용한 발급 코드입니다.");
+            if (db.sql("""
+                    UPDATE node_instance SET gid_code=:code,gid_format=:format,gid_revision=gid_revision+1
+                     WHERE node_id=:id AND gid_revision=:revision AND state<>'EXCLUDED' AND service_port IS NOT NULL
+                       AND (gid_code<>:code OR gid_format<>:format)
+                    """).param("code",command.code()).param("format",command.format())
+                    .param("revision",command.revision()).param("id",id).update()!=1) throw SafeFailure.conflict();
+            audit.record(actor,AuditEntry.of(AuditAction.OPERATE,"instances",id,name).reason(reason)
+                    .summary("GID 발급 설정 변경 · "+(command.revision()+1)));
+            return true;
+        });
+    }
+
     /** 사용자가 확인한 기동과 최종 보고 시각이다. 상태가 바뀐 경우 재확인이 필요하다. */
     public record Command(UUID boot,Instant heartbeat,Boolean managed,Boolean retired,String reason) {}
 

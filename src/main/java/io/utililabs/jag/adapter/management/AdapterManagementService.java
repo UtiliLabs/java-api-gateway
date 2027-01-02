@@ -62,7 +62,23 @@ public final class AdapterManagementService implements ConfigurationImportRule<@
         });
     }
 
-    /** 관측 선택에 필요한 식별 정보만 보낸다. 주소·인증 정보와 후보 문서는 노출하지 않는다. */
+    /** 수신 통신 설정에서 고를 수 있는 활성 항목의 표시명과 허용 용도다. */
+    public record TraceOption(String code,String name,boolean gid,boolean info) {}
+
+    /** 운영 설정 중 조회 가능한 요청 항목만 제공하며 추출 예시나 실제 값을 노출하지 않는다. */
+    public List<TraceOption> traceOptions() {
+        return guard.readScoped("adapters:edit",actor->{
+            var scope=actor.scope("value-extraction:view");
+            return authority.operating(actor).all(io.utililabs.jag.policy.ValueItemDocument.TYPE).stream()
+                    .filter(item->scope.allows(item.id()) && item.document().enabled() && !item.document().secret()
+                            && "REQUEST".equals(item.document().direction()))
+                    .<TraceOption>map(item->new TraceOption(item.code(),item.document().name(),
+                            item.document().purposes().contains("TRACE_ID"),item.document().purposes().contains("LOG")))
+                    .filter(option->option.gid() || option.info()).toList();
+        });
+    }
+
+    /** 대시보드에서 선택할 수 있는 활성 통신 설정이다. */
     public record DashboardChannel(String adapter,String name,String key,String channel,boolean receiving,boolean preferred,boolean inspect) {}
 
     /** 운영 버전 한 세대에서 환경·객체 권한과 사용 여부를 확인해 양방향 기본 선택을 함께 반환한다. */

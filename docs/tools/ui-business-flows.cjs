@@ -206,7 +206,7 @@ const check = (id, ok, evidence) => {
   });
 
   // F07 거래 로그 상세 4구간
-  await open('거래 로그 조회');
+  await open('거래 로그');
   // 최신순 첫 행이 처리 단계 거래 실행일 수 있으므로 HTTP 계열 요청 거래 행을 연다(처리 단계 거래는 요청·응답 전문 대신 실행 요약).
   await page.click('main tbody tr:has-text("HTTPS") .record-identity');
   await page.waitForTimeout(400);

@@ -1,5 +1,6 @@
 import {preferenceSizes} from './table-preferences';
-import {headingLabel} from '../display-labels';
+import {ColumnSettingsDialog} from './ColumnSettingsDialog';
+import {tableList,columnState,encodeColumns,choices} from './column-layout';
 import * as React from 'react';
 import type {Row} from '../../api/ui-port';
 import type {RecordsTableProps as Props, TableViewState} from './records-table-contract';
@@ -16,13 +17,12 @@ interface ToolbarProps {
   rows: readonly Row[];
   /** 조건에 맞는 전체 건수. */
   total: number;
-  defaultHidden: () => number[];
   exportList: (rows: readonly Row[]) => void;
   chooseSize: (size: number) => void;
 }
 
 /** 검색 결과 선택·내려받기·열 설정과 페이지 크기 변경을 한곳에서 처리한다. */
-export function RecordsToolbar({props, state, update, shown, columns, identity, pickable, rows, total, defaultHidden, exportList, chooseSize}: ToolbarProps) {
+export function RecordsToolbar({props, state, update, shown, columns, pickable, rows, total, exportList, chooseSize}: ToolbarProps) {
   return (
     <div className="list-meta">
       <span>
@@ -118,26 +118,11 @@ export function RecordsToolbar({props, state, update, shown, columns, identity, 
           >
             컬럼 설정
           </button>
-          {state.columnOpen && (
-            <div className="column-menu">
-              {columns.map((c, i) => (
-                <label key={c}>
-                  <input
-                    type="checkbox"
-                    checked={!state.hidden.includes(i)}
-                    disabled={i === identity}
-                    onChange={() =>
-                      update(s => ({
-                        hidden: s.hidden.includes(i) ? s.hidden.filter(x => x !== i) : [...s.hidden, i]
-                      }))
-                    }
-                  />
-                  {headingLabel(c)}
-                </label>
-              ))}
-              <button onClick={() => update({hidden: defaultHidden(), columnOpen: false})}>기본 컬럼 복원</button>
-            </div>
-          )}
+          {state.columnOpen && <ColumnSettingsDialog lists={[tableList(props)]}
+            initial={encodeColumns(tableList(props).route,choices(tableList(props),state.order).map(c=>
+              ({...c,visible:!state.hidden.includes(columns.indexOf(c.name))})))}
+            defaults={props.preferences?.columnDefaults} cancel={()=>update({columnOpen:false})}
+            save={(order,follow)=>update({...columnState(props,follow?undefined:order),columnOpen:false,page:1})}/>}
         </div>
         <label>
           페이지당{' '}

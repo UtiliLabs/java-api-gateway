@@ -63,6 +63,7 @@ export const codeGroups = {
   ASSIGN_TARGET: {label: '값 설정 위치', protected: true},
   OVERFLOW_ACTION: {label: '초과 처리', protected: true},
   LOG_SCOPE: {label: '로그 범위', protected: true},
+  TRACE_STORAGE: {label: '거래 로그 추가 정보 저장 방식', protected: true},
   LOG_STORE: {label: '로그 저장 방식', protected: true},
   LOG_TARGET_KIND: {label: '로그 대상 구분', protected: true},
   LOG_LEVEL: {label: '로그 레벨', protected: true},

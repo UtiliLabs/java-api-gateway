@@ -5,17 +5,21 @@ import {TablePagination} from '../../../shared/ui/tables/TablePagination';
 import {chartPageSize, preferenceSizes, tradePageSize, tradeSizes} from '../../../shared/ui/tables/table-preferences';
 import {SearchConditions} from '../../../shared/ui/search/SearchConditions';
 import type {SearchField, SearchSlot} from '../../../shared/ui/search/search-conditions';
-import {limits, anchorDay, defaultRange, presetOf, presetRange, statPresets, groupLabels, periodLabels, usageProblem, rangeProblem, rate, type StatGroup, type StatisticsPort, type StatOptions, type StatPeriod, type StatRow, type UsageQuery, type UsageResult} from '../model/statistics';
-import {n, ms} from '../model/stat-format';
+import {limits, anchorDay, defaultRange, presetOf, presetRange, statPresets, groupLabels, periodLabels, usageProblem, rangeProblem, type StatGroup, type StatisticsPort, type StatOptions, type StatPeriod, type StatRow, type UsageQuery, type UsageResult} from '../model/statistics';
+import {ReportColumns,reportColumns} from '../../../shared/ui/tables/ReportColumns';
+import {columnStyle} from '../../../shared/ui/tables/column-layout';
+import {metrics,orderedRows,statList} from '../model/stat-columns';
+import {n} from '../model/stat-format';
 import {StatisticsSummary} from '../components/StatisticsSummary';
 
 interface Props {
+  preferences?:import('../../../shared/ui/tables/table-preferences').TablePreferenceContextValue;
   port: StatisticsPort;
   /** 엑셀 다운로드 권한(04 U52). 없으면 [엑셀 다운로드] 버튼이 보이지 않는다(04 U88). */
   canExport: boolean;
   /** 오늘 날짜(YYYY-MM-DD, 표시 시간대). */
   today: string;
-  /** [거래 로그 조회]로 이동(조건 전달). */
+  /** [거래 로그]로 이동(조건 전달). */
   openLogs?: (conditions: readonly {label: string; value: string}[]) => void;
 }
 interface State {
@@ -264,6 +268,9 @@ export class StatisticsPage extends React.Component<Props, State> {
     const problem = usageProblem(pending, this.props.today);
     const exportDenied = this.props.port.exportUsage ? '' : '엑셀 서버에 연결되지 않아 사용할 수 없습니다.';
     const size = this.state.size;
+    const layout=reportColumns(statList,this.props.preferences).filter(c=>c.visible);
+    const visible=layout.map(c=>({metric:metrics[statList.columns.indexOf(c.name)],style:columnStyle(c)}));
+    const rows=orderedRows(result?.rows??[],layout.find(c=>c.sort));
     return (
       <div className="stat-page">
         <section className="panel history-search" aria-label="통계 검색 조건">
@@ -370,6 +377,7 @@ export class StatisticsPage extends React.Component<Props, State> {
                     엑셀 다운로드 · 전체
                   </button>
                   )}
+                  <ReportColumns list={statList} prefs={this.props.preferences} refresh={()=>this.setState({page:1})}/>
                   <label>
                     페이지당{' '}
                     <select aria-label="페이지당 건수" value={size} onChange={e => this.setState({size: Number(e.target.value), page: 1})}>
@@ -386,35 +394,19 @@ export class StatisticsPage extends React.Component<Props, State> {
                 <table className="detail-table stat-table">
                   <thead>
                     <tr>
-                      <th>{groupLabels[q.group]}</th>
-                      <th className="col-num">총 거래</th>
-                      <th className="col-num">성공</th>
-                      <th className="col-num">실패</th>
-                      <th className="col-num" title="실패 중 게이트웨이가 TGT 호출 전에 막은 건수">차단·제한</th>
-                      <th className="col-num">실패율</th>
-                      <th className="col-num">평균</th>
-                      <th className="col-num">P95</th>
-                      <th className="col-num">최대</th>
+                      {visible.map(({metric,style})=><th key={metric.label} style={style} title={metric.hint}
+                        className={metric===metrics[0]?'':'col-num'}>{metric===metrics[0]?groupLabels[q.group]:metric.label}</th>)}
                       {narrowable(q.group) && <th className="col-center" title="이 행만 남기고 다른 기준으로 나눠 봅니다">좁혀 보기</th>}
                     </tr>
                   </thead>
                   <tbody>
-                    {result.rows.slice((this.state.page - 1) * size, this.state.page * size).map(r => (
+                    {rows.slice((this.state.page - 1) * size, this.state.page * size).map(r => (
                       <tr key={r.key} className={drillable(q.group) ? 'stat-link' : ''} onClick={() => this.drill(r)} tabIndex={drillable(q.group) ? 0 : -1} onKeyDown={e => e.key === 'Enter' && this.drill(r)}>
-                        <td>
-                          {/* 식별자와 이름을 한 묶음으로 둬 머리글 시작선과 맞춘다. */}
-                          <span>
-                            <b>{r.key}</b> <span className="muted">{r.name}</span>
-                          </span>
-                        </td>
-                        <td className="col-num">{n(r.total)}</td>
-                        <td className="col-num">{n(r.success)}</td>
-                        <td className={'col-num' + (r.fail ? ' stat-fail' : '')}>{n(r.fail)}</td>
-                        <td className="col-num">{n(r.blocked)}</td>
-                        <td className="col-num">{rate(r.fail, r.total)}%</td>
-                        <td className="col-num">{ms(r.avgMs)}</td>
-                        <td className="col-num">{ms(r.p95Ms)}</td>
-                        <td className="col-num">{ms(r.maxMs)}</td>
+                        {visible.map(({metric,style})=>metric===metrics[0]?
+                          <td key={metric.label} style={style}><span><b>{r.key}</b> <span className="muted">{r.name}</span></span></td>:
+                          <td key={metric.label} style={style} className={'col-num'+(metric.label==='실패' && r.fail?' stat-fail':'')}>
+                            {metric.format(Number(metric.read(r)))}
+                          </td>)}
                         {narrowable(q.group) && (
                           <td className="col-center">
                             <button

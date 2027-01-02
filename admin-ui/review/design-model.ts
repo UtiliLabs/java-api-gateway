@@ -87,6 +87,7 @@ export interface Candidate {
  * - 프로토콜별 세부 값은 해당 필드에만 둔다(서로 다른 프로토콜 설정을 한 구조에 억지로 넣지 않는다).
  */
 export interface AdapterChannel {
+  traceBindings?: readonly import('../src/shared/api/contracts/adapter-management').TraceBinding[];
   dashboardDefault?: boolean;
   key: string;
   /** 방향(IN/OUT)별 순번. 통신 설정 ID 'Adapter ID-IN01'을 만들며 한 번 배정하면 바꾸거나 다시 쓰지 않는다(04 U80). */

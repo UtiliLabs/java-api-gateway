@@ -25,6 +25,7 @@ export function adapterApi(http: AdminHttp): AdapterPort {
   }
   return {
     read: code => http.get(route`adapters/${code}`),
+    traceOptions: () => http.get('adapters/options/trace-items'),
     connectors: () => http.get('adapters/options/connectors'),
     async validate(code, document, revision) {
       const checked = await http.send<AdapterValidation>('POST', route`adapters/${code}/validate`, {document, revision}, {recorded: false});

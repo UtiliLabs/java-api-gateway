@@ -1,6 +1,7 @@
 package io.utililabs.jag.operations.control;
 
 import io.utililabs.jag.configuration.ConfigurationAuthority;
+import io.utililabs.jag.operations.control.MaintenanceSchedule.Previous;
 import io.utililabs.jag.shared.ManagementActor;
 import io.utililabs.jag.shared.ManagementGuard;
 import io.utililabs.jag.shared.SafeFailure;
@@ -18,7 +19,10 @@ final class MaintenancePreview {
     private final ConfigurationAuthority authority;
     private final JdbcClient db;
 
-    MaintenancePreview(ManagementGuard guard,ConfigurationAuthority authority,JdbcClient db) {
+    private final MaintenanceSchedule schedule;
+
+    MaintenancePreview(ManagementGuard guard,ConfigurationAuthority authority,JdbcClient db,MaintenanceSchedule schedule) {
+        this.schedule=schedule;
         this.guard=guard;
         this.authority=authority;
         this.db=db;
@@ -28,47 +32,77 @@ final class MaintenancePreview {
     record Result(MaintenanceDraft.Preview preview,boolean overlapping,String validationId) {}
 
     Result inspect(MaintenanceDraft draft) {
-        return guard.readScoped("service-controls:edit",actor->inspect(actor,draft));
+        return guard.readScoped("service-controls:edit",actor->inspect(actor,draft,null));
     }
 
-    Result confirm(ManagementActor actor,MaintenanceDraft draft,String validationId) {
+    Result replacement(Previous previous,MaintenanceDraft draft) {
+        return guard.readScoped("service-controls:edit",actor->{
+            if (draft==null) throw SafeFailure.invalid("draft","점검 설정을 입력하세요.");
+            previous.verify(schedule.load(actor,previous.group(),false,"service-controls:edit"),draft.selection());
+            return inspect(actor,draft,previous);
+        });
+    }
+
+    Result confirm(ManagementActor actor,MaintenanceDraft draft,String validationId,Previous previous) {
         if (validationId==null || validationId.length()!=64) throw SafeFailure.conflict();
-        // 예약·취소가 같은 환경에서 동시에 다른 중첩 결과를 확정하지 않도록 활성 세대 행을 먼저 잠근다.
-        db.sql("SELECT generation FROM active_release WHERE environment=:env FOR UPDATE")
-                .param("env",actor.environment()).query(Long.class).single();
-        var checked=inspect(actor,draft);
+        lockEnvironment(actor);
+        var current=previous==null ? null : schedule.load(actor,previous.group(),true,"service-controls:edit");
+        if (previous!=null) previous.verify(current,draft.selection());
+        var checked=inspect(actor,draft,previous);
         if (!checked.validationId().equals(validationId)) throw SafeFailure.conflict();
+        // 뒤따르는 시스템 결정·신규 예약·감사 중 하나라도 실패하면 기존 예약 취소도 롤백된다.
+        if (current!=null) schedule.retire(actor,current);
         return checked;
     }
 
-    private Result inspect(ManagementActor actor,MaintenanceDraft draft) {
+    void lockEnvironment(ManagementActor actor) {
+        // 예약·취소가 같은 환경에서 동시에 다른 중첩 결과를 확정하지 않도록 활성 세대 행을 먼저 잠근다.
+        db.sql("SELECT generation FROM active_release WHERE environment=:env FOR UPDATE")
+                .param("env",actor.environment()).query(Long.class).single();
+    }
+
+    Result stored(ManagementActor actor,MaintenanceDraft draft,java.util.UUID group,java.util.UUID version) {
+        return inspect(actor,draft,null,group+"/"+version+"/");
+    }
+
+    private Result inspect(ManagementActor actor,MaintenanceDraft draft,Previous previous) {
+        return inspect(actor,draft,previous,"");
+    }
+
+    private Result inspect(ManagementActor actor,MaintenanceDraft draft,Previous previous,String source) {
         var base=authority.operating(actor);
         var now=db.sql("SELECT clock_timestamp()").query(OffsetDateTime.class).single().toInstant();
         var preview=draft.validate(base,actor,now);
-        var overlap=overlap(actor,draft,preview.period());
-        return new Result(preview,!overlap.isEmpty(),binding(actor,draft,preview,overlap));
+        var overlap=overlap(actor,draft.selection().kind(),preview.period(),ControlOverlap.candidates(base,draft.selection()),previous);
+        var evidence=previous==null ? overlap : previous.group()+"/"+previous.revision()+"/"+overlap;
+        return new Result(preview,!overlap.isEmpty(),binding(actor,draft,preview,source+evidence));
     }
 
     // [시작,종료) 구간으로 비교한다. 다른 통제의 대상·사유·건수는 응답으로 내보내지 않는다.
-    private String overlap(ManagementActor actor,MaintenanceDraft draft,MaintenanceWindow period) {
+    private String overlap(ManagementActor actor,ControlTargets.Kind kind,MaintenanceWindow period,
+                           List<ControlTargets.Reference> candidates,Previous previous) {
         return db.sql("""
                 WITH selected AS (
                     SELECT * FROM jsonb_to_recordset(CAST(:targets AS jsonb))
                         AS t(object uuid, channel text, endpoint uuid)
-                ), matching AS (
-                    SELECT DISTINCT o.control_group_id,o.revision
+                ), relevant AS (
+                    SELECT o.control_group_id,o.revision,o.target_kind,o.target_id,o.channel_key,o.endpoint_id
                       FROM operational_override o
                      WHERE o.environment=:env AND o.state IN ('ACTIVE','SCHEDULED')
                        AND o.start_at<:finish AND (o.end_at IS NULL OR o.end_at>:begin)
-                       AND (o.target_kind='ALL' OR :kind='ALL' OR EXISTS (
-                           SELECT 1 FROM selected s WHERE s.object=o.target_id
-                             AND s.channel IS NOT DISTINCT FROM o.channel_key
-                             AND (s.endpoint IS NULL OR o.endpoint_id IS NULL OR s.endpoint=o.endpoint_id)))
+                       AND o.control_group_id IS DISTINCT FROM CAST(:previous AS uuid)
+                ), matching AS (
+                    SELECT control_group_id,revision FROM relevant WHERE target_kind='ALL' OR :kind='ALL'
+                    UNION
+                    SELECT o.control_group_id,o.revision FROM relevant o JOIN selected s ON s.object=o.target_id
+                       AND s.channel IS NOT DISTINCT FROM o.channel_key
+                       AND (s.endpoint IS NULL OR o.endpoint_id IS NULL OR s.endpoint=o.endpoint_id)
                 )
                 SELECT COALESCE(string_agg(control_group_id::text||':'||revision,',' ORDER BY control_group_id,revision),'')
                 FROM matching
-                """).param("targets",JsonMapper.shared().writeValueAsString(draft.selection().targets()))
-                .param("kind",draft.selection().kind().name()).param("env",actor.environment())
+                """).param("targets",JsonMapper.shared().writeValueAsString(candidates))
+                .param("previous",previous==null ? null : previous.group(),java.sql.Types.OTHER)
+                .param("kind",kind.name()).param("env",actor.environment())
                 .param("begin",period.start().atOffset(java.time.ZoneOffset.UTC))
                 .param("finish",period.end().atOffset(java.time.ZoneOffset.UTC)).query(String.class).single();
     }

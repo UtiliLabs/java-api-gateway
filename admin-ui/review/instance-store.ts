@@ -7,6 +7,18 @@ export function instanceStore(rows:()=>string[][],operating:()=>number,session:(
                               application:(name:string)=>InstanceStatus['application']) {
   const offline=['JAG-OLD','10.10.10.14','장애','24','미확인','INFO','겸용','개발','차단'];
   let managed=true;
+  const settings=new Map<string,InstanceStatus['gid']>();
+  const owners=new Map<string,string>();
+  function gid(name:string) {
+    for (const [index,row] of [...rows(),offline].entries()) {
+      if (settings.has(row[0])) continue;
+      const code='JAG'+String(index+1).padStart(7,'0');
+      settings.set(row[0],{transactionCode:row[0].length===6?row[0]:'000001',code,
+        format:'{yyyyMMddHHmmssSSS}{CODE}{SEQ:5}',revision:1,applied:row!==offline});
+      owners.set(code,row[0]);
+    }
+    return settings.get(name)!;
+  }
   const checked=(name:string)=>{
     session();
     const r=[...rows(),offline].find(n=>n[0]===name);
@@ -25,6 +37,7 @@ export function instanceStore(rows:()=>string[][],operating:()=>number,session:(
           role:admin?'ADMIN':combined?'COMBINED':'GATEWAY',environment:'DEV',generation,target,operating:target,
           software:'검토용',servicePort:admin?undefined:8443,managementPort:admin||combined?9443:undefined,
           heartbeat:r===offline?undefined:stamp()},
+        gid:gid(name),
         evidence:{generation:target,boot:'1',digest:'검토용 '+target},
         application:has('deployment-history:view')?application(name):undefined,
         domains:!admin && r!==offline && generation===target && has('instances:resync')
@@ -32,6 +45,16 @@ export function instanceStore(rows:()=>string[][],operating:()=>number,session:(
         allowed:has('instances:operate'),resyncAllowed:has('instances:resync'),blocked:r===offline?'연결을 복구하고 기동 상태를 다시 확인하세요.':undefined,
         membershipBlock:r!==offline?'연결이 살아 있는 서버는 관리 대상에서 제외할 수 없습니다.':undefined
       };
+    },
+    async configureGid(detail,code,format,reason) {
+      const name=detail.row.name;
+      const row=checked(name);
+      const prior=gid(name);
+      if (!has('instances:operate') || !reason.trim() || prior.revision!==detail.gid.revision ||
+          row[6]==='관리 전용' || row===offline && !managed) throw Error('변경 권한과 현재 상태를 확인하세요.');
+      if (owners.has(code) && owners.get(code)!==name) throw Error('다른 인스턴스가 사용한 발급 코드입니다.');
+      owners.set(code,name);
+      settings.set(name,{...prior,code,format,revision:prior.revision+1});
     },
     async membership(detail,retired,reason) {
       const r=checked(detail.row.name);
@@ -63,5 +86,5 @@ export function instanceStore(rows:()=>string[][],operating:()=>number,session:(
         r===offline && !managed?'미사용':'사용'];
     });
   };
-  return {api,reset:()=>{managed=true;},list};
+  return {api,reset:()=>{managed=true;settings.clear();owners.clear();},list};
 }

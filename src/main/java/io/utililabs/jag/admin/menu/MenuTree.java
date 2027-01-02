@@ -73,6 +73,11 @@ final class MenuTree {
         var change = switch (command) {
             case MenuCommand.Create create -> create(create.fields());
             case MenuCommand.Edit edit -> edit(edit.id(), edit.fields());
+            case MenuCommand.Columns columns -> {
+                var target=find(columns.id());
+                if (target.group()) throw refused("업무 화면을 선택하세요.");
+                yield new Change(replaced(Map.of(target.id(),target.columns(columns.defaults()))),target.id(),Map.of());
+            }
             case MenuCommand.Show show -> show(show.id(), show.visible());
             case MenuCommand.Remove remove -> remove(remove.id());
         };

@@ -21,7 +21,19 @@ public interface DispatchLedger {
 
     /** 접수 때 확정한 불변 식별 값이다. 미매칭 거래의 route는 null이다. */
     record Receipt(UUID txId, String correlation, Instant receivedAt, String method, String environment,
-                   UUID snapshot, long generation, Route route, UUID clientId) {
+                   UUID snapshot, long generation, Route route, UUID clientId, FlowId flow, TraceInfo info) {
+        /** 기존 저널 역직렬화는 누락된 flow를 null로 유지한다. 복구 시 새 GID를 만들지 않는다. */
+        public Receipt(UUID txId, String correlation, Instant receivedAt, String method, String environment,
+                       UUID snapshot, long generation, Route route, UUID clientId) {
+            this(txId,correlation,receivedAt,method,environment,snapshot,generation,route,clientId,null,null);
+        }
+
+        /** 첫 기록 전 검증한 수신값으로만 대체한다. */
+        public Receipt withFlow(FlowId selected,TraceInfo fields) {
+            return new Receipt(txId,correlation,receivedAt,method,environment,snapshot,generation,route,clientId,
+                    java.util.Objects.requireNonNull(selected),fields);
+        }
+
         /** 수신 시점에는 아직 Client를 식별하지 않았다. */
         public Receipt(UUID txId, String correlation, Instant receivedAt, String method, String environment,
                        UUID snapshot, long generation, Route route) {
@@ -32,7 +44,7 @@ public interface DispatchLedger {
         public Receipt identify(UUID verified) {
             if (route == null || clientId != null) throw new IllegalStateException("거래 신원을 다시 지정할 수 없습니다.");
             return new Receipt(txId, correlation, receivedAt, method, environment, snapshot, generation, route,
-                    java.util.Objects.requireNonNull(verified));
+                    java.util.Objects.requireNonNull(verified),flow,info);
         }
     }
 

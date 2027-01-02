@@ -241,7 +241,7 @@ Java 패키지 루트는 `io.utililabs.jag`다. 표의 경로는 바로 위 19�
 | 4.10 Scope 관리 | `scopes` | oauth, apicatalog |
 | 4.11 토큰 관리 | `tokens` | oauth |
 | 4.12 인증 이력 | `auth-history` | audit, oauth |
-| 4.13 거래 로그 조회 | `transaction-logs` | transaction, asyncjob |
+| 4.13 거래 로그 | `transaction-logs` | transaction, asyncjob |
 | 4.15 인스턴스 관리 | `instances` | operations, configuration |
 | 4.16 서비스 통제 관리 | `service-controls` | operations, approval |
 | 4.17/18 로그 설정 관리(DB/파일) | `log-settings` | logconfig |

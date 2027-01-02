@@ -8,6 +8,7 @@ import {can, childrenOf, MenuCommand, MenuNode, menuAudit, menuColumns, menuRows
 import type {MenuPageState as State} from '../model/menu-page-state';
 
 interface Props {
+  hasList:boolean;
   state: Readonly<State>;
   focus: (heading: HTMLHeadingElement | null) => void;
   load: () => Promise<void>;
@@ -18,7 +19,7 @@ interface Props {
 }
 
 /** 표시 위치·참조 수와 권한으로 메뉴 복원·숨김·삭제 가능 여부를 표시한다. */
-export function MenuDetail({state, focus, load, disabled, close, ask, start}: Props) {
+export function MenuDetail({hasList,state, focus, load, disabled, close, ask, start}: Props) {
   const {snapshot: s, editor: e, selected, busy, uncertain, saving} = state;
   const nodes = s?.nodes || [];
   const row = nodes.find(n => n.id === selected);
@@ -47,6 +48,8 @@ export function MenuDetail({state, focus, load, disabled, close, ask, start}: Pr
           <button onClick={close} disabled={saving}>
             목록으로
           </button>
+          {active && hasList && can(s,'menu.edit') && <button disabled={disabled}
+            onClick={()=>ask({kind:'columns',id:row.id,version:s!.version,defaults:row.columnDefaults??[]})}>기본 컬럼</button>}
           {/* 권한이 없으면 버튼이 보이지 않고, 상태 때문에 못 쓰면 비활성 + 사유로 보인다(AGENTS §1.2, 04 U88). */}
           {active && row.user && row.kind === 'group' && can(s, 'menu.create') && (
             <button disabled={disabled} onClick={() => start('create', row, true)}>

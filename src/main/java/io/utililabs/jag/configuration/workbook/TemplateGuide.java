@@ -1,6 +1,7 @@
 package io.utililabs.jag.configuration.workbook;
 
 import io.utililabs.jag.configuration.SettingsTemplate;
+import io.utililabs.jag.configuration.WorkbookShape;
 import io.utililabs.jag.shared.excel.ExcelTable;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,9 +11,13 @@ final class TemplateGuide {
     private TemplateGuide() {}
 
     static ExcelTable.SheetData<List<String>> sheet(SettingsTemplate<?> template,boolean edit) {
+        return sheet(template,edit,template.type().approval()?"저장 후 승인 신청합니다. 적용은 별도로 진행하세요.":"전건 저장과 함께 적용을 요청합니다.");
+    }
+
+    static ExcelTable.SheetData<List<String>> sheet(WorkbookShape<?> template,boolean edit,String save) {
         var rows=new ArrayList<List<String>>();
         note(rows,"입력","첫 두 행은 유지하고 3행부터 입력하세요. 예시는 실제 환경의 값으로 바꾸세요.");
-        note(rows,"저장",template.type().approval()?"저장 후 승인 신청합니다. 적용은 별도로 진행하세요.":"전건 저장과 함께 적용을 요청합니다.");
+        note(rows,"저장",save);
         note(rows,"신규 상세","각 상세 행에 DATA의 ID와 ADD를 입력하세요. 같은 설정·시트 안에서 행 키는 중복될 수 없습니다.");
         note(rows,"정렬","신규 행은 행 키의 문자순으로 기존 행 뒤에 추가합니다. 001, 002처럼 자릿수를 맞추세요.");
         if (edit) {

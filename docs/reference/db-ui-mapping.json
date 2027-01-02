@@ -341,7 +341,7 @@
     {
       "table": "journal_gap",
       "owner": "transaction",
-      "ui": "거래 로그 조회 / 인스턴스 관리",
+      "ui": "거래 로그 / 인스턴스 관리",
       "operation": "회수 불가 범위·사유 조회",
       "consistency": "I2 · 노드·부팅 세대·저널 순번 구간"
     },
@@ -383,7 +383,7 @@
     {
       "table": "job_run",
       "owner": "asyncjob",
-      "ui": "실행 현황 조회 / 거래 로그 조회",
+      "ui": "실행 현황 조회 / 거래 로그",
       "operation": "실행·중지·취소·재처리",
       "consistency": "J3 · 실행 키·슬롯·임대·세대 검증"
     },

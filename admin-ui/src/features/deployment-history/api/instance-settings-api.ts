@@ -27,6 +27,10 @@ export function instanceSettingsApi(http:AdminHttp):InstanceSettingsPort {
         {expected:detail.evidence,reason,menu},{requestId});
       return receipt?.deployment;
     },
+    async configureGid(detail,code,format,reason,requestId) {
+      await http.send('POST',route`instances/${detail.row.name}/gid`,
+        {code,format,revision:detail.gid.revision,reason},{requestId});
+    },
     async membership(detail,retired,reason,requestId) {
       await http.send('POST',route`instances/${detail.row.name}/membership`,
         {boot:detail.evidence.boot,heartbeat:detail.row.heartbeat,managed:!detail.row.managed,retired,reason},{requestId});

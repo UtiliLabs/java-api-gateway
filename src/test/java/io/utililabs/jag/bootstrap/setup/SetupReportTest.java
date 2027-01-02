@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /** 무인 실행에서는 화면 전용 설명이 섞이지 않고 오류·종료 코드·재개 위치가 한 줄로 나온다. */
 class SetupReportTest {
     @Test
-    void jsonDoesNotIncludeInteractiveGuidance() {
+    void jsonDoesNotIncludeInteractiveGidance() {
         var buffer = new StringWriter();
         var report = new SetupReport(new PrintWriter(buffer), true);
         report.say("대화형 설치 전용");

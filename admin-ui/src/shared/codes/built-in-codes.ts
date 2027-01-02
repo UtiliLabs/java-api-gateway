@@ -59,6 +59,7 @@ export const builtInCodes: Readonly<Record<CodeGroupId, readonly (readonly [code
   ASSIGN_TARGET: [['HEADER', 'HTTP Header'], ['JSON_BODY', 'JSON Body']],
   OVERFLOW_ACTION: [['REJECT', '제한 응답'], ['WAIT', '대기']],
   LOG_SCOPE: [['ENV', '환경 공통'], ['NODE', '인스턴스'], ['ADAPTER', 'Adapter'], ['API', '거래']],
+  TRACE_STORAGE: [['OFF', '미수집'], ['MASKED', '마스킹 저장'], ['PLAIN', '원문 저장']],
   LOG_STORE: [['OFF', '저장 안 함'], ['PLAIN', '평문'], ['ENCRYPTED', '암호화']],
   LOG_TARGET_KIND: [['ENV', '환경 공통'], ['NODE', '인스턴스'], ['ADAPTER', 'Adapter'], ['JOB', '처리 단계 거래']],
   LOG_LEVEL: [['TRACE', 'TRACE'], ['DEBUG', 'DEBUG'], ['INFO', 'INFO'], ['WARN', 'WARN'], ['ERROR', 'ERROR'], ['OFF', 'OFF']],

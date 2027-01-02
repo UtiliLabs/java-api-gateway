@@ -20,6 +20,7 @@ export interface InstanceRow {
 /** 현재 인스턴스에 대한 관리 명령의 근거다. */
 export interface InstanceStatus {
   row:InstanceRow;
+  gid:{transactionCode:string;code:string;format:string;revision:number;applied:boolean};
   evidence:{boot?:string;generation:number;digest:string;observed?:number;observedDigest?:string};
   allowed:boolean;
   resyncAllowed:boolean;
@@ -36,6 +37,7 @@ export interface InstanceStatus {
 export interface InstanceSettingsPort {
   read(name:string):Promise<InstanceStatus>;
   reload(detail:InstanceStatus,reason:string,id:string,menu?:string):Promise<string|undefined>;
+  configureGid(detail:InstanceStatus,code:string,format:string,reason:string,id:string):Promise<void>;
   membership(detail:InstanceStatus,retired:boolean,reason:string,id:string):Promise<void>;
   result(requestId:string):Promise<boolean>;
 }

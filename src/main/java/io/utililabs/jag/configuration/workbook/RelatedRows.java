@@ -56,11 +56,19 @@ final class RelatedRows extends WorkbookRows {
     private static <T extends ConfigurationDocument> Change compare(SettingsTemplate<T> template,
             ConfigurationBatch.Comparison item,Map<String,List<String>> impacts) {
         var id = item.check().code();
-        var fields = new ArrayList<Field>();
-        var totals = new ArrayList<Child>();
         var old = item.active()==null ? Map.<String,List<List<String>>>of() :
                 template.flatten(id,template.type().document().cast(item.active()));
         var next = template.flatten(id,template.type().document().cast(item.incoming()));
+        var impact = new ArrayList<>(impacts.getOrDefault(id,List.of()));
+        if (!Objects.equals(item.active(),item.latest())) impact.add("최신 후보와 적용본이 다릅니다. 변경 내역은 적용본 기준입니다.");
+        return compareRows(template,id,item.incoming().name(),old,next,impact,
+                !item.check().changed()?"UNCHANGED":item.check().revision()==null?"CREATE":"UPDATE");
+    }
+
+    static Change compareRows(WorkbookShape<?> template,String id,String name,Map<String,List<List<String>>> old,
+                              Map<String,List<List<String>>> next,List<String> impact,String action) {
+        var fields = new ArrayList<Field>();
+        var totals = new ArrayList<Child>();
         for (var tab : template.tabs()) {
             var before = old.getOrDefault(tab.name(),List.of());
             var after = next.getOrDefault(tab.name(),List.of());
@@ -86,10 +94,7 @@ final class RelatedRows extends WorkbookRows {
             if (added+removed==0 && !before.equals(after) && !List.copyOf(prior.keySet()).equals(List.copyOf(current.keySet())))
                 fields.add(new Field(tab.name(),id,"행 순서",labels(prior),labels(current)));
         }
-        var impact = new ArrayList<>(impacts.getOrDefault(id,List.of()));
-        if (!Objects.equals(item.active(),item.latest())) impact.add("최신 후보와 적용본이 다릅니다. 변경 내역은 적용본 기준입니다.");
-        return new Change(!item.check().changed()?"UNCHANGED":item.check().revision()==null?"CREATE":"UPDATE",
-                id,item.incoming().name(),fields,totals,impact);
+        return new Change(action,id,name,fields,totals,impact);
     }
 
     private static String labels(Map<List<String>,List<String>> index) {
